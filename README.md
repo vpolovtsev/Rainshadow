@@ -6,6 +6,8 @@ Choose **Sandbox** or press **F8** at deployment for an open test field. Use Uni
 
 At deployment, open **F4** and pick a foot unit. Use **M** to cycle Auto, Walk, Run and Rest. **C** isolates a person and **R** steps through the group. **Space** freezes the pose. [See the 4K frame](design/atlas/stride.webp).
 
+For construction, choose **F4 → Structures → Motor pool**. Use **J** to watch the workbench, **B** to follow the carrier and **L** for the ladder and hoist. Press **R** to replay from your current camera.
+
 ## Build a fresh checkout
 
 Use the official [Godot 4.8 Windows x86-64 standard build and export templates](https://godotengine.org/download/archive/4.8-stable/). The build runs the portable editor in self-contained mode.
@@ -19,6 +21,7 @@ Use the official [Godot 4.8 Windows x86-64 standard build and export templates](
 ## Source and review
 
 - Open the [field atlas](design/atlas/index.html) locally for interactive road, building and damage comparisons. [Five landscapes](design/REGIONS.md) shows stills directly on GitHub.
+- [Compare the work crews](design/atlas/joinery.html) through 738 paired frames or [see six 4K views and sources](design/JOINERY.md).
 - Compare [five roadside plant families](design/atlas/verges.html) at three heights, or see [the ground cover notes and sources](design/VERGES.md).
 - [Scrub three building collapses](design/atlas/fall.html) in sync. Use **K** to play or pause, comma and period to step, and **B** to see the earlier version. [Read the rubble notes](design/COLLAPSE.md) for stills and the movement tests.
 - Explore [exposed rooms](design/atlas/rooms.html) by region or compare individual images in [the room notes](design/INTERIORS.md). Try **Scenery → City → Housing block** and use **Heavy** twice to see both stages.

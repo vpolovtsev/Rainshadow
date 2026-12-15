@@ -37,6 +37,37 @@ func wet_steps(sound):
 	print("PASS " if ok else "FAIL ","dry, paved, snow, wet, edge and deep steps on the same voices")
 	return ok
 
+func workshop(sound):
+	var voices=sound.benches
+	var point=Vector3(2.,1.04,-1.)
+	var ok=voices.size()==6
+	sound.stop_work()
+	for take in ["nail","plank","cradle"]:
+		var bank=sound.clips[take]
+		ok=ok and bank.size()==3
+		var previous=null
+		for i in 12:
+			sound.construction(point,take,-11.)
+			var voice=voices[0]
+			var clip=voice.stream
+			ok=ok and clip in bank and not clip.stereo and clip.get_length()>.35
+			ok=ok and clip!=previous and voice.global_position==point and voice.bus==sound.buses.Motion
+			previous=clip
+			sound.stop_work()
+	sound.pause_world(true)
+	sound.construction(point,"cradle",-12.)
+	sound.pause_world(false)
+	sound.muted=true
+	sound.construction(point,"nail",-10.)
+	sound.muted=false
+	for v in voices: ok=ok and not v.playing
+	for i in 8: sound.construction(point,"plank",-11.)
+	for v in voices: ok=ok and v.playing
+	for v in sound.steps: ok=ok and not v.playing
+	sound.stop_work()
+	print("PASS " if ok else "FAIL ","construction voices, spatial placement, distinct takes, mute, pause and exhaustion")
+	return ok
+
 func panes(sound):
 	var listener=Vector3(1.6,1.1,-2.66)
 	var landing=Vector3(.11,.08,-3.76)
@@ -85,6 +116,7 @@ func exercise():
 		sound.setup({cfg={seed=39,region=2}},null,2)
 		if not wet_steps(sound): failures+=1
 		if not panes(sound): failures+=1
+		if not workshop(sound): failures+=1
 		for i in 6:
 			sound._place(sound.engines[i].motor,sound.clips.diesel,Vector3(1.,2.,3.),5.,-2.,1.,true)
 			sound._place(sound.engines[i].ground,sound.clips.tracks,Vector3(1.,2.,3.),5.,-2.,1.,true)

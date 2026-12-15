@@ -6,7 +6,7 @@ irradiance bake, timeline tags and local metres as fieldwork.py.
 """
 from math import pi, sin, cos
 
-from fieldwork import (Batch, BLACK, CANVAS, CREAM, GOLD, METAL, OAK, ORANGE,
+from fieldkit import (Batch, BLACK, CANVAS, CREAM, GOLD, METAL, OAK, ORANGE,
                        PAINT, RED, ROPE, SHALE, STEEL, WOOD, ZINC, rgb)
 
 
@@ -268,16 +268,16 @@ def badge():
     # around the straps of the orange vest, leaving both arms free.
     a=Batch()
     for s in (-1,1):
-        a.beam((s*.121,.143,-.254),(s*.066,-.139,-.25),.041,.026,SHALE)
-        a.beam((s*.122,.143,-.254),(s*.113,.2,-.135),.036,.024,BLACK)
-        a.case((s*.087,-.021,-.28),(.049,.054,.018),STEEL,.005)
-        a.case((s*.087,-.021,-.291),(.029,.024,.004),GOLD,.002)
+        a.beam((s*.121,.143,-.2),(s*.066,-.139,-.232),.041,.026,SHALE)
+        a.beam((s*.122,.143,-.2),(s*.123,.227,-.136),.036,.024,BLACK)
+        a.case((s*.087,-.021,-.232),(.049,.054,.018),STEEL,.005)
+        a.case((s*.087,-.021,-.243),(.029,.024,.004),GOLD,.002)
     a.mark(CANVAS)
-    a.case((.0,-.12,-.263),(.136,.067,.02),ROPE,.007)
-    a.rod((-.04,-.098,-.291),(.04,-.098,-.291),.009,ZINC)
+    a.case((.0,-.12,-.243),(.136,.067,.02),ROPE,.007)
+    a.rod((-.04,-.098,-.266),(.04,-.098,-.266),.009,ZINC)
     for x in (-.04,.04):
-        a.rod((x,-.098,-.291),(x,-.141,-.291),.008,ZINC)
-    a.rod((-.04,-.141,-.291),(.04,-.141,-.291),.008,STEEL)
+        a.rod((x,-.098,-.266),(x,-.141,-.266),.008,ZINC)
+    a.rod((-.04,-.141,-.266),(.04,-.141,-.266),.008,STEEL)
     a.save('rigging_vest',4.)
 
 

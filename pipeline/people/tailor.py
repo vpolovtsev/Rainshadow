@@ -1,4 +1,4 @@
-"""Blender 4.5 -b -t 3 --factory-startup -P tailor.py [-- 0 1 2 3]."""
+"""Blender 4.5 -b -t 3 --factory-startup -P tailor.py [-- [workwear] 0 1 2 3]."""
 # [FICTIONAL] Fabric fit and deformation follow the game rig.
 import sys
 from pathlib import Path
@@ -10,8 +10,8 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, str(Path(__file__).parent))
 from rig import BIND, PARENT, OUT, WORK, point, smooth
 from panels import head_panel, hand_panels
-from trimmings import cap, front, rear, sleeve
-from drape import collar, overshirt
+from trimmings import cap, front, rear, sleeve, belt_loops
+from drape import collar, overshirt, sleeve_shell
 import footwear
 
 SOURCE = np.load(WORK/'source.npz')
@@ -87,6 +87,7 @@ class Cut:
         self.v=[]; self.t=[]; self.f=[]; self.w=[]; self.c=[]
         self.face=None
         self.domes=None
+        self.crop=None
 
     def add(self,v,t,f,group=None,dye=1.):
         offset=len(self.v)
@@ -218,6 +219,7 @@ class Cut:
             orbit=np.exp(-((np.abs(p[:,0])-35.)/16.)**2-(p[:,1]/7.)**2)
             bounce=np.array([.29,.21,.18])+orbit[:,None]*[.28,.31,.33]
             rgb[ids_head,:3]+=bounce*(1.-rgb[ids_head,:3])
+            if self.crop is not None: rgb[ids_head,:3]*=self.crop
         color.data.foreach_set('color',rgb.ravel())
         ob=bpy.data.objects.new(name,m)
         bpy.context.collection.objects.link(ob)
@@ -359,9 +361,12 @@ def seat(v,n):
     x*=1.+trim*(.018+.017*tip+.019*under)
 
 
-def jacket(n):
+def jacket(n, workwear=False):
     c=Cut()
     for i,cell in [(3,(0,1)),(0,(0,0)),(2,(1,0))]:
+        # [FICTIONAL] The worksite wardrobe has its own crown, straps and
+        # vest. Leave the cap and load-bearing canvas on the field cut.
+        if workwear and i!=3: continue
         v,t,f=raw(i);v[:,1]+=1.874
         group=None
         if i==3:
@@ -375,6 +380,15 @@ def jacket(n):
             xy=np.column_stack((.5+(x+.003)/.256,(1.944-y)/.256))
             fade=smooth((z-.005)/.049)*smooth((y-1.699)/.032)*smooth((1.946-y)/.036)
             c.face=np.flatnonzero(head),xy,fade
+            if workwear:
+                # A close crop above the nape visible under the shallow
+                # suspension band. Leave the ears and face UVs untouched.
+                hairline=1.746+[.006,-.004,.012,.021][n]+.038*smooth((z+.094)/.077)
+                hairline+=.042*smooth((z+.021)/.041)+.005*np.sin(101.*x+41.*z)
+                ear=smooth((np.abs(x+.004)-.076)/.012)*smooth((1.907-y)/.025)
+                coverage=smooth((y-hairline)/.044)*smooth((.062-z)/.053)*(1.-ear)
+                tone=np.array([[.18,.21,.216],[.092,.121,.137],[.29,.259,.195],[.132,.166,.192]])[n]
+                c.crop=1.-coverage[:,None]*(1.-tone)
         if i==0:
             group='Head'
             v[:,0]*=[1.,1.042,1.026,.99][n]
@@ -392,19 +406,18 @@ def jacket(n):
             # Draw in the heavy front canvas to make room for separate flaps.
             v[:,2]*=.91-.094*smooth((v[:,2]-.193)/.056)
         c.add(v,(np.clip(t,.002,.998)+cell)*.5,f,group)
-    collar(c,n)
+    collar(c,n, workwear)
     overshirt(c,n)
     # Raised tapes sit on the vest. Ragged edges, asymmetry and uneven dye
     # matter when reading the five people from above and behind.
     for side,s in [('L',1),('R',-1)]:
-        c.tape([(s*x,y,z) for x,y,z in [(.13,1.323,-.263),(.14,1.535,-.224),(.14,1.636,-.157),(.147,1.682,-.068),(.144,1.679,.037),(.132,1.646,.094),(.116,1.602,.148),(.115,1.568,.164),(.118,1.519,.177)]],.051,'Chest',1)
-        c.pouch((s*.115,1.566,.153),(.029,.03,.015),'Chest',3)
-        c.tape([(s*.115,1.588,.166),(s*.115,1.565,.175),(s*.115,1.542,.167)],.034,'Chest',2)
+        if not workwear: shoulder_tape(c,s)
         c.pouch((s*.224,.787,-.016),(.036,.102,.078),side+'Hip',-1,tilt=-s*.084)
         c.pouch((s*.248,.851,-.012),(.024,.028,.082),side+'Hip',1,tilt=-s*.124)
         c.tape([(s*.266,.87,-.068),(s*.276,.86,-.006),(s*.269,.851,.056)],.021,side+'Hip',5,axis=(0,1,0))
         c.tape([(s*.271,.844,.027),(s*.268,.803,.026),(s*.263,.773,.034)],.019,side+'Hip',2,axis=(0,0,1))
-        sleeve(c,n,side,s)
+        if workwear: sleeve_shell(c,side,s,n)
+        else: sleeve(c,n,side,s)
         footwear.fit(c,s)
         if (s>0)==(n in (0,3)):
             c.pouch((s*.209,1.077,-.091),(.045,.064,.073),'Belt',1,tilt=-s*.077)
@@ -415,8 +428,15 @@ def jacket(n):
             # rigid pad to the thigh where it juts out on a deep knee bend.
             c.pouch((s*.160,.557,.053),(.070,.085,.024),None,5,angle=s*.10)
             c.pouch((s*.160,.555,.072),(.045,.053,.011),None,3,angle=s*.10)
-    front(c,n)
+    if not workwear: front(c,n)
+    belt_loops(c)
     return c
+
+
+def shoulder_tape(c,s):
+    c.tape([(s*x,y,z) for x,y,z in [(.13,1.323,-.263),(.14,1.535,-.224),(.14,1.636,-.157),(.147,1.682,-.068),(.144,1.679,.037),(.132,1.646,.094),(.116,1.602,.148),(.115,1.568,.164),(.118,1.519,.177)]],.051,'Chest',1)
+    c.pouch((s*.115,1.566,.153),(.029,.03,.015),'Chest',3)
+    c.tape([(s*.115,1.588,.166),(s*.115,1.565,.175),(s*.115,1.542,.167)],.034,'Chest',2)
 
 
 def goggles():
@@ -480,15 +500,17 @@ def pack(n,size):
     return c
 
 
-def make(n):
+def make(n, workwear=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     r=armature()
-    jacket(n).finish('Walker',r)
+    jacket(n,workwear).finish('Walker',r)
     goggles().finish('Shades',r)
-    for i,name in enumerate(['Day','Haul','Expedition']):
-        pack(n,i).finish(name,r)
-    bpy.ops.wm.save_as_mainfile(filepath=str(WORK/f'crew_{n}.blend'),compress=True)
-    bpy.ops.export_scene.gltf(filepath=str(OUT/f'crew_{n}.glb'),export_format='GLB',export_yup=True,
+    if not workwear:
+        for i,name in enumerate(['Day','Haul','Expedition']):
+            pack(n,i).finish(name,r)
+    actor='builder' if workwear else 'crew'
+    bpy.ops.wm.save_as_mainfile(filepath=str(WORK/f'{actor}_{n}.blend'),compress=True)
+    bpy.ops.export_scene.gltf(filepath=str(OUT/f'{actor}_{n}.glb'),export_format='GLB',export_yup=True,
         export_materials='NONE',export_vertex_color='ACTIVE',export_active_vertex_color_when_no_material=True,
         export_animations=False,export_skins=True,export_normals=True,export_texcoords=True,
         export_cameras=False,export_lights=False)
@@ -496,4 +518,6 @@ def make(n):
 
 if __name__=='__main__':
     ids=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
-    for i in map(int,ids or range(4)): make(i)
+    workwear=bool(ids and ids[0]=='workwear')
+    if workwear: ids=ids[1:]
+    for i in map(int,ids or range(4)): make(i, workwear)

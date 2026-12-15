@@ -64,7 +64,7 @@ figure[aria-busy=true]::after{content:"Loading motion…";position:absolute;left
 <p class="credit"><a id="leftFile" target="_blank" rel="noopener">Earlier image</a> &nbsp; · &nbsp; <a id="rightFile" target="_blank" rel="noopener">Revised image</a></p>
 </aside>
 </main>
-<footer><p>Drag to compare. ← → Scene &nbsp; B Earlier &nbsp; K Play or pause &nbsp; , . Step one frame</p><a href="verges.html">Road verges</a><a href="rooms.html">Open rooms</a><a href="salvage.html">Loose panels</a><a href="earth.html">Broken ground</a><a href="index.html">Landscapes</a><a href="../COLLAPSE.md">Details and sources</a></footer>
+<footer><p>Drag to compare. ← → Scene &nbsp; B Earlier &nbsp; K Play or pause &nbsp; , . Step one frame</p><a href="joinery.html">Work crews</a><a href="verges.html">Road verges</a><a href="rooms.html">Open rooms</a><a href="salvage.html">Loose panels</a><a href="earth.html">Broken ground</a><a href="index.html">Landscapes</a><a href="../COLLAPSE.md">Details and sources</a></footer>
 <script>
 const folder='fall',files=['old','new'],modes=['Split','Earlier','Revised']
 const views=[
@@ -84,5 +84,9 @@ const views=[
 const section=i=>i<3?'Motion':'Aftermath'
 </script>
 <script src="comparison.js"></script>
-<script src="fall.js"></script>
+<script>
+const movieNote='Both views share a 30 fps timeline. Play at half speed or step through the break. The links below show the opening comparison at 1920 × 1080.'
+const timelineFor=()=>({frames:270,first:['First break',21],second:['Second break',166],phase:n=>n<21?'Intact':n<166?'Front wall':'Rear wall'})
+</script>
+<script src="motion.js"></script>
 </html>

@@ -2,6 +2,9 @@ extends Node3D
 # [FICTIONAL] Temporary job site. Only the building is a game entity.
 const Props = preload("res://code/fieldwork.gd")
 const Book = preload("res://code/book.gd")
+const Motion=preload("res://code/people/joinery.gd")
+signal contact(point:Vector3,take:String,level:float)
+var last_sound=-INF
 var crew
 var hoist
 var props = []
@@ -69,13 +72,33 @@ func _grade(terrain):
 		if node==fitted: y=terrain.height(origin+Vector2(delivery,wall-1.875).rotated(-angle))+.917
 		node.global_position.y=y
 
+# Contact is an edge crossing on the animation clock. There is no
+# accumulated timer to catch up after a jump, a long pause or a seek.
+func _contacts(time:float,dt:float,distance:float,was:float):
+	var since=time-last_sound
+	last_sound=time
+	if not bench or distance>65. or dt<=.0 or since<=.0 or since>.254: return
+	var phase=fposmod(time,Motion.CYCLE)
+	var before=phase-since
+	for j in Motion.STRIKES.size():
+		if before<Motion.STRIKES[j] and phase>=Motion.STRIKES[j]:
+			var head=Vector3(Motion.fixing(j/3),Motion.SURFACE+Motion.HEIGHTS[j%3],Motion.AXIS)
+			contact.emit(bench.global_transform*head,"nail",[-10.6,-12.2,-11.5][j%3])
+			break
+	if before<Motion.PICKUP and phase>=Motion.PICKUP: contact.emit(stock.global_position,"plank",-20.7)
+	if before<Motion.RELEASE and phase>=Motion.RELEASE: contact.emit(fitted.global_position,"plank",-11.9)
+	if hoist and was>=.0 and was<hoist.SEATED and previous>=hoist.SEATED and previous-was<.088:
+		contact.emit(hoist.bundle.global_position,"cradle",-10.2)
+
 func advance(e,terrain,delta,clock,eye):
+	var was=previous
 	if e.progress!=previous:
 		for item in props: item.set_instance_shader_parameter("work",e.progress)
 		previous=e.progress
 	_grade(terrain)
 	var distance = global_position.distance_to(eye)
 	if hoist: hoist.advance(e.progress,clock,distance)
+	_contacts(clock+cycle,delta,distance,was)
 	var shown = distance<172.
 	if shown!=crew.visible: crew.visible = shown
 	if not shown: return
@@ -97,25 +120,31 @@ func advance(e,terrain,delta,clock,eye):
 		elif i==0:
 			# There is one board per trip. Hand off at the bottom of a lift,
 			# with time to face each trestle before bending the knees.
-			var phase = fposmod(t,8.35)
-			var outward = smoothstep(1.34,4.02,phase)
-			var back = smoothstep(5.44,7.94,phase)
+			var job=actor.gear.job
+			var phase=fposmod(t,job.CYCLE)
+			var outward=smoothstep(1.39,3.975,phase)
+			var back=smoothstep(5.586,7.794,phase)
 			station = Vector2(lerpf(pickup,delivery,outward-back),wall-2.486-.234*sin((outward-back)*PI))
-			if phase>1.17 and phase<3.96: heading=-PI*.5
-			elif phase>5.26 and phase<7.82: heading=PI*.5
-			var lift = smoothstep(.39,.76,phase)*(1.-smoothstep(.78,1.22,phase))
-			var lower = smoothstep(4.45,4.86,phase)*(1.-smoothstep(4.87,5.25,phase))
+			# Turn into the next path once the timber has cleared the rack.
+			var depart=smoothstep(1.052,1.51,phase)*(1.-smoothstep(3.76,4.172,phase))
+			var returning=smoothstep(5.218,5.617,phase)*(1.-smoothstep(7.445,7.967,phase))
+			heading+=PI*.5*(depart-returning)
+			var lift=smoothstep(.204,.723,phase)*(1.-smoothstep(.809,1.228,phase))
+			var lower=smoothstep(4.304,4.809,phase)*(1.-smoothstep(4.953,5.421,phase))
+			job.hands=smoothstep(.103,.608,phase)*(1.-smoothstep(5.012,5.454,phase))
 			actor.gear.lean=lift+lower
 			actor.gear.station = stock if lift>lower else fitted
-			actor.gear.handling=phase>=.77 and phase<4.865
-			stock.visible=phase<.77 or phase>3.7
-			fitted.visible=phase>=4.865 or phase<.46
+			actor.gear.handling=phase>=Motion.PICKUP and phase<Motion.RELEASE
+			stock.visible=phase<Motion.PICKUP or phase>3.7
+			fitted.visible=phase>=Motion.RELEASE or phase<.46
 			speed=1.83*(sin(outward*PI)+sin(back*PI))
 		else:
-			station = Vector2(delivery+.091,wall-1.24)
-			heading = .041*sin(t*.91)
+			station=Vector2(delivery-.093,wall-1.298)
+			heading=.026*sin(t*.89)
+			var job=actor.gear.job
+			job.pace(t)
 			actor.gear.station=bench
-			actor.gear.lean=.39+.09*sin(t*5.41)
+			actor.gear.lean=.47-.109*job.weight+.042*job.rebound+.034*job.lead
 		var point = origin+station.rotated(-angle)
 		actor.advance(point,angle+heading,speed,terrain,step_time,clock,distance)
 	step_time=0.

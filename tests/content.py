@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','VERGES'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','VERGES','JOINERY'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -156,26 +156,44 @@ def main():
     print('PASS seventeen room pairs and two diffuse light comparisons')
     falling=['estate','shop','lodge','front-estate','full-estate','full-shop','front-works','full-works',
              'front-timber','full-lodge','front-adobe','full-chapel']
-    matched=set()
-    for key in falling:
-        for era in ('old','new'):
-            file=atlas_dir/'fall'/f'{key}-{era}.webp'
+    def inspect_movie(folder,frames,clips,details=()):
+        signatures=set()
+        for key in [part+'-'+era for part in frames for era in ('old','new')]+list(details):
+            file=atlas_dir/folder/f'{key}.webp'
             data=file.read_bytes()
             assert data[8:16]==b'WEBPVP8 ' and data[:4]==b'RIFF',file
-            assert tuple(int.from_bytes(data[i:i+2],'little') for i in (26,28))==(1920,1080),file
-            matched.add(hashlib.sha256(data).digest())
-    for key in falling[:3]:
-        file=atlas_dir/'fall'/f'{key}.mp4'
-        data=file.read_bytes()
-        assert data[4:8]==b'ftyp' and b'avc1' in data[:65536],file
-        # The single track has both views. The sample size box records
-        # either a constant byte size or one size per displayed frame.
-        start=data.index(b'stsz')
-        assert int.from_bytes(data[start+12:start+16],'big')==270,file
-        sizes=data.index(b'avc1',data.index(b'stsd')+4)
-        assert tuple(int.from_bytes(data[i:i+2],'big') for i in (sizes+28,sizes+30))==(2560,720),file
-        matched.add(hashlib.sha256(data).digest())
-    assert len(matched)==27
+            size=(3840,2160) if key in details else (1920,1080)
+            assert tuple(int.from_bytes(data[i:i+2],'little') for i in (26,28))==size,file
+            signatures.add(hashlib.sha256(data).digest())
+        for key,n in clips.items():
+            file=atlas_dir/folder/f'{key}.mp4'
+            data=file.read_bytes()
+            assert data[4:8]==b'ftyp' and b'avc1' in data[:65536],file
+            # Both views share the track and its single sample clock.
+            start=data.index(b'stsz')
+            assert int.from_bytes(data[start+12:start+16],'big')==n,file
+            sizes=data.index(b'avc1',data.index(b'stsd')+4)
+            assert tuple(int.from_bytes(data[i:i+2],'big') for i in (sizes+28,sizes+30))==(2560,720),file
+            signatures.add(hashlib.sha256(data).digest())
+        assert len(signatures)==2*len(frames)+len(details)+len(clips)
+    inspect_movie('fall',falling,dict.fromkeys(falling[:3],270))
+    inspect_movie('joinery',['bench','trestle','scaffold','bench-a','bench-c','bench-f','collect','carry','deliver','climb','guide','release'],
+                  {'bench':126,'trestle':246,'scaffold':366},['bench-controls','seat','stroke','pickup','walk','place'])
+    import wave
+    import struct
+    sound=set()
+    for bank in ['nail','plank','cradle']:
+        for take in range(3):
+            file=ROOT/'assets/sound'/f'{bank}{take}.wav'
+            with wave.open(str(file),'rb') as cue:
+                assert (cue.getframerate(),cue.getnchannels(),cue.getsampwidth())==(32000,1,2)
+                n=cue.getnframes()
+                samples=struct.unpack('<%dh'%n,cue.readframes(n))
+                assert 11200<n<26000 and max(map(abs,samples[:320]))>2400,file
+                assert max(map(abs,samples))<27000 and max(map(abs,samples[-16:]))<280,file
+            sound.add(hashlib.sha256(file.read_bytes()).digest())
+    assert len(sound)==9
+    print('PASS 738 paired frames of construction, six 4K views and nine individual sound effects')
     motion=ROOT/'assets/structures/loose/motion.bin'
     assert motion.stat().st_size==141*1024*8
     print('PASS twelve pairs of collapse views, three synchronized clips and the panel motion atlas')
@@ -213,6 +231,14 @@ def main():
         assert 'commons.wikimedia.org/wiki/File:' in attribution
         assert 'creativecommons.org/' in attribution or 'Public domain' in attribution
     print('PASS nine verge and field reference records')
+    bench=ROOT/'reference/joinery'
+    record=(bench/'SOURCES.txt').read_text(encoding='utf-8')
+    for name in ['lift','band','bib','wear','brim','backs','brace','shop','claw','measure']:
+        filename=name+'.jpg'
+        attribution=record.split('\n'+filename+'\n',1)[1].split('\n\n')[0]
+        assert hashlib.sha256((bench/filename).read_bytes()).hexdigest() in attribution
+        assert 'commons.wikimedia.org/wiki/File:' in attribution and 'creativecommons.org/' in attribution
+    print('PASS ten worksite and crew reference records')
     masonry=ROOT/'reference/masonry'
     record=(masonry/'SOURCES.txt').read_text(encoding='utf-8')
     for name in ('rebar.jpg','aggregate.jpg','timber.jpg','wire.jpg'):

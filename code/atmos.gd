@@ -41,6 +41,7 @@ func present(state, roots):
 	entities_by_id = roots
 	mix.sim = state
 	mix.stop_glass()
+	mix.stop_work()
 	effects.sim = state
 	effects.previous.clear()
 	effects.billows.clear()

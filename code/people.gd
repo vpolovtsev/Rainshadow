@@ -34,6 +34,7 @@ class Section extends Node3D:
 				actor.waiting = true
 
 var sources = {}
+var builders = {}
 var fabrics = {}
 
 func cloth(faction: int, shade: int) -> ShaderMaterial:
@@ -53,8 +54,11 @@ func cloth(faction: int, shade: int) -> ShaderMaterial:
 	return fabrics[index]
 
 func spawn(e: Dictionary) -> Node3D:
-	if not sources.has(e.faction):
-		sources[e.faction] = load(DIRECTORY + "crew_%d.glb" % e.faction)
+	var workwear=preload("res://code/people/load.gd").workwear(e.design)
+	var actors=builders if workwear else sources
+	if not actors.has(e.faction):
+		var cut="builder_%d.glb" if workwear else "crew_%d.glb"
+		actors[e.faction]=load(DIRECTORY + cut % e.faction)
 	var group = Section.new()
 	group.alignment = e.yaw
 	var rng = RandomNumberGenerator.new()
@@ -71,7 +75,7 @@ func spawn(e: Dictionary) -> Node3D:
 		# tied to faction. Stagger the opening strides, then pace by distance.
 		var face = identity(e.id,i)
 		actor.carriage = i
-		actor.fit(sources[e.faction].instantiate(), cloth(e.faction, face), slots[i]+shift, size, shades, heavy, rng)
+		actor.fit(actors[e.faction].instantiate(), cloth(e.faction, face), slots[i]+shift, size, shades, heavy, rng)
 		actor.gear.fit(actor,e.design,e.faction)
 		actor.cycle = fposmod(e.id*.369 + i*.39 + actor.cycle*.068, 1.0)
 		actor.visible = i < e.count

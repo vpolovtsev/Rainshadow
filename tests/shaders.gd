@@ -37,7 +37,7 @@ const NEEDED={
 	"code/hamlet/mortar.gdshader":["mortar","grit","pigments","relief","landings","scale_y","grimed","released","flight_row"],
 	"code/hamlet/masonry.gdshader":["viewed_frame","window_marks","window_row","fractures","entry","hinge","pigments","distress","built","demolish","fall_time","powder"],
 	"code/people/cloth.gdshader":["page_focus","water_marks"],
-	"code/fieldwork.gdshader":["work","weave","enamel","timber","rings","handoff","cloth_pivot","webbing"]
+	"code/fieldwork.gdshader":["work","seating","pigment","weave","enamel","timber","rings","handoff","cloth_pivot","webbing"]
 }
 
 func examine(path:String):

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en" class="roadside rooms">
+<!-- [FICTIONAL] Two builds on the same worksite clock. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Work crews</title>
+<link rel="stylesheet" href="comparison.css">
+<style>
+[hidden]{display:none!important}
+#moving{position:absolute;inset:0}
+#moving canvas{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+.split #later{clip-path:inset(0 0 0 var(--edge,50%))}
+.screen #later{visibility:hidden}
+#controls{margin-top:11px;border-top:1px solid var(--rule);padding-top:12px}
+#controls button,select{border:1px solid var(--rule);border-radius:0;padding:7px 11px;font:15px Barlow,system-ui,sans-serif}
+select{color:#e3fff7;background:#142529}
+#controls button#play{color:#0c1619;background:var(--mint);min-width:72px}
+#timeline{display:flex;align-items:center;gap:12px}
+#timeline input{flex:1;accent-color:var(--rust)}
+#timeline output{min-width:11.4em;text-align:right}
+#transport{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:10px}
+#transport a{margin-left:auto;font-size:15px}
+#transport .jump{border-color:#51686b}
+figure[aria-busy=true]::after{content:"Loading motion…";position:absolute;left:1rem;bottom:1rem;background:#0c1619dd;padding:8px 11px}
+#cue{background:#142529;color:var(--mint);border:1px solid #51686b;border-radius:0;padding:5px 11px;font:15px Barlow,system-ui,sans-serif}
+#notice{color:var(--rust);margin:7px 0}
+#scenes button:nth-child(4){grid-column-start:1}
+#scenes button:nth-child(-n+3){margin-bottom:9px}
+#scenes button:nth-child(-n+3) span{color:var(--mint)}
+#phase{margin-left:auto;font-size:11px}
+@media(max-width:540px){#phase{width:100%}#transport a{margin-left:0}#controls button,select{padding:6px 8px}}
+</style>
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Work crews</h1></div><span class="meta">City &nbsp; · &nbsp; 17091 &nbsp; · &nbsp; High &nbsp; / &nbsp; 30 Hz</span></header>
+<main>
+<section>
+<nav aria-label="Comparison"></nav>
+<figure id="frame" aria-label="Earlier and revised versions">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<div id="moving" hidden><canvas id="earlier" width="1280" height="720"></canvas><canvas id="later" width="1280" height="720"></canvas></div>
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Revised</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+<video id="strip" muted playsinline hidden></video>
+<p id="notice" role="status" hidden></p>
+<div id="controls" hidden>
+<div id="timeline"><input id="scrub" type="range" min="0" max="125" step="1" value="7" aria-label="Frame"><output id="clock" for="scrub"></output></div>
+<div id="transport">
+<button id="play">Play</button>
+<button id="back" title="Previous frame (,)" aria-label="Previous frame">−1</button>
+<button id="ahead" title="Next frame (.)" aria-label="Next frame">+1</button>
+<select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option></select>
+<button class="jump" id="wall">Tap</button><button class="jump" id="rear">Next nail</button>
+<small id="phase"></small>
+<a id="filmLink" target="_blank" rel="noopener">Paired video</a>
+</div>
+</div>
+</section>
+<aside>
+<div id="scenes" role="group" aria-label="Three motion studies and nine stills"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit" id="caption"></p>
+<p class="credit" id="listen">Sound sample &nbsp; <button id="cue" type="button">Hammer</button></p>
+<audio id="sample" preload="none"></audio>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener">Earlier image</a> &nbsp; · &nbsp; <a id="rightFile" target="_blank" rel="noopener">Revised image</a></p>
+</aside>
+</main>
+<footer><p>Drag to compare. ← → Scene &nbsp; B Earlier &nbsp; K Play or pause &nbsp; , . Step one frame</p><a href="verges.html">Road verges</a><a href="fall.html">Collapse</a><a href="rooms.html">Open rooms</a><a href="salvage.html">Loose panels</a><a href="earth.html">Broken ground</a><a href="index.html">Landscapes</a><a href="../JOINERY.md">Details and sources</a></footer>
+<script>
+const folder='joinery',files=['old','new'],modes=['Split','Earlier','Revised']
+const views=[
+ ["bench","▶ Bench","Three taps to seat a nail","Step through the contact. The face reaches the nail and stays with it as it sinks. The next row of strokes begins a little farther along the same plank.",7],
+ ["trestle","▶ Carry","Between two trestles","Follow the end of the board from the rack to the bench. Compare the grip through the turn and the short pause before the worker lets go.",78],
+ ["scaffold","▶ Lift","Above the workbench","Follow the worker up the ladder. New joints, ties, safety netting and crew clothing share the original climb and delivery timing.",218],
+ ["bench-a","Grip","Where the hand closes","The fingers wrap around a ribbed oval grip. Compare the position of the worker’s right elbow and the clear space between the shaft and the bib."],
+ ["bench-c","Swing","The top of the arc","Watch how much of the tool clears the vest. The narrow face catches a brighter highlight than the curved claw."],
+ ["bench-f","Meeting","Two jobs at one bench","The near worker braces the front board while the second worker rests the incoming piece on the clear side."],
+ ["collect","Rack","The first lift","Look along the edge of the board above the short stack. The hands arrive before the timber starts to rise."],
+ ["carry","Turn","Carrying the load","The plank stays in both hands as the carrier turns away from the rack. Each work hat has a curved peak and a separate adjustment band."],
+ ["deliver","Handoff","Return the board to rest","The same board crosses the final gap. Look for the paired marks near its end and compare the reflective shoulder bands across the two workers."],
+ ["climb","Ladder","From ground to platform","Watch the left edge of the screen for the toe board and tied mesh. The deck hand keeps the earlier contacts with the rungs."],
+ ["guide","Cradle","Guide the panel","The sling crosses the deck hand’s fitted work vest. Above the orange rail, the net bows between fixed points."],
+ ["release","Release","Clear of the load","A paler hard hat distinguishes the worker on the upper platform. Its short brim exposes the face as the worker looks up."]
+]
+const section=i=>i<3?'Motion':i<6?'Workbench':i<9?'Timber':'Scaffold'
+const movieNote='Both views share a 30 fps timeline. The clips are silent. Audition a separate game sound below, or open the linked stills at 1920 × 1080.'
+const timelines={
+ bench:{frames:126,first:['Tap',7],second:['Next nail',41],phase:n=>n<30?'First nail':n<90?'Second nail':'Third nail'},
+ trestle:{frames:246,first:['Pickup',23],second:['Set down',145],phase:n=>n<42?'Lift':n<119?'Carry':n<167?'Set down':'Return'},
+ scaffold:{frames:366,first:['Guide',183],second:['Landing',241],phase:n=>n<109?'Climb':n<183?'Lift':n<241?'Guide':n<265?'Set down':'Descent'}
+}
+const timelineFor=key=>timelines[key]
+</script>
+<script src="comparison.js"></script>
+<script src="motion.js"></script>
+<script>
+const sample=get('sample'),cue=get('cue')
+let nextTake=0
+function soundForScene(){
+ sample.pause()
+ nextTake=0
+ cue.textContent=['Hammer','Plank','Cradle'][active<3?active:Math.floor(active/3)-1]
+}
+cue.onclick=async()=>{
+ const take={Hammer:'nail',Plank:'plank',Cradle:'cradle'}[cue.textContent]
+ sample.src='../../assets/sound/'+take+(nextTake++%3)+'.wav'
+ sample.volume=.46
+ try {await sample.play()} catch(error){if(error.name!=='AbortError')get('listen').textContent='Audio unavailable'}
+}
+frame.addEventListener('scenechange',soundForScene)
+soundForScene()
+</script>
+</html>

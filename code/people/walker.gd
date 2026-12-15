@@ -382,6 +382,10 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	var h = frames[0]
 	var weight: float = right.load_share() - left.load_share()
 	var root = Vector3(h.x + weight*.022, h.y - burden*.022 - absf(push)*.29 + breath*.004 - gear.lean*.064-gear.crouch*.215, h.z - push*.22)
+	# A fixed worktop is the same height for every build and every grade.
+	if gear.kit=="mallet" and gear.station:
+		rig.set_bone_pose_position(bones[0],root)
+		root.y-=gear.job.dip(self)
 	# Rise out of a shortened stance over several frames. The support leg
 	# sets the ceiling, never a boot still crossing the air behind the hip.
 	root.y = minf(root.y,minf(left.limit_height(root),right.limit_height(root)))

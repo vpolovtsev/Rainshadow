@@ -6,6 +6,7 @@ const ALTITUDE = [0.,0.,0.,0.,34.,22.,5.5,82.,19.5,0.]
 const INSPECT = [1.03,1.05,1.41,1.7,.17,.13,.14,.95,1.22,1.34]
 const MAX_REMAINS = 34
 signal wreck_ready(scatter)
+signal site_sound(point:Vector3,take:String,level:float)
 var sandbox_paint=false
 var sim
 var hamlet
@@ -257,6 +258,7 @@ func pose_site(root,e,dt:float,clock:float,lens:Vector3):
 			var site = Construction.new()
 			root.add_child(site)
 			site.scale = Vector3.ONE/root.scale
+			site.contact.connect(site_sound.emit)
 			site.setup(sources[0],e)
 			if root.preview: site.cycle=0.
 			root.worksite = site

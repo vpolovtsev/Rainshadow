@@ -308,6 +308,55 @@ const {pathToFileURL}=require('node:url')
    if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','verges-'+width+'.png'),fullPage:true})
   }
   console.log('PASS 15 verge pairs, landscape retained through changes of lens, full frames, anchor and narrow to 4K')
+  await page.locator('footer a[href="joinery.html"]').click()
+  await page.waitForURL('**/joinery.html',{waitUntil:'load'})
+  await page.setViewportSize({width:1280,height:800})
+  const crews=[['bench',126,7,7,41,'nail'],['trestle',246,78,23,145,'plank'],['scaffold',366,218,183,241,'cradle']]
+  const sample=page.locator('#sample')
+  await sample.evaluate(audio=>{audio.muted=true})
+  for(const [i,[clip,length,poster,start,end,effect]] of crews.entries()){
+   if(i)await page.locator('#scenes button').nth(i).click()
+   await atFrame(poster)
+   const dims=await movie.evaluate(m=>[m.videoWidth,m.videoHeight,Math.round(m.duration*30),m.paused,m.src.split('/').pop()])
+   assert.deepEqual(dims,[2560,720,length,true,clip+'.mp4'])
+   await page.locator('#wall').click()
+   await atFrame(start)
+   await page.locator('#rear').click()
+   await atFrame(end)
+   await page.keyboard.press('.')
+   await atFrame(end+1)
+   await page.locator('#scrub').fill(String(length-1))
+   await atFrame(length-1)
+   await page.locator('#play').click()
+   await page.waitForFunction(()=>!document.getElementById('strip').paused&&Number(document.getElementById('moving').dataset.frame)<20)
+   await page.keyboard.press('k')
+   for(let j=0;j<3;j++){
+    await page.locator('#cue').click()
+    await page.waitForFunction(name=>{
+     const a=document.getElementById('sample')
+     return a.readyState>=2&&a.currentSrc.endsWith(name)&&a.duration>.35
+    },effect+j+'.wav')
+   }
+  }
+  const details=['bench-a','bench-c','bench-f','collect','carry','deliver','climb','guide','release']
+  for(const [i,name] of details.entries()){
+   await page.locator('#scenes button').nth(i+3).click()
+   for(const [id,tag] of [['screen','old'],['hybrid','new']]){
+    const art=page.locator('#'+id)
+    await art.evaluate(async el=>await el.decode())
+    assert.deepEqual(await art.evaluate(el=>[el.naturalWidth,el.naturalHeight,el.src.split('/').pop()]),[1920,1080,name+'-'+tag+'.webp'])
+   }
+   assert.equal(await sample.evaluate(a=>a.paused),true)
+   assert.equal(await reel.isVisible(),false)
+  }
+  await page.keyboard.press('ArrowRight')
+  await atFrame(7)
+  for(const [width,height] of [[360,812],[820,1100],[1366,850],[3840,2160]]){
+   await page.setViewportSize({width,height})
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+   if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','joinery-'+width+'.png'),fullPage:true})
+  }
+  console.log('PASS 738 paired worksite frames, variable movie lengths, nine native pairs and nine Foley samples')
   assert.deepEqual(errors,[])
   console.log('PASS 30 landscape, 12 lighting, 18 street, 12 earth, 18 salvage and 38 room frames, comparison controls, frame links, narrow to 4K')
  }finally{await browser.close()}

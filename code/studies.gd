@@ -111,6 +111,10 @@ func _controls():
 	steps.append(panel.key(Rect2(254,401,52,32),"Room",_phase.bind(6),Plate.CHOICE))
 	steps.append(panel.key(Rect2(308,401,42,32),"Lift",_phase.bind(7),Plate.CHOICE))
 	steps.append(panel.key(Rect2(18,601,134,26),"Wall finish",_phase.bind(8),Plate.CHOICE,"K"))
+	steps.append(panel.key(Rect2(158,601,94,26),"Bench",_phase.bind(SiteStudy.BENCH),Plate.CHOICE,"J"))
+	steps.append(panel.key(Rect2(256,601,94,26),"Carry",_phase.bind(SiteStudy.CARRY),Plate.CHOICE,"B"))
+	steps[SiteStudy.BENCH].tooltip_text="Repeat the workbench animation in close-up."
+	steps[SiteStudy.CARRY].tooltip_text="Follow the timber from rack to bench."
 	wall_help=panel.label(Rect2(158,601,192,26),"",12,Plate.SECONDARY,true)
 	next_wall=panel.key(Rect2(158,601,192,26),"Next wall",_wall_cycle,Plate.BUTTON,"N")
 	replay_key=panel.key(Rect2(18,488,164,36),"Replay",_restart,Plate.BUTTON,"R")
@@ -146,7 +150,12 @@ func _choices():
 			roles[i].set_card(i,faction,site_mode)
 			roles[i].accessibility_name=title if site_mode else Book.title(i,faction)
 			roles[i].set_choice(i==(site_index if site_mode else role))
+	var joiners=site_mode and site_index in [1,2,3,4]
 	for i in steps.size():
+		if i in [SiteStudy.BENCH,SiteStudy.CARRY]:
+			steps[i].visible=joiners and phase!=8
+			steps[i].set_choice(i==phase,not joiners)
+			continue
 		steps[i].visible=site_mode and (i!=8 or site_index<4)
 		steps[i].set_choice(i==phase,(i==0 and site_index==0) or (i in [2,4] and site_index>4) or (i in [5,6,8] and site_index>3) or (i==7 and site_index not in [1,2,3]))
 	focus_key.visible=site_mode
@@ -159,8 +168,8 @@ func _choices():
 	var walls=site_mode and site_index<4
 	next_wall.visible=walls and phase==8
 	next_wall.disabled=phase!=8
-	wall_help.visible=walls and phase!=8
-	if walls:
+	wall_help.visible=walls and not joiners and phase!=8
+	if walls or joiners:
 		help.visible=false
 		panel.fit_line(wall_help,"V Glass  U Room  D Damage" if site_index==0 else "V Glass  U Room  L Lift")
 	_rate(playback)
@@ -196,6 +205,7 @@ func _role(value):
 		if phase in [5,6,8] and site_index>3: phase=1
 		if phase==0 and site_index==0: phase=1
 		if phase==7 and site_index not in [1,2,3]: phase=1
+		if phase in [SiteStudy.BENCH,SiteStudy.CARRY] and site_index not in [1,2,3,4]: phase=1
 	else: role=value
 	_change()
 
@@ -475,6 +485,12 @@ func _focus():
 		zoom=1.
 		theta=.30 if site.phase==3 else 0.
 		game.camera.elevation=.097 if site.phase==3 else .18
+		if site.phase==SiteStudy.BENCH:
+			theta=-.238
+			game.camera.elevation=.213
+		if site.phase==SiteStudy.CARRY:
+			theta=-.756
+			game.camera.elevation=.215
 		if site.phase==7:
 			theta=.806
 			game.camera.elevation=.176
@@ -663,7 +679,7 @@ func _site_setup():
 	cam.bearing=actor.yaw+2.64
 	cam.elevation=.39 if site_index<5 else .53
 	cam.follows=true
-	if phase in [5,6,7,8]: _focus()
+	if phase in [5,6,7,8,SiteStudy.BENCH,SiteStudy.CARRY]: _focus()
 	cam.range_m=site.frame_range()
 	game.cue("ui")
 
@@ -814,6 +830,8 @@ func _unhandled_input(event):
 				if site_mode: _phase(5 if event.keycode==KEY_V else 6)
 				else: return
 			KEY_K: _phase(8)
+			KEY_J: _phase(SiteStudy.BENCH)
+			KEY_B: _phase(SiteStudy.CARRY)
 			KEY_N: _wall_cycle()
 			KEY_W: _windscreen()
 			KEY_M: _stride()

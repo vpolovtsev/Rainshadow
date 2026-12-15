@@ -7,6 +7,7 @@ const Hand=preload("res://code/hamlet/deck_hand.gd")
 const GROUND=.469
 const CLEAR=3.233
 const LAND=2.992
+const SEATED=.635
 const OUT=-1.061
 const BEAM=4.236
 const X=2.875
@@ -74,7 +75,7 @@ func _move(p:float):
 	var carry=smoothstep(.449,.567,p)
 	var returning=smoothstep(.739,.829,p)
 	var released=smoothstep(.689,.753,p)
-	var lower_to_seat=smoothstep(.575,.635,p)
+	var lower_to_seat=smoothstep(.575,SEATED,p)
 	var close=smoothstep(.646,.68,p)
 	var lift=lerpf(GROUND,CLEAR,lifting)
 	var top=lerpf(lift,LAND,lower_to_seat)
@@ -89,7 +90,7 @@ func _move(p:float):
 	var axes=Basis.from_euler(tilt)
 	var center=Vector3(drift,lerpf(top,3.273,released),travel-sway)
 	head.transform=Transform3D(axes,center)
-	held=p<.635
+	held=p<SEATED
 	bundle.transform=head.transform if held else Transform3D(Basis.IDENTITY,Vector3(.0,LAND,.0))
 	for i in 2:
 		var s=2.*i-1.

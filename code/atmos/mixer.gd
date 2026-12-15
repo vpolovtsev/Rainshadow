@@ -20,6 +20,7 @@ var air = {}
 var world = []
 var desk = []
 var steps = []
+var benches=[]
 var panes=[]
 var next_glass=[-INF,-INF]
 var previous_step={}
@@ -59,6 +60,7 @@ func setup(game, field, weather):
 		clips[key].loop = true
 	for i in 4: desk.append(_flat("Interface"))
 	for i in 8: steps.append(_local("Motion"))
+	for i in 6: benches.append(_local("Motion"))
 	for i in 6: panes.append(_local("Encounters"))
 	for i in 12: strikes.append(_local("Encounters"))
 	for i in N_MOTORS:
@@ -211,6 +213,18 @@ func glass(point:Vector3,time:float,count:int,landed:bool,raised:bool):
 		rate*=.91 if raised else 1.045
 	_place(player,step_take(key),point,5.8,level,rate)
 	next_glass[group]=time+(.256 if landed else (.311 if count>=9 else .168))
+
+# [FICTIONAL] Site sounds are short one-shots. Even at maximum speed
+# the next stroke cannot steal a walking voice or halt an engine.
+func construction(point:Vector3,take:String,level:float):
+	if paused or muted: return
+	var voice=_available(benches)
+	if not voice: return
+	var size=5.4 if take=="cradle" else 4.1
+	_place(voice,step_take(take),point,size,level,rng.randf_range(.953,1.058))
+
+func stop_work():
+	for voice in benches: voice.stop()
 
 func stop_glass():
 	for voice in panes: voice.stop()

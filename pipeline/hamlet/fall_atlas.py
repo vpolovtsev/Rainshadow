@@ -39,16 +39,18 @@ def check(folder,film):
     return re.findall(r'PASS Clear lot for .*',report)
 
 
-def encode(encoder,folder,earlier,revised,key):
+def encode(encoder,folder,earlier,revised,key,parts=None):
     # Concatenate the original frames. The two simultaneous camera views
     # share a single decoder, so scrubbing cannot introduce phase drift.
     cmd=[encoder,'-nostdin','-loglevel','error','-filter_complex_threads','3']
+    parts=parts or [(stage+'-'+key,n) for stage,n in CUTS]
+    count=len(parts)
     graph=[]
     for j,run in enumerate((earlier,revised)):
-        for stage,_ in CUTS:
-            cmd+=['-threads','2','-framerate','30','-i',str(run/(stage+'-'+key)/'%04d.jpg')]
-        inputs=''.join(f'[{i}:v]' for i in range(j*3,j*3+3))
-        graph.append(inputs+f'concat=n=3:v=1:a=0,scale=1280:720:flags=lanczos,setsar=1[strip{j}]')
+        for stage,_ in parts:
+            cmd+=['-threads','2','-framerate','30','-i',str(run/stage/'%04d.jpg')]
+        inputs=''.join(f'[{i}:v]' for i in range(j*count,(j+1)*count))
+        graph.append(inputs+f'concat=n={count}:v=1:a=0,scale=1280:720:flags=lanczos,setsar=1[strip{j}]')
     graph.append('[strip0][strip1]hstack=inputs=2[pair]')
     video=folder/(key+'.mp4')
     cmd+=['-filter_complex',';'.join(graph),'-map','[pair]','-an','-pix_fmt','yuv420p',
@@ -59,7 +61,7 @@ def encode(encoder,folder,earlier,revised,key):
                            '-i',str(video),'-progress','pipe:1','-nostats','-f','null','-'],
                           capture_output=True,text=True,check=True)
     counts=re.findall(r'^frame=(\d+)$',result.stdout,re.M)
-    if not counts or int(counts[-1])!=sum(count for _,count in CUTS):
+    if not counts or int(counts[-1])!=sum(n for _,n in parts):
         raise ValueError(f'Unexpected length {counts} {video}')
     print(key,counts[-1],'paired frames',video.stat().st_size,'bytes',flush=True)
 

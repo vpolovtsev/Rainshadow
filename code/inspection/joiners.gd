@@ -35,6 +35,55 @@ func _capture(tag:String,count:int,stills:Dictionary):
 	rig.record("%s from %.3f to %.3f"%[tag,initial,viewer.stream])
 	rig.check(absf(elapsed-count/30.)<.04 and game.camera.global_position.is_finite(),"Stable clock and camera for "+tag)
 
+# Dedicated study controls come after the matched older camera paths.
+# Leave the comparison film at exactly 738 frames.
+func _studies():
+	var state=[game.sim.time,game.sim.entities.keys(),game.terrain.earth_revision]
+	await rig.key(KEY_J)
+	await rig.draw(4)
+	rig.check(viewer.phase==9 and viewer.site.detail_camera and viewer.stream==.0 and viewer.site.piece.worksite,"Bench view from paused Lift")
+	await rig.key(KEY_F3)
+	await rig.shot("bench-controls")
+	await rig.key(KEY_F3)
+	await rig.key(KEY_SPACE)
+	await rig.draw(10)
+	await rig.shot("seat")
+	await rig.draw(8)
+	await rig.shot("stroke")
+	await rig.draw(38)
+	await rig.shot("pin-two")
+	await rig.key(KEY_SPACE)
+	await rig.key(KEY_C)
+	rig.check(viewer.phase==9 and not viewer.site.detail_camera,"Bench overview")
+	await rig.key(KEY_C)
+	await rig.key(KEY_R)
+	rig.check(viewer.stream==.0 and viewer.site.detail_camera,"Replay at the same workbench")
+	await rig.key(KEY_B)
+	await rig.draw(4)
+	rig.check(viewer.phase==10 and viewer.site.detail_camera and viewer.stream==.0,"Track timber without advancing the clock")
+	var initial=viewer.site.mark()
+	viewer._rate(2)
+	await rig.draw(22)
+	await rig.shot("pickup")
+	await rig.draw(56)
+	await rig.shot("walk")
+	await rig.draw(59)
+	await rig.shot("place")
+	rig.check(initial.distance_to(viewer.site.mark())>2.1 and viewer.site.piece.worksite.crew.members[0].gear.handling,"Camera travelled to the bench with the board")
+	await rig.draw(13)
+	await rig.shot("placed")
+	rig.check(not viewer.site.piece.worksite.crew.members[0].gear.handling and viewer.site.piece.worksite.fitted.visible,"Board released onto the trestle")
+	await rig.draw(97)
+	rig.check(viewer.site.piece.worksite and viewer.site.mark().distance_to(initial)<.3,"A second delivery can start")
+	await rig.key(KEY_K)
+	rig.check(viewer.phase==8 and viewer.next_wall.visible and not viewer.steps[9].visible,"Wall finish keeps the full row for browsing walls")
+	await rig.key(KEY_B)
+	await rig.key(KEY_LEFT)
+	await rig.key(KEY_LEFT)
+	rig.check(viewer.site_index==0 and viewer.phase==1 and viewer.steps[9].disabled,"Unavailable crew cameras retire when switching to command")
+	await rig.key(KEY_J)
+	rig.check(viewer.phase==1 and state==[game.sim.time,game.sim.entities.keys(),game.terrain.earth_revision],"Crew studies leave the skirmish alone")
+
 func run(inspection):
 	rig=inspection
 	game=rig.game
@@ -66,6 +115,7 @@ func run(inspection):
 	var before=viewer.stream
 	await rig.draw(6)
 	rig.check(viewer.stream==before,"Crew playback holds")
+	if not film: await _studies()
 	await rig.key(KEY_ESCAPE)
 	await rig.draw(5)
 	rig.check(game.mode!="study","Return to deployment")

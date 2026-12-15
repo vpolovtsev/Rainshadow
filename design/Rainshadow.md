@@ -7,6 +7,10 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### At the workbench
+
+[FICTIONAL] The two ground workers share a workbench. One carries timber between trestles. The other drives four nail heads in short groups of three taps. New protective clothing, tools, ties, boards and site sounds follow their motions. **F4 → Structures → Motor pool** gives a close view with **J**, a travelling view with **B** and a view of the ladder and hoist with **L**. **Space** holds the pose, **R** replays it, and **C** returns to the wide view. [Watch the paired cameras](atlas/joinery.html) or [open the new 4K frames](JOINERY.md).
+
 ### Building collapse
 
 [FICTIONAL] Front and rear walls fall in separate groups. The upper floors take longer to come down. A workshop leaves folded sheets, a lodge leaves broken timber, and a block leaves fragments of slabs with their exposed cores. The 21 larger shells have individual front and full piles. The smaller sites share one lower shape. Vehicles can bridge a ridge with their central rollers and rise on their tilted suspension. [Compare the motion](atlas/fall.html) or [review the surface and tests](COLLAPSE.md).

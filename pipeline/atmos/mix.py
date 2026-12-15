@@ -212,6 +212,54 @@ def glazing():
         export('slivers'+str(i),tinkle)
 
 
+# [FICTIONAL] Close carpentry Foley. The original wood, metal and chain
+# masters are credited in reference/atmos/SOURCES.txt. Trim pre-roll
+# before combining them, so a cue begins at the frame of visible contact.
+def joinery():
+    def attack(x, pre=.001):
+        cut=np.flatnonzero(np.abs(x)>np.abs(x).max()*.115)[0]-round(pre*RATE)
+        x=x[max(0,cut):]
+        return x/np.max(abs(x))
+
+    def reflections(name,wave):
+        reflection=band(wave,193,5400)
+        for delay,gain in [(.023,.16),(.057,.114),(.13,.055),(.174,.031)]:
+            add(wave,reflection,delay,gain)
+        export(name,band(wave,79,12900))
+
+    iron=attack(read('clink2.wav'))
+    wood=[attack(pick('wood%02d'%(i+1))) for i in range(3)]
+    thud=[attack(read('thud%d.wav'%i)) for i in (2,3)]
+    for i in range(3):
+        # Short leading tick, a hollow knock through the bench and
+        # three weak inharmonic modes decaying into the nearby walls.
+        t=times(.411)
+        voice=t*0.
+        add(voice,pitch(wood[i],1.06+.061*i),.0005,.86)
+        add(voice,pitch(iron,.86+.069*i),.0,.47)
+        add(voice,pitch(thud[i%2],1.45-.067*i),.003,.39)
+        for freq,damping,level in [(327,47,.18),(1010,89,.127),(3190,35,.069)]:
+            ring=np.sin(TAU*(freq*([.985,1.07,1.018][i]))*t)
+            voice+=level*ring*np.exp(-damping*t)*(1.-np.exp(-5400.*t))
+        reflections('nail%d'%i,voice)
+        # Each end touches a few milliseconds apart. Preserve the rough
+        # recoil while softening the higher metallic partials.
+        pair=np.zeros_like(times(.57))
+        add(pair,pitch(wood[(i+1)%3],.683+.079*i),0.,.87)
+        add(pair,pitch(wood[i],.861),.019+.008*i,.59)
+        add(pair,pitch(band(thud[i%2],82,1357),1.08),.008,.53)
+        add(pair,pitch(wood[i],1.04),.074+.007*i,.111)
+        reflections('plank%d'%i,pair)
+        # A steel cradle takes the load before the loose chain chatters.
+        seat=np.zeros_like(times(.747))
+        file='winch - Marker #%d.wav'%[2,5,7][i]
+        chain=attack(band(read('winch.zip',take=file),380,8800))
+        add(seat,pitch(thud[(i+1)%2],.783+.054*i),0.,.83)
+        add(seat,pitch(iron,.665+.076*i),.012,.39)
+        add(seat,pitch(chain,1.283-.088*i),.018,.2)
+        reflections('cradle%d'%i,seat)
+
+
 def step_and_impact():
     dirt = pick('gravel')
     heel = pick('stone01')
@@ -282,8 +330,9 @@ if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--water',action='store_true',help='Rebuild just the six water steps')
     parser.add_argument('--glass',action='store_true',help='Rebuild the paired glass cues')
+    parser.add_argument('--joinery',action='store_true',help='Rebuild the workbench and landing cues')
     args=parser.parse_args()
-    all_sounds=not (args.water or args.glass)
+    all_sounds=not (args.water or args.glass or args.joinery)
     if all_sounds:
         ambience()
         motor()
@@ -291,3 +340,4 @@ if __name__ == '__main__':
         desk()
     if args.water or all_sounds: water_steps()
     if args.glass or all_sounds: glazing()
+    if args.joinery or all_sounds: joinery()

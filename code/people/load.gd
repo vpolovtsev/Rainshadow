@@ -2,6 +2,7 @@ extends RefCounted
 # [FICTIONAL] Two-arm pose constraints for decorative props. These are
 # anchored in chest space and remain continuous over a change of stride.
 const Props = preload("res://code/fieldwork.gd")
+const Joinery = preload("res://code/people/joinery.gd")
 const CREW = -1
 const LABOURER = -2
 const PORTER = -3
@@ -14,6 +15,7 @@ var model
 var variant = 0
 var style = 0
 var kit
+var job
 var accessories=[]
 var reader:MeshInstance3D
 var focus=0.
@@ -25,14 +27,25 @@ func _mount(rig,bone):
 	node.bone_name = bone
 	return node
 
+static func workwear(design:int) -> bool:
+	return design in [CREW,LABOURER,RECEIVER]
+
 func fit(actor,design:int,faction:int):
 	variant = design
 	style = actor.carriage
 	var rig = actor.rig
 	var chest = _mount(rig,&"Chest")
-	if design in [CREW,LABOURER,RECEIVER]:
+	if design==CREW: job=Joinery.new()
+	if workwear(design):
 		accessories.append(Props.attach(_mount(rig,&"Head"),"helmet",120.))
 		accessories.append(Props.attach(chest,"vest",120.))
+		accessories[0].position.y=.012
+		accessories[0].rotation.x=.158
+		var deck=design==RECEIVER
+		var cap=Vector3(.89,3.73,18.6) if deck else (Vector3(1.05,2.41,.57) if style==0 else Vector3.ONE)
+		var bib=Vector3(.946,1.72,.81) if deck else (Vector3(.96,1.41,.84) if style==0 else Vector3(1.,.91,.74))
+		accessories[0].set_instance_shader_parameter(&"pigment",cap)
+		accessories[1].set_instance_shader_parameter(&"pigment",bib)
 		kit = "toolbox" if design==LABOURER else ("timber" if style==0 else "mallet")
 		if design==RECEIVER: kit="rigging_vest"
 	elif design==PORTER: kit="sack%d"%style
@@ -209,31 +222,9 @@ func move(actor,clock:float,rest:float,breath:float,lag=Vector3.ZERO,close=true)
 		model.transform=carry*turn.affine_inverse()
 		_support(actor,carry)
 	elif kit=="timber":
-		model.visible = handling
-		if not handling and lean<.12: return
-		var board = Transform3D(Basis.from_euler(Vector3(.012+lean*.286,(-.11+.076*walk)*(1.-lean),(.072+rise*.029)*(1.-lean))),
-			Vector3(0.,-.121+rise*.019-.089*lean,-.347-.067*lean))
-		if station and lean>0.:
-			var chest = actor.rig.global_transform*actor.rig.get_bone_global_pose(actor.bones[2])
-			var rest_pose = station.global_transform.rotated_local(Vector3.UP,PI)
-			board=board.interpolate_with(chest.affine_inverse()*rest_pose,lean)
-		model.transform = board
-		for i in 2: _reach(actor,i,board*Vector3((i*2-1)*.243,.078,.103),.53,-.33)
+		job.carry(actor,rise,walk,lag)
 	elif kit=="mallet":
-		var t = clock*5.41+sin(clock*.924)*.54
-		var strike = (cos(t)*.5+.5)*(1.-smoothstep(.6,.99,sin(clock*1.76)))
-		var hand = Vector3(.199,-.126+strike*.279,-.381+.097*strike)
-		var hold = Vector3(-.176,-.186,-.415+.011*sin(t+.42))
-		var action = Basis.from_euler(Vector3(-PI*.5+strike*1.98,-.143,.024))
-		if station:
-			var chest = actor.rig.global_transform*actor.rig.get_bone_global_pose(actor.bones[2])
-			var table = chest.affine_inverse()*station.global_transform
-			hand = table*Vector3(.247,.977+strike*.264,.339+strike*.062)
-			action = table.basis*action
-			hold = table*Vector3(-.121,1.021,.142+.011*sin(t+.42))
-		model.transform = Transform3D(action,hand)
-		_reach(actor,1,hand+Vector3(.016,.065,.068),.8,-.11)
-		_reach(actor,0,hold,.69,-.12)
+		job.bench(actor)
 	elif kit=="toolbox" or kit=="aid":
 		var sign_x = -1. if style%2==0 else 1.
 		var at = Vector3(sign_x*.373,-.249+.053*absf(walk),-.098+.169*walk*sign_x)

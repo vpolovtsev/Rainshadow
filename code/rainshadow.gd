@@ -282,6 +282,7 @@ func _load_field(brief:bool, sandbox:bool=false):
 	atmos.entities_by_id = nodes
 	atmos.setup(sim,terrain)
 	company.wreck_ready.connect(atmos.watch_debris)
+	company.site_sound.connect(atmos.mix.construction)
 	hamlet.panels.released.connect(atmos.effects.billows.collapse)
 	hamlet.chips.released.connect(atmos.effects.billows.flake)
 	hamlet.glazing.heard.connect(atmos.mix.glass)

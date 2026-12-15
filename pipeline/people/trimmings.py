@@ -86,6 +86,9 @@ def front(c,n):
             c.tape([(u,y+.071,z+.007),(u+.002,y+.027,z+.012),(u,y-.008,z+.014),(u-.003,y-.047,z+.011),(u-.005,y-.068,z+.001)],.028,group,2)
             c.pouch((u,y-.026,z+.014),(.022,.017,.007),group,3)
             c.tape([(u-.016,y-.025,z+.022),(u+.016,y-.025,z+.022)],.012,group,5,axis=(0,1,0))
+
+
+def belt_loops(c):
     # An arcing fabric waist belt. End and free tail are intentionally offset.
     def belt(a):
         return np.array([.219*sin(a),1.045+.005*sin(3*a),-.013+.186*cos(a)])

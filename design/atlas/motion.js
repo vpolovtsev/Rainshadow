@@ -2,13 +2,14 @@
 // The fallback images are native stills from the selected instant.
 const strip=get('strip'), moving=get('moving'), controls=get('controls'), scrub=get('scrub')
 const paint=['earlier','later'].map(id=>get(id).getContext('2d',{alpha:false}))
-const rate=30, lastFrame=269
+const rate=30
+let reelInfo=null, lastFrame=0
 let ready=false, nextPaint=0, wanted=0, revision=0
 
 function clockAt(n){
  scrub.value=n
- get('clock').textContent=String(n+1).padStart(3,'0')+' / 270 · '+(n/rate).toFixed(2)+' s'
- get('phase').textContent=n<21?'Intact':n<166?'Front wall':'Rear wall'
+ get('clock').textContent=String(n+1).padStart(3,'0')+' / '+reelInfo.frames+' · '+(n/rate).toFixed(2)+' s'
+ get('phase').textContent=reelInfo.phase(n)
 }
 function render(time){
  if(!ready||strip.readyState<2||strip.seeking)return
@@ -101,15 +102,20 @@ function loadScene(){
   return
  }
  const job=revision
+ reelInfo=timelineFor(key)
+ lastFrame=reelInfo.frames-1
+ scrub.max=String(lastFrame)
+ get('wall').textContent=reelInfo.first[0]
+ get('rear').textContent=reelInfo.second[0]
  const url=folder+'/'+key+'.mp4'
- get('caption').textContent='Both views share a 30 fps timeline. Play at half speed or step through the break. The links below show the opening comparison at 1920 × 1080.'
+ get('caption').textContent=movieNote
  frame.setAttribute('aria-busy','true')
  get('filmLink').href=url
  wanted=marker
  clockAt(marker)
  strip.onloadedmetadata=()=>{
   if(revision!==job)return
-  if(strip.videoWidth!==2560||strip.videoHeight!==720||Math.abs(strip.duration-9)>.01){
+  if(strip.videoWidth!==2560||strip.videoHeight!==720||Math.abs(strip.duration-reelInfo.frames/rate)>.01){
    unavailable()
    return
   }
@@ -128,8 +134,8 @@ scrub.oninput=()=>seek(Number(scrub.value))
 get('play').onclick=toggle
 get('back').onclick=()=>seek(Number(scrub.value)-1)
 get('ahead').onclick=()=>seek(Number(scrub.value)+1)
-get('wall').onclick=()=>seek(21)
-get('rear').onclick=()=>seek(166)
+get('wall').onclick=()=>seek(reelInfo.first[1])
+get('rear').onclick=()=>seek(reelInfo.second[1])
 get('speed').onchange=e=>{strip.playbackRate=Number(e.target.value)}
 frame.addEventListener('scenechange',loadScene)
 window.addEventListener('keydown',e=>{

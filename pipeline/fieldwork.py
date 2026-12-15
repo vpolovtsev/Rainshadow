@@ -1,64 +1,16 @@
 """[FICTIONAL] Rainshadow field kit, work crews, scaffolding and occupied lots.
 Build with python -B pipeline/fieldwork.py. No runtime generator or network access.
 """
-from pathlib import Path
 from math import pi, sin, cos, atan2
 import sys
-import struct
 import numpy as np
 from scipy.spatial.transform import Rotation
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT / 'pipeline' / 'column'))
-from detail import Detail,rgb
-from export import visibility
-from drape import cloth_grid, satchel, WEB, KHAKI, MOSS, SHALE
+from fieldkit import (Batch, rgb, STEEL, ZINC, BLACK, WOOD, RED, CREAM, CLOTH,
+                      METAL, CANVAS, OAK, PAINT, SHALE, GOLD, ROPE, ORANGE)
+from drape import cloth_grid, satchel, WEB, KHAKI, MOSS
 from workshop import hamper
-OUT = ROOT / 'assets' / 'fieldwork'
-OUT.mkdir(parents=True,exist_ok=True)
-
-STEEL, ZINC, BLACK, GOLD, WOOD, ROPE, RED, CREAM, ORANGE, CLOTH = map(
-    rgb,['615f59','a3a097','252424','d9a62b','aa8254','8b775b','ad402b','d5d2bc','e96422','686350'])
-METAL, CANVAS, OAK, PAINT, MESH = range(5)
-
-
-class Batch(Detail):
-    def __init__(self):
-        super().__init__()
-        self.last = 0
-        self.tags = []
-
-    def mark(self, surface=METAL, start=0., end=2.):
-        for p in self.parts[self.last:]:
-            self.tags.append(np.tile([surface,start,end],(len(p.position),1)))
-        self.last=len(self.parts)
-
-    def beam(self,a,b,w,d,color):
-        # Extruded tie with rolled top corners. Long axis along local X.
-        axis=np.subtract(b,a)
-        length=np.linalg.norm(axis)
-        x=axis/length
-        z=np.cross(x,[0,1,0] if abs(x[1])<.96 else [0,0,1])
-        z/=np.linalg.norm(z)
-        self.case(np.add(a,b)*.5,(length,w,d),color,min(w,d)*.126,np.stack([x,np.cross(z,x),z]).T)
-
-    def save(self,name,scale=1.):
-        self.mark()
-        xyz=np.vstack([p.position for p in self.parts]).astype('f')
-        normal=np.vstack([p.normal for p in self.parts]).astype('f')
-        offset=np.cumsum([0]+[len(p.position) for p in self.parts[:-1]])
-        tri=np.vstack([p.faces+n for p,n in zip(self.parts,offset)]).astype('i')
-        shade=visibility(xyz*scale,normal,tri)[:,None]
-        pigment=np.vstack(self.colours)*(.24+.76*shade)
-        tags=np.vstack(self.tags)
-        colors=np.c_[np.sqrt(np.clip(pigment,0,1)),np.ones(len(xyz))]
-        uv=np.c_[tags[:,0],shade]
-        with (OUT/(name+'.bin')).open('wb') as file:
-            file.write(struct.pack('<II',len(xyz),tri.size))
-            for arr in (xyz,normal,uv,tags[:,1:],colors):
-                assert len(arr)==len(xyz) and np.isfinite(arr).all()
-                file.write(arr.astype('<f4').tobytes())
-            file.write(tri[:,::-1].astype('<u4').tobytes())
-        print(name,len(tri),flush=True)
+from carpentry import timber, scaffold, stations
+from workwear import ppe
 
 
 def _soft_corners(profile,variant):
@@ -297,203 +249,6 @@ def baggage(medic):
     a.save('aid' if medic else 'toolbox',4.)
 
 
-def ppe():
-    # Visor with an oval crown over the original helmet and a short turned lip.
-    a=Batch()
-    # Rolled brim, shaped crown, raised ribs, nape clasp and reflective tape.
-    # Use a shared strip for each curved shell and a crease at the tape.
-    angles=np.arange(40)*2*pi/40
-    def ring(level,r,bias=0.):
-        bill=np.maximum(0.,np.sin(angles))**5
-        return np.c_[.152*r*np.cos(angles),level-.017*bias*bill,
-                     -.18*r*np.sin(angles)-.013-.034*bill*bias]
-    def shell(rings,color):
-        xyz=np.stack([ring(*values) for values in rings])
-        # The crown rises toward +Y, with a pressed lip at the edge.
-        cloth_grid(a,xyz[:,::-1,:],color,1.,True)
-    shell([(.076,.952),(.078,1.049),(.082,1.128,1.)],SHALE*.78)
-    shell([(.082,1.128,1.),(.086,1.14,1.),(.092,1.124,.97),(.103,1.008,.23),(.114,1.)],ORANGE*.91)
-    shell([(.114,1.),(.117,1.003),(.13,.988),(.132,.976)],CREAM*.92)
-    shell([(.132,.976),(.147,.964),(.173,.912),(.197,.808),(.213,.691),
-           (.226,.462),(.232,.247),(.234,.004)],ORANGE*.897)
-    for x in [-.046,0.,.046]:
-        profile=[(-.136,.195),(-.113,.212),(-.091,.222),(-.051,.233),
-                 (.002,.236),(.061,.228),(.09,.218),(.107,.203)]
-        # The ribs follow the dome and disappear into the brim.
-        profile=np.array(profile)
-        profile[:,1]-=.007*abs(x)/.046
-        for (z,y),(p,q) in zip(profile,profile[1:]):
-            a.beam((x,y,z),(x,q,p),.009,.014,ORANGE*.959)
-    for sign in [-1,1]:
-        a.case((.149*sign,.119,-.026),(.008,.032,.058),SHALE,.003)
-        a.case((.154*sign,.12,-.026),(.007,.016,.036),ZINC,.003)
-        for j in range(3):
-            a.case((.147*sign,.153,-.023+.017*j),(.006,.011,.006),SHALE,.002)
-    a.case((0.,.094,.171),(.082,.034,.021),SHALE,.006)
-    a.case((0.,.093,.182),(.028,.025,.009),STEEL,.003)
-    a.mark(PAINT)
-    a.save('helmet',3.)
-    # Contoured high-visibility bib. The shoulder bands join the rear panel
-    # above the collar, then wrap around the short pouch on the shirt back.
-    a=Batch()
-    def jacket(u,v,back):
-        radius=.197 if back else .162
-        x=u*radius
-        y=v+.005*sin(u*4.2+v*32.)
-        amount=abs(u)
-        wave=.0037*sin(u*26.+v*19.)+.0027*cos(u*8.-v*17.)+.0042*sin(11.*u-28.*v)*cos(v*17.)
-        if back:
-            z=np.interp(v,[-.179,-.09,-.047,.049,.13,.178],[.172,.206,.24,.239,.216,.193])
-            return (x,y,z-.098*amount**3+wave)
-        z=np.interp(v,[-.179,-.074,.016,.053,.18],[.247,.242,.263,.283,.276])
-        return (x,y,-z+.015*amount**2+wave)
-    for back in [True,False]:
-        v=[-.172,-.16,-.127,-.117,-.084,-.072,-.051,-.019,-.01,.004,.049,.083,.122,.164,.171]
-        for j,(y0,y1) in enumerate(zip(v,v[1:])):
-            for i in range(32):
-                u0=i/16.-1.
-                u1=u0+1./16.
-                color=CREAM if j in (3,6) else (ORANGE*.58 if j in (0,13) else ORANGE*.932)
-                if not back and i in (15,16):
-                    color=ORANGE*.54
-                if abs(u0)>.84 and j>10: continue
-                corners=[jacket(u,v,back) for u,v in [(u0,y0),(u1,y0),(u1,y1),(u0,y1)]]
-                a.face(corners if back else corners[::-1],color*(.95+.041*cos(i*.64)))
-    for side in [-1.,1.]:
-        route=[(.113,.093,-.286),(.122,.169,-.283),(.133,.236,-.217),(.139,.276,-.138),
-               (.144,.28,-.011),(.144,.278,.087),(.143,.229,.152),(.127,.132,.207)]
-        for start,end in zip(route,route[1:]):
-            for lo,hi,c in [(-.037,-.016,ORANGE),(-.016,.016,CREAM),(.016,.037,ORANGE)]:
-                corners=[]
-                for extent,(x,y,z) in [(lo,start),(hi,start),(hi,end),(lo,end)]:
-                    corners.append(((x+extent)*side,y-extent*.23,z))
-                a.face(corners,c)
-        for h in [-.118,-.028]:
-            points=[(.157,h,-.227),(.183,h,-.141),(.19,h,.055),(.186,h,.118)]
-            for p,q in zip(points,points[1:]):
-                a.beam(np.array(p)*[side,1.,1.],np.array(q)*[side,1.,1.],.035,.009,ORANGE*.73)
-    # Narrow bound edges and pocket flaps. Fold irregularities follow the
-    # edge all the way across the high-visibility bands.
-    for back in [True,False]:
-        for u in [-.96,.96]:
-            for v0,v1 in zip(v[:11],v[1:12]):
-                p=np.array(jacket(u,v0,back))
-                q=np.array(jacket(u,v1,back))
-                a.beam(p,q,.005,.009,ORANGE*.68)
-        for h in [-.165,-.076,.004]:
-            for j in range(20):
-                p=np.array(jacket(.098*j-.98,h,back))
-                q=np.array(jacket(.098*j-.882,h,back))
-                bias=.002 if back else -.002
-                a.beam(p+[0.,0.,bias],q+[0.,0.,bias],.003,.004,CLOTH*.79)
-    a.mark(CANVAS)
-    for side in [-1,1]:
-        a.case((.121*side,.127,-.291),(.069,.022,.011),SHALE,.003)
-        a.case((.121*side,.13,-.297),(.041,.011,.006),STEEL,.002)
-    a.save('vest',3.)
-
-
-def timber():
-    a=Batch()
-    a.case((0.,0.,0.),(1.276,.065,.122),WOOD,.004)
-    for x in (-.516,.516):
-        for z in (-.03,.03): a.rod((x,.031,z),(x,.034,z),.005,BLACK,6)
-    a.mark(OAK)
-    a.save('timber',2.)
-    a=Batch()
-    a.case((0.,.076,0.),(.032,.347,.036),WOOD*.712,.007)
-    a.mark(OAK)
-    a.case((0.,.226,0.),(.174,.059,.056),STEEL,.009)
-    a.case((0.,-.011,0.),(.039,.174,.048),BLACK,.006)
-    a.save('mallet',4.)
-
-
-def scaffold():
-    # Prefabricated paired bays. Individual parts enter and leave by course.
-    a=Batch()
-    xs=[-2.58,0.,2.58]
-    for i,x in enumerate(xs):
-        t=.045+.035*i
-        for z in [-.397,.397]:
-            a.case((x,.039,z),(.296,.115,.292),WOOD*.77,.014)
-            a.rod((x,.011,z),(x,.244,z),.054,SHALE)
-            a.rod((x,.244,z),(x,3.109,z),.031,ZINC,8)
-            for y in (.271,1.801,2.427,3.059):
-                a.rod((x,y-.052,z),(x,y+.052,z),.052,STEEL)
-                a.rod((x-.057,y,z),(x+.057,y,z),.019,GOLD)
-        a.mark(METAL,t,.971-i*.012)
-        for y in (.232,1.753,2.432,3.059):
-            a.rod((x,y,-.465),(x,y,.465),.031,ZINC)
-        a.mark(METAL,t+.019,.952-i*.01)
-    for i in range(2):
-        left,right=xs[i:i+2]
-        mid=.5*(left+right)
-        t=.104+i*.066
-        for z in [-.384,.383]:
-            a.rod((left,.221,z),(right,.221,z),.023,STEEL)
-            a.rod((left,1.74,z),(right,1.74,z),.041,ZINC)
-            a.rod((left,.27,z),(right,1.81,z),.026,STEEL)
-            a.rod((left,1.81,z-.038),(right,.27,z-.038),.026,ZINC)
-            a.rod((left,3.,z),(right,3.,z),.023,ORANGE)
-            a.rod((left,2.413,z),(right,2.413,z),.023,ZINC)
-        a.mark(METAL,t,.925-i*.008)
-        for j in range(4):
-            z=-.296+j*.195
-            a.case((mid,1.822,z),(right-left-.063,.062,.185),WOOD*(.76+.057*j),.006)
-            a.mark(OAK,t+.023*j,.91-.026*j)
-        a.case((mid,1.945,-.374),(right-left-.06,.174,.039),ORANGE*.78,.007)
-        a.mark(PAINT,t+.047,.912)
-        for j in range(11):
-            x0=left+.032+j*(right-left-.057)/11
-            x1=x0+(right-left-.057)/11
-            def end(x,y):
-                return (x,y,-.423-.028*cos(x*6+y*2.1))
-            a.face([end(x0,1.947),end(x0,2.963),end(x1,2.963),end(x1,1.947)],ORANGE*(.71+.214*sin(x0*3+.7)))
-        a.mark(MESH,.182+i*.219,.82-i*.027)
-    # Free-standing access ladder, offset ties and stacked supplies.
-    for x in [1.729,2.181]:
-        a.beam((x,.016,-1.137),(x,2.872,-.291),.047,.079,ZINC)
-    for i in range(10):
-        y=.153+i*.267
-        z=-1.137+.846*y/2.88
-        a.rod((1.721,y,z),(2.188,y,z),.022,STEEL,7)
-    a.mark(METAL,.202,.887)
-    for x in [-2.58,0.,2.58]:
-        for h in [.371,.829]:
-            a.case((x,h,-.423),(.073,.212,.071),ORANGE,.007)
-    a.mark(PAINT,.153,.916)
-    a.save('platform')
-
-
-def stations():
-    # Matched trestles and a source rack on the other end of the carry path.
-    for job in ['bench','rack']:
-        a=Batch()
-        for s in [-1,1]:
-            x=s*.494
-            for z in [-1,1]:
-                a.beam((x,.025,z*.247),(x,.782,z*.091),.071,.061,WOOD*.75)
-                a.case((x,.023,z*.247),(.109,.049,.078),SHALE,.005)
-            a.case((x,.785,0.),(.095,.087,.523),WOOD,.006)
-            a.case((x,.263,0.),(.055,.072,.407),WOOD*.882,.005)
-        a.case((0.,.368,0.),(1.086,.088,.05),WOOD*.876,.008)
-        for i in range(4):
-            a.case((.0,.855,(i-1.5)*.114),(1.419,.058,.109),WOOD*(.75+.054*i),.003)
-        if job=='rack':
-            for i in range(2):
-                a.case((.015,.916,(i-1.)*.135),(1.276,.061,.122),WOOD*.91,.004)
-        else:
-            # The front piece stays in place for the worker while the next arrives.
-            a.case((-.019,.914,.114),(1.26,.06,.135),WOOD*.87,.003)
-        a.mark(OAK,.001,.989)
-        for s in [-1,1]:
-            for z in [-1.,1.]:
-                a.case((s*.488,.617,z*.141),(.126,.107,.035),ZINC,.004)
-                a.rod((s*.488,.617,z*.144),(s*.488,.617,z*.173),.016,STEEL,7)
-        a.mark(METAL,.001,.989)
-        a.save(job)
-
-
 def supplies():
     a=Batch()
     for y in [.023,.138]:
@@ -574,6 +329,12 @@ def sacks():
     a.save('parapet')
 
 if __name__=='__main__':
+    if '--joinery' in sys.argv:
+        ppe()
+        timber()
+        scaffold()
+        stations()
+        raise SystemExit
     for v in range(4): carry(v)
     if '--carried' in sys.argv: raise SystemExit
     ppe()

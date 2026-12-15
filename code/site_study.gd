@@ -8,6 +8,8 @@ const Hoist=preload("res://code/hamlet/hoist.gd")
 const Bags=preload("res://code/hamlet/quarters.gd")
 const WIDE=[34.,29.,32.,35.,21.,18.,7.,14.,11.]
 const HEIGHT=[3.65,2.21,2.72,2.86,1.5,.48,.34,.59,.61]
+const BENCH=9
+const CARRY=10
 const STEPS=["Build","Ready","Fortify","Damage","Entry"]
 const PURPOSE=["Command and income","Infantry production","Ground vehicle production","Air production",
 	"Field control","Earthwork","Field obstacle","Wire obstacle","Heavy obstacle"]
@@ -93,7 +95,7 @@ func setup(game,index:int,step:int,faction:int,base:Vector2,heading:float):
 	span=spec.size
 	subject={id=-300-index,building=true,air=false,kind=index,design=index,owner=0,team=0,
 		pos=base,yaw=heading,faction=faction,hp=float(spec.hp),max_hp=float(spec.hp),spec=spec,
-		progress=.02 if phase in [0,7] else 1.,queue=[],produced=0.,travel=0.,vel=Vector2.ZERO}
+		progress=.02 if phase in [0,7,BENCH,CARRY] else 1.,queue=[],produced=0.,travel=0.,vel=Vector2.ZERO}
 	if phase==8:
 		_wall(game,base,heading)
 		return
@@ -182,7 +184,7 @@ func _pass(game,t:float,clock:float):
 	else: status="%s    /    %d OF %d"%["ENTERING" if going_in else "LEAVING",passage.passed,total]
 
 func can_focus():
-	return phase in [0,2,4,5,6,7,8] or (phase==3 and order<4)
+	return phase in [0,2,4,5,6,7,8,BENCH,CARRY] or (phase==3 and order<4)
 
 func _rise():
 	var p=subject.progress
@@ -198,6 +200,8 @@ func handoff_view():
 func frame_range():
 	if phase==8: return maxf(1.911,wall_spot.r*4.864) if detail_camera else wall_frame
 	if not detail_camera: return WIDE[order]
+	if phase==BENCH: return 2.97
+	if phase==CARRY: return 3.76
 	if phase==7: return lerpf(7.83,5.64,_rise())-1.98*handoff_view()
 	if phase==6: return [3.36,3.17,3.71,4.09][order]
 	if phase==5: return [4.78,4.45,5.36,6.06][order]
@@ -209,6 +213,12 @@ func mark():
 	var point=piece.position
 	if phase==8: return piece.transform*(wall_spot.at.origin if detail_camera else piece.mesh.get_aabb().get_center())
 	if detail_camera:
+		if phase in [BENCH,CARRY] and piece.worksite:
+			var work=piece.worksite
+			if phase==BENCH: return work.bench.global_transform*Vector3(.176,1.218,.172)
+			# Follow the worker's stance instead of the bobbing head.
+			var carrier=work.crew.members[0]
+			return carrier.global_position+Vector3(.027,1.068,.144).rotated(Vector3.UP,subject.yaw)
 		if phase in [5,6]: return piece.transform*glass_point
 		if phase==7:
 			var rise=_rise()
@@ -234,6 +244,15 @@ func pose(game,t:float,dt:float,clock:float):
 		return
 	var e=subject
 	match phase:
+		BENCH,CARRY:
+			# Hold just the building at a fixed stage while the two workers
+			# repeat the same gestures, contacts and sounds as a live site.
+			e.progress=.426
+			var hand=fposmod(t,preload("res://code/people/joinery.gd").CYCLE)
+			if phase==BENCH: status="WORKBENCH    /    FOUR FASTENERS"
+			else:
+				var task="LIFT" if hand<1.39 else ("CARRY" if hand<3.975 else ("SET DOWN" if hand<5.586 else "RETURN"))
+				status="TIMBER    /    "+task
 		0,7:
 			var fraction=fposmod(t,construction_time+2.4)/construction_time
 			e.progress=clampf(fraction,.018,1.)

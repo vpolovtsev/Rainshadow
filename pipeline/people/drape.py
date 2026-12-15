@@ -86,7 +86,7 @@ def overshirt(c,n):
     c.loft(rings,None,-2,1.08,False,sections=groups)
 
 
-def collar(c,n):
+def collar(c,n, workwear=False):
     # The collar falls open across the zip. A second layer wraps on a bias,
     # carrying a different pinch point and overlap in each cut.
     s=[-1,1,-1,1][n]; lift=[.005,.012,.021,.009][n]
@@ -103,6 +103,10 @@ def collar(c,n):
             r+=.011*cos(a)*sin(1.44*j+.81*s*a)+.007*sin(2.22*j+3.*bias+n)
             h=1.604+(.151+lift)*u-drape+.011*sin(3*a+j*.24+n)+.016*s*sin(a+u*2.)
             h+=.016*bias*sin(pi*u)+.009*cos(2*a-j*.29+n)
+            if workwear:
+                # Keep the thinner turned collar below the brim and over the shirt.
+                h=1.585+(h-1.604)*.90-.008*cos(a)
+                r*=.94-.091*u
             ring.append(np.array([r*sin(a),h,-.017+1.1*r*cos(a)]))
         rings.append(ring)
     c.loft(rings,'Neck',-2,.98,False)

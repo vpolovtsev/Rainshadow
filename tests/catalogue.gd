@@ -27,8 +27,18 @@ func face_buttons(s):
 	var active=not (s.site_mode or s.earth_mode) and Book.CHASSIS[s.role]<2
 	var glass=not (s.site_mode or s.earth_mode) and Book.CHASSIS[s.role]==9
 	var wall=s.site_mode and s.site_index<4
-	verify(s.portrait_key.visible==active and s.member_key.visible==active and s.help.visible==(not (active or glass or wall)),"portrait control visibility")
-	verify(s.steps[8].visible==wall and s.next_wall.visible==(wall and s.phase==8) and s.wall_help.visible==(wall and s.phase!=8),"finish control visibility")
+	var workers=s.site_mode and s.site_index in [1,2,3,4]
+	verify(s.portrait_key.visible==active and s.member_key.visible==active and s.help.visible==(not (active or glass or wall or workers)),"portrait control visibility")
+	verify(s.steps[8].visible==wall and s.next_wall.visible==(wall and s.phase==8) and s.wall_help.visible==(wall and not workers and s.phase!=8),"finish control visibility")
+	var earlier=s.steps[8]
+	for key in [s.steps[9],s.steps[10]]:
+		verify(key.visible==(workers and s.phase!=8) and key.disabled!=workers,"worksite detail availability")
+		if key.visible:
+			var text=Plate.SANS.get_string_size(key.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(16*key.unit))
+			var hint=Plate.MONO.get_string_size(key.hint,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(12*key.unit))
+			verify(text.x+hint.x+12*key.unit<=key.size.x and Rect2(Vector2.ZERO,s.panel.size).encloses(key.get_rect()),"worker view "+key.caption)
+			verify(earlier.get_rect().end.x<=key.position.x and key.position.y>=s.modes[0].get_rect().end.y,"worksite controls clear")
+			earlier=key
 	if wall:
 		for k in [s.steps[8],s.next_wall]:
 			verify(Rect2(Vector2.ZERO,s.panel.size).encloses(k.get_rect()),"finish control in panel")
@@ -112,6 +122,11 @@ func exercise():
 		s.site_mode=true
 		for i in Book.BUILDINGS.size():
 			s.site_index=i
+			for mode in [8,9,10]:
+				s.phase=mode
+				s._choices()
+				face_buttons(s)
+			s.phase=0
 			s._choices()
 			s._site_title(Book.BUILDINGS[i])
 			face_buttons(s)
