@@ -318,6 +318,7 @@ func _report():
 	var title_color = Plate.PAPER if paused else (Plate.MINT if victory else Plate.AMBER)
 	plate.label(Rect2(LEFT, 96, W, 43), title, 34, title_color)
 	var note = "Every force is under your control." if lab else "The last team with a command house wins."
+	if lab and lab.frozen: note = "Frame held. Press K after closing to play."
 	if not paused:
 		note = "Your team holds the valley." if victory else "Your team lost the valley."
 	plate.label(Rect2(LEFT, 143, W, 24), note)
@@ -335,8 +336,8 @@ func _report():
 	else: plate.heading(239, "Sectors held", "%d / %d" % [held, sim.sectors.size()])
 	plate.rules.append(277)
 	if paused:
-		plate.heading(291, "Match speed")
-		_choice("speed", 315, ["0.5×", "0.8×", "1×", "2×", "4×"])
+		plate.heading(291, "Playback speed" if lab else "Match speed")
+		_choice("speed",315,lab.RATE_NAMES if lab else ["0.5×","0.8×","1×","2×","4×"])
 		plate.key(Rect2(LEFT, 372, W, 48), "Resume", _send.bind("resume"), Plate.PRIMARY)
 		plate.key(Rect2(LEFT, 429, 162, 40), "Reset sandbox" if lab else "Restart match", _ask.bind("sandbox" if lab else "deploy"))
 		plate.key(Rect2(188, 429, 162, 40), "Change setup", _ask.bind("leave_sandbox" if lab else "brief"))

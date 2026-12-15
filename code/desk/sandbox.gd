@@ -6,6 +6,7 @@ const Book = preload("res://code/book.gd")
 const SkyClock = preload("res://code/sky_clock.gd")
 const Plate = preload("res://code/menu/plate.gd")
 const Lab = preload("res://code/sim/sandbox.gd")
+var playback=preload("res://code/desk/playback.gd").new()
 var panel = Plate.new("SANDBOX  /  FIELD TESTS",692)
 var show_tools = Plate.DeckButton.new()
 var categories = []
@@ -48,6 +49,8 @@ func _ready():
 	panel.key(Rect2(164,640,186,36),"Pause / Reset",_send.bind("pause"),Plate.BUTTON,"P")
 	for button in panel.get_children():
 		if button is BaseButton: button.focus_mode=FOCUS_NONE
+	add_child(playback)
+	playback.action.connect(action.emit)
 	add_child(show_tools)
 	show_tools.caption="Sandbox"
 	show_tools.hint="F8"
@@ -60,6 +63,7 @@ func _ready():
 
 func _size():
 	panel.reflow(get_viewport().get_visible_rect().size)
+	playback.reflow(get_viewport().get_visible_rect().size,panel.unit)
 	show_tools.unit=panel.unit
 	show_tools.size=(Vector2(132,38)*panel.unit).round()
 	show_tools.position=(Vector2(18,18)*panel.unit).round()
@@ -78,7 +82,10 @@ func refresh(state:Dictionary):
 	var lab = state.sim.sandbox
 	panel.visible=not lab.folded
 	show_tools.visible=lab.folded
+	show_tools.caption="Frozen" if lab.frozen else "Sandbox"
+	playback.visible=not lab.folded
 	if lab.folded: return
+	playback.refresh(state)
 	var placing = state.tool=="place"
 	var firing = state.tool=="fire"
 	for i in categories.size(): categories[i].set_choice(int(lab.structures)==i)
@@ -109,8 +116,8 @@ func refresh(state:Dictionary):
 		line="Place   /   "+lab.title()
 		cue="R Rotate   SHIFT Repeat   RIGHT Cancel"
 	elif firing:
-		line="Fire   /   %s    ·    %d shots"%[Lab.IMPACTS[lab.impact],lab.shots]
-		cue="CLICK Fire   CTRL Ground   RIGHT Cancel"
+		line="Fire   /   %s    ·    %d %s"%[Lab.IMPACTS[lab.impact],lab.shots,"shot" if lab.shots==1 else "shots"]
+		cue="SHIFT Freeze   CTRL Ground   RIGHT Cancel"
 	elif state.tool=="garrison": line="Choose a building"
 	if not state.message.is_empty(): line=state.message
 	panel.fit_line(summary,line)

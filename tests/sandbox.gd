@@ -18,6 +18,16 @@ func _initialize():
 	var lab=game.sandbox
 	var local=game.players[0]
 	var cash=local.credits
+	check(lab.stopwatch(0)=="00:00.000" and lab.stopwatch(1)=="00:00.033" and
+			lab.stopwatch(29)=="00:00.967" and lab.stopwatch(1800)=="01:00.000" and
+			lab.stopwatch(108001)=="60:00.033","frame readout remains accurate through the hour")
+	for i in 11: lab.step_once()
+	var consumed=0
+	while lab.consume_step(): consumed+=1
+	check(lab.frozen and consumed==11 and not lab.queued,"rapid steps each produce a frame exactly once")
+	lab.step_once()
+	lab.hold(false)
+	check(not lab.frozen and not lab.queued and not lab.consume_step(),"play discards pending steps")
 	check(game.entities.size()==4 and lab.force==START.faction and game.visible_at(game.starts[2]),"Unopposed, unrestricted view")
 	var okay=true
 	for faction in 4:
@@ -56,6 +66,8 @@ func _initialize():
 	check(store.hp>0. and store.has("breached"),"Partial building and navigation change")
 	lab.impact=2
 	for target in [hq,store,model]: lab.fire(game,target.pos,target.id)
+	var held_time=game.time
+	check(game.flush_sandbox() and game.time==held_time and game.entities.size()==n-3,"frozen destruction publishes its events immediately")
 	game.step(1./30.)
 	check(game.entities.size()==n-3 and game.winner<0 and local.alive and not game.defeated,"Losing command house leaves every other model alive")
 	var place=Vector2(217.,-157.)
@@ -75,7 +87,8 @@ func _initialize():
 	game.setup(START)
 	check(not game.sandbox and game.entities.size()==START.players*4 and game.players[0].faction==2 and game.ground.scars.is_empty(),"Normal play restores all starts and no damage")
 	game.damage(game.entities[1],game.entities[1].max_hp)
+	check(not game.flush_sandbox() and game.entities.has(1),"normal losses wait for the match clock")
 	game.step(1./30.)
-	check(not game.players[0].alive,"Normal command house rules remain active")
+	check(not game.entities.has(1) and not game.players[0].alive,"Normal command house rules remain active")
 	print("END failures=",failures)
 	quit(1 if failures else 0)

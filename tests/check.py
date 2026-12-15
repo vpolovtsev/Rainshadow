@@ -23,6 +23,8 @@ SCRIPTS = ['shaders', 'sky_clock', 'coatings', 'carriage', 'sandbox', 'networks'
            'desk', 'catalogue', 'land', 'campaign', 'ten']
 # Frame rates here advance the simulation clock only. Do not report them as GPU performance.
 REPLAYS = {
+    'frames-720': ('--frames', '1280x720', 30),
+    'frames-2160': ('--frames', '3840x2160', 30),
     'sandbox-720': ('--sandbox', '1280x720', 30),
     'sandbox-2160': ('--sandbox', '3840x2160', 30),
     'parked': ('--parked', '1920x1080', 30),

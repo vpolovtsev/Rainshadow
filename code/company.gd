@@ -127,7 +127,7 @@ func _cross(frame,e):
 	frame.delta=0.
 	frame.fresh=true
 
-func snapshot():
+func snapshot(advance_endpoints=true):
 	# Advance endpoints only on a simulation step. Art gets its own shallow
 	# view so interpolated motion can never affect a later simulation tick.
 	for id in frames.keys():
@@ -156,14 +156,18 @@ func snapshot():
 			_cross(frame,e)
 			frame.active=false
 		if not e.building and e.kind>=2: refresh_damage(frame,e)
-		frame.previous = frame.pos if frame.active else e.pos
-		frame.angle = frame.yaw if frame.active else e.yaw
-		frame.pace = frame.travel if frame.active else e.travel
-		frame.prev_vel = frame.vel if frame.active else e.vel
-		frame.vel = e.vel
-		frame.pos = e.pos
-		frame.yaw = e.yaw
-		frame.travel = e.travel
+		# A frozen placement or impact must not move unrelated actors
+		# from the displayed pose to the next simulation endpoint.
+		if advance_endpoints or not frame.active or frame.pos!=e.pos:
+			var between=advance_endpoints and frame.active
+			frame.previous = frame.pos if between else e.pos
+			frame.angle = frame.yaw if between else e.yaw
+			frame.pace = frame.travel if between else e.travel
+			frame.prev_vel = frame.vel if between else e.vel
+			frame.vel = e.vel
+			frame.pos = e.pos
+			frame.yaw = e.yaw
+			frame.travel = e.travel
 		frame.stale = true
 		if e.building and e.kind<5: sites[e.id] = e.get("breached",e.box)
 		frame.node.visible = true

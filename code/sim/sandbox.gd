@@ -6,6 +6,14 @@ const Ground = preload("res://code/sim/ground.gd")
 const IMPACTS = ["Light", "Heavy", "Ruin"]
 const LOSS = [.15, .44, 1.]
 const CUT = [1.15, 4., 8.]
+# [FICTIONAL] One frame advances the 30 Hz game and presentation by
+# one tick regardless of the monitor, current playback rate or lens.
+const RATES=[.25,.5,.8,1.,2.,4.]
+const RATE_NAMES=["0.25×","0.5×","0.8×","1×","2×","4×"]
+const LIVE_RATE=3
+var frozen=false
+var queued=0
+var last_shot=-1
 var force = 0
 var structures = false
 var building_up = false
@@ -19,6 +27,23 @@ var folded = false
 
 func _init(faction:int):
 	force = faction
+
+static func stopwatch(frame:int) -> String:
+	var milliseconds=roundi(frame*1000./30.)
+	return "%02d:%02d.%03d"%[milliseconds/60000,(milliseconds/1000)%60,milliseconds%1000]
+
+func hold(value:bool):
+	frozen=value
+	queued=0
+
+func step_once():
+	frozen=true
+	queued+=1
+
+func consume_step() -> bool:
+	if not frozen or queued<=0: return false
+	queued-=1
+	return true
 
 func title() -> String:
 	return Book.BUILDINGS[site].name if structures else Book.title(role, force)
@@ -73,6 +98,7 @@ func fire(game,p:Vector2,target_id:int=0,source_id:int=0,contact=Vector3.INF) ->
 	if origin and not origin.building and origin.id!=target_id and origin.hp>0.:
 		game.events.append({type="test_trace",id=source_id,pos=p,contact=contact,target=target_id})
 	shots += 1
+	last_shot=game.tick
 	if target:
 		game.damage(target,target.max_hp*LOSS[impact])
 		var hit = {type="hit",pos=p,id=target_id}

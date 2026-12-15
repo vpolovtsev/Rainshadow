@@ -291,7 +291,7 @@ func _load_field(brief:bool, sandbox:bool=false):
 	controls.setup(self)
 	_accum = 0.
 	_elapsed = 0.
-	speed = 2
+	speed = sim.sandbox.LIVE_RATE if sim.sandbox else 2
 	ids.clear()
 	orbit = false
 	hidden = false
@@ -362,8 +362,17 @@ func _sandbox_tool(key:String,value):
 			if key=="lab_impact": lab.impact=value
 			tool="fire"
 		"lab_fold": lab.folded=not lab.folded
+		"lab_freeze": lab.hold(not lab.frozen)
+		"lab_frame": lab.step_once()
+		"lab_rate":
+			speed=clampi(value,0,lab.RATES.size()-1)
+			lab.hold(false)
 		"lab_hour":
 			sim.cfg.hour_offset=float(sim.cfg.get("hour_offset",.0))+value
+			# Time can stand still while the player adjusts the sun.
+			lighting.last_update=-INF
+			hamlet._last_sun=-INF
+			hamlet._last_eye=Vector3.INF
 		"lab_hold":
 			var at=SkyClock.hour(sim.cfg,sim.time)
 			var cycle=cfg.get("day_minutes",SkyClock.DEFAULT)
@@ -390,6 +399,7 @@ func sandbox_click(at:Vector2,repeat:bool,ground:bool):
 		if not problem.is_empty():
 			accept(problem,"")
 			return
+		if repeat: lab.hold(true)
 		reticle.show_order(mark.pos)
 		message=""
 	refresh_due=.0
@@ -399,7 +409,7 @@ func action(key:String,value=null):
 	refresh_due = 0.
 	if key not in ["center","gfx","cfg","order","train","upgrade","orbital"]: cue("ui")
 	match key:
-		"lab_tab","lab_force","lab_place","lab_select","lab_step","lab_fire","lab_impact","lab_fold","lab_hour","lab_hold":
+		"lab_tab","lab_force","lab_place","lab_select","lab_step","lab_fire","lab_impact","lab_fold","lab_hour","lab_hold","lab_freeze","lab_frame","lab_rate":
 			_sandbox_tool(key,value)
 		"quit": shutdown()
 		"cfg":
@@ -538,16 +548,31 @@ func _events():
 		atmos.cue(event)
 	sim.events.clear()
 
+func _publish_actions(advance_pose=true):
+	_events()
+	company.snapshot(advance_pose)
+	for i in range(ids.size()-1,-1,-1):
+		if not sim.entities.has(ids[i]): ids.remove_at(i)
+	if ids.is_empty() and tool in ["advance","ground","garrison"]: reset_tool()
+
+# [FICTIONAL] Held edits start at the current frame, including the
+# impact flash. A step bypasses the accumulator so the fractional part
+# stays identical through arbitrarily many presses on a fast monitor.
+func _held_frame(lab) -> float:
+	if sim.flush_sandbox():
+		_publish_actions(false)
+	if not lab.consume_step(): return 0.
+	sim.step(STEP)
+	_publish_actions()
+	refresh_due=0.
+	return STEP
+
 func _advance(delta:float):
 	_accum += delta
 	while _accum>=STEP:
 		_accum -= STEP
 		sim.step(STEP)
-		_events()
-		company.snapshot()
-		for i in range(ids.size()-1,-1,-1):
-			if not sim.entities.has(ids[i]): ids.remove_at(i)
-		if ids.is_empty() and tool in ["advance","ground","garrison"]: reset_tool()
+		_publish_actions()
 		if sim.winner>=0 or sim.defeated:
 			mode = "end"
 			hidden = false
@@ -566,8 +591,14 @@ func _process(raw_delta:float):
 			return
 	var playing = mode=="play"
 	var moving = playing or mode=="brief"
-	var delta = dt * (Book.SPEEDS[speed] if playing else 1.) if moving else 0.
-	if playing: _advance(delta)
+	var lab=sim.sandbox if playing else null
+	var held=lab!=null and lab.frozen
+	var delta=dt if moving else 0.
+	if held:
+		delta=_held_frame(lab)
+	elif playing:
+		delta*=lab.RATES[speed] if lab else Book.SPEEDS[speed]
+		_advance(delta)
 	if studies:
 		var before = studies.stream
 		studies.update_view(dt)
@@ -579,10 +610,10 @@ func _process(raw_delta:float):
 		if camera.follows and playing:
 			if not ids.is_empty(): posed = company.pose_subject(ids[0],delta,_elapsed,camera.next_range(dt,gfx.motion))
 			controls.follow(false)
-		camera.view(dt if moving else 0.,_brief,gfx.motion,playing,gfx.quality)
+		camera.view(dt if moving else 0.,_brief,gfx.motion,playing,gfx.quality,held)
 	# Only the moving inspection lens pays for a velocity pass. A pause,
 	# clean still, or normal command overview must remain tack sharp.
-	var tracing = studies.playback > 0 if studies else playing and camera.follows
+	var tracing = studies.playback > 0 if studies else playing and camera.follows and not held
 	var expose_motion = gfx.motion and gfx.quality > 0 and tracing and camera.span < 74.
 	if lighting.shutter.enabled != expose_motion:
 		lighting.shutter.enabled = expose_motion
@@ -597,7 +628,7 @@ func _process(raw_delta:float):
 	growth.update_view(camera,delta,_elapsed)
 	port.update_view(delta)
 	lighting.present(self)
-	atmos.update_view(camera,delta)
+	atmos.update_view(camera,delta,held)
 	survey.expose(sim,camera,dt,_brief or hidden or sim.sandbox!=null,lighting,gfx.night_vision)
 	reticle.tick(dt)
 	if _message_time > 0. and moving:

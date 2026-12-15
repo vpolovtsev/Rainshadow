@@ -181,9 +181,13 @@ func _key(event:InputEventKey) -> bool:
 			if app.mode!="play": return false
 			if app.sim.sandbox:
 				match code:
+					KEY_K: app.action("lab_freeze"); return true
+					KEY_PERIOD,KEY_KP_PERIOD: app.action("lab_frame"); return true
+					KEY_J: app.action("lab_rate",app.speed-1); return true
+					KEY_L: app.action("lab_rate",app.speed+1); return true
 					KEY_V: app.action("lab_select"); return true
 					KEY_F: app.action("lab_fire"); return true
-					KEY_T,KEY_B,KEY_L,KEY_A: return true
+					KEY_T,KEY_B,KEY_A: return true
 			match code:
 				KEY_H: app.action("hq")
 				KEY_T: app.action("build",5)

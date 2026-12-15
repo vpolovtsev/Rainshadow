@@ -159,6 +159,7 @@ func run(app):
 	if "--districts" in args: await _districts()
 	if "--sandbox" in args:
 		await _sandbox()
+	if "--frames" in args: await _freeze_test()
 	if "--lighting" in args:
 		await _lighting()
 	if "--landscapes" in args:
@@ -186,7 +187,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
+		elif "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:
@@ -239,6 +240,137 @@ func _field_ready(screen:String):
 		if game.mode==screen and not game.busy: break
 		await draw()
 	await draw(7)
+
+# [FICTIONAL] Exercise the same frozen clicks, speed choices and frame
+# nudges as a player. The render loop continues at the inspection cadence.
+func _frame_clock():
+	return [game.sim.tick,game.sim.time,game._elapsed,game.atmos.effects.now,game._accum]
+
+func _frozen_click(p:Vector2,ground=false):
+	point(p,0,ground)
+	for down in [true,false]:
+		var event=InputEventMouseButton.new()
+		event.position=p
+		event.global_position=p
+		event.button_index=MOUSE_BUTTON_LEFT
+		event.pressed=down
+		event.shift_pressed=true
+		event.ctrl_pressed=ground
+		viewport.push_input(event,true)
+	await draw(3)
+
+func _freeze_test():
+	await choose("Sandbox")
+	await _field_ready("play")
+	var sim=game.sim
+	var lab=sim.sandbox
+	var ui=game.desk.lab_tools
+	if not lab or not ui:
+		check(false,"Open field test")
+		return
+	var bar=ui.playback
+	var rates=bar.speeds
+	var bounds=Rect2(Vector2.ZERO,size)
+	var valid=bar.is_visible_in_tree() and bounds.encloses(bar.get_global_rect()) and not bar.get_global_rect().intersects(ui.panel.get_global_rect())
+	for b in bar.get_children():
+		valid=valid and bar.get_global_rect().encloses(b.get_global_rect())
+		for c in bar.get_children():
+			if b!=c: valid=valid and not b.get_global_rect().intersects(c.get_global_rect())
+	check(valid and rates.size()==lab.RATES.size() and rates[game.speed].chosen and lab.RATES[game.speed]==1.,"Clock starts live with reachable separate controls")
+	await click(rates[0].get_global_rect().get_center())
+	var slow=sim.tick
+	await draw(40)
+	check(not lab.frozen and game.speed==0 and rates[0].chosen and absi(sim.tick-slow-10)<=1,"Quarter speed from the field bar")
+	await shot("clock")
+	await key(KEY_K)
+	var anchor=_frame_clock()
+	await draw(11)
+	check(lab.frozen and anchor==_frame_clock() and bar.hold.chosen and game.atmos.mix.paused,"K holds match, field, visual effects, audio and remainder")
+	await _lab_key("Tank")
+	var point_on_map=_clear_lab_site()
+	await click(point_on_map)
+	check(anchor==_frame_clock() and lab.placed==1 and game.nodes.has(lab.last),"Frozen placement visible without a tick")
+	if not game.nodes.has(lab.last): return
+	var subject=sim.entities[lab.last]
+	var ground=subject.pos
+	var pos=game.nodes[lab.last].global_transform
+	await key(KEY_SPACE)
+	await draw(16)
+	check(game.camera.follows and not game.lighting.shutter.enabled and anchor==_frame_clock(),"Follow with a still exposure while frozen")
+	var eye=game.camera.global_position
+	var float_time=game.camera._float_time
+	await click(size*.57,MOUSE_BUTTON_WHEEL_UP)
+	await draw(14)
+	check(game.camera.global_position.distance_to(eye)>.05 and game.camera._float_time==float_time and anchor==_frame_clock(),"Move the lens without playing camera drift")
+	await key(KEY_SPACE)
+	await _study_point(ground,sim.home_yaw+1.47,.31,18.,1.06)
+	await key(KEY_F)
+	await _lab_key("Light")
+	var tap=project(ground,1.1)
+	await click(tap)
+	check(lab.shots==1 and subject.strikes==1 and subject.hp<subject.max_hp and game.nodes[subject.id].global_transform==pos and anchor==_frame_clock(),"A frozen shot updates the subject immediately")
+	await shot("held-mark")
+	var before=game.lighting.hour
+	await _lab_key("+ 1 h")
+	check(is_equal_approx(fposmod(before+1.,24.),game.lighting.hour) and game.lighting.last_update==sim.time and game.hamlet._last_sun==sim.time and anchor==_frame_clock(),"Update the sun and street lights on a frozen clock")
+	await click(bar.step.get_global_rect().get_center())
+	await key(KEY_PERIOD)
+	await draw(9)
+	var exact=lab.frozen and sim.tick==anchor[0]+2 and lab.last_shot==anchor[0] and lab.queued==0
+	exact=exact and absf(game._elapsed-anchor[2]-2.*game.STEP)<.000002 and absf(game.atmos.effects.now-anchor[3]-2.*game.STEP)<.000002
+	check(exact and game._accum==anchor[4] and game.atmos.mix.paused,"Button and period each advance one tick with remainder and audio held")
+	await key(KEY_L)
+	check(not lab.frozen and game.speed==1,"L resumes one speed higher")
+	await key(KEY_J)
+	check(not lab.frozen and game.speed==0,"J moves back through available speeds")
+	await click(rates[lab.LIVE_RATE].get_global_rect().get_center())
+	await _lab_key("Ruin")
+	await _frozen_click(project(ground,1.1))
+	anchor=_frame_clock()
+	check(lab.frozen and sim.tick==lab.last_shot and lab.shots==2 and not sim.entities.has(subject.id) and not game.nodes.has(subject.id),"Shift-click freezes on first impact and retires destroyed actor")
+	await shot("held-hit")
+	await _lab_key("Heavy")
+	var raw=size*Vector2(.628,.642)
+	var site=game.camera.ground_at(raw)
+	var elevation=game.terrain.height(site)
+	await _frozen_click(raw,true)
+	check(lab.shots==3 and anchor==_frame_clock() and game.terrain.height(site)<elevation-.28,"Control and Shift reach the ground at the held frame")
+	await key(KEY_F8)
+	check(not bar.is_visible_in_tree() and ui.show_tools.is_visible_in_tree(),"Fold bar with Sandbox")
+	for i in 7: await key(KEY_PERIOD)
+	check(lab.frozen and sim.tick==anchor[0]+7 and lab.shots==3 and game._accum==anchor[4],"Single steps work with the palette folded")
+	await key(KEY_F8)
+	await shot("grains")
+	await key(KEY_F3)
+	await key(KEY_PERIOD)
+	check(not bar.is_visible_in_tree() and sim.tick==anchor[0]+8,"Single step with the entire HUD hidden")
+	await shot("clean")
+	await key(KEY_F3)
+	await key(KEY_P)
+	await draw(4)
+	var pause=_frame_clock()
+	await choose("2×")
+	await choose("Resume")
+	await draw(6)
+	check(lab.frozen and pause==_frame_clock() and lab.RATES[game.speed]==2.,"Pause menu preserves the held frame and changes the playback rate")
+	await click(bar.hold.get_global_rect().get_center())
+	var normal=sim.tick
+	await draw(18)
+	check(not lab.frozen and absi(sim.tick-normal-36)<=1 and not game.atmos.mix.paused,"Resume at the chosen rate without repaying frozen time")
+	await key(KEY_K)
+	await key(KEY_P)
+	await draw(4)
+	await choose("Reset sandbox")
+	await choose("Reset")
+	await _field_ready("play")
+	var fresh=game.sim.sandbox
+	check(fresh and not fresh.frozen and not fresh.queued and fresh.last_shot<0 and fresh.RATES[game.speed]==1.,"Reset clears the held clock")
+	await key(KEY_P)
+	await draw(4)
+	await choose("Change setup")
+	await choose("Leave")
+	await _field_ready("brief")
+	check(not game.sim.sandbox and game.speed==2,"Normal match rate restored")
 
 func _sandbox():
 	var config=game.cfg.duplicate()

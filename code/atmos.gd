@@ -61,12 +61,12 @@ func wreck_preview(model,moving:bool):
 		var at=preload("res://code/aftermath.gd").contact(model)
 		effects.billows.ignition(at,effects.now,5.2,true)
 
-func update_view(camera: Camera3D, dt: float):
+func update_view(camera: Camera3D, dt: float, held=false):
 	while not traces.is_empty() and traces[0].end<=effects.now:
 		traces.pop_front().node.queue_free()
-	mix.pause_world(dt <= 0.)
+	mix.pause_world(dt<=0. or held)
 	effects.update(camera, dt, entities_by_id, mix)
-	if dt > 0.:
+	if dt>0. and not held:
 		mix.update_air(camera.global_position, dt)
 		mix.update_motors(camera.global_position, dt, entities_by_id)
 

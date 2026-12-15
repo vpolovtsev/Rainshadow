@@ -133,6 +133,7 @@ func _place(player, stream, p, size, db, pitch, loop=false):
 	player.max_distance = size * 14.0
 	_volume(player, db)
 	player.play(rng.randf() * stream.get_length() if loop else 0.0)
+	if paused: player.stream_paused=true
 
 func _available(pool):
 	for sound in pool:

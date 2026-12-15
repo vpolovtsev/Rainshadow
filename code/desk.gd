@@ -20,6 +20,7 @@ func refresh(state:Dictionary) -> void:
 		visible = false
 		if state.mode == "brief" or state.mode == "end":
 			_panel.clear_field()
+			if lab_tools: lab_tools.playback.game=null
 		return
 	visible = true
 	var testing = state.sim.get("sandbox")!=null

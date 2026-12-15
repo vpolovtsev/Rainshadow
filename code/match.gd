@@ -265,6 +265,13 @@ func blast(p: Vector2, radius: float, source="ground", remains=null, surface_onl
 		event.quiet=true
 		unseen_cuts.append(event)
 
+# [FICTIONAL] Publish sandbox edits at the current instant. Movement,
+# production and the normal match still advance exclusively through step.
+func flush_sandbox() -> bool:
+	if not sandbox: return false
+	if not _dead.is_empty(): _purge()
+	return not events.is_empty()
+
 func _purge():
 	var rebuild = false
 	var eliminated = false

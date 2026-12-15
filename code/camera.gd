@@ -206,7 +206,7 @@ func next_range(dt:float,motion:bool) -> float:
 	var result = lerpf(_actual_range,range_m,amount)
 	return maxf(follow_min,result) if follows else result
 
-func view(dt:float, brief:bool, motion:bool, enable_keys:bool, quality:int):
+func view(dt:float, brief:bool, motion:bool, enable_keys:bool, quality:int,hold_drift=false):
 	if enable_keys and not _overview:
 		var move = Vector2(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_UP)))
 		if move.length_squared() > 0.01: pan(move.normalized()*dt*maxf(8.,span*.61))
@@ -244,7 +244,7 @@ func view(dt:float, brief:bool, motion:bool, enable_keys:bool, quality:int):
 	# never with frame count; the command view and reduced-motion lens are fixed.
 	var drift = follows and motion and not brief and not _overview
 	var floating = (1.-smoothstep(37.,66.,_actual_range)) if drift else 0.
-	if drift: _float_time += dt
+	if drift and not hold_drift: _float_time += dt
 	var eye = optical_axis + backward*_actual_range
 	var lift = _clearance(optical_axis,eye)
 	if floating > 0.:
