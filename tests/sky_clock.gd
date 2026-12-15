@@ -1,5 +1,6 @@
 extends SceneTree
-# [FICTIONAL] Start-of-day presets and clock speed in match time.
+# [FICTIONAL] Time of day and saved display controls.
+const Game=preload("res://code/rainshadow.gd")
 const SkyClock=preload("res://code/sky_clock.gd")
 var failures=0
 
@@ -8,6 +9,8 @@ func check(ok,what):
 	print("PASS " if ok else "FAIL ",what)
 
 func _initialize():
+	check(Game.reflection_mode(false)==0 and Game.reflection_mode(true)==1,"Existing reflection preferences keep Off and Screen")
+	check(Game.reflection_mode(2)==2 and Game.reflection_mode(null)==1 and Game.reflection_mode(-2)==0,"Hybrid setting survives reload and malformed values fall back")
 	var table=["06:42","15:42","18:15","22:30"]
 	for k in table.size():
 		var c={light=k}

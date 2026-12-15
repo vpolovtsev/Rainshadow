@@ -217,8 +217,8 @@ func _options():
 	_effect("bounce", 132, "Indirect light", "Full uses more GPU time than Balanced.", ["Off", "Balanced", "Full"], [])
 	_effect("sun_rays", 236, "Sun shadows", "Off keeps standard sun shadows.")
 	plate.dividers.append(Rect2(RIGHT, 334, W, 1))
-	_lighting_group(347, "Environment", "NO RT REQUIRED")
-	_effect("reflections", 383, "Screen-space reflections", "Reflects only what’s visible on screen.")
+	_lighting_group(347, "Environment")
+	_effect("reflections", 383, "Reflections", "Hybrid adds rays for objects outside the view.", ["Off","Screen","Hybrid"], [])
 	_effect("mist", 487, "Volumetric fog", "Scatters light through mist and haze.")
 
 	plate.rules.append(587)
@@ -270,14 +270,16 @@ func _sync():
 		var current = 0
 		if not inactive:
 			current = settings[field] if strip.values.is_empty() else strip.values.find(settings[field])
+		var unsupported = field=="reflections" and not model.ray_capable
+		if unsupported and current==2: current=1
 		for i in strip.buttons.size():
-			strip.buttons[i].set_choice(i == current, inactive)
+			strip.buttons[i].set_choice(i==current, inactive or (unsupported and i==2))
 	if screen == "options":
 		prior_ray_capable = model.ray_capable
 		labels.sampling.text = SAMPLING[settings.quality]
 		labels.bypass.visible = fast
 		labels.lighting.text = "Use High or Cinematic to edit effects." if fast else "Fast bypasses all four effects."
-		var tracing = model.ray_capable and not fast and (settings.bounce > 0 or settings.sun_rays)
+		var tracing = model.ray_capable and not fast and (settings.bounce > 0 or settings.sun_rays or settings.reflections==2)
 		var color = Plate.MINT if tracing else Plate.SECONDARY
 		labels.rays.text = "AVAILABLE / ON" if tracing else "AVAILABLE / OFF"
 		if not model.ray_capable:

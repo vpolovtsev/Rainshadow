@@ -65,7 +65,40 @@ const {pathToFileURL}=require('node:url')
    assert.deepEqual(issues,[])
    if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','atlas-'+width+'.png'),fullPage:true})
   }
+  await page.locator('footer a[href="lighting.html"]').click()
+  const frame=page.locator('#frame')
+  for(const [i,key] of ['arrival','passing','road','facade','breach','sample'].entries()){
+   await page.keyboard.press(String(i+1))
+   for(const label of ['screen','hybrid']){
+    const shot=page.locator('#'+label)
+    await shot.evaluate(async img=>await img.decode())
+    assert.deepEqual(await shot.evaluate(img=>[img.src.split('/').pop(),img.naturalWidth,img.naturalHeight]),[key+'-'+label+'.webp',1920,1080])
+   }
+   for(const [j,mode] of ['split','screen','hybrid','diff'].entries()){
+    await page.locator('nav button').nth(j).click()
+    assert.equal(await frame.getAttribute('class'),mode)
+    assert.equal(await page.locator('#split').isVisible(),j===0)
+   }
+  }
+  await page.keyboard.down('b')
+  assert.equal(await frame.getAttribute('class'),'screen')
+  await page.keyboard.up('b')
+  assert.equal(await frame.getAttribute('class'),'diff')
+  await page.locator('nav button').first().click()
+  await page.locator('#scenes button').first().click()
+  for(const [width,height] of [[390,844],[1280,720],[3840,2160]]){
+   await page.setViewportSize({width,height})
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+   await frame.scrollIntoViewIfNeeded()
+   const r=await frame.boundingBox()
+   await page.mouse.move(r.x+.24*r.width,r.y+.6*r.height)
+   await page.mouse.down()
+   await page.mouse.move(r.x+.65*r.width,r.y+.66*r.height)
+   await page.mouse.up()
+   assert.ok(Math.abs(Number(await page.inputValue('#split'))-65)<=1)
+   if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','gloss-'+width+'.png'),fullPage:true})
+  }
   assert.deepEqual(errors,[])
-  console.log('PASS 30 native images, pointer release, keyboard, frame links, narrow to 4K')
+  console.log('PASS 30 native images and 12 lighting frames, modes, divider, pointer release, keyboard, frame links, narrow to 4K')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

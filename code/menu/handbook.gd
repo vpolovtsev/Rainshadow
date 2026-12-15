@@ -52,10 +52,10 @@ const PAGES = [
 	[
 		["F5   /   Graphics", "Fast uses FXAA, High uses 2× MSAA and Cinematic uses 4× MSAA. All three render at native resolution."],
 		["Lighting", "Fast skips all four effects without clearing your choices. High and Cinematic share the same lighting settings."],
-		["Hardware tracing", "Only indirect light and sun shadows use hardware ray tracing. If it’s unavailable, both controls stay off."],
+		["Hardware tracing", "Ray tracing powers indirect light, sun shadows and Hybrid reflections. Unavailable choices are dimmed."],
 		["Indirect light", "Light picks up color as it bounces off surfaces. Try Balanced before Full to save GPU time."],
 		["Sun shadows", "Trace the path of sunlight to cast shadows. Switch this off to use standard shadows instead."],
-		["Reflections & fog", "Screen reflections use what’s in view. Volumetric fog scatters light in the air. Distant haze remains with fog off."],
+		["Reflections & fog", "Screen reflects visible surfaces. Hybrid adds nearby objects outside the view. Fog scatters light in the air."],
 		["Compare settings", "Turn on the FPS counter and compare the same view. V-sync and a frame limit can hide differences in frame rate."],
 	],
 	[

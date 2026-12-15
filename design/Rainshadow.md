@@ -5,6 +5,8 @@ A single-player real-time strategy game for Windows. Look into a living landscap
 
 This is the design target, not a list of tests passed. The acceptance condition is actual play in a moving camera, not a cinematic or a compressed still. A credible camera must survive a player reversing a move in mid-stride, following a vehicle around a bend, zooming into a face and then pulling back to read the whole field. Where the reference does not support a particular variant, distinguish a family resemblance from a verified match. Don't turn a utility van into a tracked vehicle by painting it green.
 
+[**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
+
 ### Five landscapes
 
 [FICTIONAL] On the same seed, Village groups farmyards along a bending main street. Forest splits into clearings, City uses blocks with service lanes, Desert turns around courts, and Tundra branches from a causeway. Each uses different frontage spacing, surface finishes and roof or entry details. See [the atlas](atlas/index.html) for interactive comparisons or [the landscape guide](REGIONS.md) for source photography and a Sandbox walkthrough.

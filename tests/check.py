@@ -19,12 +19,14 @@ ENGINE = ROOT / 'runtime/Godot_v4.8-stable_win64_console.exe'
 PLAYER = ROOT / 'player'
 DUMMY = ['--headless', '--accessibility-driver', 'dummy']
 BAD = re.compile(r'(?:^|\s)(?:ERROR:|WARNING:|FAIL |SCRIPT ERROR:|Parse Error:)|END failures=[1-9]', re.M)
-SCRIPTS = ['shaders', 'sky_clock', 'sandbox', 'networks', 'audio', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'ruts', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'destruction', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'bodywork', 'wear', 'wreckage', 'sites', 'passages', 'interiors', 'delivery', 'loading', 'actors', 'portraits', 'gestures',
+SCRIPTS = ['shaders', 'sky_clock', 'coatings', 'sandbox', 'networks', 'audio', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'ruts', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'destruction', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'bodywork', 'wear', 'wreckage', 'sites', 'passages', 'interiors', 'delivery', 'loading', 'actors', 'portraits', 'gestures',
            'desk', 'catalogue', 'land', 'campaign', 'ten']
 # Frame rates here advance the simulation clock only. Do not report them as GPU performance.
 REPLAYS = {
     'sandbox-720': ('--sandbox', '1280x720', 30),
     'sandbox-2160': ('--sandbox', '3840x2160', 30),
+    'wet-drive': ('--gloss', '1280x720', 30),
+    'lighting': ('--lighting', '1280x720', 30),
     'operations-720': ('--operations', '1280x720', 30),
     'operations-1080': ('--operations', '1920x1080', 30),
     'operations-2160': ('--operations', '3840x2160', 30),
@@ -68,7 +70,7 @@ def main():
     print('Headless checks only. Logs at',out,flush=True)
     # Use the built-in roster for scripted walkthroughs even when the player has local overrides.
     release = out / 'player'
-    if opts.replay=='player':
+    if opts.replay=='player' or 'packaged' in cases:
         release.mkdir()
         for name in ['Rainshadow.exe', 'Rainshadow.pck']:
             os.link(PLAYER/name,release/name)
@@ -92,7 +94,7 @@ def main():
                    '--script','res://tests/'+script+'.gd']
             if name=='ten':
                 cmd += ['--','ten']
-            required = ['END failures=0' if name in ['shaders','sky_clock','sandbox','networks','audio','ten','campaign','land','banks','destruction','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','bodywork','wear','wreckage','economy','gestures','loading','portraits','woodland','showers','lamps','drivers'] else 'PASS ']
+            required = ['END failures=0' if name in ['shaders','sky_clock','coatings','sandbox','networks','audio','ten','campaign','land','banks','destruction','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','bodywork','wear','wreckage','economy','gestures','loading','portraits','woodland','showers','lamps','drivers'] else 'PASS ']
         elif name=='content':
             cmd = [sys.executable,'-B',ROOT/'tests/content.py']
             if opts.source_only:
@@ -102,7 +104,7 @@ def main():
             cmd = [sys.executable,'-B',ROOT/'tests/panels.py','--proof']
             required = ['END failures=0']
         elif name=='packaged':
-            cmd = [sys.executable,'-B',ROOT/'tests/packaged_balance.py']
+            cmd = [sys.executable,'-B',ROOT/'tests/packaged_balance.py',out]
             required = ['PASS Balance file built-in','PASS Invalid NATO','PASS Balance file error','PASS Balance editor ready  /  Compare forces']
         elif name=='installed':
             cmd = [PLAYER/'Rainshadow.exe',*DUMMY,'--log-file',engine,'--','--check-balance']
@@ -132,6 +134,12 @@ def main():
                 stream.write(str(exc).encode('utf8'))
         def read(path):
             return path.read_text(encoding='utf8',errors='replace') if path and path.exists() else ''
+        if name=='packaged':
+            # Also restore isolation after an interrupted subprocess.
+            for sidecar in ('balance.json','balance.json.bak','display.cfg'):
+                if (release/sidecar).exists():
+                    (release/sidecar).unlink()
+                    failed.append('packaged left '+sidecar)
         output = read(log)+'\n'+read(engine)
         text = read(trace) if trace else output
         missing = [s for s in required if s not in text]
@@ -146,9 +154,18 @@ def main():
         print(msg,flush=True)
         (out/'report.txt').write_text('\n'.join(report)+'\n',encoding='utf8')
     if release.is_dir():
-        for file in ('Rainshadow.exe','Rainshadow.pck'):
-            (release/file).unlink()
-        release.rmdir()
+        # A Windows image lock can outlive the last child. Retain a locked
+        # hard link with its own run's logs rather than deleting a live file.
+        retained=False
+        for file in ('Rainshadow.pck','Rainshadow.exe'):
+            target=release/file
+            try:
+                target.unlink()
+            except PermissionError as exc:
+                if getattr(exc,'winerror',None)!=32: raise
+                retained=True
+                print('Windows still has the test image open. Preserved hard link at',target)
+        if not retained: release.rmdir()
     if signatures()!=initial:
         failed.append('live settings changed during the checks')
     print(len(cases),'cases. Failures',failed,flush=True)

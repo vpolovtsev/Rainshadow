@@ -152,6 +152,7 @@ func run(app):
 	await draw(22)
 	await shot("01-deployment")
 	record("Ray queries %s / scene instances %d / frames %d"%[game.lighting.rays.capable,game.lighting.rays.active_count,game.lighting.rays.dispatched])
+	if "--gloss" in args: await _gloss()
 	if "--districts" in args: await _districts()
 	if "--sandbox" in args:
 		await _sandbox()
@@ -163,6 +164,9 @@ func run(app):
 		await _workshops()
 	if "--roster" in args:
 		await _roster()
+	if "--city" in args:
+		await choose("City")
+		await choose("Rain")
 	if "--stress" in args:
 		await choose("Free-for-all")
 		await draw(2)
@@ -179,7 +183,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--districts" in args: pass
+		elif "--districts" in args or "--gloss" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:
@@ -338,6 +342,158 @@ func _district_view(at:Vector2,height:float,distance:float,angle:float,tilt:floa
 	lens.bearing=angle
 	lens.elevation=tilt
 	lens.cut()
+
+# [FICTIONAL] An inspection-only test card sits out of view above a polished
+# sample. Its reflection should reach the same camera even when SSR cannot.
+func _gloss_sample(dimensions:Vector3,center:Vector3,tint:Color,rough:float):
+	var shape=BoxMesh.new()
+	shape.size=dimensions
+	var mesh=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,shape.get_mesh_arrays())
+	var mat=StandardMaterial3D.new()
+	mat.albedo_color=tint
+	mat.roughness=rough
+	mesh.surface_set_material(0,mat)
+	var part=MeshInstance3D.new()
+	part.mesh=mesh
+	part.position=center
+	game.port.add_child(part)
+	return part
+
+func _gloss_frame(level:int,label:String,frames:Array=[]):
+	game._settings({reflections=level})
+	game.lighting.present(game)
+	await draw(5)
+	await shot(label)
+	var img=viewport.get_texture().get_image()
+	frames.append(img)
+	var mean=Vector3.ZERO
+	for y in range(-32,33,4):
+		for x in range(-32,33,4):
+			var color=img.get_pixel(int(size.x*.5)+x,int(size.y*.5)+y)
+			mean+=Vector3(color.r,color.g,color.b)
+	mean/=289.
+	record("Gloss sample %s RGB %s"%[label,mean])
+	return mean
+
+# [FICTIONAL] Paired native captures keep simulation, rain and camera still
+# across the three settings. The field advances between scenes only.
+func _gloss_pair(label:String):
+	if logic_only:
+		await shot(label)
+		return
+	game.set_process(false)
+	var frames=[]
+	await _gloss_frame(1,label+"-screen",frames)
+	await _gloss_frame(2,label+"-hybrid",frames)
+	await _gloss_frame(1,label+"-control",frames)
+	game.set_process(true)
+	# A working pass should affect more than a handful of pixels. Compare
+	# against a second screen-only exposure to reject incidental movement.
+	var samples=0
+	var changed=0
+	var drift=0
+	for y in range(3,int(size.y),8):
+		for x in range(3,int(size.x),8):
+			var base_color:Color=frames[0].get_pixel(x,y)
+			var diff:Color=frames[1].get_pixel(x,y)-base_color
+			var again:Color=frames[2].get_pixel(x,y)-base_color
+			samples+=1
+			if maxf(absf(diff.r),maxf(absf(diff.g),absf(diff.b)))>.025: changed+=1
+			if maxf(absf(again.r),maxf(absf(again.g),absf(again.b)))>.025: drift+=1
+	check(changed>maxi(drift*4,samples/2000),"Hybrid image changed %d of %d samples in %s, control drift %d"%[changed,samples,label,drift])
+
+func _gloss_street():
+	var lab=game.sim.sandbox
+	lab.role=9
+	var at=Vector2(.45,54.)
+	var error=lab.place(game.sim,at,PI)
+	check(error.is_empty(),"Vehicle placed on the wet street")
+	if not error.is_empty(): return
+	var driver=game.sim.entities[lab.last]
+	_district_view(Vector2(-.3,61.),.25,12.4,-.32,.104)
+	await draw(16)
+	check(game.sim.order([driver.id],"move",Vector2(.45,81.)).is_empty(),"Rain drive begins")
+	for i in 95:
+		await draw()
+		if driver.pos.y>=58.: break
+	check(driver.vel.length()>.2 and driver.pos.y>55.,"Moving vehicle in the wet street")
+	await _gloss_pair("arrival")
+	var before=driver.pos
+	await draw(16)
+	check(driver.pos.distance_to(before)>.6,"Vehicle moved between comparisons")
+	await _gloss_pair("passing")
+	var nearest=INF
+	var house
+	for lot in game.hamlet._lots:
+		if lot.car or not lot.node.mesh.has_meta("plot"): continue
+		if lot.node.mesh.resource_path.get_file() not in ["town.res","estate.res","flats.res"]: continue
+		var score=lot.node.position.distance_squared_to(Vector3(0.,0.,65.))
+		if score<nearest:
+			nearest=score
+			house=lot
+	check(house!=null,"Found a city building beside the wet road")
+	if not house: return
+	var model=house.node
+	var foot=model.mesh.get_meta("plot")
+	var p=model.position-model.basis.z*(foot.y*.5+3.74)
+	var centre=Vector2(model.position.x,model.position.z)
+	var bearing=model.rotation.y+PI
+	_district_view(Vector2(p.x,p.z),.13,12.7,bearing+.32,.24)
+	await draw(24)
+	await _gloss_pair("facade")
+	lab.fire(game.sim,centre)
+	await draw(67)
+	check(house.breached,"Gloss scene has a breached shell")
+	await _gloss_pair("breach")
+
+func _gloss():
+	if not logic_only and not game.lighting.rays.capable:
+		record("Hybrid reflections unavailable on this renderer")
+		return
+	var original=game.cfg.duplicate()
+	game.cfg.region=2
+	game.cfg.weather=2
+	game.cfg.light=1
+	game.cfg.day_minutes=0
+	await game._load_field(false,true)
+	game.hidden=true
+	await draw(8)
+	if logic_only:
+		await _gloss_street()
+		game.cfg=original
+		await game._load_field(true)
+		await draw(5)
+		return
+	_district_view(Vector2.ZERO,38.,10.,0.,.44)
+	await draw(16)
+	var origin=game.camera.optical_axis
+	var floor_tile=_gloss_sample(Vector3(8.,.24,10.),origin-Vector3(0.,.12,0.),Color("384046"),.11)
+	var marker=_gloss_sample(Vector3(2.75,2.4,.6),origin+Vector3(0.,7.*tan(.44),-7.),Color("90332b"),.65)
+	await draw(10)
+	var outside=true
+	for i in 8:
+		var corner=marker.global_transform*marker.mesh.get_aabb().get_endpoint(i)
+		if game.camera.is_position_in_frustum(corner): outside=false
+	check(outside,"Gloss test card outside the camera")
+	game.set_process(false)
+	var screen=await _gloss_frame(1,"sample-screen")
+	var hybrid=await _gloss_frame(2,"sample-hybrid")
+	marker.visible=false
+	var empty=await _gloss_frame(2,"sample-clear")
+	var control=await _gloss_frame(1,"sample-control")
+	check(hybrid.distance_to(screen)>.012 and hybrid.distance_to(empty)>.012,"Hybrid sees the off-screen surface")
+	check(screen.distance_to(control)<.012 and empty.distance_to(control)<.012,"Removing the off-screen card restores the sky")
+	marker.queue_free()
+	floor_tile.queue_free()
+	game.set_process(true)
+	_district_view(Vector2(0.,65.),.42,14.,.19,.19)
+	await draw(27)
+	await _gloss_pair("road")
+	await _gloss_street()
+	game.cfg=original
+	await game._load_field(true)
+	await draw(5)
 
 func _districts():
 	var original=game.cfg.duplicate()
@@ -1593,25 +1749,40 @@ func _lighting():
 		start = rays.dispatched
 		await shot("raster-only")
 		check(rays.dispatched==start and game.lighting.env.ssil_enabled,"both tracing passes off; screen-space bounce restored")
+		var mirror = rays.glossy_frames
+		await _option("reflections",2)
+		await shot("hybrid-only")
+		check(game.gfx.reflections==2 and game.lighting.env.ssr_enabled and game.lighting.env.ssil_enabled and rays.glossy_frames>mirror,"Hybrid reflections work without other tracing passes")
+		await _option("reflections",1)
+		await draw(3)
+		mirror = rays.glossy_frames
 		await _option("sun_rays",1)
 		await shot("shadow-only")
+		check(rays.glossy_frames==mirror,"Screen stops the gloss pass")
 		check(game.gfx.sun_rays and rays.dispatched>start,"ray shadows independent of indirect light")
 		await _option("bounce",2)
 		await shot("full")
 		check(game.gfx.bounce==2 and not game.lighting.env.ssil_enabled,"Full replaces screen-space bounce")
 	else:
 		check(not rays.enabled and game.lighting.env.ssil_enabled,"non-RT renderer uses screen-space bounce")
+		await _option("reflections",2)
+		check(game.gfx.reflections==1 and game.lighting.env.ssr_enabled,"unsupported Hybrid option keeps Screen")
 	await _option("mist",0)
 	await _option("reflections",0)
 	check(not game.lighting.env.ssr_enabled and not game.lighting.env.volumetric_fog_enabled,"reflections and mist disabled")
 	await _option("reflections",1)
 	check(game.lighting.env.ssr_enabled and not game.lighting.env.volumetric_fog_enabled,"reflections independent of mist")
 	await _option("mist",1)
+	if rays.capable: await _option("reflections",2)
 	await _option("quality",0)
 	await shot("fast")
 	check(not rays.enabled and not game.lighting.env.ssr_enabled and not game.lighting.env.volumetric_fog_enabled,"Fast bypasses optional lighting")
 	await _option("quality",2)
 	check(game.lighting.env.ssr_enabled and game.lighting.env.volumetric_fog_enabled and (not rays.capable or (game.gfx.bounce==2 and rays.enabled)),"Cinematic restores chosen lighting")
+	if rays.capable:
+		var resumed = rays.glossy_frames
+		await draw(6)
+		check(game.gfx.reflections==2 and rays.glossy_frames>resumed,"Hybrid returns after Fast")
 	await choose("Restore defaults")
 	await choose("Restore")
 	await draw(6)
@@ -1657,6 +1828,8 @@ func _performance():
 		await _option("reflections",0)
 		await _option("mist",0)
 	elif "--full" in args and game.lighting.rays.capable: await _option("bounce",2)
+	if "--cinematic" in args: await _option("quality",2)
+	if "--hybrid" in args and game.lighting.rays.capable: await _option("reflections",2)
 	await _option("limit",0)
 	await choose("Done")
 	await draw(28)
@@ -1699,7 +1872,7 @@ func _time_view(label:String, intervals=96):
 	var fps = samples.size()*1e6/(t-begin)
 	record("Frame intervals ms p50 %.3f / p95 %.3f, %d frames at %s, %.2f field width, instances %d / %s, %.1f FPS, %d ray frames, %d ray instances"%[
 		samples[intervals/2],samples[ceili(intervals*.95)-1],samples.size(),size,game.camera.span,game.nodes.size(),label,fps,traced,game.lighting.rays.active_count])
-	var expected = game.lighting.rays.supported and game.gfx.quality>0 and (game.gfx.bounce>0 or game.gfx.sun_rays)
+	var expected = game.lighting.rays.supported and game.gfx.quality>0 and (game.gfx.bounce>0 or game.gfx.sun_rays or game.gfx.reflections==2)
 	check(traced==(intervals if expected else 0),"lighting path throughout "+label)
 
 func _study_point(p:Vector2, yaw:float, pitch:float, distance:float, height:float):

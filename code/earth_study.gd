@@ -303,7 +303,7 @@ func rain_settings():
 	if not field or not field.rain: return
 	var settings=desk.game.gfx
 	var tier=maxi(1,settings.quality) if mode==7 else settings.quality
-	field.rain.quality(tier,settings.quality>0 and settings.reflections)
+	field.rain.quality(tier,settings.quality>0 and settings.reflections>0)
 
 func _rebuild():
 	_clear()

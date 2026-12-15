@@ -33,6 +33,10 @@ def main():
             for line in lines:
                 if 'fictional' not in line.lower() or line.startswith(marker):
                     continue
+                # The ray shaders are GLSL blocks embedded in GDScript. Their
+                # comments go to the GPU compiler and never to a UI string.
+                if path==ROOT/'code/rays/transport.gd' and line.startswith('// '+TAG):
+                    continue
                 # Only the sidecar metadata writer and parser use this as a string.
                 assert (path.name in ('book.gd','balance_editor.gd') and TAG in line and
                         ('_notice' in line or 'balance_notice' in line)), (path,line)
@@ -61,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -87,7 +91,14 @@ def main():
             header=frame.read_bytes()[:30]
             assert header[:4]==b'RIFF' and header[8:16]==b'WEBPVP8 ',frame
             assert int.from_bytes(header[26:28],'little')==1920 and int.from_bytes(header[28:30],'little')==1080,frame
-    print('PASS 30 native atlas images')
+    for view in ('sample','arrival','passing','road','facade','breach'):
+        for setting in ('screen','hybrid'):
+            frame=atlas_dir/'light'/(view+'-'+setting+'.webp')
+            header=frame.read_bytes()[:25]
+            assert header[:4]==b'RIFF' and header[8:16]==b'WEBPVP8L' and header[20]==47,frame
+            size=int.from_bytes(header[21:25],'little')
+            assert size&16383==1919 and (size>>14)&16383==1079,frame
+    print('PASS 30 native atlas images and 12 lossless lighting frames')
     if source_only:
         assert (ROOT/'assets/terrain/rut_grain.bin').stat().st_size==1024*1024*4
         atlas=(ROOT/'assets/cards.bin').read_bytes()

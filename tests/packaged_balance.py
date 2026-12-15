@@ -4,22 +4,19 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import tempfile
+import sys
 
 root = Path(__file__).resolve().parents[1]
 scratch = root / '.work'
-env = dict(os.environ, TEMP=str(scratch), TMP=str(scratch), APPDATA=str(scratch / 'profile'),
-           LOCALAPPDATA=str(scratch / 'profile'))
-with tempfile.TemporaryDirectory(prefix='balance-check-',dir=scratch) as tmp:
-    folder=Path(tmp)
-    for ext in ['exe','pck']:
-        name = 'Rainshadow.'+ext
-        # Windows denies cleanup of an executable hard link while another
-        # replay is running the installed image. Keep this image private.
-        (shutil.copyfile if ext == 'exe' else os.link)(root/'player'/name,folder/name)
-    source = root/'player'/'balance.json'
+
+
+def verify(folder):
+    # The suite owns this unique directory. It reuses the same binary for
+    # headless replays, so the overrides must never escape this test.
+    env = dict(os.environ, TEMP=str(folder.parent), TMP=str(folder.parent),
+               APPDATA=str(folder.parent/'profile'), LOCALAPPDATA=str(folder.parent/'profile'))
     local = folder/'balance.json'
-    log = folder/'result.log'
+    log = folder.parent/'balance-result.log'
     def check(code, *lines):
         result = subprocess.run([str(folder/'Rainshadow.exe'),'--headless','--log-file',str(log),
                                  '--accessibility-driver','dummy','--','--check-balance'],
@@ -58,3 +55,19 @@ with tempfile.TemporaryDirectory(prefix='balance-check-',dir=scratch) as tmp:
     local.write_text('{"NATO":{')
     check(1,'Balance file error',f"NATO / scouts   cost {data['NATO']['scouts']['cost']}")
 
+
+
+
+if __name__=='__main__':
+    if len(sys.argv)==1:
+        raise SystemExit(subprocess.call([sys.executable,'-B',root/'tests/check.py','--release','--only','packaged']))
+    run=Path(sys.argv[1]).resolve()
+    folder=run/'player'
+    if (run.parent!=scratch or not run.name.startswith('check-') or folder.resolve()!=folder
+            or not (folder/'Rainshadow.exe').samefile(root/'player/Rainshadow.exe')
+            or any(os.path.lexists(folder/name) for name in ('balance.json','balance.json.bak','display.cfg'))):
+        raise SystemExit('Expected a fresh scratch player from tests/check.py')
+    try:
+        verify(folder)
+    finally:
+        (folder/'balance.json').unlink(missing_ok=True)

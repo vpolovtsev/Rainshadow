@@ -4,7 +4,7 @@ extends Node3D
 const Book = preload("res://code/book.gd")
 const SkyClock=preload("res://code/sky_clock.gd")
 const STEP = 1./30.
-const DEFAULTS = {quality=1,bounce=1,sun_rays=true,reflections=true,mist=true,
+const DEFAULTS = {quality=1,bounce=1,sun_rays=true,reflections=1,mist=true,
 	night_vision=true,vsync=false,fullscreen=false,fps=false,limit=120,volume=.72,bank=0,motion=true}
 const MODULES = ["terrain","hamlet","growth","people","column","flight","drones","atmos","port","daylight","survey","menu","desk","reticle","company","match","controls","camera"]
 var cfg = {faction=0,region=0,weather=1,light=1,day_minutes=SkyClock.DEFAULT,seed=17091,players=2,ffa=false}
@@ -91,6 +91,8 @@ func _ready():
 	var saved = ConfigFile.new()
 	if not _scripted and saved.load(_preferences)==OK:
 		for k in gfx: gfx[k] = saved.get_value("display",k,gfx[k])
+		# On older installations false/true means Off/Screen.
+		gfx.reflections = reflection_mode(gfx.reflections)
 	_window()
 	_opening()
 	# The script compiler recursively resolves dependent scenes. Requesting
@@ -202,6 +204,10 @@ func _opening():
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_caption)
 
+static func reflection_mode(value) -> int:
+	if typeof(value) in [TYPE_BOOL,TYPE_INT]: return clampi(int(value),0,2)
+	return DEFAULTS.reflections
+
 func _window():
 	if DisplayServer.get_name()=="headless": return
 	var target = Window.MODE_FULLSCREEN if gfx.fullscreen else Window.MODE_WINDOWED
@@ -215,7 +221,7 @@ func _settings(patch):
 	if "quality" in patch or "bounce" in patch or "sun_rays" in patch or "reflections" in patch or "mist" in patch:
 		lighting.quality(gfx)
 	if patch.has("quality") or patch.has("reflections"):
-		terrain.quality(gfx.quality,gfx.reflections)
+		terrain.quality(gfx.quality,gfx.reflections>0)
 		if studies and studies.earth.field:
 			studies.earth.rain_settings()
 	if patch.has("quality"):
@@ -250,7 +256,7 @@ func _load_field(brief:bool, sandbox:bool=false):
 	sim.setup(cfg,sandbox)
 	terrain = _attach("terrain",world)
 	terrain.setup(sim)
-	terrain.quality(gfx.quality,gfx.reflections)
+	terrain.quality(gfx.quality,gfx.reflections>0)
 	camera.setup(terrain,sim,brief)
 	lighting.arrange(cfg)
 	camera.view(0.,brief,gfx.motion,false,gfx.quality)

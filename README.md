@@ -17,6 +17,7 @@ Use the official [Godot 4.8 Windows x86-64 standard build and export templates](
 ## Source and review
 
 - Open the [field atlas](design/atlas/index.html) locally for interactive road, building and damage comparisons. [Five landscapes](design/REGIONS.md) shows stills directly on GitHub.
+- Compare [Screen and Hybrid reflections](design/atlas/lighting.html) locally or read the [engine decision and hardware tests](design/ENGINE.md).
 - [Project notes](design/Rainshadow.md) cover the game, controls and visual goals.
 - [Handoff](design/HANDOFF.md) records implementation details, testing and current limitations.
 - [Reference index](design/REFERENCES.md) and [credits](reference/SOURCES.txt) document the source material. Retain the individual source licenses and author credits when distributing builds.

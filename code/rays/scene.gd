@@ -189,10 +189,20 @@ func _install(piece: MeshInstance3D, work: float) -> void:
 func _near(node: Node3D) -> bool:
 	return node.is_visible_in_tree() and not node.is_queued_for_deletion() and _eye.distance_squared_to(node.global_position) < 190.*190.
 
-func _publish(vertices: PackedVector3Array, indices: PackedInt32Array) -> int:
+func _publish(vertices: PackedVector3Array, indices: PackedInt32Array, paint=PackedByteArray()) -> int:
 	_serial += 1
-	additions.append({key=_serial, vertices=vertices, indices=indices})
+	additions.append({key=_serial, vertices=vertices, indices=indices, paint=paint})
 	return _serial
+
+# [FICTIONAL] Keep authored colours, UVs and material tags in one immutable
+# stream per building mesh. Never interpret a welded shadow mesh as a finish.
+static func _paint_data(count:int,colors,coords,tags) -> PackedByteArray:
+	if not colors or not coords or not tags: return PackedByteArray()
+	if colors.size()!=count or coords.size()!=count or tags.size()!=count: return PackedByteArray()
+	var payload:PackedByteArray=colors.to_byte_array()
+	payload.append_array(coords.to_byte_array())
+	payload.append_array(tags.to_byte_array())
+	return payload
 
 func _surface(mesh: Mesh, surface: int = 0) -> int:
 	if not _keys.has(mesh): _keys[mesh] = {}
@@ -207,7 +217,10 @@ func _surface(mesh: Mesh, surface: int = 0) -> int:
 		var indices = data[Mesh.ARRAY_INDEX]
 		if indices == null or indices.is_empty():
 			indices = PackedInt32Array(range(points.size()))
-		keys[surface] = _publish(points, indices)
+		var paint=PackedByteArray()
+		if mesh==source and (mesh.has_meta(&"plot") or mesh.resource_path.begins_with("res://assets/structures/fittings/")):
+			paint=_paint_data(points.size(),data[Mesh.ARRAY_COLOR],data[Mesh.ARRAY_TEX_UV],data[Mesh.ARRAY_TEX_UV2])
+		keys[surface] = _publish(points, indices, paint)
 	return keys[surface]
 
 # Only traverse the opaque presentation roots. The survey glass, effect passes,
@@ -493,6 +506,9 @@ func _masonry(node: MeshInstance3D) -> Dictionary:
 # Separate the moving entrances, temporary works and construction courses once;
 # completed sites share a single shell regardless of their production cycle.
 class Course:
+	var colors=PackedColorArray()
+	var uv=PackedVector2Array()
+	var tags=PackedVector2Array()
 	var vertices = PackedVector3Array()
 	var indices = PackedInt32Array()
 	var stage: float
@@ -506,6 +522,7 @@ func _plan(mesh: Mesh, broken: bool, building: bool) -> Array:
 	var index: PackedInt32Array = data[Mesh.ARRAY_INDEX]
 	var tags: PackedVector2Array = data[Mesh.ARRAY_TEX_UV2]
 	var colors: PackedColorArray = data[Mesh.ARRAY_COLOR]
+	var coords:PackedVector2Array=data[Mesh.ARRAY_TEX_UV]
 	var lookup = PackedInt32Array()
 	lookup.resize(points.size())
 	var courses = {}
@@ -537,12 +554,15 @@ func _plan(mesh: Mesh, broken: bool, building: bool) -> Array:
 			var v = index[j]
 			if not lookup[v]:
 				course.vertices.append(points[v])
+				course.colors.append(colors[v])
+				course.uv.append(coords[v])
+				course.tags.append(tags[v])
 				lookup[v] = course.vertices.size()
 				if group == 3: course.top = maxf(course.top, points[v].y)
 			course.indices.append(lookup[v]-1)
 	if not shell.is_empty():
 		var fixed = Course.new()
-		fixed.key = _publish(points, shell)
+		fixed.key = _publish(points,shell,_paint_data(points.size(),colors,data[Mesh.ARRAY_TEX_UV],tags))
 		courses[0] = fixed
 	return courses.values()
 
@@ -557,7 +577,11 @@ func _architecture(target: Array, node: MeshInstance3D, broken: bool, stage = 1.
 		if stage + .002 < course.stage: continue
 		if course.group==7 and (stage<.126 or stage>=.947): continue
 		if not course.key:
-			course.key = _publish(course.vertices, course.indices)
+			course.key = _publish(course.vertices,course.indices,
+				_paint_data(course.vertices.size(),course.colors,course.uv,course.tags))
+			course.colors.clear()
+			course.uv.clear()
+			course.tags.clear()
 			course.vertices = PackedVector3Array()
 			course.indices = PackedInt32Array()
 		var pose = node.global_transform

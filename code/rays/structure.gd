@@ -15,6 +15,7 @@ class Shape:
 	var blas:RID
 	var positions:int
 	var triangles:int
+	var painted_count=0
 
 	func build(rd:RenderingDevice, mesh:Dictionary):
 		var geom = RDAccelerationStructureGeometry.new()
@@ -23,7 +24,12 @@ class Shape:
 		geom.vertex_format = RenderingDevice.DATA_FORMAT_R32G32B32_SFLOAT
 		geom.index_count = mesh.indices.size()
 		geom.flags = RenderingDevice.ACCELERATION_STRUCTURE_GEOMETRY_OPAQUE_BIT
-		vertices = rd.vertex_buffer_create(geom.vertex_count*12,mesh.vertices.to_byte_array(),INPUT)
+		var stream=mesh.vertices.to_byte_array()
+		if not mesh.paint.is_empty():
+			if mesh.paint.size()!=geom.vertex_count*32: return false
+			stream.append_array(mesh.paint)
+			painted_count=geom.vertex_count
+		vertices = rd.vertex_buffer_create(stream.size(),stream,INPUT)
 		indices = rd.index_buffer_create(geom.index_count,RenderingDevice.INDEX_BUFFER_FORMAT_UINT32,mesh.indices.to_byte_array(),false,INPUT)
 		geom.vertex_buffer = vertices
 		geom.index_buffer = indices
@@ -91,7 +97,10 @@ func update(rd:RenderingDevice, additions:Array, retired:Array, views:Array) -> 
 			ref.transform = item.pose
 			moved = true
 		var color:Color = item.tint
-		color.a = item.category
+		# A negative material tag identifies a painted solid and gives the
+		# vertex count for addressing its trailing attributes. Soft slots
+		# and ground retain their mask. No per-instance texture copies.
+		color.a = -shape.painted_count if shape.painted_count and item.category==1 else item.category
 		if _colors[i]!=color:
 			_colors[i] = color
 			_data.encode_float(i*STRIDE+16,color.r)

@@ -4,6 +4,9 @@ extends CompositorEffect
 const Field = preload("res://code/rays/scene.gd")
 const Structure = preload("res://code/rays/structure.gd")
 const Transport = preload("res://code/rays/transport.gd")
+const DISTRICT_PALETTE = preload("res://code/hamlet/district_palette.gdshaderinc")
+const SIDING = preload("res://assets/structures/district.dds")
+const STONE = preload("res://assets/structures/stone.dds")
 const DIRECTIONS = preload("res://art/directions.png")
 
 signal unavailable
@@ -30,12 +33,18 @@ var _tree:Structure
 var _shader:Array[RID] = []
 var _pipeline:Array[RID] = []
 var _point:RID
+var _paint:RID
 var _slots:Array[RDUniform] = []
 var _inputs:Array[RDUniform] = []
+var _gloss_inputs:Array[RDUniform] = []
 var _bound:Array[RID] = []
 var _params = PackedByteArray()
 var _samples = 0
 var _shadows = false
+var _hybrid = false
+var _shade_frame = false
+var _gloss_frame = false
+var glossy_frames = 0
 
 func _init():
 	enabled = false
@@ -59,7 +68,8 @@ func _restore():
 	unavailable.emit()
 
 func _compile():
-	for stage in [Transport.TRACE,Transport.RESOLVE]:
+	var gloss=Transport.GLOSS.replace("// MATERIAL_PALETTE",DISTRICT_PALETTE.get_code())
+	for stage in [Transport.TRACE,Transport.RESOLVE,gloss]:
 		var source = RDShaderSource.new()
 		source.source_compute = stage
 		var code = _rd.shader_compile_spirv_from_source(source)
@@ -67,7 +77,7 @@ func _compile():
 			push_error(code.compile_error_compute)
 			_failed()
 			return
-		var shader = _rd.shader_create_from_spirv(code,"Rainshadow / "+("transport" if _shader.is_empty() else "irradiance"))
+		var shader = _rd.shader_create_from_spirv(code,"Rainshadow / "+["transport","irradiance","off-screen gloss"][_shader.size()])
 		_shader.append(shader)
 		var pipeline = _rd.compute_pipeline_create(shader)
 		if not pipeline.is_valid():
@@ -75,24 +85,38 @@ func _compile():
 			return
 		_pipeline.append(pipeline)
 	_point = _rd.sampler_create(RDSamplerState.new())
-	_params.resize(112)
+	var repeating=RDSamplerState.new()
+	repeating.repeat_u=RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT
+	repeating.repeat_v=RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT
+	repeating.min_filter=RenderingDevice.SAMPLER_FILTER_LINEAR
+	repeating.mag_filter=RenderingDevice.SAMPLER_FILTER_LINEAR
+	repeating.mip_filter=RenderingDevice.SAMPLER_FILTER_LINEAR
+	_paint=_rd.sampler_create(repeating)
+	_params.resize(128)
 	for kind in [RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE,RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE,
 		RenderingDevice.UNIFORM_TYPE_IMAGE,RenderingDevice.UNIFORM_TYPE_IMAGE,
 		RenderingDevice.UNIFORM_TYPE_ACCELERATION_STRUCTURE,RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER,
+		RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE,RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE,
 		RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE]:
 		var slot = RDUniform.new()
-		slot.binding = _slots.size()
+		slot.binding = _bound.size()
 		slot.uniform_type = kind
-		_slots.append(slot)
+		if slot.binding<7: _slots.append(slot)
 		_bound.append(RID())
 		if slot.binding<4: _inputs.append(slot)
+		if slot.binding in [0,1,2,4,5,7,8]: _gloss_inputs.append(slot)
+		if slot.binding>=7:
+			slot.add_id(_paint)
+			var atlas=STONE if slot.binding==7 else SIDING
+			slot.add_id(RenderingServer.texture_get_rd_texture(atlas.get_rid(),true))
 	_bind(6,RenderingServer.texture_get_rd_texture(DIRECTIONS.get_rid()))
 
 func configure(gfx:Dictionary):
 	var use_rays = gfx.quality>0 and capable
 	_samples = [0,1,3][gfx.bounce] if use_rays else 0
 	_shadows = use_rays and gfx.sun_rays
-	if not _shadows and _samples==0: clear_field()
+	_hybrid = use_rays and gfx.reflections==2
+	if not _shadows and _samples==0 and not _hybrid: clear_field()
 
 func clear_field():
 	enabled = false
@@ -107,7 +131,7 @@ func _release_field():
 		_tree = null
 
 func present(game, sun:DirectionalLight3D, ambient:Color):
-	if not capable or (_samples==0 and not _shadows): return
+	if not capable or (_samples==0 and not _shadows and not _hybrid): return
 	var cam:Camera3D = game.camera
 	var metres = cam.global_position.distance_to(cam.optical_axis)
 	var coverage = 1.-smoothstep(149.,223.,metres)
@@ -115,11 +139,12 @@ func present(game, sun:DirectionalLight3D, ambient:Color):
 		enabled = false
 		return
 	if not _field: _field = Field.new()
-	_field.gather(game,_samples>0)
+	_field.gather(game,_samples>0 or _hybrid)
 	var energy = sun.light_color.srgb_to_linear()*(sun.light_energy/PI)
 	var radius = deg_to_rad(sun.light_angular_distance*.5) if _shadows else -1.
 	RenderingServer.call_on_render_thread(_prepare.bind(_field.additions,_field.retired,_field.instances,
-		cam.near,cam.near/cam.far,sun.global_basis.z,radius,energy,coverage,ambient,_samples))
+		cam.near,cam.near/cam.far,sun.global_basis.z,radius,energy,coverage,ambient,_samples,_hybrid,
+		Vector3(game.sim.cfg.region,game.lighting.water,float(game.lighting.is_dark))))
 	enabled = not _field.instances.is_empty()
 
 func _put(offset:int, v:Vector3, w:float):
@@ -129,7 +154,7 @@ func _put(offset:int, v:Vector3, w:float):
 	_params.encode_float(offset+12,w)
 
 func _prepare(additions:Array, retired:Array, instances:Array, front:float, ratio:float, sun:Vector3,
-		radius:float, energy:Color, coverage:float, ambient:Color, samples:int):
+		radius:float, energy:Color, coverage:float, ambient:Color, samples:int, hybrid:bool, district:Vector3):
 	if not capable: return
 	if not _tree: _tree = Structure.new()
 	if not _tree.update(_rd,additions,retired,instances):
@@ -137,11 +162,14 @@ func _prepare(additions:Array, retired:Array, instances:Array, front:float, rati
 		_failed()
 		return
 	active_count = instances.size()
+	_shade_frame = samples>0 or radius>=0.
+	_gloss_frame = hybrid
 	_params.encode_float(56,front)
 	_params.encode_float(60,ratio)
 	_put(64,sun,radius)
 	_put(80,Vector3(energy.r,energy.g,energy.b),coverage)
 	_put(96,Vector3(ambient.r,ambient.g,ambient.b),samples)
+	_put(112,district,0.)
 
 func _bind(slot:int, resource:RID):
 	if _bound[slot]==resource: return
@@ -164,22 +192,26 @@ func _render_callback(_type:int, data:RenderData):
 	_put(32,view.basis.z,view.origin.z)
 	_params.encode_float(48,1./absf(projection.x.x))
 	_params.encode_float(52,-1./absf(projection.y.y))
-	var light = buffers.create_texture(&"transport",&"indirect",RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT,
-		RenderingDevice.TEXTURE_USAGE_STORAGE_BIT,RenderingDevice.TEXTURE_SAMPLES_1,size,1,1,true,false)
 	_bind(0,buffers.get_depth_layer(0))
 	_bind(1,buffers.get_texture(&"forward_clustered",&"normal_roughness"))
 	_bind(2,buffers.get_color_layer(0))
-	_bind(3,light)
 	_bind(4,_tree.tlas)
 	_bind(5,_tree.materials)
-	_dispatch(0,_slots,size)
+	if _shade_frame:
+		var light = buffers.create_texture(&"transport",&"indirect",RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT,
+			RenderingDevice.TEXTURE_USAGE_STORAGE_BIT,RenderingDevice.TEXTURE_SAMPLES_1,size,1,1,true,false)
+		_bind(3,light)
+		_dispatch(0,_slots,size)
 
 func resolve(buffers:RenderSceneBuffersRD):
 	if active_count==0: return
 	var size = buffers.get_internal_size()
 	if size.x==0 or size.y==0: return
 	_bind(2,buffers.get_color_layer(0))
-	_dispatch(1,_inputs,size)
+	if _shade_frame: _dispatch(1,_inputs,size)
+	if _gloss_frame:
+		_dispatch(2,_gloss_inputs,size)
+		glossy_frames += 1
 	dispatched += 1
 
 func _dispatch(stage:int, slots:Array[RDUniform], size:Vector2i):
@@ -205,3 +237,5 @@ func _dispose():
 	_pipeline.clear()
 	if _point.is_valid(): _rd.free_rid(_point)
 	_point = RID()
+	if _paint.is_valid(): _rd.free_rid(_paint)
+	_paint=RID()

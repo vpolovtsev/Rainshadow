@@ -127,7 +127,7 @@ func quality(gfx:Dictionary):
 	rays.configure(gfx)
 	# Don't integrate the same local bounce a second time in screen space.
 	env.ssil_enabled = detailed and (not rays.capable or gfx.bounce==0)
-	env.ssr_enabled = detailed and gfx.reflections
+	env.ssr_enabled = detailed and gfx.reflections>0
 	env.volumetric_fog_enabled = detailed and gfx.mist
 	if level==gfx.quality: return
 	level = gfx.quality
