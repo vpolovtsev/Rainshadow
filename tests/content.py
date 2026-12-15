@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','VERGES','JOINERY','SKY','YARDS','TYRES'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -221,6 +221,11 @@ def main():
     details+='study-deck study-roll study-nick study-flat axle-wide axle-cut axle-lift axle-rim axle-late wheel-low wheel-lift dish wheel-rim wheel-late study-fall study-rest van-first van-cut van-lift van-rim van-strip'.split()
     inspect_movie('tyres',[],{'roll':567},details,(1920,1080))
     print('PASS nine wheel comparisons, twenty-one details and three releases plus a follow shot')
+    paired='roof rise column turn above bank night halo cool'.split()
+    details=[view+'-'+era for view in paired for era in ('old','new')]
+    details+='near rim first below glare inspect wide field far toward crown inside morning lamp eight blue dawn window lane green dim ash drift cold'.split()
+    inspect_movie('plumes',[],{'lift':547},details,(1920,1080))
+    print('PASS nine paired smoke views, 24 separate views and the five-part film')
     import wave
     import struct
     sound=set()
@@ -378,6 +383,17 @@ def main():
         assert 'commons.wikimedia.org/wiki/File:' in attribution
         assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
     print('PASS forty-five yard photos and seven movement studies')
+    smoke=ROOT/'reference/plumes'
+    record=(smoke/'SOURCES.txt').read_text(encoding='utf-8')
+    inputs=[block.split('\n',1) for block in record.strip().split('\n\n')[1:]]
+    names={name for name,_ in inputs}
+    assert len(names)==len(inputs)==19 and sum(n.endswith('.webm') for n in names)==5
+    for filename,attribution in inputs:
+        assert re.fullmatch(r'[\w.]+\.(?:jpe?g|png|webm)',filename)
+        assert hashlib.sha256((smoke/filename).read_bytes()).hexdigest() in attribution,filename
+        assert 'commons.wikimedia.org/wiki/File:' in attribution
+        assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
+    print('PASS fourteen fire photographs and five smoke studies')
     rubber=ROOT/'reference/tyres'
     record=(rubber/'SOURCES.txt').read_text(encoding='utf-8')
     inputs=[block.split('\n',1) for block in record.strip().split('\n\n')[1:]]

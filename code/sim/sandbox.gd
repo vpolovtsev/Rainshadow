@@ -14,6 +14,10 @@ const LIVE_RATE=3
 var frozen=false
 var queued=0
 var last_shot=-1
+var last_point=Vector2.INF
+var last_contact=Vector3.INF
+var lens=0
+var return_to={}
 var force = 0
 enum {UNITS,STRUCTURES,SCENERY,STREETS,YARDS}
 var props
@@ -117,6 +121,10 @@ func fire(game,p:Vector2,target_id:int=0,source_id:int=0,contact=Vector3.INF) ->
 		game.events.append({type="test_trace",id=source_id,pos=p,contact=contact,target=target_id})
 	shots += 1
 	last_shot=game.tick
+	last_point=target.pos if target else p
+	last_contact=contact
+	lens=0
+	return_to={}
 	if target:
 		game.damage(target,target.max_hp*LOSS[impact])
 		var hit = {type="hit",pos=p,id=target_id}

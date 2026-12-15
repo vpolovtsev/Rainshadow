@@ -7,6 +7,10 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### Under the smoke
+
+[FICTIONAL] In **F8**, **C** frames the last edit. The next press widens the view to include the street and the smoke above a burning vehicle. A third press returns to the previous lens. **K** holds the entire column while **F9** changes its lighting. The lower glow reaches nearby surfaces. An overhead view shows the cloud and its shadow moving in different directions. [Compare nine views](atlas/plumes.html), [watch the moving and held shots](atlas/plumes/lift.mp4) or [read about the volume and references](PLUMES.md).
+
 ### Off the rim
 
 [FICTIONAL] All sixteen wheeled subjects have individually rotating wheels with raised tread blocks, open metalwork and a deformable contact patch. In **F4 → Tyres**, watch the hub descend as the casing spreads. On the fourth damage step the camera follows the wheel past the body, across the changing surface and into its resting pose. In the Sandbox a click on the hub can scrape the paint without flattening the rubber. [Compare nine views](atlas/tyres.html), [watch the motion](atlas/tyres/roll.mp4) or [see how the wheel and strip are made](TYRES.md).

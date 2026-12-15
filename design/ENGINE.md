@@ -8,6 +8,60 @@ Open the [reflection comparison](atlas/lighting.html) from a local checkout. Mov
 
 [Compare the camera profiles](atlas/optics.html). [Lens settings and measurements](OPTICS.md) cover the native camera and the same six views through four treatments.
 
+## [FICTIONAL] Volume lighting
+
+[Under the smoke](PLUMES.md) follows one Sandbox edit in a city block. [Compare the camera views](atlas/plumes.html). Release 75 integrates the [moving volume](../code/atmos/plume.gdshader) at the selected output resolution with a shorter march at distance and above flame height. The fractional final step prevents bands when an adjacent ray needs one more sample. The screen depth limits only the final interval. It cannot move every earlier sample. Smoke age follows the presentation clock. No temporal history, pixel jitter or film grain enters this integral.
+
+### Checking transparency
+
+Hardware lighting uses the depth and normals of solid objects. Applying that change directly to the colour after transparency once drew windows through thick smoke. The [coverage pass](../code/atmos/veil.gd) runs after the indirect filter, compares the opaque and transparent HDR resolves before the shutter correction and shares the resulting weights with diffuse transport, Hybrid reflections and cloud shade. That order matters when the camera moves. The two passes only run with a smoke source and active surface lighting. Balanced already has the viewport scratch image they use. When only cloud shadows or reflections are active a 3840 × 2160 RGBA16F scratch image can cost an additional 63.3 MiB. Coverage is an estimate based on colour change, so a near match between the foreground and background can still admit a surface correction.
+
+The dedicated layer replay holds the same eight columns still, switches between five groups in six alternating tours, discards the first 12 frames per switch and samples 30. Each row in the log contains 180 intervals. In `captures/release75-layer-plumes` the reported viewport GPU medians were 13.75 ms with all three transparent layers hidden, 15.95 with the volume alone, 14.35 for the projected shade alone, 14.32 for heat alone and 16.41 with all three visible. The held view with everything visible measured 16.50 ms median wall time and 19.15 ms at p95. The underlying lights, effects clock and coverage pass stayed active in every condition. These differences do not add linearly.
+
+At the same instant, the replay also compares two areas across lighting settings. Samples that differed by over four of 255 brightness levels between High and the raster control occupied 0.00% of the obscured facade and 6.49% of an exposed wall. Hybrid gave 0.00% and 6.01%. The original artifact affected roughly 29% of the hidden patch in a development image. In the separate 4K morning view, hiding just the projection brightened 5,741 of 230,400 sampled points by more than 0.043. All of those samples returned within 0.02 of the original after restoration.
+
+### Native capture
+
+Two uncapped packaged runs on an RTX 5090, native 3840 × 2160, High with 2× MSAA, Balanced indirect light and Screen reflections. City seed 17091. Every cell gives the first run followed by the repeat in milliseconds. Each view has 45 settling frames and 180 measured intervals. The first five hold the fire at 6.13 seconds. The last three run the field in real time, so elapsed age can vary between tests. See `captures/release75-native-plumes/run.txt` and `captures/repeat75-native-plumes/run.txt`.
+
+| View | Median ms | p95 ms | Highest interval ms |
+| --- | ---: | ---: | ---: |
+| Side, held | 17.65 / 17.44 | 20.13 / 19.94 | 21.28 / 21.31 |
+| Full plume, held | 11.78 / 11.31 | 14.35 / 14.18 | 15.97 / 18.28 |
+| Along the street, held | 16.39 / 15.99 | 19.90 / 18.92 | 20.77 / 20.75 |
+| Crossing from above, held | 10.58 / 10.54 | 12.91 / 12.51 | 14.30 / 14.46 |
+| Bed, held | 17.87 / 17.14 | 20.45 / 19.49 | 22.48 / 20.72 |
+| Side, live | 17.53 / 17.15 | 20.44 / 19.37 | 21.48 / 21.22 |
+| Block from above, live | 11.41 / 11.37 | 13.83 / 13.85 | 16.49 / 15.77 |
+| Along the block, live | 17.08 / 16.73 | 19.76 / 19.84 | 21.03 / 21.96 |
+
+The full-column view and both aerial views met 16.67 ms at p95 here. Several close views and the low shot down the crowded block missed it. The film uses a fixed clock and cannot demonstrate that target. Hardware, background load, scene and lens matter.
+
+### Repeat the first impact
+
+Each process starts fresh. This is the same three-subject [wheel replay](../code/inspection/tyres.gd) used for release 74. The first two numbers in a cell are release 75 and its repeat. The third is a fresh run of the archived release 74 player. Timings are consecutive frame intervals in milliseconds. The archive uses PCK SHA-256 `3EFB24C34E496D7A668D9868670C0096D530959AC1D0B1730F579227B9848AB2`. See `captures/release75-native-tyres`, `captures/repeat75-native-tyres` and `.work/bench-player74/captures/reference-native-tyres`.
+
+| Camera | Before, 28 frames | Peak, first 18 | Following median | Following p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Truck | 15.62 / 15.04 / 15.39 | 30.55 / 30.09 / 71.53 | 18.21 / 18.33 / 17.03 | 21.06 / 21.10 / 20.30 |
+| Crossing | 18.31 / 17.97 / 17.20 | 24.93 / 23.80 / 23.07 | 20.89 / 20.41 / 19.34 | 23.96 / 24.43 / 22.25 |
+| Van | 17.16 / 15.69 / 15.34 | 20.11 / 21.38 / 19.17 | 17.89 / 17.77 / 16.75 | 20.43 / 20.38 / 19.74 |
+
+In this series the median after the truck impact rose by 1.18–1.30 ms compared with the archive. The first peak in the archived run was unusually high. It is a single interval in a new process and does not establish a sustained gain. This PC was in use and the runs shared it with other applications. Compare the pre-impact figures before drawing conclusions across different sessions.
+
+### Working memory
+
+The [inspection runner](../pipeline/inspect_player.py) records the hidden child process’s peak commit and samples available system commit in `memory.txt`. Add `--reserve-mb 2304` to stop that replay if the sampled margin falls below 2,304 MiB. The optional check does not change the display or the player's settings. Allocation errors that occur before the game writes its log are now reported using the engine log. Two development runs reached the Windows commit limit. Neither counts as a successful capture. All final comparison images and the film came from complete, separate packaged runs.
+
+| Packaged replay | Peak process commit in GiB |
+| --- | ---: |
+| 720p Sandbox | 7.45 |
+| 1080p film | 7.61 |
+| Native 4K block | 8.90 |
+| Native 4K full survey | 8.67 |
+
+The numbers are for one Windows PC. Process commit differs from active physical memory and dedicated video memory. The two comparisons use the same render scale. The loaded model set, current view and scene history can change the peak. See [aircraft loading](#fictional-aircraft-loading) for the startup change.
+
 ## [FICTIONAL] Aircraft loading
 
 The [model library](../code/flight/hangar.gd) starts empty. At the front of a production queue, or when a pointer enters the aircraft’s card in Studies or Sandbox, Rainshadow asks Godot to [load the original scene in the background](https://docs.godotengine.org/en/stable/tutorials/io/background_loading.html). The scene stays cached across previews, matches and rematches. A direct selection with no advance notice may still wait for a first read. The renderer gives each instance an independent transform and the same material overrides it had at startup in release 74. Order, cost and match timing stay unchanged.

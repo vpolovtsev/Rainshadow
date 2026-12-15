@@ -11,6 +11,7 @@ layout(set=0,binding=1) uniform sampler2D z_buffer;
 layout(set=0,binding=2) uniform sampler2D normal_buffer;
 layout(set=0,binding=3) uniform sampler2D cloudbank;
 layout(set=0,binding=4) uniform sampler2D softbank;
+layout(rgba16f,set=0,binding=5) uniform readonly image2D mask;
 layout(push_constant,std430) uniform P {
     vec4 right;
     vec4 up;
@@ -54,6 +55,8 @@ void main() {
     ivec2 p=ivec2(gl_GlobalInvocationID.xy);
     ivec2 size=imageSize(scene);
     if (any(greaterThanEqual(p,size))) return;
+    float exposed=u.slant.w>0. ? imageLoad(mask,p).r : 1.;
+    if(exposed<=.001) return;
     float depth=texelFetch(z_buffer,p,0).r;
     if (depth<=0.) return;
     // Forward+ reversed Z. Use the actual frame transform and the camera's
@@ -88,14 +91,15 @@ void main() {
     }
     if(haze<.0009 && shade<.002) return;
     vec4 color=imageLoad(scene,p);
-    color.rgb*=vec3(1.)-vec3(.51,.465,.36)*shade;
+    color.rgb*=vec3(1.)-vec3(.51,.465,.36)*(exposed*shade);
     float facing=pow(max(.0,dot(ray,u.sunlight.xyz)),8.);
     vec3 lit=u.veil.rgb*(1.+facing*u.slant.z*.96);
-    color.rgb=mix(color.rgb,lit,haze);
+    color.rgb=mix(color.rgb,lit,exposed*haze);
     imageStore(scene,p,color);
 }
 """
 
+var coverage
 var _device: RenderingDevice
 var _program: RID
 var _pipeline: RID
@@ -142,9 +146,9 @@ func _compile():
 	state.mag_filter = state.min_filter
 	state.mip_filter=RenderingDevice.SAMPLER_FILTER_LINEAR
 	_soft = _device.sampler_create(state)
-	for i in 5:
+	for i in 6:
 		var slot = RDUniform.new()
-		slot.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE if i==0 else RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE
+		slot.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE if i==0 or i==5 else RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE
 		slot.binding = i
 		_slots.append(slot)
 		_bound.append(RID())
@@ -156,7 +160,7 @@ func _bind(id:int, texture:RID):
 	_bound[id]=texture
 	var slot = _slots[id]
 	slot.clear_ids()
-	if id>0: slot.add_id(_soft if id>=3 else _point)
+	if id>0 and id<5: slot.add_id(_soft if id>=3 else _point)
 	slot.add_id(texture)
 
 func _vector(offset:int, v:Vector3, scalar:float):
@@ -189,6 +193,9 @@ func _render_callback(_type:int, data:RenderData):
 	_bind(0,buffers.get_color_layer(0))
 	_bind(1,buffers.get_depth_layer(0))
 	_bind(2,buffers.get_texture(&"forward_clustered",&"normal_roughness"))
+	var protect=coverage and coverage.mask.is_valid()
+	_frame.encode_float(124,1. if protect else .0)
+	_bind(5,coverage.mask if protect else _bound[0])
 	var scene = data.get_render_scene_data()
 	var view = scene.get_cam_transform()
 	_vector(0,view.basis.x,view.origin.x)

@@ -31,7 +31,9 @@ class Cloud:
 	var distance:float
 	var key:int
 	var released=false
+	var source
 
+var volume=preload("res://code/atmos/plume.gd").new()
 var sift=preload("res://code/atmos/sift.gd").new()
 var plumes:Array[Cloud]=[]
 var visible:Array[Cloud]=[]
@@ -67,6 +69,7 @@ static func load_atlas():
 func bind(parent,field,weather):
 	if shapes.shapes.is_empty(): shapes.open()
 	sift.bind(parent)
+	volume.bind(parent)
 	ground=field
 	climate=weather
 	load_atlas()
@@ -90,6 +93,7 @@ func bind(parent,field,weather):
 
 func clear():
 	sift.clear()
+	volume.clear()
 	plumes.clear()
 	columns.clear()
 	visible.clear()
@@ -101,10 +105,11 @@ func level(tier:int):
 	quality=tier
 	if quality==0: clear()
 
-func _cloud(bank:int,at:Vector3,start:float,span:float,size:float,alpha:float,velocity:Vector3):
+func _cloud(bank:int,at:Vector3,start:float,span:float,size:float,alpha:float,velocity:Vector3,source=null):
 	if plumes.size()>=LIMIT: plumes.pop_front()
 	var c=Cloud.new()
 	c.bank=bank
+	c.source=source
 	c.start=start
 	c.span=span
 	c.origin=at
@@ -237,9 +242,11 @@ func collapse(batch,film:Image):
 # smoke moves with the same prevailing direction as the swaying vegetation.
 func ignition(at:Vector3,start:float,life:float,preview=false):
 	if quality==0: return
-	if columns.size()>=8: columns.pop_front()
+	if columns.size()>=volume.CAPACITY:
+		var previous=columns.pop_front()
+		previous.blend=.0
 	columns.append({point=at,started=start,span=life,tick=0,next=start,
-			seed=2309+roundi(at.x*115.+at.z*673.),preview=preview})
+			seed=2309+roundi(at.x*115.+at.z*673.),preview=preview,blend=.0})
 
 func smoulder(p:Vector3,t:float,amount:float):
 	if quality==0: return
@@ -263,14 +270,14 @@ func _burn(s,now:float):
 		var p=s.point+offset
 		if hot>.055:
 			var width=rng.randf_range(1.3,2.99)*hot*pulse
-			_cloud(FIRE,p,s.next,rng.randf_range(.53,.85),width,.96*hot,Vector3.UP*.92)
+			_cloud(FIRE,p,s.next,rng.randf_range(.53,.85),width,.96*hot,Vector3.UP*.92,s)
 			if s.tick%2==0:
-				_cloud(FIRE,s.point-offset*.74,s.next+.046,.47,width*.67,.91*hot,Vector3.UP*.57)
+				_cloud(FIRE,s.point-offset*.74,s.next+.046,.47,width*.67,.91*hot,Vector3.UP*.57,s)
 		if weight>.035:
 			var lift=rng.randf_range(3.41,5.7)
 			var flow=offset*1.72+Vector3.UP*lift
 			_cloud(SOOT,p+Vector3.UP*(.42+.37*hot),s.next,3.1 if s.preview else rng.randf_range(5.2,7.5),
-					rng.randf_range(4.5,7.69)*pulse,.83*weight,flow)
+					rng.randf_range(4.5,7.69)*pulse,.83*weight,flow,s)
 		s.tick+=1
 		s.next=s.started+each*s.tick
 
@@ -304,12 +311,16 @@ func draw(now:float,camera):
 	sift.retire(now)
 	eye=camera.global_position
 	if quality==0: return
+	volume.begin()
 	for i in range(columns.size()-1,-1,-1):
 		var s=columns[i]
 		if now>=s.started+s.span:
+			s.blend=.0
 			columns.remove_at(i)
-		elif now>=s.next:
-			_burn(s,now)
+			continue
+		if now>=s.next: _burn(s,now)
+		volume.paint(s,now,eye,quality,climate)
+	volume.finish()
 	if plumes.is_empty() and visible.is_empty(): return
 	visible.clear()
 	var axis=-camera.global_basis.z
@@ -325,13 +336,19 @@ func draw(now:float,camera):
 	visible.sort_custom(_order)
 	# Keep a single back-to-front transparent draw. Paused orbits can sort
 	# without advancing time, scheduling new sources or aging the clouds.
-	for i in visible.size():
-		var c=visible[i]
+	# [FICTIONAL] Only the fire and soot from the same wreck trade
+	# opacity with its volume. Ground dust keeps a separate timeline.
+	var index=0
+	for c in visible:
+		var packet=c.packet
+		if c.source!=null:
+			packet.g*=1.-c.source.blend
+			if packet.g<.003: continue
 		var basis=Basis.from_scale(Vector3(c.size.x,c.size.y,1.))
-		mesh.set_instance_transform(i,Transform3D(basis,c.position))
-		mesh.set_instance_custom_data(i,c.packet)
-	if mesh.visible_instance_count!=visible.size():
-		mesh.visible_instance_count=visible.size()
+		mesh.set_instance_transform(index,Transform3D(basis,c.position))
+		mesh.set_instance_custom_data(index,packet)
+		index+=1
+	if mesh.visible_instance_count!=index: mesh.visible_instance_count=index
 
 
 # [FICTIONAL] The parent mesh supplies the original release delay and

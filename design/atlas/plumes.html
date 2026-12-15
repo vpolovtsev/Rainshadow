@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" class="roadside">
+<!-- [FICTIONAL] Original smoke fields, firelight and motion. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Under the smoke</title>
+<link rel="stylesheet" href="comparison.css">
+<link rel="stylesheet" href="reel.css">
+<link rel="stylesheet" href="native.css">
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Under the smoke</h1></div><span class="meta">High &nbsp; · &nbsp; Seed 17091 &nbsp; · &nbsp; 3840 × 2160</span></header>
+<main>
+<section>
+<nav aria-label="View mode"></nav>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<img id="macro" alt="">
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Current</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+<div class="help">
+<button id="zoom" aria-pressed="false">See detail</button>
+<div id="map" hidden role="group" tabindex="0" aria-label="Image navigator. Drag or use the arrow keys to move the crop."><img alt="" draggable="false"><span id="bounds"></span></div>
+<p id="hint">Drag the divider to compare. Double-click an area to inspect it at one image pixel per CSS pixel.</p>
+</div>
+<details id="reel">
+<summary>Watch the smoke rise &nbsp; · &nbsp; 18.2 s, silent</summary>
+<div id="clips"><button data-time="0">Street &nbsp; 0:00</button><button data-time="4.9">Lift &nbsp; 0:04</button><button data-time="8.266667">Orbit &nbsp; 0:08</button><button data-time="12.4">Dusk &nbsp; 0:12</button><button data-time="15.033333">Night &nbsp; 0:15</button></div>
+<video id="release" controls preload="metadata" playsinline aria-label="The same vehicle by day, in a frozen orbit, at dusk and by night." src="plumes/lift.mp4"></video>
+</details>
+</section>
+<aside>
+<div id="scenes" aria-label="Smoke in a changing sky"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit"><strong>In the game</strong> &nbsp; In F8, press C after an impact to inspect it. Press C twice more for a wide view and your original angle. K holds the scene and F9 changes the sky.</p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener"></a> &nbsp; <a id="rightFile" target="_blank" rel="noopener"></a> &nbsp; <a id="photoFile" target="_blank" rel="noopener" hidden></a></p>
+</aside>
+</main>
+<footer><p>1–9 View &nbsp; · &nbsp; Hold B for the first image &nbsp; · &nbsp; Z Detail</p><a href="tyres.html">Off the rim</a><a href="skyline.html">Over the ridge</a><a href="index.html">Landscapes</a><a href="../PLUMES.md">Sources and field notes</a></footer>
+<script>
+const folder='plumes',files=[0,1],modes=['Split','Earlier','Current','Detail','Detail','Detail']
+const views=[
+ ["roof","Rails","Between the rails","The uprights keep their silhouette against the bright centre of the truck bed. The upper flame breaks into separate tips against the brickwork.",0.535,0.405],
+ ["rise","Rise","Beyond the tailgate","The cloud hides the upper windows while the road to the right stays clear. Watch the bright tips just above the rail.",0.49,0.404],
+ ["column","Column","Above the roofs","The smoke narrows just above the bed. Higher up, light picks out individual rolls against the far ridge. The truck has not moved.",0.514,0.293],
+ ["turn","Wind","A turn in the wind","This lens looks across the drift. The upper rolls pass in front of the roof and leave the street on the left unobscured.",0.542,0.398],
+ ["above","Above","Across the tarmac","Follow the road markings past the truck. The plume crosses them at an angle and casts a softer shape on the surfaces below.",0.54,0.434],
+ ["bank","Bank","Light at the edges","The same column now stands in front of a pink sky. Trace the fine edge where the darker rolls part over the ridge.",0.517,0.183],
+ ["night","Night","Light on dark metal","Check the inner rails, the wheel arches and the road underneath the truck. The nearby lamp continues to light the brick wall behind it.",0.457,0.553],
+ ["halo","Glow","Where the light stops","The base of the plume glows against the houses. The dark upper part of the cloud continues past the roofline.",0.5,0.688],
+ ["cool","Tail","As the column thins","At 18.17 seconds the crossing and trees are visible through more of the smoke. Look at the roof behind the lower column.",0.507,0.474]
+]
+const pairs=views.map(([key])=>[key+'-old',key+'-new','Earlier','Current'])
+const angles={
+ 0:[["near","Close","The open bed","Follow the front edge of the steel hoop. The lower glow reaches the inner face of the metal.",0.53,0.484],
+    ["rim","Rim","A view through the side","Move across the spaces between the slats. Each opening reveals a different part of the flame.",0.582,0.482],
+    ["first","First","The first half second","Dust still fills the truck and the loose panels are in flight. The first dark folds have started to lift.",0.513,0.43]],
+ 1:[["below","Cab","Above the cab","Seen from the far corner, the lower part of the fire disappears behind the body. The side window catches the light.",0.53,0.597],
+    ["glare","Dusk","A silhouette at dusk","Follow the narrowing line of daylight down the road. The edge of the tailgate stays visible against the fire.",0.569,0.588],
+    ["inspect","Inspect","Find the last impact","The camera has returned to the original click. Choose Wide in the top corner, then Return. C works at all three stops.",0.578,0.445]],
+ 2:[["wide","Wide","See the entire column","The second press includes the upper part of the plume. Use the wheel or the orbit controls before pressing C again.",0.454,0.497],
+    ["field","Field","Road and roofs","Read the dark line against the roofs and the open verge as the camera backs away.",0.5,0.445],
+    ["far","Far","Across the district","The smoke keeps its direction from farther away. At this distance the top merges with the surrounding streets.",0.5,0.47]],
+ 3:[["toward","Reverse","From downwind","The dark region covers a different piece of the ground when the lens looks back along the direction of the flow.",0.468,0.46],
+    ["crown","High","The edge across the roofs","Look along the right edge of the cloud where the roofline disappears into the darker folds.",0.484,0.362],
+    ["inside","Inside","Looking through the edge","One side of the frame looks through the lower smoke at the side of the bed. The other looks straight down to the ground.",0.414,0.51]],
+ 4:[["morning","Morning","A second outline","Morning light carries the shadow across the lower part of the crossing. The smoke still leans toward the upper right.",0.474,0.667],
+    ["lamp","Night","Two kinds of light","Find the warm glow on the truck and the separate patch of light beside the house on the right.",0.57,0.496],
+    ["eight","Eight","Looking over the block","Eight Sandbox wrecks share a street. Their edges and bright cores vary. The upper smoke leans in the same direction.",0.583,0.428]],
+ 5:[["blue","Blue","Blue hour","The light from the truck reaches the side rails as the last daylight goes out of the street.",0.51,0.48],
+    ["dawn","Dawn","First light behind the roofs","The ridge behind the houses shows through the thin wisps on the right side of the column.",0.602,0.226]],
+ 6:[["window","Core","Inside the uprights","A bright tongue of flame shows between two dark arches. The colour changes along the outside edge.",0.498,0.491],
+    ["lane","Lane","Looking down the street","The truck throws a low amber patch on the crossing. The rest of the road recedes into darkness.",0.492,0.739],
+    ["green","F7","Night vision","Same instant, same camera. The green lens and its grain appear only when automatic night vision is active.",0.502,0.513]],
+ 7:[["dim","Later","An ember in the bed","At 18.17 seconds the truck has cooled. Thin traces of orange remain behind the metal.",0.478,0.59]],
+ 8:[["ash","Bed","The light goes out","At 27 seconds the bright flame has gone. Look for the faint grey veil above the open bed.",0.495,0.454],
+    ["drift","Drift","Last traces","The final thin trail drifts past the walls. The lower street is visible through it.",0.537,0.569],
+    ["cold","Cold","What stays on the road","The last puffs have cleared. Scorched metal, loose rubber and broken ground remain on the crossing.",0.48,0.734]]
+}
+const section=i=>["Roadside · 1.87 seconds","End of the street · 3.23 seconds","Crossing · 6.13 seconds","Side street · 6.13 seconds","Aerial · 6.13 seconds","Late light · 6.13 seconds","After dark · 6.13 seconds","Side street · Night","Cooling · Day"][i]
+const dividers=[47,50,49,51,53,46,45,50,50]
+</script>
+<script src="pairs.js"></script>
+<script src="comparison.js"></script>
+<script src="native.js"></script>
+<script src="reel.js"></script>
+</html>

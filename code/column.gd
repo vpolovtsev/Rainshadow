@@ -162,7 +162,7 @@ func _profile(key: int) -> Dictionary:
 	profile.contact = Ride.contact_map(profile)
 	return profile
 
-# [FICTIONAL] Trigger the shared loose trim and tyre pipelines once
+# [FICTIONAL] Trigger the loose trim, tyre and plume pipelines once
 # under the loading sheet. Never add this body to the simulation.
 class LevelFloor:
 	func height(_pos:Vector2) -> float: return .0
@@ -173,6 +173,10 @@ func prepare_wreck(parent:Node):
 	parent.add_child(hidden)
 	hidden.retire()
 	hidden.rest_on(LevelFloor.new())
+	var volume=preload("res://code/atmos/plume.gd").new()
+	volume.bind(hidden)
+	volume.paint({point=Vector3(0.,1.,0.),started=.0,span=24.,seed=768,preview=true,blend=.0},
+		1.5,Vector3(0.,.0,9.),1,1)
 	await RenderingServer.frame_post_draw
 	hidden.queue_free()
 

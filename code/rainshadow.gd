@@ -409,6 +409,8 @@ func _sandbox_tool(key:String,value):
 		"lab_fold": lab.folded=not lab.folded
 		"lab_freeze": lab.hold(not lab.frozen)
 		"lab_frame": lab.step_once()
+		"lab_lens":
+			camera.inspect_edit(lab,atmos.effects.billows.columns,0 if ids.is_empty() else ids[0])
 		"lab_rate":
 			speed=clampi(value,0,lab.RATES.size()-1)
 			lab.hold(false)
@@ -464,7 +466,7 @@ func action(key:String,value=null):
 	refresh_due = 0.
 	if key not in ["center","gfx","cfg","order","train","upgrade","orbital"]: cue("ui")
 	match key:
-		"lab_tab","lab_force","lab_region","lab_place","lab_select","lab_step","lab_fire","lab_impact","lab_fold","lab_hour","lab_hold","lab_freeze","lab_frame","lab_rate":
+		"lab_tab","lab_force","lab_region","lab_place","lab_select","lab_step","lab_fire","lab_impact","lab_fold","lab_hour","lab_hold","lab_freeze","lab_frame","lab_rate","lab_lens":
 			_sandbox_tool(key,value)
 		"daybar": daybar.toggle()
 		"quit": shutdown()

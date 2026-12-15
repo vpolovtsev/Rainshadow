@@ -10,6 +10,8 @@ var skyfield=preload("res://code/atmos/skyfield.gd").new()
 var sun = DirectionalLight3D.new()
 var shutter = preload("res://code/exposure.gd").new()
 var develop = shutter.Resolve.new(shutter)
+var veil=preload("res://code/atmos/veil.gd").new()
+var reveal=veil.Resolve.new(veil)
 var rays = preload("res://code/rays/lighting.gd").new()
 var irradiance = rays.Resolve.new(rays)
 var shade = preload("res://code/cloudshade.gd").new()
@@ -32,7 +34,9 @@ func _ready():
 	var world = WorldEnvironment.new()
 	world.environment = env
 	world.compositor = Compositor.new()
-	world.compositor.compositor_effects = [rays,shutter,develop,irradiance,shade]
+	rays.veil=veil
+	shade.coverage=veil
+	world.compositor.compositor_effects = [rays,shutter,veil,reveal,develop,irradiance,shade]
 	rays.unavailable.connect(_raster)
 	add_child(world)
 	env.background_mode = Environment.BG_SKY
@@ -123,6 +127,12 @@ func present(game):
 	road_light.present(game,power,clampi(level,0,2))
 	rays.present(game,sun,diffuse_sky)
 	irradiance.enabled = rays.enabled
+	# [FICTIONAL] Only pay for the extra resolves during a smoke event.
+	var obscure=level>0 and (rays.enabled or shade.enabled) and game.atmos and game.atmos.effects and not game.atmos.effects.billows.columns.is_empty()
+	if veil.enabled!=obscure:
+		reveal.enabled=obscure
+		if obscure: veil.enabled=true
+		else: veil.stop()
 
 func quality(gfx:Dictionary):
 	var detailed = gfx.quality>0

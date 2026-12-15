@@ -43,6 +43,9 @@ var _second:Array[RDUniform]=[]
 var _incident:RID
 var _filtered:RID
 var _gloss_inputs:Array[RDUniform] = []
+var veil
+var _mask=RDUniform.new()
+var _coverage:RID
 var _bound:Array[RID] = []
 var _params = PackedByteArray()
 var _samples = 0
@@ -117,6 +120,10 @@ func _compile():
 			var atlas=STONE if slot.binding==7 else SIDING
 			slot.add_id(RenderingServer.texture_get_rd_texture(atlas.get_rid(),true))
 	_bind(6,RenderingServer.texture_get_rd_texture(DIRECTIONS.get_rid()))
+	_mask.binding=10
+	_mask.uniform_type=RenderingDevice.UNIFORM_TYPE_IMAGE
+	_inputs.append(_mask)
+	_gloss_inputs.append(_mask)
 
 func configure(gfx:Dictionary):
 	var use_rays = gfx.quality>0 and capable
@@ -226,8 +233,7 @@ func _denoise(buffers:RenderSceneBuffersRD,size:Vector2i):
 	# Two spatial passes swap places. The last neighbourhood is evaluated
 	# in the resolve. Nothing carries over when the camera or time changes.
 	var light=_bound[3]
-	var scratch=buffers.create_texture(&"transport",&"scatter",RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT,
-		RenderingDevice.TEXTURE_USAGE_STORAGE_BIT,RenderingDevice.TEXTURE_SAMPLES_1,size,1,1,true,false)
+	var scratch=preload("res://code/atmos/veil.gd").scratch(buffers,size)
 	if _filtered!=scratch or _incident!=light:
 		_filtered=scratch
 		_incident=light
@@ -244,6 +250,13 @@ func resolve(buffers:RenderSceneBuffersRD):
 	var size = buffers.get_internal_size()
 	if size.x==0 or size.y==0: return
 	_bind(2,buffers.get_color_layer(0))
+	var protect=veil and veil.mask.is_valid()
+	_params.encode_float(124,1. if protect else .0)
+	var mask=veil.mask if protect else _bound[2]
+	if mask!=_coverage:
+		_coverage=mask
+		_mask.clear_ids()
+		_mask.add_id(mask)
 	if _shade_frame: _dispatch(1,_inputs,size)
 	if _gloss_frame:
 		_dispatch(2,_gloss_inputs,size)

@@ -12,10 +12,18 @@ import win32api as api
 import win32con as win
 import win32event as events
 import win32gui as gui
+import win32process as process
 
 ROOT = Path(__file__).resolve().parents[1]
 # Name -> width, height, fixed simulation Hz (0 = real time), in-player switches.
 SCENES = {
+    'layer-plumes': (3840, 2160, 0, '--plumes --time-plumes --layer-probe'),
+    'native-plumes': (3840, 2160, 0, '--plumes --time-plumes'),
+    'plumes': (1280, 720, 30, '--plumes --short'),
+    'plumes-1080': (1920, 1080, 30, '--plumes'),
+    'plumes-block-2160': (3840, 2160, 30, '--plumes --short'),
+    'plumes-2160': (3840, 2160, 30, '--plumes'),
+    'plumes-film': (1920, 1080, 30, '--plumes --motion'),
     'native-tyres': (3840, 2160, 0, '--tyres --time-tyres'),
     'tyres': (1280, 720, 30, '--tyres --short'),
     'tyres-1080': (1920, 1080, 30, '--tyres'),
@@ -116,7 +124,30 @@ SCENES = {
 }
 
 
-def replay(scene, name, source=False):
+def read_trace(dest, returncode):
+    # An early startup failure may only write the engine log. Report
+    # that error before attempting to read a missing game transcript.
+    for filename in ['engine.log', 'console.out']:
+        path = dest / filename
+        if not path.is_file():
+            continue
+        output = path.read_text(encoding='utf-8', errors='replace')
+        if 'alloc_static' in output or 'out of memory' in output.lower():
+            raise SystemExit(f'Allocation failed in {filename} (exit {returncode}). Check {dest} and memory.txt.')
+        error = re.search(r'(?im)^.*(?:ERROR:|WARNING:|failed to|Invalid call|Parser Error|crashed).*$', output)
+        if error:
+            raise SystemExit(f'{filename}: {error.group(0)} ({dest})')
+    if not (dest / 'run.txt').is_file():
+        raise SystemExit(f'Player exited with {returncode} before the inspection started. See {dest}')
+    trace = (dest / 'run.txt').read_text(encoding='utf-8')
+    for line in trace.splitlines():
+        if any(t in line for t in ('Native (', 'Ray queries', 'Frame intervals', 'PLUME ', 'Layers ', 'FAIL', 'END failures')):
+            print(line)
+    if returncode or not trace.rstrip().endswith('END failures=0'):
+        raise SystemExit(f'Player inspection failed (exit {returncode}). See {dest}')
+
+
+def replay(scene, name, source=False, reserve_mb=0):
     w, h, hz, switches = SCENES[scene]
     if scene=='scenery-art' and not source:
         raise SystemExit('Use --source for the scenery authoring pass.')
@@ -149,7 +180,9 @@ def replay(scene, name, source=False):
         if hz:
             command += ['--fixed-fps', str(hz)]
         command += ['--', '--inspect-field', '--set=' + name, *switches.split()]
-        deadline = time.monotonic() + (360 if '--tyres' in switches or '--yards' in switches or '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
+        deadline = time.monotonic() + (360 if '--plumes' in switches or '--tyres' in switches or '--yards' in switches or '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
+        start = lowest = api.GlobalMemoryStatusEx()['AvailPageFile']
+        peak = 0
         with (dest / 'console.out').open('wb') as log, subprocess.Popen(
                 command, cwd=ROOT if source else player, env=env, stdout=log, stderr=subprocess.STDOUT,
                 creationflags=subprocess.CREATE_NO_WINDOW) as child:
@@ -157,34 +190,40 @@ def replay(scene, name, source=False):
                 while child.poll() is None:
                     if gui.IsWindowVisible(host) or time.monotonic() > deadline:
                         raise RuntimeError('Inspection no longer hidden or deadline reached')
+                    # Measure only the hidden child and overall commit margin.
+                    lowest = min(lowest, api.GlobalMemoryStatusEx()['AvailPageFile'])
+                    if reserve_mb and lowest < reserve_mb * 1024 ** 2:
+                        raise SystemExit(f'Stopped hidden replay at the requested {reserve_mb} MiB '
+                                         f'commit reserve. See {dest / "memory.txt"}')
+                    try:
+                        peak = max(peak, process.GetProcessMemoryInfo(int(child._handle))['PeakPagefileUsage'])
+                    except api.error:  # The player may have exited since poll().
+                        pass
                     events.MsgWaitForMultipleObjects((int(child._handle),), False, 250, win.QS_ALLINPUT)
                     gui.PumpWaitingMessages()
             finally:
                 if child.poll() is None:
                     child.kill()
                     child.wait(5)
+                (dest / 'memory.txt').write_text(
+                    f'Initial commit available {start} bytes\nLowest sampled commit available {lowest} bytes\n'
+                    f'Peak child commit {peak} bytes\n', encoding='utf-8')
     finally:
         gui.DestroyWindow(host)
-    trace = (dest / 'run.txt').read_text(encoding='utf-8')
-    for line in trace.splitlines():
-        if any(t in line for t in ('Native (', 'Ray queries', 'Frame intervals', 'FAIL', 'END failures')):
-            print(line)
-    for filename in ['console.out', 'engine.log']:
-        output = (dest / filename).read_text(encoding='utf-8', errors='replace')
-        error = re.search(r'(?im)^.*(?:ERROR:|WARNING:|failed to|Invalid call|Parser Error|crashed).*$', output)
-        if error:
-            raise SystemExit(f'{filename}: {error.group(0)}')
-    if child.returncode or not trace.rstrip().endswith('END failures=0'):
-        raise SystemExit('Player inspection failed; see ' + str(dest))
+    read_trace(dest, child.returncode)
 
 
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--source', action='store_true', help='Run imported source in the hidden host')
+    cli.add_argument('--reserve-mb', type=int, default=0,
+                     help='Stop this replay if Windows commit headroom drops below this many MiB')
     cli.add_argument('scene', choices=SCENES)
     cli.add_argument('--name', help='New captures subdirectory. Defaults to scene + timestamp; no overwrites.')
     args = cli.parse_args()
     label = args.name or args.scene + datetime.now().strftime('-%Y%m%d-%H%M%S')
     if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_-]*', label):
         cli.error('Invalid capture name.')
-    replay(args.scene, label, args.source)
+    if args.reserve_mb < 0:
+        cli.error('Reserve must be nonnegative.')
+    replay(args.scene, label, args.source, args.reserve_mb)

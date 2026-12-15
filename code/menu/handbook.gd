@@ -72,7 +72,7 @@ const PAGES = [
 		["Place models", "Pick a card, then click open ground. R turns it. Hold Shift to repeat. Use Watch build to see the crew."],
 		["Scenery", "Place a car, cover or house from any landscape. Select infantry, then G and click a house. U fortifies. G leaves."],
 		["V   /   Select", "Click to select. Right-click to move. Space follows. Select a vehicle before firing to see a streak from that model."],
-		["F   /   Fire", "Choose Light, Heavy or Ruin. Click a unit, house, tree, wall or open ground. Ctrl-click reaches terrain below an object."],
+		["F   /   Fire", "Choose Light, Heavy or Ruin. Ctrl-click reaches the ground. C frames the last hit, widens, then restores the view."],
 		["K   /   Period", "K freezes or plays. Period steps one frame. Shift-click in Fire freezes at impact. J and L change speed."],
 		["Light   /   Reset", "F9 opens daylight. Drag to set the sun or step a minute with [ ]. P pauses to reset or leave. Right-click cancels a tool."],
 	],

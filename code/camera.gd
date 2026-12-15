@@ -103,6 +103,51 @@ func frame_at(p:Vector2, h:float, inspect:bool):
 		range_m = 19.0 if h < 3.5 else 29.0
 		elevation = .23
 
+# [FICTIONAL] Frame a recorded Sandbox edit after its owner has gone.
+# Only the lens moves. A second press looks at the surroundings and
+# a third restores the angle, distance and any surviving follow target.
+func inspect_edit(lab,columns,selection:int):
+	if not lab.last_point.is_finite(): return
+	if lab.lens==2:
+		var pose=lab.return_to
+		jump(pose.focus)
+		focus_height=pose.height
+		bearing=pose.yaw
+		elevation=pose.pitch
+		range_m=pose.length
+		_overview=pose.overview
+		follows=pose.subject!=0 and selection==pose.subject
+		lab.lens=0
+		lab.return_to={}
+		cut()
+		return
+	if lab.lens==0:
+		lab.return_to={focus=focus,height=focus_height,yaw=bearing,pitch=elevation,length=range_m,
+			overview=_overview,subject=selection if follows else 0}
+		var hit=lab.last_contact
+		jump(Vector2(hit.x,hit.z) if hit.is_finite() else lab.last_point)
+		focus_height=maxf(.15,hit.y-terrain.height(focus)) if hit.is_finite() else .15
+		range_m=8.63 if hit.is_finite() else 12.2
+		elevation=.209 if hit.is_finite() else .511
+	else:
+		var mark=lab.last_contact
+		jump(lab.last_point)
+		focus_height=maxf(1.24,mark.y-terrain.height(focus)) if mark.is_finite() else .26
+		range_m=29.84 if mark.is_finite() else 38.42
+		elevation=.325 if mark.is_finite() else .763
+		for i in range(columns.size()-1,-1,-1):
+			var at=columns[i].point
+			if Vector2(at.x,at.z).distance_squared_to(lab.last_point)>.72: continue
+			# Include the downwind head as well as the base.
+			# Leave the upper eighth of the picture for the clock.
+			jump(lab.last_point+Vector2(4.61,1.475))
+			focus_height=maxf(13.31,at.y-terrain.height(focus)+13.5)
+			elevation=.218
+			range_m=66.76
+			break
+	lab.lens+=1
+	cut()
+
 func wheel(steps:float, pixel:Vector2):
 	if not follows:
 		_anchor_pixel = pixel

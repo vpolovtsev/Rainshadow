@@ -18,7 +18,7 @@ layout(push_constant,std430) uniform Camera {
     vec4 sun;   // world direction, angular radius (negative when disabled)
     vec4 beam;  // direct irradiance / pi, view fade
     vec4 sky;   // diffuse ambient estimate, samples per pixel
-    vec4 finish; // landscape, rain, night, filter stride
+    vec4 finish; // landscape, rain, night, filter stride or coverage flag
 } u;
 float linear_z(float d) { return u.lens.z/(d*(1.-u.lens.w)+u.lens.w); }
 vec3 unit_normal(vec3 rgb) { return normalize(rgb*2.-1.); }
@@ -188,13 +188,24 @@ void main(){
 }
 """
 
-const RESOLVE = HEADER + NEIGHBOURS + """
+# [FICTIONAL] Suppress light belonging to a hidden surface when an
+# intervening translucent layer has replaced the colour in this pixel.
+const COVERAGE = """
+layout(rgba16f,set=0,binding=10) uniform readonly image2D mask;
+float transmission(ivec2 p) {
+    return u.finish.w>0. ? imageLoad(mask,p).r : 1.;
+}
+"""
+
+const RESOLVE = HEADER + NEIGHBOURS + COVERAGE + """
 layout(rgba16f,set=0,binding=2) uniform image2D scene;
 void main() {
     ivec2 p=ivec2(gl_GlobalInvocationID.xy), size=imageSize(scene);
     if(any(greaterThanEqual(p,size))) return;
     float d=texelFetch(depth_map,p,0).r, z=linear_z(d);
     if(z>=145.) return;
+    float exposed=transmission(p);
+    if(exposed<=.001) return;
     vec4 material=texelFetch(normal_map,p,0);
     vec3 n=unit_normal(material.rgb);
     float rough=min(material.a,1.-material.a)*(255./127.);
@@ -210,7 +221,7 @@ void main() {
     vec3 sun_loss=change.a*key*mix(.31,.53,diffuse);
     vec3 indirect=change.rgb/(sky+direct*(1.-.82*change.a));
     vec4 color=imageLoad(scene,p);
-    color.rgb*=vec3(1.)-sun_loss+diffuse*clamp(indirect*.77,vec3(-.36),vec3(.54));
+    color.rgb*=vec3(1.)+exposed*(diffuse*clamp(indirect*.77,vec3(-.36),vec3(.54))-sun_loss);
     imageStore(scene,p,color);
 }
 """
@@ -219,7 +230,7 @@ void main() {
 # Complete the screen-space pass where the hit is outside the camera or
 # hidden behind its foreground. Read only this pixel's resolved HDR colour.
 # No additional 4K surface or temporal history is required.
-const GLOSS = HEADER + WORLD + """
+const GLOSS = HEADER + WORLD + COVERAGE + """
 layout(set=0,binding=7) uniform sampler2DArray coats;
 layout(set=0,binding=8) uniform sampler2DArray siding;
 #define district_id int(u.finish.x)
@@ -284,6 +295,8 @@ void main() {
     float rough=min(material.a,1.-material.a)*(255./127.);
     float z=linear_z(texelFetch(depth_map,p,0).r);
     if(rough>=.44 || z>72.) return;
+    float exposed=transmission(p);
+    if(exposed<=.001) return;
     vec2 xy=((vec2(p)+.5)/vec2(size)*2.-1.)*u.lens.xy;
     vec3 eye=vec3(u.right.w,u.up.w,u.back.w);
     mat3 axes=mat3(u.right.xyz,u.up.xyz,u.back.xyz);
@@ -335,7 +348,7 @@ void main() {
     float contact=smoothstep(1.6*bias,6.*bias,t);
     float amount=coverage*clarity*contact*fresnel*weight*(mat.reflectance.a>3.?.47:1.);
     vec4 color=imageLoad(scene,p);
-    color.rgb+=max(-.53*color.rgb,amount*(reflected-sky));
+    color.rgb+=exposed*max(-.53*color.rgb,amount*(reflected-sky));
     imageStore(scene,p,color);
 }
 """

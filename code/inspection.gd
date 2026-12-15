@@ -165,6 +165,7 @@ func run(app):
 		await _sandbox()
 	if "--frames" in args: await _freeze_test()
 	if "--bays" in args: await preload("res://code/inspection/bays.gd").new().run(self)
+	if "--plumes" in args: await preload("res://code/inspection/plumes.gd").new().run(self)
 	if "--tyres" in args: await preload("res://code/inspection/tyres.gd").new().run(self)
 	if "--scrap" in args: await preload("res://code/inspection/scrap.gd").new().run(self)
 	if "--yards" in args: await preload("res://code/inspection/yards.gd").new().run(self)
@@ -203,7 +204,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--tyres" in args or "--yards" in args or "--skyline" in args or "--corners" in args or "--streets" in args or "--tailoring" in args or "--lenses" in args or "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
+		elif "--plumes" in args or "--tyres" in args or "--yards" in args or "--skyline" in args or "--corners" in args or "--streets" in args or "--tailoring" in args or "--lenses" in args or "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:
@@ -292,6 +293,7 @@ func _freeze_test():
 		valid=valid and bar.get_global_rect().encloses(b.get_global_rect())
 		for c in bar.get_children():
 			if b!=c: valid=valid and not b.get_global_rect().intersects(c.get_global_rect())
+	check(not bar.lens.visible,"Inspect stays hidden before the first edit")
 	check(valid and rates.size()==lab.RATES.size() and rates[game.speed].chosen and lab.RATES[game.speed]==1.,"Clock starts live with reachable separate controls")
 	await click(rates[0].get_global_rect().get_center())
 	var slow=sim.tick
@@ -326,6 +328,13 @@ func _freeze_test():
 	await click(tap)
 	check(lab.shots==1 and subject.strikes==1 and subject.hp<subject.max_hp and game.nodes[subject.id].global_transform==pos and anchor==_frame_clock(),"A frozen shot updates the subject immediately")
 	await shot("held-mark")
+	var original_view=game.camera.global_transform
+	await key(KEY_C)
+	check(lab.lens==1 and game.camera.range_m<10. and anchor==_frame_clock(),"Inspect a held mark")
+	await key(KEY_C)
+	check(lab.lens==2 and game.camera.range_m>25.,"Open the view before a wreck")
+	await key(KEY_C)
+	check(lab.lens==0 and original_view.is_equal_approx(game.camera.global_transform) and anchor==_frame_clock(),"Return to the original mark view")
 	var before=game.lighting.hour
 	await _lab_key("+ 1 h")
 	check(is_equal_approx(fposmod(before+1.,24.),game.lighting.hour) and game.lighting.last_update==sim.time and game.hamlet._last_sun==sim.time and anchor==_frame_clock(),"Update the sun and street lights on a frozen clock")
@@ -351,6 +360,11 @@ func _freeze_test():
 	var elevation=game.terrain.height(site)
 	await _frozen_click(raw,true)
 	check(lab.shots==3 and anchor==_frame_clock() and game.terrain.height(site)<elevation-.28,"Control and Shift reach the ground at the held frame")
+	await key(KEY_C)
+	check(lab.lens==1 and game.camera.focus.is_equal_approx(site) and game.camera.focus_height<.2,"C aims at the cut ground")
+	await key(KEY_C)
+	await key(KEY_C)
+	check(lab.lens==0 and lab.shots==3 and anchor==_frame_clock(),"Ground view leaves the last shot alone")
 	await key(KEY_F8)
 	check(not bar.is_visible_in_tree() and ui.show_tools.is_visible_in_tree(),"Fold bar with Sandbox")
 	for i in 7: await key(KEY_PERIOD)
