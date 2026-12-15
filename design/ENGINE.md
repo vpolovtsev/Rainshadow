@@ -68,6 +68,19 @@ The release 55 populated field with 64 moving formations delivered **100.4 FPS /
 
 Release 56 with the [new cars](PARKED.md) recorded **99.5 FPS / 12.90 ms** over 600 frames in the same populated test. See `captures/idle56-*` and `.work/release-54/load-idle56.txt`. There was no other Rainshadow test or build running during these performance samples. Changes of a few frames per second are inside the variation seen between short runs. The demanding Cinematic follow camera has little time left for a larger scene. Keep High as the initial profile.
 
+### Settled terrain · release 57
+
+These are native 3840 × 2160 Windows player runs on this RTX 5090. The same Village seed, four starting formations and camera points were used in both builds. The High and Cinematic tests run `soil` and `soil-full` with no frame cap, no temporal AA and scale 1.00. They measure a settled field. The [recordings](EARTH.md) cover motion separately.
+
+| Preset and view | Frames | Release 56 FPS / p95 ms | Release 57 FPS / p95 ms |
+| --- | ---: | ---: | ---: |
+| High, crater | 300 | 95.4 / 11.54 | 96.4 / 11.06 |
+| High, close soil | 240 | 88.8 / 12.50 | 92.5 / 11.65 |
+| Cinematic, crater | 300 | 78.2 / 14.24 | 75.5 / 14.97 |
+| Cinematic, close soil | 240 | 75.2 / 14.55 | 70.5 / 15.40 |
+
+All recorded frames used the hardware ray path. The camera spans were 9.90 m and 3.25 m. Each number represents one short run and includes ordinary load variation. High stayed above 88 FPS across this set. The new Cinematic close view took about 0.85 ms longer at p95. Logs are in `captures/before57-soil*` and `captures/release57-soil*`.
+
 ### Shared GPU, native 3840 × 2160
 
 Each cell shows **average FPS / p95 frame interval in milliseconds**. These are four consecutive runs on one RTX 5090 with a background workload. Just before the launches, GPU utilization varied from 56% to 71%. The older packages use their original scenery. All runs use High with real-time updates and 96 measured intervals per view. The close views follow moving subjects. The simple mean FPS and p95 need not describe the same experience.

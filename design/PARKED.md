@@ -2,6 +2,8 @@
 
 In **F8 → Sandbox**, find a parked car in City. Move close with the wheel, press **F**, choose an impact size and click the body. **Ctrl-click** reaches the road under it. **F3** hides the desk.
 
+The [ground comparison](atlas/earth.html) shows the new debris at corresponding moments in the street study. The [new recording](../captures/release57-street/parked.mp4) uses the revised flight and landing effects.
+
 The [offline comparison](atlas/parked.html) has front, rear and damaged views. Drag the line, choose **Earlier** or **Revised**, or hold **B**. Keys **1–9** switch views. The [local 11-second clip](../captures/release56-film/parked.mp4) shows the three changes in motion. It is a fixed-step sequence recorded in the Windows player.
 
 | Body | Earlier | Revised | After the impact |

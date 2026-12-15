@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -108,9 +108,19 @@ def main():
                 assert int.from_bytes(data[26:28],'little')==1920 and int.from_bytes(data[28:30],'little')==1080,frame
                 distinct.add(hashlib.sha256(data).digest())
             assert len(distinct)==2,(model,angle)
+    for key in ('saloon','wagon','van','rim','clods','horizon'):
+        size=(1920,1080) if key in ('saloon','wagon','van') else (3840,2160)
+        paired=set()
+        for era in ('old','new'):
+            file=atlas_dir/'earth'/f'{key}-{era}.webp'
+            data=file.read_bytes()
+            assert data[8:16]==b'WEBPVP8 ' and data[:4]==b'RIFF',file
+            assert tuple(int.from_bytes(data[i:i+2],'little') for i in (26,28))==size,file
+            paired.add(hashlib.sha256(data).digest())
+        assert len(paired)==2,key
     portrait=(atlas_dir/'stride.webp').read_bytes()[:30]
     assert int.from_bytes(portrait[26:28],'little')==3840 and int.from_bytes(portrait[28:30],'little')==2160
-    print('PASS 30 landscape, 12 lighting and 18 street frames plus the 4K portrait')
+    print('PASS 30 landscape, 12 lighting, 18 street and 12 earth frames plus the 4K portrait')
     if source_only:
         assert (ROOT/'assets/terrain/rut_grain.bin').stat().st_size==1024*1024*4
         atlas=(ROOT/'assets/cards.bin').read_bytes()

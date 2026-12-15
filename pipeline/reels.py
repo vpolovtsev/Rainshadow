@@ -1,6 +1,6 @@
 """Encode direct in-game frame sequences from a successful inspection.
 [FICTIONAL] The subjects and motion belong to the game. No audio, generated
-in-between frames, slowdowns or external artwork are added by this tool.
+in-between frames, editing speed changes or external artwork are added by this tool.
 """
 import argparse
 import os
@@ -11,6 +11,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1] / 'captures'
 REELS = {
+    'bankfall': (30, [('lift', 35), ('peel', 46), ('retire', 68), ('roots', 57), ('overlap', 112)]),
     'parked': (30, [(phase + '-' + model, count) for model in ('saloon', 'wagon', 'van')
                     for phase, count in (('before', 22), ('after', 89))]),
     'stride': (30, [('walk', 105), ('jog', 96), ('stop', 70)]),

@@ -66,6 +66,8 @@ const {pathToFileURL}=require('node:url')
    if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','atlas-'+width+'.png'),fullPage:true})
   }
   await page.locator('footer a[href="lighting.html"]').click()
+  await page.waitForURL('**/lighting.html',{waitUntil:'load'})
+  await page.locator('#scenes button[aria-pressed=true]').waitFor()
   const frame=page.locator('#frame')
   for(const [i,key] of ['arrival','passing','road','facade','breach','sample'].entries()){
    await page.keyboard.press(String(i+1))
@@ -99,6 +101,8 @@ const {pathToFileURL}=require('node:url')
    if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','gloss-'+width+'.png'),fullPage:true})
   }
   await page.locator('footer a[href="parked.html"]').click()
+  await page.waitForURL('**/parked.html',{waitUntil:'load'})
+  await page.locator('#scenes button[aria-pressed=true]').waitFor()
   let number=0
   for(const body of ['saloon','wagon','van']){
    for(const view of ['nose','rear','shell']){
@@ -124,7 +128,29 @@ const {pathToFileURL}=require('node:url')
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
    if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','street-'+width+'.png'),fullPage:true})
   }
+  await page.locator('footer a[href="earth.html"]').click()
+  await page.waitForURL('**/earth.html',{waitUntil:'load'})
+  await page.locator('#scenes button[aria-pressed=true]').waitFor()
+  for(const [i,key] of ['saloon','wagon','van','rim','clods','horizon'].entries()){
+   await page.keyboard.press(String(i+1))
+   for(const [panel,era] of [['screen','old'],['hybrid','new']]){
+    const picture=page.locator('#'+panel)
+    await picture.evaluate(async img=>await img.decode())
+    const size=i<3?[1920,1080]:[3840,2160]
+    assert.deepEqual(await picture.evaluate(img=>[img.src.split('/').pop(),img.naturalWidth,img.naturalHeight]),[key+'-'+era+'.webp',...size])
+    assert.equal(await picture.evaluate(img=>img.src),await page.locator(era==='old'?'#leftFile':'#rightFile').evaluate(a=>a.href))
+   }
+  }
+  await page.keyboard.down('b')
+  assert.equal(await frame.getAttribute('class'),'screen')
+  await page.keyboard.up('b')
+  assert.equal(await frame.getAttribute('class'),'split')
+  for(const [width,height] of [[360,812],[1280,720],[3840,2160]]){
+   await page.setViewportSize({width,height})
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+   if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','earth-'+width+'.png'),fullPage:true})
+  }
   assert.deepEqual(errors,[])
-  console.log('PASS 30 landscape, 12 lighting and 18 street frames, comparison controls, frame links, narrow to 4K')
+  console.log('PASS 30 landscape, 12 lighting, 18 street and 12 earth frames, comparison controls, frame links, narrow to 4K')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

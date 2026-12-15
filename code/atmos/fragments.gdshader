@@ -1,6 +1,7 @@
 shader_type spatial;
 // [FICTIONAL] Audio and visual effects use authored game timing and response curves.
 render_mode cull_disabled, diffuse_burley;
+#include "res://code/atmos/trajectory.gdshaderinc"
 global uniform float field_time;
 global uniform float wetness;
 uniform bool powder=false;
@@ -9,6 +10,7 @@ uniform sampler2DArray deposits : source_color, filter_linear_mipmap_anisotropic
 uniform sampler2D heights : filter_linear_mipmap_anisotropic, repeat_enable;
 instance uniform bool soil;
 instance uniform bool stone;
+instance uniform float bed=0.;
 instance uniform bool turf=false;
 instance uniform float born = 0.;
 varying vec3 chips;
@@ -26,7 +28,7 @@ void vertex() {
     vec3 base = VERTEX;
     // [FICTIONAL] A shared mass cue keeps the stems on their parent
     // clod through the landing. No second simulation for the roots.
-    float bulk = soil ? smoothstep(.115,.265,max(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[2].xyz))) : 0.;
+    float bulk = soil ? smoothstep(.059,.182,max(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[2].xyz))) : 0.;
     float jag = sin(dot(round(base*90.)*.011,vec3(11.17,6.51,13.38))+id*15.);
     if (turf) {
         float blade=1.-step(2.5,UV2.x);
@@ -36,17 +38,16 @@ void vertex() {
         base.xz+=vec2(wave*.058,.021*wave)*ease*blade*UV.x*UV.x;
         base*=1.-smoothstep(21.,31.,distance(pos,CAMERA_POSITION_WORLD));
     } else if(soil) {
-        // Partly squared faces with one chipped side. Moving the profile
-        // inside the shared primitive keeps joins at its poles together.
-        float angular=fract(id*31.381);
-        vec3 bound=sign(base)*pow(abs(base*1.866),vec3(.69+.22*angular))*.506;
-        float notch=smoothstep(.12,.48,base.z+base.x*(.61-angular));
-        base=mix(base,bound,.79);
-        base*=1.+.128*jag-.156*notch;
-        base.y+=.072*sin(base.x*9.+id*21.)+.089*base.z-.084*notch;
-        base.x-=.121*base.y;
-        float side=smoothstep(.095,.46,length(base.xz));
-        base.y-=bulk*(.192*side+.133)*(1.-smoothstep(-.23,.31,base.y));
+        // The mesh already has a broken shelf and a cap. Shear each
+        // shared column in a different direction, preserving its seams.
+        float face=fract(id*31.381);
+        float notch=smoothstep(.155,.52,base.z+base.x*(.72-1.5*face));
+        float side=smoothstep(.136,.46,length(base.xz));
+        base.xz*=1.+.113*jag-.162*notch;
+        base.z+=.147*base.y*(face-.41);
+        base.x-=.093*base.y+.049*sin(id*71.+base.z*12.)*side;
+        base.y+=.048*jag+.06*base.z-.067*notch+.063*sin(base.x*8.+id*19.);
+        base.y-=bulk*(.149*side+.118)*(1.-smoothstep(-.22,.26,base.y));
     } else if (stone) {
         base *= 1.+.135*jag;
         base.y += .071*sin(base.x*8.8+id*19.)+.067*base.z;
@@ -70,8 +71,7 @@ void vertex() {
         q+=INSTANCE_CUSTOM.xyz*left*left;
         q.y+=(.14+span*.31)*hop*left;
     } else if (duration > .0 && dt < duration+.26) {
-        vec3 delta = INSTANCE_CUSTOM.xyz*(1.-t);
-        delta.y += 4.905*duration*duration*t*(1.-t);
+        vec3 delta=bank_offset(INSTANCE_CUSTOM.xyz,duration,t);
         // [FICTIONAL] Heavy sod settles early. Pebbles keep the longer
         // rebound, with a twist that vanishes at the sampled resting pose.
         float scatter = fract(id*16.543+.219);
@@ -80,7 +80,10 @@ void vertex() {
         float spring = bounce*(1.-bounce);
         delta.y += (soil ? (.139+.193*scatter)*(1.-.76*bulk) : .34)*spring;
         float a = (1.-t)*(3.+id*9.);
-        if (soil) a += (1.48*scatter-.74)*spring*(1.-.36*bulk);
+        if (soil) {
+            // Turf tilts up from the lip. Small loose chips tumble faster.
+            a=a*(1.-bulk*.789)+(1.48*scatter-.74)*spring*(1.-.36*bulk);
+        }
         mat2 spin = mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));
         q.xy = spin*q.xy;
         q.yz = spin*q.yz;
@@ -105,7 +108,13 @@ vec3 earth_finish(vec3 p, vec3 w, vec3 tint) {
     vec3 pale=vec3(.64,.58,.47)*stone_color;
     float light=dot(stone_color,vec3(.246,.654,.10));
     vec3 base=mix(loam,pale,.46*smoothstep(.14,.36,light));
-    return mix(tint,base,.59);
+    vec3 earth=mix(tint,base,.64);
+    if(bed>.6){
+        vec3 seal=vec3(.105,.096,.083)*(.57+2.1*light);
+        return mix(earth,seal,.781);
+    }
+    if(bed<-.1 && bed>-.9) earth=mix(earth,vec3(.361,.219,.113)*(.63+light),.64);
+    return earth;
 }
 
 vec3 sand_normal(vec3 p,vec3 w,vec3 n,vec3 point) {
@@ -146,10 +155,10 @@ void fragment() {
     } else if(soil) {
         vec3 soft=normalize(round_axis);
         if(dot(soft,n)<0.) soft=-soft;
-        n=normalize(mix(n,soft,turf ? .844 : .407));
+        n=normalize(mix(n,soft,turf ? .844 : (bed>.6 ? .194 : .431)));
         vec3 w=layers*layers;
         w/=max(.0001,dot(w,vec3(1.)));
-        float grade=smoothstep(-.127,.327,shoulder);
+        float grade=smoothstep(-.172,.331,shoulder);
         vec3 dirt=earth_finish(chips,w,COLOR.rgb);
         if(turf) dirt*=vec3(.781,.744,.675)*(.61+.71*UV2.y);
         float upper=dot(n,normalize(mat3(VIEW_MATRIX)*vec3(0.,1.,0.)));

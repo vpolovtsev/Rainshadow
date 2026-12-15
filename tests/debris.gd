@@ -69,7 +69,9 @@ func fragments(t):
 				var span=original.y.length()
 				ok=ok and pose.is_finite() and pose.basis.determinant()>0. and is_equal_approx(pose.basis.y.length(),span)
 				ok=ok and pose.origin.x==off.x and pose.origin.z==off.z and patch.node.custom_aabb.has_point(pose.origin)
-				ok=ok and chips.tracks[i].a>=.429 and chips.tracks[i].a<=1.251
+				var min_flight=.294 if patch.soil else .429
+				var max_flight=1.137 if patch.soil else 1.251
+				ok=ok and chips.tracks[i].a>=min_flight and chips.tracks[i].a<=max_flight
 				if patch.soil:
 					ok=ok and difference<=.00002 and difference>-(span*.421+.0171)
 					if not original.is_equal_approx(pose.basis): angled+=1

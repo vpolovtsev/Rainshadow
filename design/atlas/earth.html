@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" class="ground">
+<!-- [FICTIONAL] Controlled ground breakup and settled cuts. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Earthworks</title>
+<link rel="stylesheet" href="comparison.css">
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Broken ground</h1></div><span class="meta">Seed 17091 &nbsp; · &nbsp; High &nbsp; / &nbsp; Releases 56 and 57</span></header>
+<main>
+<section>
+<nav aria-label="Comparison"></nav>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Revised</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+</section>
+<aside>
+<div id="scenes" aria-label="Scenes"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit">Street pairs are matched 30 Hz frames. Field pairs use the same lens after settling. The game clock can shift grass and cloud positions slightly. Open either image for native resolution.</p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener">Earlier image</a> &nbsp; · &nbsp; <a id="rightFile" target="_blank" rel="noopener">Revised image</a></p>
+</aside>
+</main>
+<footer><p>Drag the divider, use 1–6 for a scene, or hold B to see release 56.</p><a href="index.html">Landscapes</a><a href="parked.html">Street vehicles</a><a href="lighting.html">Reflections</a><a href="../EARTH.md">Soil and sources</a></footer>
+<script>
+const folder='earth',files=['old','new'],modes=['Split','Earlier','Revised']
+const views=[
+ ['saloon','Saloon','Looking through the spray','At the same point in the impact, check how much of the front glass and roof you can see between the fragments.'],
+ ['wagon','Wagon','The first fall','The largest pieces are already coming down. Follow the smaller fragments in front of the bodywork.'],
+ ['van','Van','Grit above the shoulder','The chips at the top of the arc are smaller than the clumps near the ground. The original timing let even heavy pieces cross the lens.'],
+ ['rim','Rim','A cut in open ground','Compare the shoulders, especially the side across the depression. The two builds use the same main shape. Look for irregular overhangs and short blades above the darker soil.'],
+ ['clods','Soil','Across the broken lip','Inspect the roots and surface fragments at the leading edge. Click the revised image link for the full 4K frame.'],
+ ['horizon','Profile','Just above the surface','A lower camera reveals the side profile of the broken terrain against the field. Small clusters of soil and turf stand above the displaced grid.']
+]
+const section=i=>i<3?'City · 1920 × 1080':'Village · 3840 × 2160'
+</script>
+<script src="comparison.js"></script>
+</html>

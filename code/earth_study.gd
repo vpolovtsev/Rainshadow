@@ -321,6 +321,7 @@ func _rebuild():
 	chips=Chips.new()
 	add_child(chips)
 	chips.setup(field)
+	chips.billows=desk.game.atmos.effects.billows
 	clock=0.
 	second=false
 	cuts.clear()

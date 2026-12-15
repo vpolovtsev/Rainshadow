@@ -4,8 +4,9 @@ extends SceneTree
 var failures=0
 var count=0
 const NEEDED={
-	"code/atmos/fragments.gdshader":["soil","stone","turf","born","powder","heights","deposits","surface_map"],
+	"code/atmos/fragments.gdshader":["soil","stone","turf","bed","born","powder","heights","deposits","surface_map"],
 	"code/atmos/spray.gdshader":["fall_rate"],
+	"code/terrain/ledge.gdshader":["powder","heights","deposits"],
 	"code/terrain/rainwater.gdshader":["filling","pool_clock","ring0","ring5"],
 	"code/terrain/skywater.gdshader":["filling","pool_clock","ring0","ring5"],
 	"code/terrain/shingle.gdshader":["rut_pages","rut_index","rut_active"],

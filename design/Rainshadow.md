@@ -131,6 +131,8 @@ In F4 choose Structures, select one of the first four facilities and press **K**
 
 ### The field and the lens
 
+**[FICTIONAL] Broken ground.** [Ground studies](EARTH.md) and the [before and after views](atlas/earth.html) compare the street spray and a cut in a field. Heavy sheets peel from the shoulder first. Fine grains leave a trail and a separate puff follows the landing. Curve the camera under a supported edge in **F4 → T → C** to see the dangling roots. Another cut can break away the undercut. A close-up of the earlier surface remains in the original art review.
+
 **[FICTIONAL] Torn turf.** In Single or Overlap choose Soil to follow a clump at the edge of the cut. On soft ground the grass bends over a ball of dirt. Broken stalks, smaller crumbs and roots turn with it when it lands. Feet and wheels can shift it again. High and Cinematic show extra relief between grains when the camera approaches the bank. A scanned surface wraps down the steep faces and small stones catch light on flatter shelves. The [close film](../captures/field-review/Bank-study.mp4) and [six references](Art%20review.html#bank) show what to look for.
 
 **[FICTIONAL] Wheel marks.** On High and Cinematic, nearby wheels and tracks press shallow grooves and push soil up along the edges. Each side follows the actual rear axle through a turn. Wet fields, gravel and snow take different impressions. Warm pavement keeps a short-lived surface mark. The nearest grass bends one blade at a time. A later cut or a building footprint clears the ground it covers. Feet and suspension follow the grooves. These shallow marks do not affect territory, travel speed, health or income. Fast uses temporary marks. The oldest local patches are recycled as the field fills.

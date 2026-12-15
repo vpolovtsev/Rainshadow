@@ -91,6 +91,8 @@ The [bodywork comparison](Art%20review.html#panelwork) follows a crease in a mov
 
 The [room study](Art%20review.html#inhabited) looks into the same opening from several heights. Watch the distance between the window bars, hands and files change as the lens moves. Six [credited photographs](../reference/rooms/SOURCES.txt) guided the light and dressing. All furniture, forms and binders in the game were made for Rainshadow.
 
+The [ground study](EARTH.md) connects the references to the [new debris and settled-ground views](atlas/earth.html). The earlier material study remains in the original review.
+
 In the [bank comparison](Art%20review.html#bank), choose the sixth reference to see gravel fall past exposed roots at 1:18. The [Forest Service film](https://www.dvidshub.net/video/1023423/taylor-county-crew-installs-culvert-chequamegon-nicolet-national-forest) guided the movement and layering. The five stills show the color of the undersides and where the grass breaks away. These images are for visual review.
 
 Compare the [upper deck sequence](Art%20review.html#lift) with [the roof arriving](https://www.dvidshub.net/video/739964/cbmu-202-crane-evolution-roof-installation) at 0:21. The pair at the edge stop the sideways movement before stepping back. The close cut from 8.6 s in the game study brings the hands into the same frame as the load. The lifting apparatus and gestures are original game art.

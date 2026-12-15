@@ -149,6 +149,36 @@ func _piece_copies(items,keys,center,key):
 	file.store_buffer(data.to_byte_array())
 	file.close()
 
+func inspect_ledges(t,scatter,batch):
+	var enough=batch.has("shelves") and batch.shelves.spots.size()>3
+	expect(enough,"broken field exposes multiple undercuts on the lip")
+	if not enough: return
+	var tears=batch.shelves
+	var mm=tears.layer.multimesh
+	var correct=mm.instance_count==tears.spots.size() and mm.mesh==scatter.ledges.mesh()
+	for spot in tears.spots:
+		var xform=scatter.ledges._seat(t,batch.node.position,spot)
+		correct=correct and spot.active and xform!=null and xform.is_finite() and xform.basis.determinant()>0.
+		correct=correct and t.height(spot.at)>.073+t.height(spot.at+spot.front*spot.depth*.218)-.00001
+		correct=correct and t.soft_ground(spot.at)>.78
+	var layers={}
+	var data=mm.mesh.surface_get_arrays(0)
+	for tag in data[Mesh.ARRAY_TEX_UV2]: layers[roundi(tag.x)]=true
+	for v in data[Mesh.ARRAY_VERTEX]: correct=correct and v.is_finite()
+	expect(correct and layers.size()==4,"%d supported shelves with earth, forked roots, grass and grit"%tears.spots.size())
+	# Re-cut only the first anchor in a scratch copy of the terrain.
+	var sandbox=Field.new()
+	sandbox.study_from(t)
+	var cut=tears.spots[0].at
+	sandbox.stamp(cut,1.44,.72)
+	scatter.ledges.update(sandbox,batch,cut,1.44)
+	var held=0
+	for spot in tears.spots:
+		if spot.active: held+=1
+	scatter.ledges.update(t,batch,cut,1.44)
+	expect(not tears.spots[0].active and held>0,"a fresh opening removes unsupported turf without dislodging the whole bank")
+	sandbox.free()
+
 func turf(t):
 	var scatter=Loose.new()
 	t._surface=ShaderMaterial.new()
@@ -156,6 +186,7 @@ func turf(t):
 	scatter.setup(t)
 	scatter.scatter(CENTER,4.,"earth",.0,2)
 	var full=scatter.patches.back()
+	inspect_ledges(t,scatter,full)
 	var count=0
 	var paired=false
 	var seeded=false
@@ -213,13 +244,13 @@ func turf(t):
 	t._bin(Vector4(0.,67.,0.,125.),t._paving,20.)
 	expect(t.soft_ground(street)==0.,"fixture road is paved")
 	scatter.scatter(street,2.,"earth",.0,2)
-	var clear=not scatter.patches.back().has("turf")
+	var clear=not scatter.patches.back().has("turf") and not scatter.patches.back().has("shelves")
 	t._region=3
 	scatter.scatter(CENTER,4.,"earth",.0,2)
-	clear=clear and not scatter.patches.back().has("turf")
+	clear=clear and not scatter.patches.back().has("turf") and not scatter.patches.back().has("shelves")
 	t._region=0
 	scatter.scatter(CENTER,4.,"earth",.0,0)
-	expect(clear and not scatter.patches.back().has("turf"),"skip tufts on asphalt, in the desert and on Fast")
+	expect(clear and not scatter.patches.back().has("turf") and not scatter.patches.back().has("shelves"),"skip roots on asphalt, in the desert and on Fast")
 	scatter.free()
 	t._surface=null
 

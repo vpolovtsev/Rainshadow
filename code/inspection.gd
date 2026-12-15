@@ -153,6 +153,7 @@ func run(app):
 	await shot("01-deployment")
 	record("Ray queries %s / scene instances %d / frames %d"%[game.lighting.rays.capable,game.lighting.rays.active_count,game.lighting.rays.dispatched])
 	if "--parked" in args: await _parked()
+	if "--bankfall" in args: await _bankfall()
 	if "--stride" in args: await _stride()
 	if "--gloss" in args: await _gloss()
 	if "--districts" in args: await _districts()
@@ -185,7 +186,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
+		elif "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:
@@ -1778,6 +1779,9 @@ func _clip(tag:String,n:int):
 	DirAccess.make_dir_recursive_absolute(dir)
 	var t = game.studies.stream if game.studies else game.sim.time
 	for i in n:
+		if tag=="roots" and "--bankfall" in args:
+			# A small player-equivalent orbit, independent of capture time.
+			game.studies.theta=.513*smoothstep(0.,1.,float(i)/(n-1))
 		await draw()
 		var image = viewport.get_texture().get_image()
 		var saved=image.save_jpg(dir.path_join("%04d.jpg"%i),.95)
@@ -1786,6 +1790,8 @@ func _clip(tag:String,n:int):
 			return
 	var elapsed=(game.studies.stream if game.studies else game.sim.time)-t
 	record("%s %d frames in %.3fs %s"%[tag,n,elapsed,"viewer" if game.studies else "simulation"])
+	if "--bankfall" in args:
+		check(absf(elapsed-n*([0.,.5,1.][game.studies.playback]/30.))<.002,tag+" follows the viewer clock")
 	if "--stride" in args or "--parked" in args:
 		check(absf(elapsed-n/30.)<(.002 if game.studies else .035),tag+" has a complete 30 Hz timeline")
 
@@ -2103,6 +2109,69 @@ func _crowd():
 	await shot("populated")
 	await _time_view("populated",600)
 	await shot("populated-end")
+
+# [FICTIONAL] Use the private F4 earth catalogue and the field clock.
+# One half-speed inspection and one normal-speed overlap share a seed.
+func _bankfall():
+	var ground=game.terrain
+	var history=ground.earth_revision
+	await choose("Unit viewer")
+	await draw(8)
+	if not game.studies:
+		check(false,"Open earth viewer")
+		return
+	var s=game.studies
+	await key(KEY_T)
+	var f=s.earth
+	check(s.earth_mode and f.field and f.mode==1,"Temporary earth study")
+	if not f.field: return
+	await click(s.modes[1].get_global_rect().get_center())
+	await key(KEY_F3)
+	await key(KEY_C)
+	await draw(9)
+	var mist=game.atmos.effects.billows
+	check(s.playback==1 and f.lens==1 and s.stream>0.,"Rim lens and half speed")
+	s._restart()
+	await _sequence("lift",35)
+	var patch=f.chips.patches.front()
+	var grains=mist.sift.mesh.visible_instance_count
+	check(grains>0 and grains==patch.fallout.size(),"First grains peel with parent clods")
+	check(patch.has("shelves"),"Undercuts on a soft rim")
+	if patch.has("shelves"): record("Torn edges on first rim %d"%patch.shelves.spots.size())
+	if not "--motion" in args: await shot("lift")
+	await _sequence("peel",46)
+	if not "--motion" in args: await shot("contact")
+	var now=game._elapsed
+	await key(KEY_SPACE)
+	var frozen=game._elapsed
+	var before=mist.plumes.size()
+	await draw(6)
+	check(s.playback==0 and is_equal_approx(game._elapsed,frozen) and frozen>=now and before==mist.plumes.size(),"Freeze over the bank")
+	# Restore live speed at a frame boundary before recording the settle.
+	s._rate(2)
+	await _sequence("retire",68)
+	check(mist.sift.mesh.visible_instance_count==0,"Loose grains retire")
+	await shot("lip")
+	await key(KEY_C)
+	await key(KEY_C)
+	await draw(10)
+	check(f.lens==3 and f.soil_index>=0 and game.camera.range_m<2.,"Frame a resting clod")
+	await shot("turf")
+	await _sequence("roots",57)
+	await key(KEY_C)
+	await draw(9)
+	f.advance()
+	await _sequence("overlap",112)
+	check(f.mode==2 and f.second and f.chips.patches.size()==2 and f.field.earth_revision==history+2,"Overlapping cuts retain first patch")
+	await shot("overlap")
+	var old=f.chips.patches.front()
+	if old.has("shelves"):
+		var remaining=0
+		for ledge in old.shelves.spots:
+			if ledge.active: remaining+=1
+		check(remaining>0 and remaining<old.shelves.spots.size(),"Torn edges surviving %d of %d"%[remaining,old.shelves.spots.size()])
+	await key(KEY_ESCAPE)
+	check(game.mode=="brief" and game.terrain==ground and ground.earth_revision==history and mist.sift.mesh.visible_instance_count==0,"Viewer leaves the field intact")
 
 func _soil():
 	await key(KEY_F5)

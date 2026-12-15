@@ -30,7 +30,9 @@ class Cloud:
 	var packet:Color
 	var distance:float
 	var key:int
+	var released=false
 
+var sift=preload("res://code/atmos/sift.gd").new()
 var plumes:Array[Cloud]=[]
 var visible:Array[Cloud]=[]
 var columns=[]
@@ -63,6 +65,7 @@ static func load_atlas():
 	atlas=film
 
 func bind(parent,field,weather):
+	sift.bind(parent)
 	ground=field
 	climate=weather
 	load_atlas()
@@ -85,6 +88,7 @@ func bind(parent,field,weather):
 	parent.add_child(layer)
 
 func clear():
+	sift.clear()
 	plumes.clear()
 	columns.clear()
 	visible.clear()
@@ -240,6 +244,7 @@ func _burn(s,now:float):
 		s.next=s.started+each*s.tick
 
 func _place(c:Cloud,t:float):
+	c.released=true
 	var age=clampf(t/c.span,0.,1.)
 	var fire=c.bank==FIRE
 	var soot=c.bank==SOOT
@@ -260,6 +265,7 @@ func _order(a:Cloud,b:Cloud):
 	return a.distance>b.distance if a.distance!=b.distance else a.key<b.key
 
 func draw(now:float,camera):
+	sift.retire(now)
 	eye=camera.global_position
 	if quality==0: return
 	for i in range(columns.size()-1,-1,-1):
@@ -291,6 +297,39 @@ func draw(now:float,camera):
 	if mesh.visible_instance_count!=visible.size():
 		mesh.visible_instance_count=visible.size()
 
+
+# [FICTIONAL] The parent mesh supplies the original release delay and
+# flight time. Do not start the faint puff with the main plume.
+func loosen(at:Vector3,cue:Color,when:float,phase:float,surface:float,width:float,puff:bool):
+	var start=when+.093*phase
+	var ticket=sift.release(at,cue,start,phase,surface)
+	var result={ticket=ticket}
+	if not puff: return result
+	var frost=surface<-.9
+	var dry=[.64,.73,.168,.45][clampi(climate,0,3)]
+	if surface<-.1 and not frost: dry*=1.18
+	var axis=Vector3(-cue.r,0.,-cue.b).normalized()
+	var along=axis*(.117+.224*phase)
+	var flow=along+Vector3.UP*(.176+.17*phase)
+	var size=clampf(width*4.27,.412,1.271)
+	# Isolate the landing variation from long-lived smoke and weather.
+	var old=rng.state
+	rng.state=hash(Vector4(phase,at.x,at.z,63863.))
+	_cloud(0,at+Vector3.UP*.036,start+cue.a,.61+.421*phase,size,
+		dry*(.51+.274*phase),flow)
+	rng.state=old
+	var cloud=plumes.back()
+	cloud.shape=.514+.229*phase
+	cloud.color=1.996 if frost else (1.63+.21*phase if surface>.6 else 1.+.24*phase)
+	result.cloud=weakref(cloud)
+	return result
+
+# A fresh deformation can move the resting point before contact. Keep
+# already airborne clouds at their original positions.
+func refit(contact,at:Vector3):
+	if not sift.follow(contact.ticket,at) or not contact.has("cloud"): return
+	var cloud=contact.cloud.get_ref()
+	if cloud and not cloud.released: cloud.origin=at+Vector3.UP*.036
 
 # [FICTIONAL] Short discontinuous curls on the exposed lip. Sample each
 # origin against the caller's field, including an isolated F4 terrain patch.

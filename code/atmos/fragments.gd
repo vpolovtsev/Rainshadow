@@ -14,7 +14,10 @@ const PALETTE = {
 	"metal":["433c37","252522","4c4033","736a58","1e1c1c"]
 }
 var shape:Mesh
-var clump = SphereMesh.new()
+var clump=preload("res://code/terrain/clod.gd").mesh()
+var billows
+var ledges=preload("res://code/terrain/ledge.gd").new()
+var powder=false
 var material = ShaderMaterial.new()
 var patches = []
 var land
@@ -23,12 +26,11 @@ var rng = RandomNumberGenerator.new()
 
 func setup(field):
 	land = field
-	clump.radius = .54
-	clump.height = 1.05
-	clump.radial_segments = 9
-	clump.rings = 5
+	powder=land._region==4 or land._surface.get_shader_parameter(&"winter")==true
+	ledges.bind(field,powder)
+	if land._region!=3: Sods.mesh()
 	material.shader = SHADER
-	material.set_shader_parameter(&"powder",land._region==4 or land._surface.get_shader_parameter(&"winter")==true)
+	material.set_shader_parameter(&"powder",powder)
 	material.set_shader_parameter("deposits",land._surface.get_shader_parameter("photos"))
 	material.set_shader_parameter("heights",land._surface.get_shader_parameter("spoil_slope"))
 	material.set_shader_parameter("surface_map",preload("res://assets/units/column/enamel.png"))
@@ -73,6 +75,7 @@ func _rest(sample:Vector2,offset:Vector3,base:float,basis:Basis,soil:bool) -> Tr
 func resettle(p:Vector2,radius:float):
 	for batch in patches:
 		if p.distance_squared_to(batch.center)>pow(batch.reach+radius*1.54,2): continue
+		if batch.has("shelves"): ledges.update(land,batch,p,radius)
 		var mm = batch.node.multimesh
 		for i in mm.instance_count:
 			var pt = batch.offsets[i]
@@ -83,6 +86,7 @@ func resettle(p:Vector2,radius:float):
 			var pose=_rest(sample,pt,batch.node.position.y,batch.bases[i],batch.soil)
 			mm.set_instance_transform(i,pose)
 			if batch.has("turf"): Sods.follow(batch,i,pose)
+			if batch.fallout.has(i): billows.refit(batch.fallout[i],batch.node.position+pose.origin)
 
 func _put(mm:MultiMesh,i:int,pose:Transform3D,color:Color,trajectory:Color):
 	mm.set_instance_transform(i,pose)
@@ -98,6 +102,13 @@ func _kick(mm:MultiMesh,i:int,pose:Transform3D,cue:Color):
 func scatter_deposit(debris,clock:float,quality:int,quiet=false):
 	var family="metal" if debris.get("car",false) else ("stone" if debris.stone else "timber")
 	scatter(debris.p,debris.radius,debris.get("family",family),clock,quality,quiet,debris.get("sources",PackedVector3Array()))
+
+# [FICTIONAL] Sample the exposed surface once at the opening. Separate
+# the cool chipped road from dusty loam, blown sand and a winter cap.
+func _soil(p:Vector2) -> float:
+	if powder: return -1.
+	if land.soft_ground(p)<.41: return 1.
+	return -.5 if land._region==3 else 0.
 
 func scatter(p:Vector2, radius:float, family:String, clock:float, quality:int, quiet=false,sources=PackedVector3Array()):
 	var row=not sources.is_empty()
@@ -122,6 +133,8 @@ func scatter(p:Vector2, radius:float, family:String, clock:float, quality:int, q
 	node.material_override = material
 	node.set_instance_shader_parameter("soil",soil)
 	node.set_instance_shader_parameter("stone",masonry)
+	var bed=_soil(p) if soil else 0.
+	if soil: node.set_instance_shader_parameter("bed",bed)
 	node.set_instance_shader_parameter("born",clock-10. if quiet else clock)
 	node.visibility_range_end = 152. if masonry else 98.
 	node.visibility_range_end_margin = 8.
@@ -135,11 +148,26 @@ func scatter(p:Vector2, radius:float, family:String, clock:float, quality:int, q
 	var sprouts=[]
 	var limit=mini(primary/7,12 if quality==1 else 19) if soil and quality>0 and land._region!=3 else 0
 	var tag=Forms._variant(Vector4(p.x,p.y,0.,0.))
-	if soil: Forms._prepare_forms()
+	var fallout={}
+	var dust=0
+	var capacity=0
+	if soil:
+		Forms._prepare_forms()
+		if billows and billows.quality>0 and quality>0 and not quiet and radius>.78:
+			var near=not billows.eye.is_finite() or billows.eye.distance_squared_to(node.position)<69.*69.
+			if near: capacity=24 if quality==1 else 40
+	var patch_size=clampf(sqrt(radius*.25),.49,1.05)
 	for i in count:
 		var angle = rng.randf()*TAU
+		var shoulder=soil and i<primary and i%3==0
 		var scale_factor = pow(rng.randf(),3.18 if soil else 2.83)
-		var length = (.032+.236*scale_factor if soil else .064+.567*scale_factor)
+		var length=.064+.567*scale_factor
+		if soil:
+			# Heavy sheets stay at the rim. The high scatter is mostly
+			# small chips. A tiny cut cannot lift a lawn-sized sheet.
+			length=(.027+.182*scale_factor if shoulder else .012+.086*scale_factor)*patch_size
+			if bed>.6: length*=.81
+			elif bed<-.1 and bed>-.9: length*=.78
 		var thickness = length*rng.randf_range(.31,.74)
 		var width = length*rng.randf_range(.47,1.15)
 		if wood or vehicle:
@@ -151,7 +179,7 @@ func scatter(p:Vector2, radius:float, family:String, clock:float, quality:int, q
 			extent*=.43 if masonry else .62
 			if leaves: extent*=Vector3(.35,.066,.65)
 		var offset = rng.randf_range(.48,1.98) if soil else rng.randf_range(.31,1.59)
-		if soil and i<primary and i%3==0:
+		if shoulder:
 			# Heavy clods favor the raised parts of this particular lip.
 			# Keep a few well outside it to break up the silhouette.
 			var best=-INF
@@ -164,14 +192,17 @@ func scatter(p:Vector2, radius:float, family:String, clock:float, quality:int, q
 					best=rank
 					offset=distance
 					angle=direction
-			extent*=1.+.65*clampf(best,0.,1.)
+			extent*=1.+.41*clampf(best,0.,1.)
+		if soil:
+			extent.y*=.91 if bed<.5 else .58
+			if shoulder and bed<.5: extent.x*=1.06
 		if masonry and i%3!=0: offset *= .67
 		var delta = Vector2.from_angle(angle)*radius*offset
 		if i>=primary:
 			# Smaller pieces land in loose pockets around the larger ones.
 			var parent=offsets[3*((i-primary)%(primary/3))]
 			delta=Vector2(parent.x,parent.z)+Vector2.from_angle(angle)*(.053+.32*sqrt(scale_factor))
-			extent*=.45
+			extent*=.77
 		var contact = extent.y*(.05 if soil else .18)
 		if masonry and not row: contact += rng.randf_range(.0,.32)*maxf(0.,1.-offset)
 		var point=Vector3(delta.x,contact,delta.y)
@@ -184,6 +215,21 @@ func scatter(p:Vector2, radius:float, family:String, clock:float, quality:int, q
 		var spawn = final*rng.randf_range(.04,.41)
 		spawn.y = rng.randf_range(1.75,5.82) if masonry else rng.randf_range(.32,1.32)
 		var duration = rng.randf_range(.61,1.25) if masonry else rng.randf_range(.43,1.18)
+		if soil:
+			# Short low arcs for slabs from the shoulder. Use the actual
+			# ground at the peel point along the lip, including a prior cut.
+			var bulk=smoothstep(.059,.182,maxf(extent.x,extent.z))
+			var height_key=spawn.y-.32
+			var time_key=(duration-.43)/.75
+			var launch=clampf(.48+.42*height_key,.0,.96)
+			spawn=spawn.lerp(final*launch,bulk)
+			var inner=.26+.819*height_key
+			if bulk>.001:
+				var lift=land.height(p+Vector2(spawn.x,spawn.z))-node.position.y
+				inner=lerpf(inner,lift+.088,bulk)
+			spawn.y=inner*minf(1.,.49+patch_size) if bulk<=.001 else inner
+			var short_arc=.295+.214*time_key
+			duration=lerpf(.437+.699*time_key,short_arc,bulk)*(.61+.39*patch_size)
 		if row:
 			spawn=sources[i%sources.size()]-node.position+Vector3(rng.randf_range(-.12,.12),rng.randf_range(.01,.28),rng.randf_range(-.12,.12))
 			duration=rng.randf_range(.33,.68) if masonry else rng.randf_range(.49,1.04)
@@ -193,12 +239,18 @@ func scatter(p:Vector2, radius:float, family:String, clock:float, quality:int, q
 			# Retain the same flight seed on the sparse tuft mesh, even
 			# though its own instance indices are packed differently.
 			c.a=fposmod(float(i)*.618034,1.)
+			if fallout.size()<capacity and i<primary and extent.z>.073:
+				var puff=extent.z>.115 and dust<capacity/4
+				if puff: dust+=1
+				fallout[i]=billows.loosen(node.position+final,cue,clock,c.a,bed,extent.z,puff)
 			if sprouts.size()<limit and i<primary and extent.z>.158 and extent.x>.11 and extent.y>.065:
 				if offset>.79 and offset<1.39 and land.soft_ground(p+delta)>.79:
 					sprouts.append([i,pose,c,cue])
 		_put(mm,i,pose,c,cue)
 		offsets.append(point)
-	patches.append({node=node,center=p,reach=reach,offsets=offsets,bases=bases,soil=soil})
+	patches.append({node=node,center=p,reach=reach,offsets=offsets,bases=bases,soil=soil,fallout=fallout})
+	if soil and bed<=.0:
+		ledges.anchor(land,patches.back(),radius,clock-10. if quiet else clock,quality)
 	if not sprouts.is_empty(): Sods.plant(patches.back(),sprouts,material,clock-10. if quiet else clock)
 	crumbs.deposit(patches.back(),clock if quiet else clock+1.57)
 	if patches.size()>128:

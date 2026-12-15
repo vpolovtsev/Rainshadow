@@ -25,6 +25,7 @@ func setup(game, field):
 	effects = Weather.new()
 	add_child(effects)
 	effects.chips=chips
+	chips.billows=effects.billows
 	effects.setup(game, field, climate)
 	settings(options)
 

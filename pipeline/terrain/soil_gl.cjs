@@ -9,6 +9,7 @@ const plan=JSON.parse(fs.readFileSync(root+'plan.json','utf8'))
 plan.focus=JSON.parse(fs.readFileSync(root+'focus.json','utf8'))
 const read=name=>fs.readFileSync('code/terrain/'+name,'utf8')
 const convert=s=>s
+ .replace('#include "res://code/atmos/trajectory.gdshaderinc"',()=>fs.readFileSync('code/atmos/trajectory.gdshaderinc','utf8'))
  .replace(/#include "res:\/\/code\/terrain\/([^"]+)"/g,(_,name)=>read(name))
  .replace(/^(shader_type|render_mode)[^\n]+/gm,'')
  .replace(/^(global |instance )?uniform ([^:;=\n]+)[^;\n]*;/gm,'uniform $2;')
