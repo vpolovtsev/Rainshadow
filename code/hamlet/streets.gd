@@ -49,6 +49,10 @@ func layout(hamlet, simulation, terrain):
 	_finish()
 
 func _finish():
+	var mesh=_take_mesh()
+	return _village.street_mesh(mesh) if mesh else null
+
+func _take_mesh():
 	if not _idx.is_empty():
 		var data = []
 		data.resize(Mesh.ARRAY_MAX)
@@ -60,14 +64,13 @@ func _finish():
 		data[Mesh.ARRAY_INDEX] = _idx
 		var mesh = ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
-		var node = _village.street_mesh(mesh)
 		_points = PackedVector3Array()
 		_normals = PackedVector3Array()
 		_uv = PackedVector2Array()
 		_material = PackedVector2Array()
 		_paint = PackedColorArray()
 		_idx = PackedInt32Array()
-		return node
+		return mesh
 	return null
 
 func _pick(options):
@@ -393,6 +396,10 @@ func _enclose(origin: Vector2,extent: Vector2):
 	_skirt(a+along*offset+out*(depth-1.22),along,out,span-offset-.71,1.07,true)
 
 func _border(start: Vector2,end: Vector2,height: float,stone: bool):
+	var strip=border_mesh(start,end,height,stone)
+	if strip.mesh: _village.border(_village.street_mesh(strip.mesh),start,end,stone,strip.count)
+
+func border_mesh(start: Vector2,end: Vector2,height: float,stone: bool):
 	# Three stitched bands: two shaded returns and a rough planted crown
 	# or coping. Keep the runs separately removable when the ground is cut.
 	var direction = start.direction_to(end)
@@ -420,8 +427,7 @@ func _border(start: Vector2,end: Vector2,height: float,stone: bool):
 		_edge(l-Vector3.UP*.22,top_l,-normal,dist*.5,layer,tint,i>0,6,group)
 		_edge(top_l,top_r,Vector3.UP,dist*.5,4 if stone else layer,cap,i>0,6,group)
 		_edge(top_r,r-Vector3.UP*.22,normal,dist*.5,layer,tint,i>0,6,group)
-	var node = _finish()
-	if node: _village.border(node,start,end,stone,n)
+	return {mesh=_take_mesh(),count=n}
 
 func _cable(a: Vector3,b: Vector3,radius: float,droop: float):
 	var dx = a.direction_to(b)

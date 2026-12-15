@@ -26,14 +26,23 @@ class DeckButton extends BaseButton:
 	var art_index = -1
 	var art_force = 0
 	var art_site = false
+	var art_scene = false
 	var marked = false:
 		set(value):
 			if marked != value:
 				marked = value
 				queue_redraw()
 
+	func set_scenery(index:int):
+		if art_scene and index==art_index: return
+		Cards.prepare_scenery()
+		art_scene=true
+		art_index=index
+		queue_redraw()
+
 	func set_card(index: int, force: int, site: bool):
-		if index == art_index and force == art_force and site == art_site: return
+		if not art_scene and index == art_index and force == art_force and site == art_site: return
+		art_scene=false
 		Cards.prepare()
 		art_index = index
 		art_force = force
@@ -131,7 +140,8 @@ class DeckButton extends BaseButton:
 		var left = roundf(unit * 15) if leading else roundf((size.x - w - hw - (unit * 9 if hint else 0.0)) / 2.0)
 		if art_index >= 0:
 			var cell = Rect2((Vector2(4, 3) * unit).round(), (Vector2(41.6, 26) * unit).round())
-			Cards.draw(self, cell, art_index, art_force, art_site, not disabled)
+			if art_scene: Cards.draw_scenery(self,cell,art_index)
+			else: Cards.draw(self, cell, art_index, art_force, art_site, not disabled)
 			left = roundf(51 * unit)
 			font_size = card_size()
 		_write(SANS, caption, left, font_size, ink)

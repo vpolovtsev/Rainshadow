@@ -190,10 +190,16 @@ func _case(key:int):
 	damage.apply(unit,subject)
 	# Keep the subject alive through the background mesh swap, including
 	# the last load. A freed test vehicle must not own a pending request.
-	for tick in 300:
-		if unit.panels.skin: break
+	# The worker completes on wall time. Counting idle frames instead of
+	# elapsed time can drop a valid client while its resource is still queued.
+	var started=Time.get_ticks_msec()
+	var frames=0
+	while not unit.panels.skin and Time.get_ticks_msec()-started<15000:
 		await process_frame
-	ok=ok and unit.panels.skin and unit.body.mesh==unit.panels.skin
+		frames+=1
+	var mesh_ready=unit.panels.skin and unit.body.mesh==unit.panels.skin
+	print("Cab %d mesh ready %s in %d ms, %d frames"%[key,mesh_ready,Time.get_ticks_msec()-started,frames])
+	ok=ok and mesh_ready
 	ok=ok and unit.driver and unit.body.get_active_material(slot)==p.near_glass
 	damage.wreck(unit,subject)
 	ok=ok and not unit.driver and unit.wrecked and not unit.lamps.visible

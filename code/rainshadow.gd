@@ -263,6 +263,7 @@ func _load_field(brief:bool, sandbox:bool=false):
 	lighting.expose(cfg,0.,camera)
 	hamlet = _attach("hamlet",world)
 	hamlet.setup(sim,terrain)
+	if sim.sandbox: sim.sandbox.props.setup(hamlet)
 	port = _attach("port",world)
 	port.setup(sim,terrain)
 	sim.set_obstacles(port.obstacles)
@@ -349,12 +350,17 @@ func _sandbox_tool(key:String,value):
 	message=""
 	match key:
 		"lab_tab":
-			lab.structures=bool(value)
+			lab.category=value
 			if tool=="place": reset_tool()
+		"lab_region":
+			var previous=lab.props.chosen()
+			lab.props.select_region(value)
+			if tool=="place" and lab.props.chosen()!=previous: reset_tool()
 		"lab_force": lab.force=value
 		"lab_step": lab.building_up=bool(value)
 		"lab_place":
-			if lab.structures: lab.site=value
+			if lab.scenery: lab.props.choice=value
+			elif lab.structures: lab.site=value
 			else: lab.role=value
 			tool="place"
 		"lab_select": reset_tool()
@@ -388,9 +394,13 @@ func sandbox_click(at:Vector2,repeat:bool,ground:bool):
 	if tool=="place":
 		var problem=lab.place(sim,p,reticle.preview_yaw)
 		if not accept(problem,lab.title()+"   /   Placed"): return
-		ids.assign([lab.last])
+		if lab.scenery:
+			growth.clear_lot(lab.footprint(p,reticle.preview_yaw))
+			_obstacles()
+		else:
+			ids.assign([lab.last])
+			controls.member=-1
 		camera.follows=false
-		controls.member=-1
 		if not repeat: reset_tool()
 	elif tool=="fire":
 		var mark=preload("res://code/sandbox_pick.gd").mark(self,at,p,ground)
@@ -409,7 +419,7 @@ func action(key:String,value=null):
 	refresh_due = 0.
 	if key not in ["center","gfx","cfg","order","train","upgrade","orbital"]: cue("ui")
 	match key:
-		"lab_tab","lab_force","lab_place","lab_select","lab_step","lab_fire","lab_impact","lab_fold","lab_hour","lab_hold","lab_freeze","lab_frame","lab_rate":
+		"lab_tab","lab_force","lab_region","lab_place","lab_select","lab_step","lab_fire","lab_impact","lab_fold","lab_hour","lab_hold","lab_freeze","lab_frame","lab_rate":
 			_sandbox_tool(key,value)
 		"quit": shutdown()
 		"cfg":

@@ -8,6 +8,7 @@ const FORCES = 4
 const ROLES = 16
 const SITES = 9
 static var texture:ImageTexture
+static var scenery:ImageTexture
 
 static func prepare():
 	if texture: return
@@ -18,6 +19,24 @@ static func prepare():
 		return
 	image.generate_mipmaps()
 	texture = ImageTexture.create_from_image(image)
+
+# [FICTIONAL] Separate sheet of live scenery views. Only Sandbox users
+# need to keep the second atlas in memory.
+static func prepare_scenery():
+	if scenery: return
+	var image=Image.new()
+	var code=image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://assets/scenery.bin"))
+	if code!=OK or image.get_size()!=Vector2i(1200,512):
+		push_error("Missing scenery. See design/SANDBOX.md to rebuild assets/scenery.bin.")
+		return
+	image.generate_mipmaps()
+	scenery=ImageTexture.create_from_image(image)
+
+static func scenery_frame(slot:int) -> Rect2:
+	return Rect2(Vector2(slot%6,slot/6)*PITCH+Vector2(4.,4.),TILE)
+
+static func draw_scenery(panel:Control,area:Rect2,slot:int):
+	if scenery: panel.draw_texture_rect_region(scenery,area,scenery_frame(slot),Color.WHITE,false,true)
 
 static func frame(design:int,faction:int,building=false):
 	var k = FORCES*ROLES+design if building else faction*ROLES+design

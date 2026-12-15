@@ -62,7 +62,7 @@ func request(game,unit,id:int) -> String:
 	var room = rooms.get(id)
 	if not room or (room.team>=0 and room.team!=unit.team): return "Choose an intact friendly or vacant building"
 	if unit.building or unit.kind>=2: return "Select an infantry section"
-	if id<0 and not game.intel.observes(room.box.get_center(),unit.team): return "Survey the building first"
+	if id<0 and not game.sandbox and not game.intel.observes(room.box.get_center(),unit.team): return "Survey the building first"
 	if id>0 and game.entities[id].progress<1.: return "Finish construction first"
 	if room.occupant or room.reserved: return "Building already assigned"
 	var door = _door(game,room,unit.pos)
@@ -121,7 +121,7 @@ func fortify(game,unit) -> String:
 	var room = rooms[unit.room]
 	if room.working or room.progress>=1.: return "Fortification already ordered"
 	var player = game.players[unit.owner]
-	var cost = Book.rules.fortification_price
+	var cost = 0 if game.sandbox else Book.rules.fortification_price
 	if player.credits<cost: return "Need %d credits"%cost
 	player.credits-=cost
 	room.working = true

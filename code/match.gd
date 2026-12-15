@@ -40,7 +40,7 @@ var sandbox
 func setup(config: Dictionary, free_play:bool=false):
 	if Book.roster.is_empty(): Book.configure()
 	cfg = config.duplicate()
-	sandbox = preload("res://code/sim/sandbox.gd").new(cfg.faction) if free_play else null
+	sandbox = preload("res://code/sim/sandbox.gd").new(cfg.faction,cfg.region) if free_play else null
 	tick = 0
 	time = 0.0
 	winner = -1

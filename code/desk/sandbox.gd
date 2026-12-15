@@ -11,6 +11,13 @@ var panel = Plate.new("SANDBOX  /  FIELD TESTS",692)
 var show_tools = Plate.DeckButton.new()
 var categories = []
 var forces = []
+var regions=[]
+var detail=Control.new()
+var detail_title
+var detail_note
+var detail_index=-1
+var fortify
+var leave
 var cards = []
 var steps = []
 var step_title
@@ -27,8 +34,15 @@ func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(panel)
 	panel.mouse_filter=Control.MOUSE_FILTER_STOP
-	categories = panel.strip(Rect2(18,91,332,32),["Units","Structures"],_tab)
+	categories = panel.strip(Rect2(18,91,332,32),["Units","Structures","Scenery"],_tab)
 	forces = panel.strip(Rect2(18,127,332,32),Book.FACTIONS,_force)
+	regions=panel.strip(Rect2(18,127,332,32),Book.REGIONS,_region)
+	for b in regions: b.tone=Plate.BASE
+	detail.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	detail.draw.connect(_photo)
+	panel._place(detail,Rect2(18,374,96,60))
+	detail_title=panel.label(Rect2(123,377,227,26),"",17,Plate.MINT)
+	detail_note=panel.label(Rect2(123,405,227,23),"",13,Plate.SECONDARY,true)
 	for i in Book.UNITS.size():
 		var slot = Rect2(18+(i%2)*168,165+(i/2)*34,164,32)
 		cards.append(panel.key(slot,"",_place.bind(i),Plate.CHOICE))
@@ -37,6 +51,8 @@ func _ready():
 	panel.rules.append(441)
 	summary = panel.label(Rect2(18,445,332,25),"",16,Plate.MINT)
 	guide = panel.label(Rect2(18,471,332,22),"",13,Plate.PAPER,true)
+	fortify=panel.key(Rect2(18,469,164,29),"Fortify",_send.bind("fortify"),Plate.CHOICE,"U")
+	leave=panel.key(Rect2(186,469,164,29),"Leave",_send.bind("garrison"),Plate.CHOICE,"G")
 	hits = panel.strip(Rect2(18,501,332,33),Lab.IMPACTS,_power)
 	select = panel.key(Rect2(18,540,164,36),"Select",_send.bind("lab_select"),Plate.CHOICE,"V")
 	fire = panel.key(Rect2(186,540,164,36),"Fire",_send.bind("lab_fire"),Plate.CHOICE,"F")
@@ -72,6 +88,10 @@ func _size():
 func _send(key:String,value=null):
 	action.emit(key,value)
 
+func _photo():
+	if detail_index>=0: Plate.DeckButton.Cards.draw_scenery(detail,Rect2(Vector2.ZERO,detail.size),detail_index)
+
+func _region(n:int): _send("lab_region",n)
 func _tab(n:int): _send("lab_tab",n)
 func _force(n:int): _send("lab_force",n)
 func _place(n:int): _send("lab_place",n)
@@ -88,16 +108,44 @@ func refresh(state:Dictionary):
 	playback.refresh(state)
 	var placing = state.tool=="place"
 	var firing = state.tool=="fire"
-	for i in categories.size(): categories[i].set_choice(int(lab.structures)==i)
-	for i in forces.size(): forces[i].set_choice(lab.force==i)
+	for i in categories.size(): categories[i].set_choice(lab.category==i)
+	for i in forces.size():
+		forces[i].visible=not lab.scenery
+		forces[i].set_choice(lab.force==i)
+	for i in regions.size():
+		regions[i].visible=lab.scenery
+		regions[i].set_choice(lab.props.page==i)
+	var preview=lab.props.choice
 	for i in cards.size():
 		var key=cards[i]
+		if lab.scenery:
+			key.visible=i<lab.props.slots.size()
+			if not key.visible: continue
+			var item=lab.props.slots[i]
+			key.caption=lab.props.caption(item)
+			key.accessibility_name=key.caption
+			key.set_scenery(lab.props.atlas(item))
+			key.set_choice(placing and i==lab.props.choice)
+			if key.is_hovered(): preview=i
+			continue
 		key.visible=not lab.structures or i<Book.BUILDINGS.size()
 		if not key.visible: continue
 		key.caption=Book.BUILDINGS[i].name if lab.structures else ("Anti-armor" if i==1 else Book.UNITS[i].name)
 		key.set_card(i,lab.force,lab.structures)
 		key.set_choice(placing and i==(lab.site if lab.structures else lab.role))
 		key.accessibility_name=key.caption if lab.structures else Book.title(i,lab.force)
+	for item in [detail,detail_title,detail_note]: item.visible=lab.scenery
+	if lab.scenery:
+		var subject=lab.props.slots[preview]
+		var index=lab.props.atlas(subject)
+		if index!=detail_index:
+			detail_index=index
+			detail.queue_redraw()
+			panel.fit_line(detail_title,lab.props.caption(subject))
+			var note="VACANT  /  G GARRISON"
+			if preview<3: note="PARKED  /  GLASS & BODY"
+			elif preview<6: note="COVER  /  BREAKABLE"
+			panel.fit_line(detail_note,note)
 	step_title.visible=lab.structures
 	for i in steps.size():
 		steps[i].visible=lab.structures
@@ -107,9 +155,13 @@ func refresh(state:Dictionary):
 	fire.set_choice(firing)
 	var line = "Pick a card or select a formation"
 	var cue = "RIGHT Move   SPACE Follow   F Fire"
+	var room
 	if not state.ids.is_empty():
 		var actor=state.sim.entities.get(state.ids[0])
 		if actor:
+			if state.tool=="select" and not actor.building and actor.kind<2:
+				room=state.sim.quarters.rooms.get(actor.room)
+				cue="G Garrison   RIGHT Move   SPACE Follow"
 			var title=Book.BUILDINGS[actor.kind].name if actor.building else Book.title(actor.design,actor.faction)
 			line="%s   /   %d%%"%[title,ceili(actor.hp*100./actor.max_hp)]
 	if placing:
@@ -121,6 +173,15 @@ func refresh(state:Dictionary):
 	elif state.tool=="garrison": line="Choose a building"
 	if not state.message.is_empty(): line=state.message
 	panel.fit_line(summary,line)
+	guide.visible=not room
+	fortify.visible=room!=null
+	leave.visible=room!=null
+	if room:
+		var complete=room.progress>=1.
+		fortify.set_choice(complete or room.working,complete or room.working)
+		fortify.focus_mode=FOCUS_NONE
+		fortify.caption="Fortified" if complete else ("Work %d%%"%floori(100.*room.progress) if room.working else "Fortify")
+		fortify.hint="" if complete or room.working else "U"
 	panel.fit_line(guide,cue)
 	sunlight.text=SkyClock.stamp(state.hour)
 	var held = state.sim.cfg.get("day_minutes",SkyClock.DEFAULT)==0

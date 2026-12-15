@@ -160,6 +160,11 @@ func run(app):
 	if "--sandbox" in args:
 		await _sandbox()
 	if "--frames" in args: await _freeze_test()
+	if "--scenery" in args: await preload("res://code/inspection/scenery.gd").new().run(self)
+	if "--scenery-art" in args:
+		if OS.has_feature("editor") and not logic_only:
+			await load("res://pipeline/cards/scenery.gd").new().render(self)
+		else: check(false,"Use a source GPU replay to create scenery cards")
 	if "--lighting" in args:
 		await _lighting()
 	if "--landscapes" in args:
@@ -187,7 +192,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
+		elif "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:

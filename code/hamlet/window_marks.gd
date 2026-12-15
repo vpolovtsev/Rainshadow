@@ -52,7 +52,13 @@ func receive(parent,lot,p:Vector2,radius:float,quiet:bool):
 		changed+=1
 	if not changed: return 0
 	if not lot.has("pane_row"):
-		if registered>=image.get_height(): return 0
+		if registered>=image.get_height():
+			# New sandbox plots can outlive the original street count.
+			# Keep old row IDs and upload every mark to the resized texture.
+			var next=Image.create(WIDTH,image.get_height()*2,false,Image.FORMAT_R8)
+			next.blit_rect(image,Rect2i(Vector2i.ZERO,image.get_size()),Vector2i.ZERO)
+			image=next
+			rows.set_image(image)
 		lot.pane_row=registered
 		registered+=1
 		source.set_instance_shader_parameter("window_row",lot.pane_row)

@@ -69,8 +69,8 @@ const PAGES = [
 	],
 	[
 		["F8   /   Sandbox", "Use any map and force without costs or victory conditions. F8 folds the tools. F3 hides the entire display."],
-		["Place models", "Choose a force and a card. Click open ground to place it. R turns the preview. Hold Shift to place several."],
-		["Structures", "Place a finished structure or choose Watch build to see the crew at work. You can damage it during construction."],
+		["Place models", "Pick a card, then click open ground. R turns it. Hold Shift to repeat. Use Watch build to see the crew."],
+		["Scenery", "Place a car, cover or house from any landscape. Select infantry, then G and click a house. U fortifies. G leaves."],
 		["V   /   Select", "Click to select. Right-click to move. Space follows. Select a vehicle before firing to see a streak from that model."],
 		["F   /   Fire", "Choose Light, Heavy or Ruin. Click a unit, house, tree, wall or open ground. Ctrl-click reaches terrain below an object."],
 		["K   /   Period", "K freezes or plays. Period steps one frame. Shift-click in Fire freezes at impact. J and L change speed."],

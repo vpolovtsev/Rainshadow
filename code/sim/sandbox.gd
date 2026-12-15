@@ -15,7 +15,14 @@ var frozen=false
 var queued=0
 var last_shot=-1
 var force = 0
-var structures = false
+enum {UNITS,STRUCTURES,SCENERY}
+var category=UNITS
+var structures:bool:
+	get: return category==STRUCTURES
+	set(on): category=STRUCTURES if on else UNITS
+var scenery:bool:
+	get: return category==SCENERY
+var props
 var building_up = false
 var role = 2
 var site = 0
@@ -25,7 +32,8 @@ var placed = 0
 var last = 0
 var folded = false
 
-func _init(faction:int):
+func _init(faction:int,region:int=0):
+	props=preload("res://code/hamlet/scenery.gd").new(region)
 	force = faction
 
 static func stopwatch(frame:int) -> String:
@@ -46,9 +54,11 @@ func consume_step() -> bool:
 	return true
 
 func title() -> String:
+	if scenery: return props.caption(props.chosen())
 	return Book.BUILDINGS[site].name if structures else Book.title(role, force)
 
 func footprint(pos:Vector2, yaw:float) -> Rect2:
+	if scenery: return props.footprint(pos,yaw)
 	if structures: return Ground.footprint(site,pos,yaw)
 	var r = maxf(1.4,Book.unit(role,force).radius * 3.)
 	return Rect2(pos-Vector2.ONE*r,Vector2.ONE*2.*r)
@@ -58,7 +68,7 @@ func blocked(game,pos:Vector2,yaw:float) -> String:
 	var box = footprint(pos,yaw).grow(.35)
 	var edge = Vector2.ONE * (game.half-3.)
 	if not Rect2(-edge,edge*2.).encloses(box): return "Outside the field"
-	var air = not structures and Book.unit(role,force).air
+	var air = category==UNITS and Book.unit(role,force).air
 	if not air:
 		for wall in game.ground.houses:
 			if box.intersects(wall): return "Site obstructed"
@@ -68,11 +78,16 @@ func blocked(game,pos:Vector2,yaw:float) -> String:
 			if box.intersects(e.get("breached",e.box)): return "Site obstructed"
 		elif box.grow(maxf(1.35,e.radius)).has_point(e.pos):
 			return "Move formations clear"
-	return ""
+	return props.issue(game.ground,footprint(pos,yaw)) if scenery else ""
 
 func place(game,pos:Vector2,yaw:float) -> String:
 	var problem = blocked(game,pos,yaw)
 	if not problem.is_empty(): return problem
+	if scenery:
+		props.place(game,footprint(pos,yaw),yaw)
+		last=0
+		placed+=1
+		return ""
 	# All models are player controlled, including the other factions.
 	var owner = game.players[0].duplicate()
 	owner.faction = force

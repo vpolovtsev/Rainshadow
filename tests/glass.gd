@@ -175,6 +175,15 @@ func neighborhood(site):
 	site.impact(more,1.89,false,{})
 	expect(not glass.active.is_empty() and lot.panes!=old,"visible secondary damage produces a shower on a fresh window")
 	expect(lot.room==-10 and not lot.breached and site.obstacles==ledger and site._lots.size()==1,"structure, entrance and bounds remain intact")
+	# Dynamic Sandbox streets can create more lots than the field started with.
+	var prior=site.windows.image.get_data()
+	var neighbor=site.furnish("chapel",Vector2(29.,.0),.0,.0)
+	var extra={node=neighbor,key=422,car=false,breached=false,room=-11}
+	var damaged=site.windows.receive(site,extra,p+Vector2(29.,.0),1.89,true)
+	site.windows.publish()
+	expect(damaged>0 and extra.pane_row==1 and site.windows.rows.get_height()==2 and
+		site.windows.image.get_data().slice(0,prior.size())==prior,"Window texture grows on a new plot without erasing the original row")
+	neighbor.free()
 	site._lots.clear()
 	site.obstacles.clear()
 	glass.update(8.)

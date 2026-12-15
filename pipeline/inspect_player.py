@@ -24,6 +24,10 @@ SCENES = {
     'stride-film': (1920, 1080, 30, '--stride --motion'),
     'districts': (1920, 1080, 30, '--districts'),
     'districts-2160': (3840, 2160, 30, '--districts'),
+    'scenery': (1280, 720, 30, '--scenery'),
+    'scenery-1080': (1920, 1080, 30, '--scenery'),
+    'scenery-2160': (3840, 2160, 30, '--scenery'),
+    'scenery-art': (1280, 720, 30, '--scenery-art'),
     'frames': (1280, 720, 30, '--frames'),
     'frames-1080': (1920, 1080, 30, '--frames'),
     'frames-2160': (3840, 2160, 30, '--frames'),
@@ -64,6 +68,8 @@ SCENES = {
 
 def replay(scene, name, source=False):
     w, h, hz, switches = SCENES[scene]
+    if scene=='scenery-art' and not source:
+        raise SystemExit('Use --source for the scenery authoring pass.')
     rect = next((m[2] for m in api.EnumDisplayMonitors()
                  if not api.GetMonitorInfo(m[0])['Flags'] & win.MONITORINFOF_PRIMARY
                  and m[2][2]-m[2][0] >= w and m[2][3]-m[2][1] >= h), None)
@@ -93,7 +99,7 @@ def replay(scene, name, source=False):
         if hz:
             command += ['--fixed-fps', str(hz)]
         command += ['--', '--inspect-field', '--set=' + name, *switches.split()]
-        deadline = time.monotonic() + (360 if '--motion' in switches else 150)
+        deadline = time.monotonic() + (360 if '--motion' in switches or '--scenery-art' in switches else 150)
         with (dest / 'console.out').open('wb') as log, subprocess.Popen(
                 command, cwd=ROOT if source else player, env=env, stdout=log, stderr=subprocess.STDOUT,
                 creationflags=subprocess.CREATE_NO_WINDOW) as child:

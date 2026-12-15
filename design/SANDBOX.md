@@ -28,8 +28,43 @@ Choose a landscape, seed, sky and time of day at deployment. Choose **Sandbox** 
 
 The playback shortcuts still work with the tools hidden. The top row shows elapsed simulation time. After a shot it shows the shot count and frames since the latest impact. Each step is 1/30 of a game second. The optional FPS readout measures the display rate. Audio, camera drift and shutter blur stop during a hold. You can still pan, follow, turn, zoom, place objects and apply another hit. When the pause menu opens on a held frame, **Resume** returns to that frame. Press **K** to play.
 
+## Building a street test
+
+Choose **Scenery**. The five buttons above the pictures select a catalog. They leave the current landscape, roads, weather and light in place. You can put a city block in a village to compare the same building across landscapes. Point at a card for a larger picture.
+
+| Catalog | Buildings |
+| --- | --- |
+| Village | Chapel, Limewashed house, Brick byre, Stone house, Corner shop, Workshop |
+| Forest | Pine cabin, Birch house, Timber cottage, Brick byre, Workshop |
+| City | Town house, Housing block, Walk-up flats, Corner shop, Workshop |
+| Desert | Courtyard house, Sand house, Plaza building, Workshop |
+| Tundra | Lodge, Tin shed, Workshop |
+
+Every page also includes a Saloon, Estate car, Panel van, Stone wall, Hedge and Garden gate. The cars are parked scenery. The buildings accept a group on foot. The wall, hedge and gate use the same breakable sections as the street generator.
+
+![A housing block preview over open land](atlas/site.webp)
+
+A translucent projection shows the footprint, height and orientation. Mint means the placement is clear. Orange marks a blocked site. The dot shows the front. **R** rotates a quarter turn. Try another point if the site is too steep or includes standing cover. The preview cannot excavate a trench or reserve a plot. It disappears when you point at the tools, cancel, place the object or hide the display. Aircraft use a low projection so their shape stays in view. Their actual height changes at placement.
+
+1. Place a housing block and a parked vehicle nearby. Leave room in front of the entrance.
+2. Switch to Units, place a Rifle section, press **G** and click the house. Resume the clock if held. Wait for the group to enter.
+3. Use **Fortify** or **U**. The button reports progress. Sandbox work takes normal game time and spends no credits. **G** or **Leave** takes the group outside.
+4. Choose **Heavy** and click the housing block. Inspect the surviving rooms and evacuated group. Click the remaining half to clear the obstruction. Try **Light** on the middle of a long wall to remove some of its sections.
+
+![The same block with occupied windows and a finished fortification](atlas/occupied.webp)
+
+In a normal match, blueprints use the same placement preview. Discovery, costs, ownership and ordinary construction still apply.
+
 ## Test scope
 
 [FICTIONAL] The damage presets in [sandbox.gd](../code/sim/sandbox.gd) apply game health changes or terrain edits. The test uses the same damage, animation, collapse and terrain systems as the match. It bypasses ordinary orders, costs and firing delays. The picker uses simplified shapes, especially for distant units, trees and aircraft. Zoom in to separate nearby objects. Reset discards all changes to the field. Starting a normal game restores normal rules and speeds.
 
 The still above comes from the Windows player at 3840 × 2160. It shows the held frame in the game. For the repeatable check run `python -B tests/check.py --only sandbox frames-720 frames-2160 --replay player` after building. A hidden GPU run on a second monitor uses `python -B pipeline/inspect_player.py frames-2160 --name playback-review` with a new output name. It writes `clock`, `held-mark`, `held-hit`, `grains` and `clean` views and a log under `captures`.
+
+## Rebuilding the pictures
+
+[FICTIONAL] The 23 scenery pictures in `assets/scenery.bin` are separate from the 73 production pictures. A source-only GPU pass places each model on a matching landscape and clears the temporary camera path. It crops each subject to 8∶5, creates 192 × 120 cards and extends the edges by four pixels for filtering. The packed file is a PNG with six columns and four rows. One cell is empty.
+
+1. Use `python -B pipeline/inspect_player.py scenery-art --source --name street-cards` on a machine with a secondary display. Use a fresh capture name.
+2. Review `captures/street-cards/scenery.png` and the individual views. Check for clipped roofs, trees in front, buried wheels and repeated cards. Copy the accepted `scenery.bin` to `assets` and build again.
+3. Run `python -B tests/check.py --only content scenery preview glass borders scenery-720 scenery-2160 --replay player`. The two field replays enter and leave a Sandbox through the menus, then start a normal match. For actual pictures use `python -B pipeline/inspect_player.py scenery-2160 --name street-check`.

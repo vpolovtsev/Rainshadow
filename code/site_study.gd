@@ -38,8 +38,9 @@ const PERIOD=BEAT*12
 
 # [FICTIONAL] K follows a complete wall, N visits the street models.
 # Reuse the exact atlas, shelf survey and moving pieces from live play.
-const CIVIC=["adobe","byre","stone","timber","tin","flats","pine","plaza","chapel","birch","estate","lime","lodge","sand","shop","town","works"]
-const STREET_NAMES=["Courtyard house","Brick byre","Stone house","Timber cottage","Tin shed","Walk-up flats","Pine cabin","Plaza building","Chapel","Birch house","Housing block","Limewashed house","Lodge","Sand house","Corner shop","Town house","Workshop"]
+const Civic=preload("res://code/hamlet/scenery.gd")
+const CIVIC=Civic.CIVIC
+const STREET_NAMES=Civic.HOUSES
 const FINISHES=["Brick","Plaster","Concrete","Sheet metal","Wood"]
 var wall_key=""
 var wall_title=""

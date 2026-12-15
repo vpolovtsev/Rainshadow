@@ -19,10 +19,12 @@ ENGINE = ROOT / 'runtime/Godot_v4.8-stable_win64_console.exe'
 PLAYER = ROOT / 'player'
 DUMMY = ['--headless', '--accessibility-driver', 'dummy']
 BAD = re.compile(r'(?:^|\s)(?:ERROR:|WARNING:|FAIL |SCRIPT ERROR:|Parse Error:)|END failures=[1-9]', re.M)
-SCRIPTS = ['shaders', 'sky_clock', 'coatings', 'carriage', 'sandbox', 'networks', 'audio', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'sift', 'ruts', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'parking', 'destruction', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'bodywork', 'wear', 'wreckage', 'sites', 'passages', 'interiors', 'delivery', 'loading', 'actors', 'portraits', 'gestures',
+SCRIPTS = ['shaders', 'sky_clock', 'coatings', 'carriage', 'sandbox', 'scenery', 'preview', 'networks', 'audio', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'sift', 'ruts', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'parking', 'destruction', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'bodywork', 'wear', 'wreckage', 'sites', 'passages', 'interiors', 'delivery', 'loading', 'actors', 'portraits', 'gestures',
            'desk', 'catalogue', 'land', 'campaign', 'ten']
 # Frame rates here advance the simulation clock only. Do not report them as GPU performance.
 REPLAYS = {
+    'scenery-720': ('--scenery', '1280x720', 30),
+    'scenery-2160': ('--scenery', '3840x2160', 30),
     'frames-720': ('--frames', '1280x720', 30),
     'frames-2160': ('--frames', '3840x2160', 30),
     'sandbox-720': ('--sandbox', '1280x720', 30),
@@ -99,7 +101,7 @@ def main():
                    '--script','res://tests/'+script+'.gd']
             if name=='ten':
                 cmd += ['--','ten']
-            required = ['END failures=0' if name in ['shaders','sky_clock','coatings','carriage','sandbox','networks','audio','ten','campaign','land','banks','sift','destruction','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','bodywork','wear','wreckage','economy','gestures','loading','portraits','woodland','showers','lamps','drivers'] else 'PASS ']
+            required = ['END failures=0' if name in ['shaders','sky_clock','coatings','carriage','sandbox','scenery','preview','networks','audio','ten','campaign','land','banks','sift','destruction','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','bodywork','wear','wreckage','economy','gestures','loading','portraits','woodland','showers','lamps','drivers'] else 'PASS ']
         elif name=='content':
             cmd = [sys.executable,'-B',ROOT/'tests/content.py']
             if opts.source_only:
@@ -120,11 +122,10 @@ def main():
             exe = ENGINE if source else release/'Rainshadow.exe'
             label = f'{tag}-{name}' if source else name
             trace = (ROOT if source else out)/'captures'/label/'run.txt'
-            # The workshops replay covers all three catalogues, complete
-            # construction, a return journey and the close-up lenses.
-            # Asset loads can take extra idle frames on a cold run.
-            limit = '7600' if name.startswith('workshops') else '5000'
-            cmd = [exe,*DUMMY,'--resolution',size,'--fixed-fps',str(fps),'--quit-after',limit,
+            # A workshop may drain thousands of idle frames while a mesh is
+            # streaming. Its load and the runner have wall-time deadlines.
+            guard = [] if name.startswith('workshops') else ['--quit-after','5000']
+            cmd = [exe,*DUMMY,'--resolution',size,'--fixed-fps',str(fps),*guard,
                    *(['--path',ROOT] if source else []),'--log-file',engine,'--','--inspect-field','--logic-size='+size,
                    '--set='+label,*flags.split()]
             x,y=size.split('x')

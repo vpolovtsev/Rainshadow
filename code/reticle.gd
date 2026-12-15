@@ -19,6 +19,8 @@ var order_life = 0.
 var point = Vector2.ZERO
 var scale_px = 1.0
 var preview_yaw = 0.0
+var preview
+var _over_ui=false
 var pen:float
 var _centres = {}
 var _bounds = {}
@@ -26,6 +28,7 @@ var _observed = {}
 
 func setup(app):
 	scene = app
+	preview=null
 	camera = app.camera
 	terrain = app.terrain
 	_observed.clear()
@@ -152,12 +155,24 @@ func show_order(pos):
 
 func tick(dt):
 	visible = scene.mode == "play" and not scene.hidden
-	if not visible: return
+	if not visible:
+		if preview: preview.hide()
+		return
 	order_life = maxf(0.,order_life-dt*1.38)
 	scale_px = clampf(size.x/1620.,.9,2.4)
 	pen = maxf(1.34,scale_px*1.28)
 	_measure()
 	if scene.tool != "select": point = camera.ground_at(pointer)
+	_over_ui=scene.tool in ["place","build"] and get_viewport().gui_get_hovered_control()!=null
+	if scene.tool in ["place","build"] and point.is_finite() and not _over_ui:
+		if not preview:
+			preview=preload("res://code/desk/preview.gd").new()
+			scene.world.add_child(preview)
+		var ok=false
+		if scene.tool=="build": ok=scene.sim.can_build(scene.blueprint,point,preview_yaw)
+		else: ok=scene.sim.sandbox.blocked(scene.sim,point,preview_yaw).is_empty()
+		preview.project(scene,point,preview_yaw,ok)
+	elif preview: preview.hide()
 	queue_redraw()
 
 func _tag(p, text:String, color:Color):
@@ -206,10 +221,10 @@ func _sector(s,central:bool):
 			prev = cur
 
 func _ghost():
-	if scene.blueprint<0 or not point.is_finite(): return
+	if scene.blueprint<0 or not point.is_finite() or _over_ui: return
 	var shape = Book.BUILDINGS[scene.blueprint]
 	var corners = PackedVector2Array()
-	var allowed = scene.sim.can_build(scene.blueprint,point,preview_yaw)
+	var allowed = preview and preview.allowed
 	var color = MINT if allowed else HOSTILE
 	for s in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
 		var p = _ground(point+(.5*shape.size*s).rotated(-preview_yaw))
@@ -222,9 +237,9 @@ func _ghost():
 	_tag(pointer+Vector2(0,32*scale_px),"%s  /  %s"%[shape.name.to_upper(),str(shape.cost)+" CR" if allowed else "BLOCKED"],color)
 
 func _sandbox_ghost():
-	if not point.is_finite(): return
+	if not point.is_finite() or _over_ui: return
 	var lab=scene.sim.sandbox
-	var allowed=lab.blocked(scene.sim,point,preview_yaw).is_empty()
+	var allowed=preview and preview.allowed
 	var color=MINT if allowed else HOSTILE
 	var box=lab.footprint(point,preview_yaw)
 	var corners=PackedVector2Array()

@@ -404,8 +404,6 @@ func _bind(hamlet) -> void:
 	_bound = true
 	hamlet.child_order_changed.connect(_invalidate)
 	hamlet.boundary_changed.connect(_changed_edge)
-	for lot in hamlet._lots:
-		lot.node.child_order_changed.connect(_invalidate)
 	for service in hamlet._services.values():
 		if not service.span.visibility_changed.is_connected(_invalidate):
 			service.span.visibility_changed.connect(_invalidate)
@@ -418,6 +416,9 @@ func _neighborhood(hamlet) -> void:
 	_ruins = []
 	var breached = {}
 	for lot in hamlet._lots:
+		# Lots may arrive after binding, including on a held frame.
+		if not lot.node.child_order_changed.is_connected(_invalidate):
+			lot.node.child_order_changed.connect(_invalidate)
 		if lot.breached: breached[lot.node] = true
 	var works = hamlet._models.get("works")
 	for node: MeshInstance3D in hamlet.find_children("*", "MeshInstance3D", true, false):

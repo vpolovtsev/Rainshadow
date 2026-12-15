@@ -132,6 +132,14 @@ func impact(p: Vector2, radius: float, clock:float=.0, quiet=false):
 	timber.accept(pieces,p,radius,clock,quiet)
 	dirty=true
 
+# [FICTIONAL] Keep the clearing as narrow as the object, including a
+# single line of hedge. A circular pad could remove trees across the road.
+func clear_lot(area:Rect2):
+	_rect(area.grow(.32))
+	stands.cut(area)
+	timber.clear_plot(area)
+	dirty=true
+
 func building_pad(p:Vector2,radius:float):
 	_disk(p,radius,Color.BLACK)
 	var area=Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2.)

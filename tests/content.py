@@ -124,6 +124,9 @@ def main():
         assert data[8:16]==b'WEBPVP8 ' and data[:4]==b'RIFF',file
         assert tuple(int.from_bytes(data[i:i+2],'little') for i in (26,28))==(3840,2160),file
     print('PASS 30 landscape, 12 lighting, 18 street and 12 earth frames plus 4K movement and playback')
+    scene_sheet=(ROOT/'assets/scenery.bin').read_bytes()
+    assert scene_sheet[:8]==b'\x89PNG\r\n\x1a\n'
+    assert tuple(int.from_bytes(scene_sheet[i:i+4],'big') for i in (16,20))==(1200,512)
     if source_only:
         assert (ROOT/'assets/terrain/rut_grain.bin').stat().st_size==1024*1024*4
         atlas=(ROOT/'assets/cards.bin').read_bytes()
@@ -342,6 +345,17 @@ def main():
         assert tile.tobytes()==art.resize(tile.size,Image.Resampling.LANCZOS).tobytes(),card
         assert min(ImageStat.Stat(tile).stddev)>7,card
     print('PASS',len(cards),'production tiles match their full-sized studio images')
+    art=Image.open(ROOT/'assets/scenery.bin')
+    tiles=set()
+    for i in range(23):
+        x,y=(i%6)*200+4,(i//6)*128+4
+        card=art.crop((x,y,x+192,y+120))
+        assert min(ImageStat.Stat(card).stddev)>7,i
+        for u,v in ((-4,0),(195,0),(0,-4),(191,123),(195,123),(-4,123)):
+            assert art.getpixel((x+u,y+v))==card.getpixel((max(0,min(u,191)),max(0,min(v,119)))),i
+        tiles.add(hashlib.sha256(card.tobytes()).digest())
+    assert len(tiles)==23
+    print('PASS 23 distinct scenery tiles with padded edges')
 
 
 if __name__=='__main__':

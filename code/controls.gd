@@ -185,6 +185,7 @@ func _key(event:InputEventKey) -> bool:
 					KEY_PERIOD,KEY_KP_PERIOD: app.action("lab_frame"); return true
 					KEY_J: app.action("lab_rate",app.speed-1); return true
 					KEY_L: app.action("lab_rate",app.speed+1); return true
+					KEY_U: app.action("fortify"); return true
 					KEY_V: app.action("lab_select"); return true
 					KEY_F: app.action("lab_fire"); return true
 					KEY_T,KEY_B,KEY_A: return true
