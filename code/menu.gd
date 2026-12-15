@@ -17,6 +17,8 @@ const PLAYERS = [2, 4, 6, 8, 10]
 const QUESTIONS = {
 	"quit": ["Quit to desktop?", "Close Rainshadow.", "Quit game"],
 	"deploy": ["Restart match?", "Start over with the same setup and map seed.", "Restart"],
+	"sandbox": ["Reset sandbox?", "Restore this map and clear your test changes.", "Reset"],
+	"leave_sandbox": ["Leave sandbox?", "Discard these tests and return to deployment.", "Leave"],
 	"brief": ["Leave this match?", "Return to deployment and discard this match.", "Leave"],
 	"reset_gfx": ["Restore defaults?", "Reset graphics, display, camera and audio.", "Restore"],
 }
@@ -105,7 +107,7 @@ func _confirm_panel():
 	plate.label(Rect2(LEFT, 98, W, 32), content[0], 25)
 	var detail = content[1]
 	if question == "quit" and screen == "pause":
-		detail = "Close Rainshadow and discard this match."
+		detail = "Close Rainshadow and discard these tests." if model.sim.sandbox else "Close Rainshadow and discard this match."
 	plate.label(Rect2(LEFT, 132, W, 24), detail, 16, Plate.SECONDARY)
 	plate.key(Rect2(LEFT, 177, 161, 42), "Cancel", _ask.bind(""))
 	plate.key(Rect2(189, 177, 161, 42), content[2], _confirm, Plate.ALERT)
@@ -154,8 +156,9 @@ func _deployment():
 	seed_box.focus_exited.connect(_commit_seed)
 	plate.key(Rect2(251, 521, 99, 36), "Shuffle", _shuffle)
 	plate.rules.append(568)
-	plate.key(Rect2(LEFT, 580, 183, 46), "Deploy", _send.bind("deploy"), Plate.PRIMARY)
-	plate.key(Rect2(208, 580, 142, 46), "Unit viewer", _send.bind("studies"), Plate.BUTTON, "F4")
+	plate.key(Rect2(LEFT, 580, 110, 46), "Deploy", _send.bind("deploy"), Plate.PRIMARY)
+	plate.key(Rect2(133, 580, 103, 46), "Sandbox", _send.bind("sandbox"), Plate.BUTTON, "F8")
+	plate.key(Rect2(241, 580, 109, 46), "Unit viewer", _send.bind("studies"), Plate.BUTTON, "F4")
 	_footer(635)
 
 func _digits(text: String):
@@ -306,12 +309,13 @@ func _sync():
 func _report():
 	var paused = screen == "pause"
 	var sim = model.sim
+	var lab = sim.sandbox
 	var victory = sim.winner == 0
-	plate = Plate.new("MATCH  /  PAUSED" if paused else "MATCH  /  RESULT", 568 if paused else 471)
+	plate = Plate.new("SANDBOX  /  PAUSED" if lab else ("MATCH  /  PAUSED" if paused else "MATCH  /  RESULT"), 568 if paused else 471)
 	var title = "Paused" if paused else ("Victory" if victory else "Defeat")
 	var title_color = Plate.PAPER if paused else (Plate.MINT if victory else Plate.AMBER)
 	plate.label(Rect2(LEFT, 96, W, 43), title, 34, title_color)
-	var note = "The last team with a command house wins."
+	var note = "Every force is under your control." if lab else "The last team with a command house wins."
 	if not paused:
 		note = "Your team holds the valley." if victory else "Your team lost the valley."
 	plate.label(Rect2(LEFT, 143, W, 24), note)
@@ -322,16 +326,18 @@ func _report():
 			held += 1
 	var setup = sim.cfg
 	var format = "%d FFA" % setup.players if setup.ffa else TEAMS[PLAYERS.find(int(setup.players))]
+	if lab: format = "Sandbox"
 	plate.heading(185, "Field", "%s  /  %s" % [Book.REGIONS[setup.region], format])
 	plate.heading(212, "Elapsed", "%02d:%02d" % [elapsed / 60, elapsed % 60])
-	plate.heading(239, "Sectors held", "%d / %d" % [held, sim.sectors.size()])
+	if lab: plate.heading(239, "Placed  /  Test shots", "%d  /  %d" % [lab.placed, lab.shots])
+	else: plate.heading(239, "Sectors held", "%d / %d" % [held, sim.sectors.size()])
 	plate.rules.append(277)
 	if paused:
 		plate.heading(291, "Match speed")
 		_choice("speed", 315, ["0.5×", "0.8×", "1×", "2×", "4×"])
 		plate.key(Rect2(LEFT, 372, W, 48), "Resume", _send.bind("resume"), Plate.PRIMARY)
-		plate.key(Rect2(LEFT, 429, 162, 40), "Restart match", _ask.bind("deploy"))
-		plate.key(Rect2(188, 429, 162, 40), "Change setup", _ask.bind("brief"))
+		plate.key(Rect2(LEFT, 429, 162, 40), "Reset sandbox" if lab else "Restart match", _ask.bind("sandbox" if lab else "deploy"))
+		plate.key(Rect2(188, 429, 162, 40), "Change setup", _ask.bind("leave_sandbox" if lab else "brief"))
 		plate.rules.append(490)
 		_footer(511)
 	else:

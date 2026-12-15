@@ -127,7 +127,7 @@ class DeckButton extends BaseButton:
 		var hint_size = roundi(12 * unit)
 		var w = SANS.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		var hw = MONO.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hint_size).x if hint else 0.0
-		var leading = tone == PRIMARY or tone == NAV
+		var leading = (tone == PRIMARY or tone == NAV) and size.x >= 120.*unit
 		var left = roundf(unit * 15) if leading else roundf((size.x - w - hw - (unit * 9 if hint else 0.0)) / 2.0)
 		if art_index >= 0:
 			var cell = Rect2((Vector2(4, 3) * unit).round(), (Vector2(41.6, 26) * unit).round())

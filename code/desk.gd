@@ -5,6 +5,7 @@ signal action(key:String, value:Variant)
 
 const DisplayPanel = preload("res://code/desk/panel.gd")
 var _panel = DisplayPanel.new()
+var lab_tools
 
 func _ready() -> void:
 	visible = false
@@ -21,11 +22,20 @@ func refresh(state:Dictionary) -> void:
 			_panel.clear_field()
 		return
 	visible = true
-	_panel.refresh(state)
+	var testing = state.sim.get("sandbox")!=null
+	if testing and not lab_tools:
+		lab_tools=preload("res://code/desk/sandbox.gd").new()
+		add_child(lab_tools)
+		lab_tools.action.connect(action.emit)
+	if lab_tools: lab_tools.visible=testing
+	_panel.visible=not testing
+	if testing: lab_tools.refresh(state)
+	else: _panel.refresh(state)
 
 func _input(event:InputEvent) -> void:
 	# Before a blueprint is chosen the list is purely a desk operation.
 	if not visible or not event is InputEventKey or not event.pressed or event.echo: return
+	if lab_tools and lab_tools.visible: return
 	if event.keycode==KEY_I and not event.ctrl_pressed and not event.alt_pressed:
 		_panel.toggle_income()
 		get_viewport().set_input_as_handled()

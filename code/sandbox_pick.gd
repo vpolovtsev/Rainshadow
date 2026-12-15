@@ -1,0 +1,81 @@
+extends RefCounted
+# [FICTIONAL] Picking uses the displayed models and their animated poses.
+# Only a test click pays for the extra checks on roofs, spans and vegetation.
+const Stands = preload("res://code/growth/stands.gd")
+const HEIGHT = [6.3,3.5,5.1,5.8,2.2,.63,1.8,1.5,3.2]
+const SPAN = [Vector3(.8,1.9,.8),Vector3(.8,1.9,.8),Vector3(3.65,2.94,7.3),
+	Vector3(3.3,3.35,7.6),Vector3(3.15,.8,2.1),Vector3(1.3,.4,1.35),
+	Vector3(.74,.27,.74),Vector3(10.,3.,12.),Vector3(5.,3.9,12.),Vector3(2.7,3.1,6.4)]
+
+static func _check(out:Dictionary,box:AABB,transform:Transform3D,id:int=0,snap=false):
+	var frame = transform.affine_inverse()
+	var hit = box.intersects_ray(frame*out.eye,frame.basis*out.dir)
+	if hit==null: return
+	var point:Vector3=transform*hit
+	var distance=out.eye.distance_squared_to(point)
+	if distance>=out.nearest: return
+	out.nearest=distance
+	out.id=id
+	out.contact=point
+	var center=transform.origin if snap else point
+	out.pos=Vector2(center.x,center.z)
+
+static func _bounds(v:Vector3) -> AABB:
+	return AABB(Vector3(-v.x*.5,.0,-v.z*.5),v)
+
+static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
+	var cam=app.camera
+	var eye:Vector3=cam.project_ray_origin(screen)
+	var dir:Vector3=cam.project_ray_normal(screen)
+	var out={id=0,contact=Vector3.INF,pos=p,eye=eye,dir=dir,nearest=cam.far*cam.far}
+	if bare: return out
+	if p.is_finite():
+		var end=Vector3(p.x,app.terrain.height(p),p.y)
+		out.nearest=eye.distance_squared_to(end)+.002
+	var raycast=app.reticle.pick(screen)
+	for id in app.nodes:
+		var root=app.nodes[id]
+		var e=app.sim.entities.get(id)
+		if not e or not root.visible or e.hp<=0.: continue
+		if e.room or (not e.building and e.kind<2):
+			if id==raycast:
+				for person in root.get_children():
+					if person is Node3D and person.visible and person.has_meta("member"):
+						_check(out,_bounds(SPAN[0]),person.global_transform,id)
+		elif e.building:
+			var box:Rect2=e.get("breached",e.box)
+			_check(out,AABB(Vector3(box.position.x,root.global_position.y-.25,box.position.y),
+				Vector3(box.size.x,HEIGHT[e.kind]+.25,box.size.y)),Transform3D.IDENTITY,id)
+		else:
+			var box=_bounds(SPAN[e.kind])
+			if e.air: box.position.y-=box.size.y*.5
+			_check(out,box,root.global_transform,id)
+	for lot in app.hamlet._lots:
+		var house=lot.node
+		_check(out,house.mesh.get_aabb(),house.global_transform)
+	for wall in app.hamlet.borders:
+		_check(out,wall.node.mesh.get_aabb(),wall.node.global_transform)
+	for batch in app.growth.stands.blocks.values():
+		if batch.kind==Stands.STONE or batch.kind==Stands.HEDGE: continue
+		# Reject whole groves beyond the closest hard surface or off this pixel.
+		var delta:Vector3=batch.center-eye
+		var along=delta.dot(dir)
+		if along< -62. or along>sqrt(out.nearest)+62.: continue
+		if (delta-dir*along).length_squared()>62.*62.: continue
+		for pose in batch.poses:
+			var scale=pose.basis.y.length()
+			var h=Stands.HEIGHTS[batch.kind]*scale
+			var r=clampf(.24*Stands.RADII[batch.kind]*scale,.2,1.2)
+			var offset=pose.origin-eye
+			if (offset-dir*offset.dot(dir)).length_squared()>(h+r)*(h+r): continue
+			_check(out,_bounds(Vector3(2.*r,h,2.*r)),Transform3D(Basis.IDENTITY,pose.origin),0,true)
+	# A distant unit can be smaller than a cursor. Keep its normal selection
+	# affordance, without letting an actor hidden by a nearer roof take the hit.
+	if raycast and not out.id and not out.contact.is_finite():
+		var node=app.nodes[raycast]
+		var at=node.global_position
+		if eye.distance_to(at)<sqrt(out.nearest)+3.:
+			out.id=raycast
+			out.pos=app.sim.entities[raycast].pos
+			out.contact=at+Vector3.UP*.8
+	return out

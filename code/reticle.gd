@@ -221,9 +221,38 @@ func _ghost():
 	draw_line(pointer,(corners[0]+corners[1])*.5,color,pen,true)
 	_tag(pointer+Vector2(0,32*scale_px),"%s  /  %s"%[shape.name.to_upper(),str(shape.cost)+" CR" if allowed else "BLOCKED"],color)
 
+func _sandbox_ghost():
+	if not point.is_finite(): return
+	var lab=scene.sim.sandbox
+	var allowed=lab.blocked(scene.sim,point,preview_yaw).is_empty()
+	var color=MINT if allowed else HOSTILE
+	var box=lab.footprint(point,preview_yaw)
+	var corners=PackedVector2Array()
+	for s in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)]:
+		var p=_ground(box.position+s*box.size)
+		if p.x< -5000: return
+		corners.append(p)
+	draw_colored_polygon(corners,Color(color,.14))
+	corners.append(corners[0])
+	draw_polyline(corners,color,pen*1.55,true)
+	var nose=_ground(point+Vector2.UP.rotated(-preview_yaw)*maxf(2.,.56*box.size.length()))
+	draw_line(pointer,nose,color,pen*1.8,true)
+	draw_circle(nose,3.*pen,color)
+	_tag(pointer+Vector2(0,31.*scale_px),lab.title().to_upper() if allowed else "BLOCKED",color)
+
+func _sandbox_cross():
+	var lab=scene.sim.sandbox
+	var color=WHEAT
+	var label=lab.IMPACTS[lab.impact].to_upper()
+	for axis in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
+		draw_line(pointer+axis*5.*scale_px,pointer+axis*15.*scale_px,color,pen*1.4,true)
+	draw_circle(pointer,1.75*pen,color)
+	_tag(pointer+Vector2(0,30.*scale_px),label,color)
+
 func _draw():
 	if scene==null or not visible or not scene.sim: return
-	for i in scene.sim.sectors.size(): _sector(scene.sim.sectors[i],i==0)
+	if not scene.sim.sandbox:
+		for i in scene.sim.sectors.size(): _sector(scene.sim.sectors[i],i==0)
 	for contact in scene.sim.intel.hints.values():
 		var center = _ground(contact.pos,1.6)
 		if not Rect2(Vector2.ZERO,size).has_point(center): continue
@@ -271,7 +300,9 @@ func _draw():
 		var point_px = _ground(order_at)
 		draw_arc(point_px,scale_px*(8.+16.*(1.-order_life)),0.,TAU,40,Color(WHEAT,order_life),pen*2,true)
 		draw_circle(point_px,pen*2,Color(WHEAT,order_life))
-	if scene.tool == "build": _ghost()
+	if scene.tool=="place": _sandbox_ghost()
+	elif scene.tool=="fire": _sandbox_cross()
+	elif scene.tool == "build": _ghost()
 	elif scene.tool == "garrison":
 		var key = room_at(pointer,point)
 		var room = scene.sim.quarters.rooms.get(key)

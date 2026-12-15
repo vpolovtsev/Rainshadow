@@ -152,6 +152,8 @@ func run(app):
 	await draw(22)
 	await shot("01-deployment")
 	record("Ray queries %s / scene instances %d / frames %d"%[game.lighting.rays.capable,game.lighting.rays.active_count,game.lighting.rays.dispatched])
+	if "--sandbox" in args:
+		await _sandbox()
 	if "--lighting" in args:
 		await _lighting()
 	if "--landscapes" in args:
@@ -174,7 +176,9 @@ func run(app):
 	if game.mode=="play":
 		await draw(25)
 		await shot("02-command")
-		if "--catalogue" in args or "--workshops" in args:
+		if "--sandbox" in args:
+			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
+		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:
 			await _works()
@@ -200,6 +204,126 @@ func run(app):
 	record("END failures=%d"%fail)
 	_trace.close()
 	game.shutdown(1 if fail else 0)
+
+# [FICTIONAL] Drive the same on-screen controls used by the player.
+func _lab_key(caption):
+	for c in game.desk.lab_tools.panel.get_children():
+		if c is BaseButton and c.is_visible_in_tree() and c.caption==caption:
+			await click(c.get_global_rect().get_center())
+			await draw(3)
+			return true
+	check(false,"Missing sandbox control "+caption)
+	return false
+
+func _clear_lab_site():
+	for y in [.54,.41,.64,.32,.73]:
+		for x in [.60,.74,.47,.81,.39]:
+			var at = size*Vector2(x,y)
+			var p = game.camera.ground_at(at)
+			if game.sim.sandbox.blocked(game.sim,p,game.reticle.preview_yaw).is_empty():
+				if not game.reticle.pick(at): return at
+	check(false,"No open site under camera")
+	return size*.61
+
+func _field_ready(screen:String):
+	for i in 400:
+		if game.mode==screen and not game.busy: break
+		await draw()
+	await draw(7)
+
+func _sandbox():
+	var config=game.cfg.duplicate()
+	await choose("Sandbox")
+	await _field_ready("play")
+	check(game.mode=="play" and game.sim.sandbox!=null,"Sandbox begins with its own field")
+	if not game.sim.sandbox: return
+	var lab=game.sim.sandbox
+	var ui=game.desk.lab_tools
+	check(ui.panel.visible and not game.desk._panel.visible,"Independent sandbox desk")
+	await shot("sandbox-open")
+	await _lab_key("Iran")
+	await _lab_key("Tank")
+	await key(KEY_R)
+	check(game.tool=="place" and lab.force==3 and is_equal_approx(game.reticle.preview_yaw,PI*.5),"Rotate a different force's model")
+	var here=_clear_lab_site()
+	point(here)
+	await draw(4)
+	await shot("sandbox-place")
+	await click(here)
+	await draw(8)
+	check(lab.placed==1 and game.ids==[lab.last] and game.nodes.has(lab.last),"Place and select model")
+	if not game.sim.entities.has(lab.last): return
+	var target=game.sim.entities[lab.last]
+	check(target.faction==3 and target.owner==0 and target.kind==2,"Foreign model under local control")
+	await _lab_key("Structures")
+	await _lab_key("Watch build")
+	await _lab_key(game.Book.BUILDINGS[1].name)
+	await click(_clear_lab_site())
+	await draw(10)
+	var works=game.sim.entities[lab.last]
+	check(works.building and works.progress>0. and works.progress<1.,"Live construction crew option")
+	await _lab_key("Hold sun")
+	var day=game.lighting.hour
+	await draw(16)
+	check(is_equal_approx(day,game.lighting.hour),"Hold sun without pausing simulation")
+	await _lab_key("+ 1 h")
+	check(is_equal_approx(fposmod(day+1.,24.),game.lighting.hour),"Scrub daylight")
+	await _lab_key("Run sun")
+	await draw(5)
+	check(game.sim.cfg.day_minutes>0 and not is_equal_approx(fposmod(day+1.,24.),game.lighting.hour),"Release sun at current hour")
+	await _lab_key("Units")
+	await key(KEY_F8)
+	await draw(4)
+	check(not ui.panel.visible and ui.show_tools.visible,"Collapse tools")
+	await key(KEY_F8)
+	await draw(4)
+	await select(owned(2,false))
+	await key(KEY_F)
+	await _lab_key("Light")
+	var at=project(target.pos,1.43)
+	await click(at)
+	await draw(5)
+	check(lab.shots==1 and target.hp<target.max_hp and target.strikes==1,"Click a vehicle to damage it")
+	await _lab_key("Heavy")
+	await click(at)
+	await draw(5)
+	check(target.hp>0 and target.hp<target.max_hp*.5 and target.strikes==2,"Repeated test shots accumulate")
+	await shot("sandbox-damage")
+	await _lab_key("Ruin")
+	await click(at)
+	await draw(10)
+	check(not game.sim.entities.has(target.id) and not game.nodes.has(target.id),"Vehicle loss removes active actor")
+	var home=owned(0,true)
+	await click(project(home.pos,2.))
+	await draw(12)
+	check(game.mode=="play" and not game.sim.entities.has(home.id) and not game.sim.defeated,"Test command house destruction without defeat")
+	var bare=_clear_lab_site()
+	var before=lab.shots
+	point(bare,0,true)
+	for down in [true,false]:
+		var e=InputEventMouseButton.new()
+		e.button_index=MOUSE_BUTTON_LEFT
+		e.position=bare
+		e.global_position=bare
+		e.ctrl_pressed=true
+		e.pressed=down
+		viewport.push_input(e,true)
+	await draw(12)
+	check(lab.shots==before+1 and not game.sim.ground.scars.is_empty(),"Force a terrain edit")
+	await shot("sandbox-wrecks")
+	await key(KEY_V)
+	await key(KEY_P)
+	await draw(5)
+	await choose("Reset sandbox")
+	await choose("Reset")
+	await _field_ready("play")
+	check(game.sim.sandbox and game.sim.sandbox.shots==0 and game.sim.entities.size()==4 and game.sim.ground.scars.is_empty(),"Reset sandbox removes edits")
+	await key(KEY_P)
+	await draw(5)
+	await choose("Change setup")
+	await choose("Leave")
+	await _field_ready("brief")
+	check(game.mode=="brief" and not game.sim.sandbox and game.cfg==config and game.sim.cfg==game.cfg,"Leave without overwriting deployment")
 
 func _landscapes():
 	for scene in [["Forest","Dawn","Clear",0],["Desert","Dusk","Clear",8],["Village","Day","Rain",9]]:

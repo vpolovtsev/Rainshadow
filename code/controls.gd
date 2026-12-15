@@ -41,7 +41,9 @@ func _unhandled_input(event):
 					cam.wheel(scale_by if event.button_index==MOUSE_BUTTON_WHEEL_UP else -scale_by,event.position)
 			MOUSE_BUTTON_LEFT:
 				if event.pressed:
-					if app.tool == "build":
+					if app.tool in ["place","fire"] and app.sim.sandbox:
+						app.sandbox_click(event.position,event.shift_pressed,event.ctrl_pressed)
+					elif app.tool == "build":
 						var pos = cam.ground_at(event.position)
 						if not pos.is_finite(): return
 						var error = app.sim.build(app.blueprint,pos,chart.preview_yaw)
@@ -156,6 +158,9 @@ func _key(event:InputEventKey) -> bool:
 		KEY_F4:
 			if app.mode=="brief": app.action("studies")
 		KEY_F5: app.action("close" if app.mode=="options" else "options")
+		KEY_F8:
+			if app.mode=="brief": app.action("sandbox")
+			elif app.mode=="play" and app.sim.sandbox: app.action("lab_fold")
 		KEY_F7: app.action("gfx",{night_vision=not app.gfx.night_vision})
 		KEY_F6: app.action("gfx",{vsync=not app.gfx.vsync})
 		KEY_F11: app.action("gfx",{fullscreen=not app.gfx.fullscreen})
@@ -174,12 +179,17 @@ func _key(event:InputEventKey) -> bool:
 			else: app.action("pause")
 		_:
 			if app.mode!="play": return false
+			if app.sim.sandbox:
+				match code:
+					KEY_V: app.action("lab_select"); return true
+					KEY_F: app.action("lab_fire"); return true
+					KEY_T,KEY_B,KEY_L,KEY_A: return true
 			match code:
 				KEY_H: app.action("hq")
 				KEY_T: app.action("build",5)
 				KEY_B: app.action("build",4)
 				KEY_R:
-					if app.tool=="build": chart.preview_yaw = wrapf(chart.preview_yaw+PI*.5,-PI,PI)
+					if app.tool in ["build","place"]: chart.preview_yaw = wrapf(chart.preview_yaw+PI*.5,-PI,PI)
 				KEY_G: app.action("garrison",null)
 				KEY_A: app.action("order","advance")
 				KEY_F: app.action("order","ground")

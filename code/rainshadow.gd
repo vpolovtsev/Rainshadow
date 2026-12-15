@@ -232,7 +232,7 @@ func _obstacles():
 	camera.obstacles = all
 	return all
 
-func _load_field(brief:bool):
+func _load_field(brief:bool, sandbox:bool=false):
 	busy = true
 	_next_preview = -1.
 	_splash.visible = true
@@ -247,7 +247,7 @@ func _load_field(brief:bool):
 	world.name = "Valley"
 	add_child(world)
 	sim = _libraries["match"].new()
-	sim.setup(cfg)
+	sim.setup(cfg,sandbox)
 	terrain = _attach("terrain",world)
 	terrain.setup(sim)
 	terrain.quality(gfx.quality,gfx.reflections)
@@ -301,7 +301,8 @@ func _enter(brief:bool):
 	if not brief:
 		camera.home(sim.starts[0],sim.home_yaw)
 		cue("confirm")
-		_message(Book.balance_notice if not Book.balance_notice.is_empty() else "Push the green front outward to increase income   /   F1   Field notes",6.2)
+		if not sim.sandbox:
+			_message(Book.balance_notice if not Book.balance_notice.is_empty() else "Push the green front outward to increase income   /   F1   Field notes",6.2)
 	_update_ui()
 
 func _update_ui():
@@ -335,11 +336,65 @@ func reset_tool():
 	reticle.preview_yaw = 0.
 	refresh_due = 0.
 
+func _sandbox_tool(key:String,value):
+	var lab=sim.sandbox
+	if not lab or mode!="play": return
+	controls.release()
+	message=""
+	match key:
+		"lab_tab":
+			lab.structures=bool(value)
+			if tool=="place": reset_tool()
+		"lab_force": lab.force=value
+		"lab_step": lab.building_up=bool(value)
+		"lab_place":
+			if lab.structures: lab.site=value
+			else: lab.role=value
+			tool="place"
+		"lab_select": reset_tool()
+		"lab_impact","lab_fire":
+			if key=="lab_impact": lab.impact=value
+			tool="fire"
+		"lab_fold": lab.folded=not lab.folded
+		"lab_hour":
+			sim.cfg.hour_offset=float(sim.cfg.get("hour_offset",.0))+value
+		"lab_hold":
+			var at=SkyClock.hour(sim.cfg,sim.time)
+			var cycle=cfg.get("day_minutes",SkyClock.DEFAULT)
+			if cycle==0: cycle=SkyClock.DEFAULT
+			sim.cfg.day_minutes=cycle if sim.cfg.get("day_minutes",SkyClock.DEFAULT)==0 else 0
+			sim.cfg.hour_offset=.0
+			sim.cfg.hour_offset=at-SkyClock.hour(sim.cfg,sim.time)
+
+func sandbox_click(at:Vector2,repeat:bool,ground:bool):
+	var lab=sim.sandbox
+	if not lab or mode!="play": return
+	var p=camera.ground_at(at)
+	if tool=="place":
+		var problem=lab.place(sim,p,reticle.preview_yaw)
+		if not accept(problem,lab.title()+"   /   Placed"): return
+		ids.assign([lab.last])
+		camera.follows=false
+		controls.member=-1
+		if not repeat: reset_tool()
+	elif tool=="fire":
+		var mark=preload("res://code/sandbox_pick.gd").mark(self,at,p,ground)
+		var origin=0 if ids.is_empty() else ids[0]
+		var problem=lab.fire(sim,mark.pos,mark.id,origin,mark.contact)
+		if not problem.is_empty():
+			accept(problem,"")
+			return
+		reticle.show_order(mark.pos)
+		message=""
+	refresh_due=.0
+
 func action(key:String,value=null):
 	if busy: return
 	refresh_due = 0.
 	if key not in ["center","gfx","cfg","order","train","upgrade","orbital"]: cue("ui")
 	match key:
+		"lab_tab","lab_force","lab_place","lab_select","lab_step","lab_fire","lab_impact","lab_fold","lab_hour","lab_hold":
+			_sandbox_tool(key,value)
 		"quit": shutdown()
 		"cfg":
 			cfg.merge(value,true)
@@ -360,7 +415,8 @@ func action(key:String,value=null):
 				_next_preview = -1.
 				_enter(false)
 			else: _load_field(false)
-		"brief": _load_field(true)
+		"sandbox": _load_field(false,true)
+		"brief","leave_sandbox": _load_field(true)
 		"pause":
 			mode = "pause"
 			controls.release()
@@ -428,6 +484,9 @@ func _events():
 	hamlet.clock = _elapsed
 	for event in sim.events:
 		match event.type:
+			"test_trace":
+				atmos.test_trace(event)
+				continue
 			"blast":
 				var radius = event.radius
 				var source = event.get("source","ground")
@@ -456,7 +515,7 @@ func _events():
 					if node.has_meta("last_hit"): event.contact = company.damage.contact(node)
 			"lost":
 				company.lost(event)
-				if event.owner==0: _message("Lost   /   "+(Book.BUILDINGS[event.kind].name if event.building else Book.title(event.get("design",event.kind),cfg.faction)))
+				if event.owner==0: _message("Lost   /   "+(Book.BUILDINGS[event.kind].name if event.building else Book.title(event.get("design",event.kind),event.get("faction",cfg.faction))))
 			"quarters": _message(event.notice)
 			"move","order":
 				if event.get("delayed",false): _message("Command buffered   /   No link")
@@ -469,7 +528,7 @@ func _events():
 			"capture":
 				if event.get("team",-1)==0: _message("Sector secured   /   Link online")
 			"spawn":
-				if event.get("owner",-1)==0: _message("Formation deployed")
+				if not sim.sandbox and event.get("owner",-1)==0: _message("Formation deployed")
 		atmos.cue(event)
 	sim.events.clear()
 
@@ -533,7 +592,7 @@ func _process(raw_delta:float):
 	port.update_view(delta)
 	lighting.present(self)
 	atmos.update_view(camera,delta)
-	survey.expose(sim,camera,dt,_brief or hidden,lighting,gfx.night_vision)
+	survey.expose(sim,camera,dt,_brief or hidden or sim.sandbox!=null,lighting,gfx.night_vision)
 	reticle.tick(dt)
 	if _message_time > 0. and moving:
 		_message_time -= dt

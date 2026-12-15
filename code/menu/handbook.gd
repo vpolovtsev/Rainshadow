@@ -2,7 +2,7 @@ extends RefCounted
 # [FICTIONAL] Game instructions. Price tokens resolve against the active roster.
 
 # Each spread fits the short edge of a 720p display without a scroll area.
-const TITLES = ["First moves", "Orders", "View & time", "Base", "Spaceport", "Lighting", "Studies"]
+const TITLES = ["First moves", "Orders", "View & time", "Base", "Spaceport", "Lighting", "Studies", "Sandbox"]
 const PAGES = [
 	[
 		["01   Objective", "Keep a command house standing for your team. The last team with a command house wins."],
@@ -66,5 +66,14 @@ const PAGES = [
 		["Build   /   Fortify", "L follows a lift. Entry follows a group. Fortify adds cover. K shows wall damage. N changes walls."],
 		["C  /  V  /  U  /  R", "C changes view. On vehicles use D then C for marks. R cycles them or replays. V shows broken windows. U shows a room."],
 		["Space  /  F3  /  F4", "Space freezes or resumes the scene. F3 hides the panel. Press F4 or Escape to return to deployment."],
+	],
+	[
+		["F8   /   Sandbox", "Choose a map at deployment, then open Sandbox. You control all four forces. There are no costs or victory conditions."],
+		["Place models", "Choose a force and a card. Click open ground to place it. R turns the preview. Hold Shift to place several."],
+		["Structures", "Place a finished structure or choose Watch build to see the crew at work. You can damage it during construction."],
+		["V   /   Select", "Click to select. Right-click to move. Space follows. Select a vehicle before firing to see a streak from that model."],
+		["F   /   Fire", "Choose Light, Heavy or Ruin. Click a unit, house, tree, wall or open ground. Ctrl-click reaches terrain below an object."],
+		["Light and view", "Hold sun freezes only the daylight. Use the hour buttons to change it. F8 folds the tools. F3 hides the entire display."],
+		["P   /   Reset", "Right-click cancels tools. Press P to change speed, reset the field or return to deployment. Test changes stay here."],
 	],
 ]

@@ -16,6 +16,8 @@ import win32gui as gui
 ROOT = Path(__file__).resolve().parents[1]
 # Name -> width, height, fixed simulation Hz (0 = real time), in-player switches.
 SCENES = {
+    'sandbox': (1280, 720, 30, '--sandbox'),
+    'sandbox-2160': (3840, 2160, 30, '--sandbox'),
     'workshops': (1920, 1080, 30, '--workshops'),
     'operations': (1920, 1080, 30, '--operations'),
     'catalogue': (1280, 720, 30, '--roster --catalogue'),

@@ -5,6 +5,7 @@ const Book = preload("res://code/book.gd")
 const Mixer = preload("res://code/atmos/mixer.gd")
 const Weather = preload("res://code/atmos/weather.gd")
 var entities_by_id: Dictionary = {}
+var traces=[]
 var sim
 var terrain
 var mix
@@ -60,11 +61,55 @@ func wreck_preview(model,moving:bool):
 		effects.billows.ignition(at,effects.now,5.2,true)
 
 func update_view(camera: Camera3D, dt: float):
+	while not traces.is_empty() and traces[0].end<=effects.now:
+		traces.pop_front().node.queue_free()
 	mix.pause_world(dt <= 0.)
 	effects.update(camera, dt, entities_by_id, mix)
 	if dt > 0.:
 		mix.update_air(camera.global_position, dt)
 		mix.update_motors(camera.global_position, dt, entities_by_id)
+
+# [FICTIONAL] A short exposure streak documents the selected source in
+# Sandbox. Lifetime and length are art choices, independent of placement.
+func test_trace(event):
+	var root=entities_by_id.get(event.id)
+	if not root or not root.visible: return
+	var end:Vector3=event.contact
+	if not end.is_finite(): end=Vector3(event.pos.x,terrain.height(event.pos)+.18,event.pos.y)
+	var start=root.global_position
+	var actor=sim.entities.get(event.id)
+	if not actor: return
+	if not actor.air: start+=Vector3.UP*(1.33 if actor.kind<2 else 2.29)
+	var axis=start.direction_to(end)
+	if start.distance_squared_to(end)<3.: return
+	var launch=start+axis*(.67 if actor.kind<2 else 2.4)
+	effects._puff(effects.FLASH,launch,axis*2.,.95,.092,.84)
+	effects._puff(effects.SMOKE,launch,axis+Vector3.UP*.76,1.17,.63,.48)
+	var tip=start.lerp(end,.72)
+	var head=tip-axis*minf(5.,start.distance_to(end)*.22)
+	var side=axis.cross(effects.eye-tip).normalized()*.047
+	var strip=ImmediateMesh.new()
+	var glow=StandardMaterial3D.new()
+	glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.cull_mode=BaseMaterial3D.CULL_DISABLED
+	glow.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.vertex_color_use_as_albedo=true
+	glow.emission_enabled=true
+	glow.emission=Color("ffaf62")
+	glow.emission_energy_multiplier=2.4
+	strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP,glow)
+	strip.surface_set_color(Color(1.,.45,.14,.0))
+	strip.surface_add_vertex(head+side*.42)
+	strip.surface_add_vertex(head-side*.42)
+	strip.surface_set_color(Color(1.,.83,.56,.9))
+	strip.surface_add_vertex(tip+side)
+	strip.surface_add_vertex(tip-side)
+	strip.surface_end()
+	var node=MeshInstance3D.new()
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.mesh=strip
+	add_child(node)
+	traces.append({node=node,end=effects.now+.064})
 
 func cue(event: Dictionary):
 	var entity = sim.entities.get(event.get("id", 0))

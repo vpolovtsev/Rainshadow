@@ -35,10 +35,12 @@ var _next_id = 1
 var _sites = []
 var unseen_cuts = []
 var _dead = []
+var sandbox
 
-func setup(config: Dictionary):
+func setup(config: Dictionary, free_play:bool=false):
 	if Book.roster.is_empty(): Book.configure()
 	cfg = config.duplicate()
+	sandbox = preload("res://code/sim/sandbox.gd").new(cfg.faction) if free_play else null
 	tick = 0
 	time = 0.0
 	winner = -1
@@ -66,7 +68,7 @@ func setup(config: Dictionary):
 	for i in cfg.players:
 		var team = i if cfg.ffa else i % 2
 		var player = {id=i, team=team, faction=(cfg.faction + i) % 4, credits=float(Book.rules.opening_credits),
-			income=0., alive=true, muster=0, think=17 + i * 7}
+			income=0., hectares=0., alive=true, muster=0, think=17 + i * 7}
 		players.append(player)
 		var home = starts[i]
 		var fwd = -home.normalized()
@@ -74,15 +76,16 @@ func setup(config: Dictionary):
 		var yaw = Motion.bearing(fwd)
 		if i == 0:
 			home_yaw = yaw
+		if sandbox and i>0: continue
 		create(player, 0, true, home, yaw)
 		create(player, 1, true, home + right * 18.0 + fwd * 4.0, yaw)
 		create(player, 0, false, home + fwd * 17.0 + right * 5.0, yaw)
 		create(player, 2, false, home + fwd * 20.0 - right * 3.0, yaw)
 	front.setup(half)
-	front.update(self)
+	if not sandbox: front.update(self)
 	earnings.reset(players[0])
 	set_obstacles([])
-	intel.refresh(self)
+	if not sandbox: intel.refresh(self)
 
 func set_obstacles(rects: Array):
 	ground.replace(rects, entities)
@@ -131,7 +134,7 @@ func create(player, kind: int, building: bool, p: Vector2, yaw: float) -> Dictio
 	return e
 
 func visible_at(p: Vector2) -> bool:
-	return intel.observes(p, 0)
+	return sandbox!=null or intel.observes(p, 0)
 
 func _playing() -> bool:
 	return winner == -1 and players[0].alive
@@ -239,7 +242,7 @@ func damage(e, points: float):
 		ground.rebuild(entities)
 		if e.visible: events.append({type="breach",pos=e.pos,id=e.id,kind=e.kind,yaw=e.yaw})
 	if e.hp <= 0.0:
-		if e.building and e.kind == 0:
+		if not sandbox and e.building and e.kind == 0:
 			# Losing the house ends this player's commands immediately, even
 			# for formations whose turn falls later on the same tick.
 			players[e.owner].alive = false
@@ -248,10 +251,10 @@ func damage(e, points: float):
 	elif not e.building and e.kind <= 1:
 		e.count = ceili(e.spec.count * e.hp / e.max_hp)
 
-func blast(p: Vector2, radius: float, source="ground", remains=null):
+func blast(p: Vector2, radius: float, source="ground", remains=null, surface_only:bool=false):
 	if radius<=0.: return
 	ground.mark(p, radius)
-	var cuts = ground.strike(self,p,radius)
+	var cuts = {} if surface_only else ground.strike(self,p,radius)
 	var event = {type="blast",pos=p,radius=radius,source=source,plots=cuts}
 	# Keep unobserved scenery with the same deferred ground change. Never
 	# retain a full entity, its orders, or the live formation in the fog.
@@ -280,7 +283,7 @@ func _purge():
 		if e.building:
 			_sites.erase(e)
 			rebuild = rebuild or Ground.hard(e.kind)
-			if e.kind == 0:
+			if not sandbox and e.kind == 0:
 				eliminated = true
 		entities.erase(e.id)
 	_dead.clear()
@@ -332,6 +335,27 @@ func step(dt: float):
 		return
 	tick += 1
 	time = tick / 30.0
+	if not sandbox: _contest(dt)
+	for site in _sites:
+		if site.hp>0.: Production.step(self, site)
+	if not sandbox:
+		if tick % 6 == 0:
+			intel.refresh(self)
+			Territory.update(self)
+		Port.step(self)
+	for id in entities:
+		var e = entities[id]
+		if e.hp <= 0.0 or not players[e.owner].alive:
+			continue
+		if not sandbox and (tick + id) % 6 == 0:
+			Encounters.consider(self, e)
+		if not e.building and e.hp > 0.0:
+			if not e.room: Motion.step(self, e, dt)
+			if e.entering or e.room: quarters.advance(self,e)
+	if not _dead.is_empty():
+		_purge()
+
+func _contest(dt:float):
 	for player in players:
 		if not player.alive:
 			continue
@@ -341,20 +365,3 @@ func step(dt: float):
 		if player.id != 0 and tick >= player.think:
 			Commanders.think(self, player)
 			player.think = tick + 87 + player.id
-	for site in _sites:
-		Production.step(self, site)
-	if tick % 6 == 0:
-		intel.refresh(self)
-		Territory.update(self)
-	Port.step(self)
-	for id in entities:
-		var e = entities[id]
-		if e.hp <= 0.0 or not players[e.owner].alive:
-			continue
-		if (tick + id) % 6 == 0:
-			Encounters.consider(self, e)
-		if not e.building and e.hp > 0.0:
-			if not e.room: Motion.step(self, e, dt)
-			if e.entering or e.room: quarters.advance(self,e)
-	if not _dead.is_empty():
-		_purge()
