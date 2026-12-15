@@ -8,6 +8,33 @@ Open the [reflection comparison](atlas/lighting.html) from a local checkout. Mov
 
 [Compare the camera profiles](atlas/optics.html). [Lens settings and measurements](OPTICS.md) cover the native camera and the same six views through four treatments.
 
+## [FICTIONAL] Live ground edits
+
+The player still runs in Godot 4.8. Windows builds with the x64 Visual Studio C++ tools use a small [GDExtension](https://docs.godotengine.org/en/4.8/engine_details/engine_api/gdextension/what_is_gdextension.html) for terrain contacts. A fresh checkout without those tools keeps the script implementation. The native path reads the same contours, roads, crossings, depression profiles and grit. It has its own copy of the height changes for each field, including the F4 study. The shaders draw the same triangles, with the same material maps and detail levels. No fragments are skipped or deferred.
+
+**Building.** [Build.cmd](../Build.cmd) calls [the compiler step](../pipeline/grade/build.cmd). It obtains the C header from the portable editor with `--dump-gdextension-interface`. The [bridge](../pipeline/grade/bridge.cpp) uses the standard single-precision Windows x86-64 ABI. Its method signatures and type sizes come from the same release's `--dump-extension-api`. The [math](../pipeline/grade/surface.hpp) has no dependency on an external SDK for Godot. The local compiler and editor generate the DLL, manifest and UID under `code/native`. They stay out of source control. Keep **rainshadow_grade.dll** alongside the EXE and PCK when copying a build produced with the extension. A machine that previously built it and subsequently lost the compiler keeps its existing local copy. Use `-- --script-ground` on the player for a comparison with the script path.
+
+**Surface parity.** The headless `grade` case compares height, excavation and distance from the road edge at 113,057 locations. It exercises all five regions, the centre circle, paths near bases, ramps, mixed road widths, signed cell boundaries, dense repeated edits and private study histories. The two paths returned identical results at Vector3 precision for this set. The timed query loops took 901 ms in script and 72 ms through the extension in the first development run. This measures contact queries alone.
+
+**Lighting.** The ray scene now replaces entries for individual paths, surface chips, poles and cut borders. Newly generated stone and pavement share CPU vertex and index buffers with the lighting pass. A window particle or moving flake has a vertex-shader path, so the static cache leaves out its bind pose. Large construction changes and camera movement beyond 16 m still refresh the neighbourhood. The `street_rays` case checked 50 snapshots against fresh scene walks at the same anchor. It also matched 60 loose meshes against their uploaded geometry. Preparing concrete samples and split-plant materials when the map loads reduces the cost of the first break.
+
+### December 15, 2026 · City, High, 3840 × 2160
+
+These runs used seed 17091 on a single RTX 5090 with hardware ray queries. The uncapped Sandbox replay sent 12 live **Heavy** ground clicks, two at each of six crossings. The twenty preceding frames establish each baseline. For each click the replay records the slowest of 18 frames including the input, then the 95th percentile of the following 96 frames. No images were saved during the timed intervals. Times below are milliseconds. A 60 Hz display has about 16.67 ms per frame.
+
+| Run | Baseline range | Median of 12 peaks | Worst peak | Hits within 16.67 ms | Following p95 range |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 68 source with timing replay | 7.56–10.71 | 30.07 | 60.08 | 0/12 | 9.76–14.02 |
+| 68b source, native contacts | 7.24–10.33 | 13.22 | 32.65 | 8/12 | 9.49–12.93 |
+| 68b player, script contacts | 7.35–10.80 | 21.32 | 28.81 | 3/12 | 9.34–12.76 |
+| 68b player, native contacts | 7.23–10.01 | 12.41 | 31.56 | 10/12 | 9.12–14.49 |
+
+The two exported runs isolate the sampler in the same binary. The median peak dropped by 42%. The native run still had a 31.56 ms spike on the third hit and 22.72 ms on the tenth. The script run had a lower single worst peak. These short captures cannot establish a worst-case rate across systems or large battles.
+
+Local logs are under `captures/measure68b-native-cuts`, `measure68h-native-cuts`, `release68b-native-cuts-script` and `release68b-native-cuts`. Run `pipeline/inspect_player.py` with `native-cuts` or `native-cuts-script` and a fresh `--name` on the hidden secondary display. The fixed-step comparison uses `corners-2160` and `corners-script-2160`. The [crossing gallery](atlas/corners.html) shows the original geometry and timing.
+
+Of 21 paired 4K player views, 14 were byte-identical, including both settled cuts and the view in flight. Across the other seven the largest mean absolute RGB difference was 0.42 on a 0–255 scale, looking along the street. Lighting builds local terrain tiles on a time budget. These captures wait a fixed number of displayed frames after moving the camera, so the two samplers can finish different numbers of tiles by the time a frame is saved.
+
 ## In the player
 
 **F5 → Reflections** controls the effect. **Screen** is the default on High. **Hybrid** combines screen-space reflections and a local hardware ray query. The change is easiest to see in rain near a building or a vehicle. **Off** removes both local techniques. Sky lighting remains. Old saved On and Off values map to Screen and Off. A device without ray queries falls back to Screen for a saved Hybrid choice. Fast bypasses the optional passes without erasing the preferences.

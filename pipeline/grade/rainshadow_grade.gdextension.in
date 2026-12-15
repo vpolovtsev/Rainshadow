@@ -1,0 +1,7 @@
+[configuration]
+entry_symbol = "rainshadow_grade"
+compatibility_minimum = "4.8"
+reloadable = false
+
+[libraries]
+windows.x86_64.single = "res://code/native/rainshadow_grade.dll"

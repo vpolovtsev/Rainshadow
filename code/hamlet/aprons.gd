@@ -37,9 +37,11 @@ class Patch:
 		data[Mesh.ARRAY_INDEX]=indices
 		var resource=ArrayMesh.new()
 		resource.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+		resource.set_meta(&"street_surface",[points,indices])
 		return resource
 
 func track(node:MeshInstance3D):
+	node.set_meta(&"local_street",true)
 	var box=node.mesh.get_aabb()
 	batches.append({node=node,bounds=Rect2(Vector2(box.position.x,box.position.z),Vector2(box.size.x,box.size.z)),
 		source=[],zones=[],affected={},data=null})
@@ -155,5 +157,5 @@ func impact(village,point:Vector2,radius:float):
 		if topology: _indices(entry)
 		var old=entry.node.mesh
 		entry.node.mesh=entry.data.mesh()
-		village.boundary_changed.emit(old)
+		village.boundary_changed.emit(old,entry.node)
 		changed+=1

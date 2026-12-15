@@ -10,7 +10,7 @@ func _dispose(entry):
 	moving.erase(entry)
 	var node=entry.node
 	if is_instance_valid(node):
-		node.get_parent().boundary_changed.emit(node.mesh)
+		node.get_parent().boundary_changed.emit(node.mesh,null)
 		node.hide()
 		node.queue_free()
 
@@ -77,10 +77,9 @@ func drop(hamlet,fragment,source,strip,index:int,impact:Vector2,quiet:bool):
 	var part=fragment.part
 	var leaf=strip.opening>0.
 	var hard=strip.protection<.8
-	var body=hamlet.street_mesh(model)
+	var body=hamlet.street_mesh(model,true)
 	body.visibility_range_end=144.
 	body.visibility_range_end_margin=9.
-	body.set_meta("downed_edge",true)
 	body.extra_cull_margin=.34
 	var pivot=model.get_aabb().get_center()
 	var initial=source.transform
@@ -105,7 +104,7 @@ func drop(hamlet,fragment,source,strip,index:int,impact:Vector2,quiet:bool):
 		target+=Vector2.from_angle(key)*.28
 	var roll=Quaternion(Vector3(along.x,0.,along.y),-side*spin)
 	var support={}
-	for point in model.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: support[point]=true
+	for point in model.get_meta(&"street_surface")[0]: support[point]=true
 	var span=model.get_aabb().size
 	var edge=Vector3.RIGHT*span.x*.5 if span.x>span.y else Vector3.UP*span.y*.5
 	var dust=.42+.24*spread if hard or leaf else 0.

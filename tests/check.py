@@ -19,7 +19,7 @@ ENGINE = ROOT / 'runtime/Godot_v4.8-stable_win64_console.exe'
 PLAYER = ROOT / 'player'
 DUMMY = ['--headless', '--accessibility-driver', 'dummy']
 BAD = re.compile(r'(?:^|\s)(?:ERROR:|WARNING:|FAIL |SCRIPT ERROR:|Parse Error:)|END failures=[1-9]', re.M)
-SCRIPTS = ['shaders', 'sky_clock', 'textiles', 'lens', 'coatings', 'carriage', 'sandbox', 'scenery', 'utilities', 'curb', 'roofline', 'preview', 'networks', 'audio', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'sift', 'ruts', 'understory', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'parking', 'destruction', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'bodywork', 'wear', 'paint', 'wreckage', 'sites', 'passages', 'interiors', 'delivery', 'joinery', 'loading', 'actors', 'portraits', 'gestures',
+SCRIPTS = ['shaders', 'sky_clock', 'textiles', 'lens', 'coatings', 'carriage', 'sandbox', 'scenery', 'utilities', 'curb', 'grade', 'street_rays', 'roofline', 'preview', 'networks', 'audio', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'sift', 'ruts', 'understory', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'parking', 'destruction', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'bodywork', 'wear', 'paint', 'wreckage', 'sites', 'passages', 'interiors', 'delivery', 'joinery', 'loading', 'actors', 'portraits', 'gestures',
            'desk', 'catalogue', 'land', 'campaign', 'ten']
 # Frame rates here advance the simulation clock only. Do not report them as GPU performance.
 REPLAYS = {
@@ -87,9 +87,12 @@ def main():
     print('Headless checks only. Logs at',out,flush=True)
     # Use the built-in roster for scripted walkthroughs even when the player has local overrides.
     release = out / 'player'
+    images = ['Rainshadow.exe', 'Rainshadow.pck']
+    if (PLAYER/'rainshadow_grade.dll').is_file():
+        images.append('rainshadow_grade.dll')
     if opts.replay=='player' or 'packaged' in cases:
         release.mkdir()
-        for name in ['Rainshadow.exe', 'Rainshadow.pck']:
+        for name in images:
             os.link(PLAYER/name,release/name)
     paths = [PLAYER/name for name in ('balance.json','display.cfg')]
     def signatures():
@@ -111,7 +114,7 @@ def main():
                    '--script','res://tests/'+script+'.gd']
             if name=='ten':
                 cmd += ['--','ten']
-            required = ['END failures=0' if name in ['shaders','sky_clock','textiles','lens','coatings','carriage','sandbox','scenery','utilities','roofline','preview','networks','audio','ten','campaign','land','banks','sift','destruction','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','bodywork','wear','paint','wreckage','economy','gestures','loading','portraits','woodland','showers','lamps','drivers'] else 'PASS ']
+            required = ['END failures=0' if name in ['shaders','sky_clock','textiles','lens','coatings','carriage','sandbox','scenery','utilities','curb','grade','street_rays','roofline','preview','networks','audio','ten','campaign','land','banks','sift','destruction','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','bodywork','wear','paint','wreckage','economy','gestures','loading','portraits','woodland','showers','lamps','drivers'] else 'PASS ']
         elif name=='content':
             cmd = [sys.executable,'-B',ROOT/'tests/content.py']
             if opts.source_only:
@@ -173,7 +176,7 @@ def main():
         # A Windows image lock can outlive the last child. Retain a locked
         # hard link with its own run's logs rather than deleting a live file.
         retained=False
-        for file in ('Rainshadow.pck','Rainshadow.exe'):
+        for file in reversed(images):
             target=release/file
             try:
                 target.unlink()

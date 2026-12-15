@@ -141,14 +141,90 @@ func _rain():
 	await _view(cover,.04,4.17,1.87,.591,"iron")
 	rig.check(game.terrain.rain!=null and game.sim.sandbox.frozen,"Inspect the same corner at a wet dusk")
 
+# [FICTIONAL] A live input replay, uncapped. Measure the command, the next
+# frames and the steady scene separately. No screenshots in timed windows.
+func _measure_cut(spot:Vector2,seq:int):
+	var pixel=rig.project(spot)
+	var revision=landscape.earth_revision
+	var first=lab.shots
+	var ticks=game.sim.tick
+	var times=PackedFloat64Array()
+	times.resize(138)
+	var send=0
+	var stamp=Time.get_ticks_usec()
+	for i in times.size():
+		if i==24:
+			rig.point(pixel,0,true)
+			for down in [true,false]:
+				var event=InputEventMouseButton.new()
+				event.position=pixel
+				event.global_position=pixel
+				event.button_index=MOUSE_BUTTON_LEFT
+				event.pressed=down
+				event.ctrl_pressed=true
+				rig.viewport.push_input(event,true)
+			send=Time.get_ticks_usec()-stamp
+		await rig.draw()
+		var now=Time.get_ticks_usec()
+		times[i]=(now-stamp)*.001
+		stamp=now
+	rig.check(lab.shots==first+1 and landscape.earth_revision>revision and game.sim.tick>ticks,
+		"One live click reaches the pavement")
+	var before=times.slice(4,24)
+	var burst=Array(times.slice(24,42))
+	var rest=times.slice(42)
+	before.sort()
+	rest.sort()
+	rig.record("HIT %d at %s input %.2f ms / baseline %.2f / first %.2f / peak %.2f at %d / next 96 p95 %.2f / %.1f FPS"%[
+		seq,spot,send*.001,before[before.size()/2],burst[0],burst.max(),burst.find(burst.max()),rest[91],96000./_sum(rest)])
+
+static func _sum(data) -> float:
+	var total=.0
+	for x in data: total+=x
+	return total
+
+func _time_street():
+	await rig.choose("City")
+	await rig.choose("Sandbox")
+	await rig._field_ready("play")
+	await rig.key(KEY_F5)
+	await rig._option("limit",0)
+	await rig.choose("Done")
+	await rig.draw(30)
+	landscape=game.terrain
+	lab=game.sim.sandbox
+	await rig._lab_key("Heavy")
+	await rig.key(KEY_F3)
+	rig.check(Engine.max_fps==0 and not lab.frozen,"Uncapped live street edits")
+	rig.record("Contact sampler %s"%("C++" if landscape._contacts else "GDScript"))
+	var i=0
+	# Six distinct paved locations followed by a second hit on the same rim.
+	for entry in landscape.city.crossings:
+		if entry.z<15. or entry.w<15.: continue
+		var crossing=Vector2(entry.x,entry.y)
+		if maxf(absf(entry.x),absf(entry.y))>187.: continue
+		var location=crossing+Vector2(9.815,3.611)
+		if i==0: location=Vector2(160.9447,156.5449)
+		elif location.distance_to(Vector2(160.9447,156.5449))<12.: continue
+		await _view(location,.13,17.54,2.173,.606,"")
+		await rig.draw(39)
+		await _measure_cut(location,i+1)
+		await _measure_cut(location+Vector2(2.108,-.068),i+2)
+		i+=2
+		if i==12: break
+	rig.check(i==12 and lab.shots==12,"Six pairs on different city corners")
+
 func run(inspection):
 	rig=inspection
 	game=rig.game
 	movie="--motion" in rig.args
 	var original=game.cfg.duplicate()
 	var vision=game.gfx.night_vision
-	await _study()
-	if not movie: await _rain()
+	if "--time-cuts" in rig.args:
+		await _time_street()
+	else:
+		await _study()
+		if not movie: await _rain()
 	if game.gfx.night_vision!=vision: await rig.key(KEY_F7)
 	game.cfg=original
 	await game._load_field(true)

@@ -37,6 +37,8 @@ var _stones: MultiMeshInstance3D
 var _contour: Image
 var _parcels: Image
 var _network: ImageTexture
+var _roads_cpu = PackedByteArray()
+var _contacts
 var city
 var _elevation: ImageTexture
 var _cover: ImageTexture
@@ -78,6 +80,7 @@ func setup(sim) -> void:
 	_spoil = Image.create_from_data(SPOIL_EDGE,SPOIL_EDGE,false,Image.FORMAT_RG8,FileAccess.get_file_as_bytes(DATA+"spoil.bin"))
 	_mounds = ImageTexture.create_from_image(_spoil)
 	_prepare_forms()
+	_prepare_contacts()
 	_surface = ShaderMaterial.new()
 	_surface.shader = Surface
 	bind_relief(_surface)
@@ -121,6 +124,8 @@ func study_from(source):
 	_origin=source._origin
 	_contour=source._contour
 	_parcels=source._parcels
+	city=source.city
+	_roads_cpu=source._roads_cpu
 	_bench=source._bench
 	_paving=source._paving
 	_gravel=source._gravel
@@ -131,6 +136,7 @@ func study_from(source):
 	_work=source._work.duplicate(true)
 	_subwork=source._subwork.duplicate(true)
 	_prepare_forms()
+	_prepare_contacts()
 	if source.rain: collect_rain()
 
 func collect_rain():
@@ -244,8 +250,24 @@ func _index_network(spokes: PackedVector4Array, course:Dictionary) -> void:
 			for line: Vector4 in lines:
 				data.set_pixel(offset & 255, offset >> 8, Color(line.x, line.y, line.z, line.w))
 				offset += 1
+	_roads_cpu=data.get_data()
 	_network = ImageTexture.create_from_image(data)
 
+
+# [FICTIONAL] Optional CPU mirror of the same four map buffers. A
+# catalogue view needs its own cut list, even when its textures are shared.
+# The script path remains executable for comparisons and portable builds.
+func _prepare_contacts():
+	_contacts=null
+	if _roads_cpu.is_empty() or "--script-ground" in OS.get_cmdline_user_args(): return
+	if not ClassDB.class_exists(&"RainshadowSurface"): return
+	var local=ClassDB.instantiate(&"RainshadowSurface")
+	if not local or not local.prepare(_origin,_region,_grade,_roads_cpu,
+			_contour.get_data(),_forms.get_data(),_spoil.get_data()): return
+	for cell in _work:
+		for change in _work[cell]:
+			if not local.append_cut(cell,change): return
+	_contacts=local
 
 func bind_relief(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("rs_network", _network)
@@ -283,6 +305,9 @@ func tillage(p: Vector2) -> float:
 
 # Signed metres from the edge of either road, saturated at the outer verge.
 func verge(p: Vector2) -> float:
+	return _contacts.verge(p) if _contacts else _verge_script(p)
+
+func _verge_script(p:Vector2) -> float:
 	var slot = _cell(p)
 	var paved = Ground.paved_distance(p,_paving[slot],_bench[slot])
 	var nearest = minf(16.,paved-3.5)
@@ -333,6 +358,9 @@ func _clods(p:Vector2) -> float:
 	return lerpf(lerpf(a,b,address.x-x),lerpf(c,d,address.x-x),address.y-y)-.5
 
 func height(p: Vector2) -> float:
+	return _contacts.height(p) if _contacts else _height_script(p)
+
+func _height_script(p:Vector2) -> float:
 	var cell = _cell(p)
 	var yard_edge = 32.0
 	var bench = 0.0
@@ -343,7 +371,7 @@ func height(p: Vector2) -> float:
 			bench = yard.z
 	var y = bench
 	if yard_edge > 0.0:
-		var edge = verge(p)
+		var edge = _verge_script(p)
 		var ground = _base(p)
 		if edge < 8.3:
 			ground += 0.11 * (1.0 - smoothstep(-3.4, 0.85, edge))
@@ -355,10 +383,13 @@ func height(p: Vector2) -> float:
 				ground -= 0.36 * (1.0 - smoothstep(0.0, 1.75, absf(edge - 2.4)))
 			ground += 0.115 * (1.0 - smoothstep(0.0, 2.7, absf(edge - 5.6)))
 		y = lerpf(bench, ground, smoothstep(0.0, 30.0, yard_edge))
-	return y+cut_depth(p,cell) if _work.has(cell) else y
+	return y+_depth_script(p,cell) if _work.has(cell) else y
 
 # Return signed displacement alone for objects that inherit the old grade.
 func cut_depth(p:Vector2,cell:int=-1) -> float:
+	return _contacts.cut_depth(p) if _contacts and cell<0 else _depth_script(p,cell)
+
+func _depth_script(p:Vector2,cell:int=-1) -> float:
 	if cell<0: cell=_cell(p)
 	var excavation = 0.
 	var rough = 0.
@@ -430,6 +461,7 @@ func stamp(p: Vector2, radius: float, depth: float) -> void:
 				_work[cell] = PackedVector4Array()
 			_work[cell].append(change)
 			_index_change(cell,change)
+			if _contacts and not _contacts.append_cut(cell,change): _contacts=null
 	_work_dirty = true
 
 

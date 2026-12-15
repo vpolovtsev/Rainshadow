@@ -90,6 +90,11 @@ func arrange(field,planting,detail:int,dust=null,inspect=false):
 	level=detail
 	powder=dust
 	close_review=inspect
+	# [FICTIONAL] Prepare the two split-tree materials and the litter
+	# mesh during field loading, before the first real-time fall.
+	if not inspect:
+		_surface(Grove.HEDGE)
+		Litter.shape()
 
 func _surface(kind:int)->ShaderMaterial:
 	if not surfaces.has(kind):

@@ -8,7 +8,7 @@ const Masonry = preload("res://code/hamlet/masonry.gdshader")
 const Pieces = preload("res://code/hamlet/pieces.gd")
 const Border=preload("res://code/hamlet/border.gd")
 const Ground=preload("res://code/sim/ground.gd")
-signal boundary_changed(previous:Mesh)
+signal boundary_changed(previous:Mesh,node:MeshInstance3D)
 const DATA = "res://assets/structures/"
 const SkyClock=preload("res://code/sky_clock.gd")
 const COLORS = [Color("537490"), Color("a1392a"), Color("a0947a"), Color("447361")]
@@ -118,8 +118,9 @@ func _model(key: String) -> ArrayMesh:
 func plot(key: String) -> Vector2:
 	return _model(key).get_meta("plot")
 
-func street_mesh(mesh: Mesh) -> MeshInstance3D:
+func street_mesh(mesh: Mesh,loose=false) -> MeshInstance3D:
 	var obj = MeshInstance3D.new()
+	if loose: obj.set_meta(&"downed_edge",true)
 	obj.material_override = _material
 	obj.mesh = mesh
 	add_child(obj)
@@ -227,6 +228,7 @@ func register_lot(obj: MeshInstance3D, rect: Rect2, face: Vector2, car: bool):
 	obstacles.append(rect)
 
 func border(obj,a,b,stone,bays=1,opening=0.):
+	obj.set_meta(&"local_street",true)
 	var strip=_sim.ground.register_border(a,b,stone,bays,opening)
 	var wall={node=obj,source=obj.mesh,strip=strip,seen=strip.spans.duplicate()}
 	borders.append(wall)
@@ -263,7 +265,7 @@ func _break_border(wall,p,radius,quiet):
 	else:
 		node.mesh=Border.new().build(wall,wall.seen)
 		coping.place(node,wall,wall.seen,_material.get_shader_parameter(&"frost")==true)
-	boundary_changed.emit(old)
+	boundary_changed.emit(old,node)
 	return gone
 
 func _fall(node, whole:bool, quiet:bool, breached=false, completion=1., opening=-1., burn=.62, coat=null):

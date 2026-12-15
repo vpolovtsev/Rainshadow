@@ -10,7 +10,7 @@ var groups={}
 var counts=[0,0,0,0,0,0,0,0,0]
 var moving={}
 var disabled={}
-var bottoms={}
+static var bottoms={}
 var cracks={}
 var material=ShaderMaterial.new()
 var field
@@ -149,6 +149,8 @@ func setup(village):
 	parent=village
 	field=parent._terrain
 	if not field.city: return
+	for kind in K.size():
+		if not bottoms.has(kind): _underside(kind)
 	material.shader=Finish
 	material.set_shader_parameter(&"deposits",field._surface.get_shader_parameter(&"photos"))
 	material.set_shader_parameter(&"pigment",preload("res://assets/structures/stone.dds"))
@@ -202,20 +204,23 @@ func _seat(p:Vector2,axis:Vector2,width:float,depth:float,lift:float) -> Transfo
 static func _key(g,i:int) -> Vector4i:
 	return Vector4i(g.bin.x,g.bin.z,g.kind,i)
 
+# Cache the contact samples before play. Reading a mesh back here on
+# the first cut was stalling the renderer in the middle of the impact.
+static func _underside(kind:int):
+	var cells={}
+	var data=Foundry.shape(kind).surface_get_arrays(0)
+	for i in data[Mesh.ARRAY_VERTEX].size():
+		if data[Mesh.ARRAY_TEX_UV2][i].x>5.5: continue
+		var v=data[Mesh.ARRAY_VERTEX][i]
+		if v.y>-.012: continue
+		var key=Vector2i(floori(v.x*13.),floori(v.z*13.))
+		if not cells.has(key) or cells[key].y>v.y: cells[key]=v
+	bottoms[kind]=PackedVector3Array(cells.values())
+
 func _contact(kind:int,pose:Transform3D) -> Transform3D:
 	# The broken edge rarely follows its nominal rectangle. A cheap
 	# collection of actual underside vertices catches a corner that
 	# would otherwise leave a small gap after the second blast.
-	if not bottoms.has(kind):
-		var cells={}
-		var data=Foundry.shape(kind).surface_get_arrays(0)
-		for i in data[Mesh.ARRAY_VERTEX].size():
-			if data[Mesh.ARRAY_TEX_UV2][i].x>5.5: continue
-			var v=data[Mesh.ARRAY_VERTEX][i]
-			if v.y>-.012: continue
-			var key=Vector2i(floori(v.x*13.),floori(v.z*13.))
-			if not cells.has(key) or cells[key].y>v.y: cells[key]=v
-		bottoms[kind]=PackedVector3Array(cells.values())
 	var highest=Vector2.ZERO
 	var high=-INF
 	var rim=PackedVector3Array()

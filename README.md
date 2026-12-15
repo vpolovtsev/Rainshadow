@@ -18,6 +18,8 @@ Use the official [Godot 4.8 Windows x86-64 standard build and export templates](
 2. Open the export templates package as a ZIP archive. Put `windows_release_x86_64.exe`, `windows_release_x86_64_console.exe` and `version.txt` directly in `runtime/editor_data/export_templates/4.8.stable`.
 3. Run **Build.cmd**, then **Play.cmd**. The first import rebuilds the Godot cache. The launchers use local assets. No model authoring tools or cloud service are needed for play.
 
+With the Visual Studio x64 C++ tools installed, the build also compiles a [native terrain sampler](design/ENGINE.md#fictional-live-ground-edits). Keep `rainshadow_grade.dll` in the player folder when copying that build. A fresh checkout without a compiler uses GDScript. Both support the same terrain edits.
+
 [FICTIONAL] Gameplay uses authored points and response curves. Edit the installed values with **Edit Balance.cmd** or `player/balance.json`. Run **Check Balance.cmd** and restart the game. [data/balance.json](data/balance.json) supplies the defaults. The build preserves local overrides and display preferences. See the [balance guide](design/BALANCE.md).
 
 ## Source and review

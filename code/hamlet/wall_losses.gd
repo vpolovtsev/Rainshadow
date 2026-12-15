@@ -200,6 +200,7 @@ func _release(parent,source,spot,art:int,clock:float,opened:bool):
 	changed=true
 	var item=MeshInstance3D.new()
 	item.name="LooseFinish"
+	item.set_meta(&"shader_debris",true)
 	item.mesh=falling[art]
 	item.material_override=chips
 	item.transform=local
@@ -238,6 +239,7 @@ func apply(parent,node,spot,band:int,quiet:bool,clock:float,opened=false,choice=
 	var art=spot.kind*3+variant
 	var layer=MeshInstance3D.new()
 	layer.name="ExposedFinish"
+	layer.set_meta(&"local_street",true)
 	layer.mesh=rims[art]
 	layer.transform=spot.at
 	layer.material_override=chips

@@ -10,6 +10,7 @@ if not exist ".work\profile" mkdir ".work\profile"
 set "APPDATA=%CD%\.work\profile"
 set "LOCALAPPDATA=%APPDATA%"
 set "ENGINE=%CD%\runtime\Godot_v4.8-stable_win64_console.exe"
+call "pipeline\grade\build.cmd" || exit /b 1
 "%ENGINE%" --headless --accessibility-driver dummy --path "%CD%" --log-file "%CD%\.work\import.log" --import || exit /b 1
 "%ENGINE%" --headless --accessibility-driver dummy --path "%CD%" --log-file "%CD%\.work\defaults.log" -- --check-balance >nul || exit /b 1
 "%ENGINE%" --headless --accessibility-driver dummy --path "%CD%" --log-file "%CD%\.work\export.log" --export-release "Windows" "%CD%\player\Rainshadow.exe" || exit /b 1

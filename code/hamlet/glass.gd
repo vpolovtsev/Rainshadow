@@ -314,6 +314,8 @@ func _launch(parent,batch,clock:float):
 		oldest.node.queue_free()
 	var item=MeshInstance3D.new()
 	item.name="WindowChips"
+	# The vertex shader animates these temporary shards away from the pane.
+	item.set_meta(&"shader_debris",true)
 	item.top_level=true
 	item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	item.gi_mode=GeometryInstance3D.GI_MODE_DISABLED

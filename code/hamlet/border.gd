@@ -98,14 +98,19 @@ func _surface():
 	result[Mesh.ARRAY_INDEX]=indices
 	return result
 
+static func _original(wall):
+	if not wall.has("original"): wall.original=wall.source.surface_get_arrays(0)
+	return wall.original
+
 func build(wall,mask:PackedByteArray) -> ArrayMesh:
-	var data=wall.source.surface_get_arrays(0)
+	var data=_original(wall)
 	var subset=_gate(data,mask) if wall.strip.opening>0. else _course(data,mask,wall.strip)
 	return _wrap(subset)
 
 static func _wrap(subset):
 	var result=ArrayMesh.new()
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,subset)
+	result.set_meta(&"street_surface",[subset[Mesh.ARRAY_VERTEX],subset[Mesh.ARRAY_INDEX]])
 	return result
 
 # [FICTIONAL] The two posts, long rails and planks of a gate leave
@@ -185,7 +190,7 @@ func _block(data,base:int,s,span:Vector2,upper:bool):
 
 static func release(wall,bay:int,mask:PackedByteArray):
 	var s=wall.strip
-	var data=wall.source.surface_get_arrays(0)
+	var data=_original(wall)
 	if s.opening>0.: return _boards(data,mask)
 	if s.protection>=.8:
 		return [{mesh=new().build(wall,mask),trim=Vector2(0.,1.),part=0}]

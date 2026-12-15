@@ -8,7 +8,7 @@ const HEADS={"linewood":Vector2(.872,7.863),"linetwin":Vector2(1.216,8.218),"lin
 const BULBS={"lantern":[Vector3(0.,3.694,0.)],"light":[Vector3(0.,6.49,-1.88)],
 	"dual":[Vector3(0.,6.49,-1.88),Vector3(0.,6.49,1.88)]}
 const RUN=16.
-signal changed
+signal changed(node:MeshInstance3D)
 var items={}
 var spans=[]
 var falling={}
@@ -172,16 +172,14 @@ func impact(parent,center:Vector2,radius:float,quiet:bool):
 		if quiet: item.start=now-4.
 		if _pose(item,now): falling[id]=item
 		else: falling.erase(id)
-	if displaced.size(): changed.emit()
+		changed.emit(item.node)
 
 func update(clock:float):
 	if not falling.is_empty():
-		var finished=false
 		for id in falling.keys():
 			if not _pose(falling[id],clock):
+				changed.emit(falling[id].node)
 				falling.erase(id)
-				finished=true
-		if finished: changed.emit()
 	if not loose.is_empty():
 		for link in loose.keys():
 			if not link.advance(clock): loose.erase(link)
@@ -227,7 +225,7 @@ func clear_plot(parent,area:Rect2):
 		spans.erase(link)
 		link.draw.hide()
 		link.draw.queue_free()
-	changed.emit()
+	changed.emit(null)
 
 func pick(out:Dictionary):
 	# Query triangles only after a coarse reject. The space below a

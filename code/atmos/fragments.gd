@@ -55,6 +55,10 @@ func setup(field):
 				stone.set_normal(normal)
 				stone.add_vertex(v)
 	shape = stone.commit()
+	# [FICTIONAL] Instantiate the fragment material at map load. The first
+	# live cut should not have to prepare the shader on the render thread.
+	material.get_rid()
+	asphalt.finish.get_rid()
 
 # [FICTIONAL] Set the larger clods into the lip. Small fragments use the
 # center sample. Retain the initial shape when a later cut tilts it again.

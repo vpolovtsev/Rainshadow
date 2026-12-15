@@ -52,7 +52,7 @@ def main():
     for name in ('pipeline','tests'):
         base=ROOT/name
         for path in base.rglob('*'):
-            if path.suffix not in {'.gd','.py','.osl','.cjs','.gdshader','.glsl','.gdshaderinc'}:
+            if path.suffix not in {'.gd','.py','.osl','.cjs','.gdshader','.glsl','.gdshaderinc','.cpp','.hpp'}:
                 continue
             if base==pipeline and path.relative_to(base).as_posix() in readers:
                 continue

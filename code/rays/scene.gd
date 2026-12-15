@@ -29,6 +29,7 @@ var _levels = {}
 var _terrain
 var _clock = 0.
 var _street = []
+var _edits = {}
 var _fronts = []
 var _old_edges=[]
 var _study_edges={}
@@ -60,8 +61,7 @@ func gather(game, include_ground:bool) -> void:
 		_bind(game.hamlet)
 		_soil = Color(.47,.51,.54) if Book.weather(game.sim.cfg) == 3 else SOIL[game.sim.cfg.region]
 	if include_ground: _ground(_terrain, game.camera)
-	if _street_eye.distance_squared_to(_eye) > 16.*16.:
-		_neighborhood(game.hamlet)
+	_streets(game.hamlet)
 	instances.append_array(_street)
 	_frontages()
 	_edges(game.hamlet.toppled)
@@ -221,6 +221,12 @@ func _surface(mesh: Mesh, surface: int = 0) -> int:
 		var source = mesh
 		if mesh is ArrayMesh and mesh.shadow_mesh and mesh.shadow_mesh.get_surface_count() == mesh.get_surface_count():
 			source = mesh.shadow_mesh
+		# Reuse the exact CPU positions of newly draped paths and blocks.
+		# The graphics thread may still be uploading these same triangles.
+		if surface==0 and source.has_meta(&"street_surface"):
+			var geometry=source.get_meta(&"street_surface")
+			keys[surface]=_publish(geometry[0],geometry[1])
+			return keys[surface]
 		var data = source.surface_get_arrays(surface)
 		var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
 		var indices = data[Mesh.ARRAY_INDEX]
@@ -381,8 +387,8 @@ func _invalidate() -> void:
 
 # [FICTIONAL] Broken courses get unique geometry only after the first cut.
 # Retire replaced street meshes on the next gather. Shared gates remain.
-func _changed_edge(previous:Mesh):
-	_invalidate()
+func _changed_edge(previous:Mesh,node:MeshInstance3D):
+	if node: _edited_prop(node)
 	if previous.resource_path.is_empty() and _keys.has(previous):
 		_old_edges.append_array(_keys[previous].values())
 		_keys.erase(previous)
@@ -409,16 +415,53 @@ func _preview_edges(plot):
 			_keys.erase(mesh)
 	_study_edges=active
 
+# [FICTIONAL] Loose stone is gathered separately. A worn path, pole or
+# rebuilt hedge changes only one existing placement. A new building or
+# other unclassified edit still rebuilds the full neighbourhood.
+func _street_child(node:Node):
+	if not node is MeshInstance3D or node.has_meta(&"downed_edge") or node.has_meta(&"shader_debris"): return
+	if node.has_meta(&"local_street") or node.has_meta(&"street_fitting"):
+		_edited_prop(node)
+	else: _invalidate()
+
+func _edited_prop(node:MeshInstance3D):
+	if node: _edits[node.get_instance_id()]=node
+	else: _invalidate()
+
+func _prop(node:MeshInstance3D,bounds:AABB,limit:float):
+	var draw=_masonry(node)
+	draw.owner_id=node.get_instance_id()
+	if limit>0. and limit<186.:
+		_ranged.append({center=bounds.get_center(),range2=limit*limit,draw=draw})
+	else: _street.append(draw)
+
+func _streets(hamlet):
+	if _street_eye.distance_squared_to(_eye)>16.*16.:
+		_neighborhood(hamlet)
+	elif not _edits.is_empty():
+		_street=_street.filter(func(record): return not _edits.has(record.get("owner_id",0)))
+		_ranged=_ranged.filter(func(record): return not _edits.has(record.draw.owner_id))
+		for node in _edits.values():
+			if not is_instance_valid(node) or not node.is_inside_tree(): continue
+			if not node.is_visible_in_tree() or node.is_queued_for_deletion(): continue
+			if node.has_meta(&"downed_post") and hamlet.furniture.falling.has(node.get_meta(&"street_fitting")): continue
+			var box=node.global_transform*node.mesh.get_aabb()
+			if _street_eye.distance_squared_to(_street_eye.clamp(box.position,box.end))<=202.*202.:
+				_prop(node,box,node.visibility_range_end)
+		_edits.clear()
+
 func _bind(hamlet) -> void:
 	_bound = true
-	hamlet.child_order_changed.connect(_invalidate)
+	hamlet.child_entered_tree.connect(_street_child)
+	hamlet.child_exiting_tree.connect(_street_child)
 	hamlet.boundary_changed.connect(_changed_edge)
-	hamlet.furniture.changed.connect(_invalidate)
+	hamlet.furniture.changed.connect(_edited_prop)
 	for service in hamlet._services.values():
 		if not service.span.visibility_changed.is_connected(_invalidate):
 			service.span.visibility_changed.connect(_invalidate)
 
 func _neighborhood(hamlet) -> void:
+	_edits.clear()
 	_street_eye = _eye
 	_street = []
 	_fronts = []
@@ -427,13 +470,14 @@ func _neighborhood(hamlet) -> void:
 	var breached = {}
 	for lot in hamlet._lots:
 		# Lots may arrive after binding, including on a held frame.
-		if not lot.node.child_order_changed.is_connected(_invalidate):
-			lot.node.child_order_changed.connect(_invalidate)
+		if not lot.node.child_entered_tree.is_connected(_street_child):
+			lot.node.child_entered_tree.connect(_street_child)
+			lot.node.child_exiting_tree.connect(_street_child)
 		if lot.breached: breached[lot.node] = true
 	var works = hamlet._models.get("works")
 	for node: MeshInstance3D in hamlet.find_children("*", "MeshInstance3D", true, false):
 		if not node.is_visible_in_tree() or node.is_queued_for_deletion() or node.get_parent().is_queued_for_deletion(): continue
-		if node.has_meta("loose_panels") or node.has_meta("collapsing") or node.has_meta("downed_edge"): continue
+		if node.has_meta("loose_panels") or node.has_meta("collapsing") or node.has_meta("downed_edge") or node.has_meta(&"shader_debris"): continue
 		if node.has_meta(&"downed_post") and hamlet.furniture.falling.has(node.get_meta(&"street_fitting")): continue
 		# Street and path batches can have off-centre world-space vertices.
 		var bounds = node.global_transform * node.mesh.get_aabb()
@@ -457,10 +501,7 @@ func _neighborhood(hamlet) -> void:
 			if node.mesh==works: _architecture(rest,node,false)
 			else: rest.append(_masonry(node))
 			_fronts.append({node=node,rest=rest})
-		elif limit > 0. and limit < 186.:
-			_ranged.append({center=bounds.get_center(), range2=limit*limit, draw=_masonry(node)})
-		else:
-			_street.append(_masonry(node))
+		else: _prop(node,bounds,limit)
 
 func _frontages():
 	for item in _fronts:
