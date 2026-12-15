@@ -10,6 +10,9 @@ uniform sampler2DArray timber : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2DArray rings : filter_linear_mipmap_anisotropic, repeat_enable;
 instance uniform float work = 1.;
 instance uniform vec3 cloth_pivot = vec3(0.);
+// [FICTIONAL] Woven strip between the chest and the carried mesh. Its
+// unbent coordinates keep the fibre texture from swimming as it moves.
+instance uniform vec4 webbing = vec4(0.);
 // -2 is a normal worksite, -1 an unstaffed row, >=0 a scheduled delivery.
 instance uniform float handoff = -2.;
 varying vec3 local;
@@ -20,6 +23,13 @@ void vertex(){
 	kind=UV.x;
 	local=VERTEX+cloth_pivot;
 	axis=NORMAL;
+	if (kind>5.5 && kind<6.5) {
+		float t=clamp(UV2.x,0.,1.);
+		float weight=t*t*(3.-2.*t);
+		float centre=sin(t*3.14159265);
+		VERTEX+=webbing.xyz*centre*centre;
+		VERTEX+=vec3(.39,-.19,1.)*webbing.w*centre*sin(weight*6.2831853);
+	}
 	if(UV2.y < 1.99){
 		float t=work-UV2.x;
 		float away=UV2.y-work;
@@ -40,9 +50,9 @@ void fragment(){
 	vec3 w=axis*axis;
 	w*=w;
 	w/=max(.0001,dot(w,vec3(1.)));
-	vec3 p=local*(layer==1 ? 3.62 : 2.34);
+	vec3 p=local*(layer==1 || layer==6 ? 3.62 : (layer==5 ? 4.83 : 2.34));
 	vec4 tex;
-	if(layer==1||layer==4){
+	if(layer==1||layer==4||layer==6){
 		tex=texture(weave,p.zy)*w.x+texture(weave,p.xz)*w.y+texture(weave,p.xy)*w.z;
 	}else if(layer==2){
 		// Keep grain bound to the board as it passes from rack to hands.
@@ -64,15 +74,37 @@ void fragment(){
 	}
 	float variation=tex.b-.487;
 	float water=wetness*(.46+max(0.,axis.y)*.53);
-	float wear=layer==1||layer==4 ? .49 : tex.a;
+	float wear=layer==1||layer==4||layer==6 ? .49 : tex.a;
 	float grain=clamp(.976+variation*.51+.48*(wear-.49),.54,1.48);
 	if(layer==2) grain=clamp(.43+tex.a,.28,1.54);
 	ALBEDO=tone*grain*(1.-water*.22);
 	METALLIC=layer==0?.45:.035;
-	ROUGHNESS=clamp((layer==0?.48:(layer==1?.86:.68))-.39*water+variation*.23,.16,.94);
+	ROUGHNESS=clamp((layer==0?.48:((layer==1||layer==6)?.86:.68))-.39*water+variation*.23,.16,.94);
 	if(layer==2) ROUGHNESS=clamp(tex.b*(1.-water*.33),.31,.91);
+	if(layer==5){
+		// A worn enamel edge has a narrower highlight than the centre.
+		// The occlusion bake spares seams and shows bare spots on ridges.
+		float edge=clamp(1.-max(abs(axis.x),max(abs(axis.y),abs(axis.z))),0.,.5);
+		float ridge=smoothstep(.027,.248,edge)*smoothstep(.24,.88,UV.y);
+		float polish=ridge*smoothstep(.28,.82,tex.a);
+		vec3 film=vec3(.211,.19,.157);
+		ALBEDO=mix(ALBEDO,film,.24*polish);
+		float dust=smoothstep(.218,.72,tex.b+.31*tex.a-.09);
+		ALBEDO+=vec3(.052,.044,.029)*(.26+.45*dust)*(.63+.37*UV.y);
+		ALBEDO+=vec3(.044,.033,.025)*smoothstep(.47,.89,tex.a)*(.21+.61*UV.y);
+		METALLIC=.11+.39*polish;
+		ROUGHNESS=clamp(.64+variation*.4-water*.22-polish*.17,.23,.79);
+		SPECULAR=.275;
+	}
+	if (layer==6) {
+		float border=abs(axis.y);
+		ALBEDO=(ALBEDO*.72+vec3(.069,.049,.028))*(.74+.27*tex.a+.11*border);
+		SPECULAR=.14;
+		METALLIC=0.;
+		ROUGHNESS=clamp(.91-.19*water+variation*.12,.58,.94);
+	}
 	if(!FRONT_FACING) NORMAL=-NORMAL;
 	vec2 d=tex.rg-.501;
 	vec3 bump=vec3(0.,d.y,d.x)*w.x+vec3(d.x,0.,d.y)*w.y+vec3(d.x,d.y,0.)*w.z;
-	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX*MODEL_MATRIX)*bump*(layer==1?.61:1.03));
+	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX*MODEL_MATRIX)*bump*(layer==1||layer==6?.61:1.03));
 }

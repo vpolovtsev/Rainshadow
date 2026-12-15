@@ -74,6 +74,7 @@ func _reach(actor,index:int,goal:Vector3,out:float,twist:float):
 	rig.set_bone_pose_rotation(actor.bones[first],q1)
 	rig.set_bone_pose_rotation(actor.bones[first+1],q1.inverse()*q2)
 	rig.set_bone_pose_rotation(actor.bones[first+2],Quaternion(Vector3.RIGHT,twist))
+	return q2
 
 # [FICTIONAL] A reader alternates between looking ahead and consulting the
 # page. His glance leads the lift, then the wrists settle after he looks up.
@@ -145,7 +146,43 @@ func _read(actor,clock,rise,walk,pitch):
 		var correction=Quaternion.IDENTITY.slerp(arc,bend*(.44 if j==3 else .56))
 		rig.set_bone_pose_rotation(id,rig.get_bone_pose_rotation(id)*correction)
 
-func move(actor,clock:float,rest:float,breath:float):
+# [FICTIONAL] Gloves are skinned to the actor while the decorative prop is
+# rigid. Register the two palm frames in prop space, then let the shoulders
+# absorb the movement. All four art variants share the contact patches.
+const CUFF=[Vector3(-.237,-.059,.0542),Vector3(.1768,-.0976,.0542)]
+const ROLL=[Vector3(1.5745,.5442,1.9779),Vector3(.8285,1.39,-.626)]
+var contact_orientations=[]
+var cloth_delta=Vector4.ZERO
+
+func _pose_load(actor,carry:Transform3D,lag:Vector3,close:bool):
+	# Keep both wrists inside the reach of their own arm. A short return
+	# toward the torso avoids the fully straight elbow on a sharp turn.
+	for i in 2:
+		var arm=sockets[i]
+		var ray=carry*CUFF[i]-arm[0]
+		var length=ray.length()
+		var spare=arm[3]+arm[4]-length
+		if spare<.027:
+			var slack=.027-spare
+			carry.origin-=ray*(slack*slack/((slack+.018)*maxf(length,.01)))
+	model.transform=carry
+	if contact_orientations.is_empty():
+		for vector in ROLL:
+			contact_orientations.append(Quaternion(vector.normalized(),vector.length()))
+	var pose=carry.basis.get_rotation_quaternion()
+	for i in 2:
+		var q=_reach(actor,i,carry*CUFF[i],.62+.15*actor.gait+.07*sin(actor.offset_time+i),.0)
+		actor.rig.set_bone_pose_rotation(actor.bones[8+3*i],q.inverse()*pose*contact_orientations[i])
+	# Pull the woven arch toward the same shoulder even when the hands dip.
+	# The two sewn ends inherit the prop's full transform, independently.
+	if close:
+		var pin=Vector3(.11,.268,-.113)
+		var offset=carry.affine_inverse()*pin-Vector3(.045,.204,.176)
+		offset=offset.limit_length(.24)
+		cloth_delta=Vector4(offset.x,offset.y,offset.z,clampf(-lag.x*.6+lag.y*.42,-.029,.029))
+		model.set_instance_shader_parameter(&"webbing",cloth_delta)
+
+func move(actor,clock:float,rest:float,breath:float,lag=Vector3.ZERO,close=true):
 	var rhythm = actor.cycle*TAU
 	var rise = sin(2.*rhythm+.74)*actor.gait
 	var walk = cos(rhythm+.29)*actor.gait
@@ -203,11 +240,15 @@ func move(actor,clock:float,rest:float,breath:float):
 		model.transform = Transform3D(Basis.from_euler(Vector3(.069*walk,-sign_x*1.51,.081*rise+pitch)),at)
 		_reach(actor,1 if sign_x>0 else 0,at+Vector3(-sign_x*.012,.068,.027),.37,0.)
 	else:
-		var y = [.193,.368,.269,.458,.134][style]+.032*walk+settle-actor.turning*.09
-		var shift = .018*breath+.011*rise
-		var near = -.294-.022*float(style%2)
-		var carry = Transform3D(Basis.from_euler(Vector3(-.07+pitch,-.26-.156*float(style%2)+.076*walk,y)),
-			Vector3(.006+.03*walk,-.001-.043*float(style%3)+shift,near))
-		model.transform = carry
-		_reach(actor,0,carry*Vector3(-.213,-.052,.063),.68,-.14)
-		_reach(actor,1,carry*Vector3(.119,-.071,.076),.73,.027)
+		# Weight transfers between the shoulders as the stride opens. A
+		# settled hold changes with the person's resting posture and pack.
+		var running=actor.gait_mix*actor.gait
+		var adjust=rest*(.5+.5*sin(clock*(.49+actor.idle_rate)+float(style)))
+		var y=[.21,.453,.292,.53,.16][style]+.046*walk+settle-actor.turning*.13
+		y+=lag.y*.74+actor.sway*.28+.029*adjust-.031*running
+		var shift=.015*breath+.005*rise+.5*lag.y-.019*adjust+.032*running
+		var near=-.287-.021*float(style%2)+lag.z*.32
+		var carry=Transform3D(Basis.from_euler(Vector3(-.073+pitch-.067*running+lag.y,
+			-.21-.179*float(style%2)+.069*walk+.29*actor.sway+.47*lag.x,y)),
+			Vector3(.021+.025*walk+lag.x*.32,-.012-.036*float(style%3)+shift,near))
+		_pose_load(actor,carry,lag,close)

@@ -152,6 +152,7 @@ func run(app):
 	await draw(22)
 	await shot("01-deployment")
 	record("Ray queries %s / scene instances %d / frames %d"%[game.lighting.rays.capable,game.lighting.rays.active_count,game.lighting.rays.dispatched])
+	if "--stride" in args: await _stride()
 	if "--gloss" in args: await _gloss()
 	if "--districts" in args: await _districts()
 	if "--sandbox" in args:
@@ -183,7 +184,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--districts" in args or "--gloss" in args: pass
+		elif "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:
@@ -1432,6 +1433,64 @@ func _earth_study(s):
 	check(s.earth_mode and f.field and not s.site_mode,"tab also reaches terrain")
 	check(saved==original._stamp_table().get_data() and initial==original.earth_revision,"study cannot change the original terrain history")
 
+# [FICTIONAL] Exercise the actual pace and orbit controls. These images show
+# the same formation that the player can inspect from deployment.
+func _stride():
+	await choose("Unit viewer")
+	await draw(10)
+	var s=game.studies
+	check(s and s.shell<2 and s.stride_key.visible,"Foot study has movement controls")
+	if not s: return
+	await click(s.stride_key.get_global_rect().get_center())
+	await draw(25)
+	check(s.stride_mode==1 and absf(s.actor.vel.length()-1.26)<.02,"Walk pace from viewer button")
+	await shot("pace-key")
+	await key(KEY_F3)
+	await shot("walk")
+	if "--motion" in args: await _clip("walk",105)
+	for i in 4: await click(size*.5,MOUSE_BUTTON_WHEEL_UP)
+	await _orbit_lens(Vector2(-37.,-11.))
+	await draw(14)
+	await shot("close")
+	var actor=s.model.members[0]
+	await key(KEY_SPACE)
+	var frozen=[actor.global_transform,actor.gear.model.transform,actor.pack_lag,actor.gear.cloth_delta]
+	await key(KEY_M)
+	await draw(4)
+	check(s.stride_mode==2 and frozen==[actor.global_transform,actor.gear.model.transform,actor.pack_lag,actor.gear.cloth_delta],"Pace choice preserves a paused pose")
+	await key(KEY_SPACE)
+	await draw(23)
+	check(absf(s.actor.vel.length()-3.26)<.02 and actor.speed>2.,"Running through a planted step")
+	await shot("jog")
+	if "--motion" in args: await _clip("jog",96)
+	await _orbit_lens(Vector2(406.,8.))
+	await draw(7)
+	await shot("rear")
+	await key(KEY_M)
+	if "--motion" in args: await _clip("stop",70)
+	else: await draw(70)
+	check(s.stride_mode==3 and s.actor.vel.length()<.01 and actor.speed<.15,"Rest brings the section to a halt")
+	await shot("rest")
+	await key(KEY_C)
+	await key(KEY_R)
+	check(s.member_index==1 and s.stride_mode==3,"Rest holds through member changes")
+	await key(KEY_C)
+	await key(KEY_M)
+	await draw(34)
+	check(s.stride_mode==0 and s.actor.vel.length()>1.,"Return to regular viewing circuit")
+	for i in range(1,4):
+		await key(KEY_1+i)
+		for step in 3: await click(size*.5,MOUSE_BUTTON_WHEEL_UP)
+		await draw(14)
+		await shot("outfit-"+str(i))
+	await key(KEY_RIGHT)
+	await key(KEY_RIGHT)
+	check(s.shell>=2 and not s.stride_key.visible,"Pace control hidden on the vehicle page")
+	await key(KEY_M)
+	check(s.stride_mode==0,"Pace choice does not change vehicles")
+	await key(KEY_ESCAPE)
+	check(game.mode=="brief" and game.sim.time==0.,"Leave pace viewer without advancing match")
+
 func _roster():
 	await choose("Unit viewer")
 	if game.mode!="study":
@@ -1633,12 +1692,18 @@ func _clip(tag:String,n:int):
 		return
 	var dir = base.path_join(tag)
 	DirAccess.make_dir_recursive_absolute(dir)
-	var t = game.sim.time
+	var t = game.studies.stream if game.studies else game.sim.time
 	for i in n:
 		await draw()
 		var image = viewport.get_texture().get_image()
-		image.save_jpg(dir.path_join("%04d.jpg"%i),.95)
-	record("%s %d frames in %.3fs simulation"%[tag,n,game.sim.time-t])
+		var saved=image.save_jpg(dir.path_join("%04d.jpg"%i),.95)
+		if saved!=OK:
+			check(false,"Failed to record %s frame %d"%[tag,i])
+			return
+	var elapsed=(game.studies.stream if game.studies else game.sim.time)-t
+	record("%s %d frames in %.3fs %s"%[tag,n,elapsed,"viewer" if game.studies else "simulation"])
+	if "--stride" in args:
+		check(absf(elapsed-n/30.)<.002,tag+" has a complete 30 Hz viewer timeline")
 
 func _overflight():
 	await key(KEY_P)

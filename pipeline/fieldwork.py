@@ -61,6 +61,107 @@ class Batch(Detail):
         print(name,len(tri),flush=True)
 
 
+def _soft_corners(profile,variant):
+    """Roll tight corners in the silhouette, including inward corners.
+    Keep the short edges between reversals to preserve negative space."""
+    points=[]
+    for j,c in enumerate(profile):
+        p=np.array(c)
+        a=np.array(profile[j-1])-p
+        b=np.array(profile[(j+1)%len(profile)])-p
+        u,v=np.linalg.norm(a),np.linalg.norm(b)
+        radius=min(.35*min(u,v),.014+.003*sin(1.66*j+.57*variant))
+        for f in [0.,.32,.68,1.]:
+            points.append(p+radius*(a/u*(1.-f)**2+b/v*f*f))
+    return np.stack(points)
+
+
+def _close_silhouette(shape):
+    # The bevel changes the outline enough to invert thin triangles.
+    # Triangulate the inset after rolling both sides inwards.
+    def signed(a,b,c):
+        v,w=b-a,c-a
+        return v[0]*w[1]-w[0]*v[1]
+    ids=list(reversed(range(len(shape))))
+    faces=[]
+    while len(ids)>2:
+        # Prefer short diagonals so shading follows local changes in depth.
+        start=shape[ids]
+        span=np.roll(start,1,axis=0)-np.roll(start,-1,axis=0)
+        for i in np.argsort(np.sum(span*span,axis=1),kind='stable'):
+            tri=[ids[i-1],ids[i],ids[(i+1)%len(ids)]]
+            x,y,z=shape[tri]
+            if signed(x,y,z)<=0: continue
+            if any(min(signed(x,y,shape[k]),signed(y,z,shape[k]),signed(z,x,shape[k]))>=0 for k in ids if k not in tri):
+                continue
+            faces.append(tri)
+            ids.pop(i)
+            break
+        else: raise ValueError('outline cannot close')
+    return faces
+
+
+def _enamel_curve(a,shape,depth,color):
+    """Roll the edge of an existing illustration. The back and face share
+    one contour. Vary highlight width along it as on a worn cast prop."""
+    v=np.roll(shape,-1,axis=0)-shape
+    v/=np.linalg.norm(v,axis=1,keepdims=True)
+    edge=v[:,[1,0]]*[1,-1]
+    prev=np.roll(edge,1,axis=0)
+    inset=(edge+prev)/np.maximum(.35,1+np.sum(edge*prev,axis=1,keepdims=True))
+    width=depth*np.interp(shape[:,0],[-.47,-.34,-.30,.07,.235,.315,.4],
+        [.145,.18,.394,.46,.252,.438,.42])
+    width*=np.interp(shape[:,1],[-.18,-.08,-.04,.022,.068],[.78,.91,.96,1.,.83])
+    lengths=np.linalg.norm(np.roll(shape,-1,axis=0)-shape,axis=1)
+    bevel=np.minimum(width*.38,np.minimum(.0053,1.04*np.minimum(lengths,np.roll(lengths,1))))
+    faces=_close_silhouette(shape+inset*bevel[:,None])
+    last=None
+    for t,turn,shade in [(-1,1,.96),(-.96,.39,1.24),(-.79,.05,.79),
+                         (.79,.05,.73),(.96,.39,1.37),(1,1,.96)]:
+        loop=np.c_[shape+inset*bevel[:,None]*turn,width*t]
+        if last is not None:
+            a.loft(last[::-1],loop[::-1],color*shade)
+        if abs(t)==1:
+            indices=np.asarray(faces)[:,::int(t)]
+            tri=loop[indices]
+            normals=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
+            if not (normals[:,2]*t>0.).all(): raise ValueError('inverted face')
+            surface=np.zeros_like(loop)
+            for column in indices.T: np.add.at(surface,column,normals)
+            surface/=np.linalg.norm(surface,axis=1,keepdims=True)
+            for face in indices:
+                a.face(loop[face],color)
+                a.parts[-1].normal=surface[face]
+        last=loop
+    a.mark(5)
+
+
+def _woven_arc(a,shade,points):
+    """A double-layer cloth strip with rounded cords on the two edges.
+    UV2.x follows arc time for continuous motion between its fixed ends."""
+    from scipy.interpolate import CubicSpline
+    curve=CubicSpline(np.linspace(0,1,len(points)),points,bc_type='natural')
+    t=np.linspace(0.,1.,29)
+    points=curve(t)
+    tangents=curve(t,1)
+    tangents/=np.linalg.norm(tangents,axis=1,keepdims=True)
+    edge=np.cross(tangents,[0.,0.,1.])
+    edge/=np.linalg.norm(edge,axis=1,keepdims=True)
+    normal=np.cross(edge,tangents)
+    width=.0117+.0006*np.sin(t*13.)
+    strips=[]
+    for u,h in [(-1,0),(-.94,.0015),(-.84,.0019),(-.79,.0011),(0,.0002),
+                (.79,.0011),(.84,.0019),(.94,.0015),(1,0),(1,-.002),(-1,-.002)]:
+        strips.append(points+edge*(width*u)[:,None]+h*normal)
+    for i in range(1,len(t)):
+        for j,track in enumerate(strips):
+            left=strips[j-1]
+            factor=[.53,.84,1.3,.77,1.,.91,.78,1.27,.97,.53,.71][j]
+            a.face([left[i-1],left[i],track[i],track[i-1]],shade*factor)
+            a.tags.append(np.c_[np.full(4,6.),[t[i-1],t[i],t[i],t[i-1]],np.full(4,2.)])
+    a.last=len(a.parts)
+
+
 def carry(variant):
     # A single decorative carry silhouette in chest coordinates. No animation
     # channels, separate functional components or connection to gameplay.
@@ -73,46 +174,41 @@ def carry(variant):
              (.285,-.067),(.24,-.019),(.105,-.027),(.136,-.142),(.091,-.15),
              (.044,-.058),(-.053,-.059),(-.078,-.172),(-.165,-.161),(-.14,-.035),
              (-.302,-.038),(-.342,.007)]
-    # Triangulate the single concave art outline, preserving all recesses.
-    shape=np.array(profile)
-    def signed(a,b,c):
-        v,w=b-a,c-a
-        return v[0]*w[1]-w[0]*v[1]
-    ids=list(reversed(range(len(shape))))
-    faces=[]
-    while len(ids)>2:
-        for i,j in enumerate(ids):
-            tri=[ids[i-1],j,ids[(i+1)%len(ids)]]
-            x,y,z=shape[tri]
-            if signed(x,y,z)<=0: continue
-            if any(min(signed(x,y,shape[k]),signed(y,z,shape[k]),signed(z,x,shape[k]))>=0 for k in ids if k not in tri):
-                continue
-            faces.append(tri)
-            ids.pop(i)
-            break
-        else: raise ValueError('outline cannot close')
-    for sign in [-1,1]:
-        for tri in faces:
-            verts=np.c_[shape[tri],np.full(3,sign*broad*.5)]
-            a.face(verts[::sign],color)
-    edge=np.c_[shape,np.full(len(shape),-broad*.5)]
-    a.loft(edge[::-1],(edge+[0,0,broad])[::-1],color*.81)
-    a.case((-.034,.013,0),(.503,.093,broad+.004),color,.009)
-    a.case((.142,.027,0),(.241,.042,broad*.89),color*.89,.006)
-    a.case((.039,.088,0),(.11,.057,broad*.74),BLACK,.011)
-    a.case((.029,.119,0),(.102,.011,broad*.82),STEEL,.003)
+    _enamel_curve(a,_soft_corners(profile,variant),broad,color)
+    # [FICTIONAL] Layered graphic relief and chipped lacquer. Raised ribs
+    # catch light, the fabric sides wrap around the original solid silhouette.
+    warm=rgb(['625545','61594b','393f42','6b5142'][variant])
+    matte=rgb(['353b3a','4f5144','373c41','51453a'][variant])
+    a.case((-.034,.013,0),(.503,.087,broad*.9),matte,.013)
+    a.case((.142,.027,0),(.241,.042,broad*.69),color*.8,.009)
+    a.case((.039,.088,0),(.11,.053,broad*.71),BLACK,.015)
+    a.case((.029,.116,0),(.102,.008,broad*.76),matte,.003)
     for side in (-1,1):
-        a.case((-.221,.009,side*(broad*.5+.004)),(.168,.07,.018),tone,.006)
-        for j in range(7):
-            a.case((-.282+j*.02,.011,side*(broad*.5+.014)),(.009,.06,.004),tone*.58,.001)
-        for x in [-.034,.086,.307]:
-            a.rod((x,.009,side*.031),(x,.009,side*.046),.005,STEEL,6)
-    a.mark(PAINT)
-    pts=[(.293,.047,.023),(.206,.114,.082),(.139,.177,.129),(.045,.158,.158),(-.019,.136,.16),
-         (-.164,.119,.156),(-.239,.042,.048),(-.269,-.016,.037)]
-    for p,q in zip(pts,pts[1:]):
-        a.beam(p,q,.033,.008,WEB)
+        z=side*broad*.466
+        a.case((-.002,.02,z),(.205,.059,.009),color*1.12,.004)
+        a.case((.303,.016,z*.91),(.076,.065,.009),warm*.92,.004)
+        for j in range(3):
+            a.case((-.051+.033*j,.008,side*(abs(z)+.005)),(.025,.012,.004),matte*.51,.0018)
+        for x in [-.084,.086,.296]:
+            a.rod((x,.031,z*.8),(x,.031,z+side*.006),.004,STEEL*.69,8)
+        for k in range(4):
+            x=.1096+.006*k
+            a.case((x,-.066-.014*k,side*.026),(.041,.008,.004),matte,.0018)
+        a.case((-.105,-.067,side*.027),(.063,.105,.01),matte*.811,.004)
+        for k in range(2):
+            a.beam((-.125+.035*k,-.147,side*.024),(-.101+.035*k,-.063,side*.031),.006,.006,color*.94)
+    a.mark(5)
+    for side in [-1,1]:
+        z=side*(broad*.46+.005)
+        a.case((-.221,.012,z),(.16,.065,.012),tone*.65,.005)
+        a.case((-.221,.015,z+side*.007),(.139,.048,.006),tone*.86,.0027)
+        for j in range(8):
+            x=-.282+j*.018
+            a.beam((x,-.014,z+side*.008),(x-.004,.044,z+side*.008),.008,.004,tone*.61)
     a.mark(CANVAS)
+    _woven_arc(a,WEB*.65+.41*tone,[(.294,.055,.029),(.257,.101,.075),
+        (.205,.197,.141),(.126,.23,.179),(.045,.204,.176),(-.077,.159,.131),
+        (-.197,.108,.061),(-.257,.03,.037),(-.267,-.011,.043)])
     a.save('carry%d'%variant,4.)
 
 
@@ -479,6 +575,7 @@ def sacks():
 
 if __name__=='__main__':
     for v in range(4): carry(v)
+    if '--carried' in sys.argv: raise SystemExit
     ppe()
     scout()
     rollpack()

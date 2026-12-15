@@ -23,6 +23,11 @@ var steps=[]
 var focus_key
 var replay_key
 var help
+# [FICTIONAL] Pace changes the private acting circuit only.
+const FOOT_MODES=["Auto","Walk","Run","Rest"]
+var stride_key
+var stride_mode=0
+var foot_speed=-1.
 var portrait_key
 var member_key
 var member_index=-1
@@ -116,8 +121,10 @@ func _controls():
 	panel.heading(545,"Playback","SPACE")
 	modes = panel.strip(Rect2(18,567,332,31),["Freeze","Half speed","Live"],_rate)
 	help=panel.label(Rect2(18,600,332,26),"",12,Plate.SECONDARY,true)
-	portrait_key=panel.key(Rect2(18,601,164,26),"Portrait",_focus,Plate.BUTTON,"C")
-	member_key=panel.key(Rect2(186,601,164,26),"Next member",_restart,Plate.BUTTON,"R")
+	portrait_key=panel.key(Rect2(18,601,111,26),"Portrait",_focus,Plate.BUTTON,"C")
+	member_key=panel.key(Rect2(133,601,103,26),"Next",_restart,Plate.BUTTON,"R")
+	stride_key=panel.key(Rect2(240,601,110,26),"Pace Auto",_stride,Plate.BUTTON,"M")
+	stride_key.tooltip_text="Cycle automatic pace, walk, run and rest. Space freezes playback."
 	windscreen_key=panel.key(Rect2(18,601,118,26),"Windscreen",_windscreen,Plate.BUTTON,"W")
 	lamp_key=panel.key(Rect2(140,601,99,26),"Lights",_lamp_view,Plate.BUTTON,"L")
 	action_key=panel.key(Rect2(243,601,107,26),"Damage",_glass_action,Plate.BUTTON,"D")
@@ -147,6 +154,7 @@ func _choices():
 	var faces=not (site_mode or earth_mode) and Book.CHASSIS[role]<2
 	portrait_key.visible=faces
 	member_key.visible=faces
+	stride_key.visible=faces
 	_glass_controls()
 	var walls=site_mode and site_index<4
 	next_wall.visible=walls and phase==8
@@ -258,7 +266,7 @@ func _member(value:int):
 		cam.elevation=exterior.z
 		cam.follow_min=1.66
 		portrait_key.caption="Portrait"
-		member_key.caption="Next member"
+		member_key.caption="Next"
 		panel.fit_line(ratings,squad_hint)
 	else:
 		if member_index<0:
@@ -268,8 +276,8 @@ func _member(value:int):
 			zoom=1.
 			cam.elevation=.037
 			cam.follow_min=.522
-		portrait_key.caption="Whole group"
-		member_key.caption="Next   %d / %d"%[value+1,model.members.size()]
+		portrait_key.caption="Group"
+		member_key.caption="Next %d/%d"%[value+1,model.members.size()]
 		panel.fit_line(ratings,"DRAG Orbit    WHEEL Zoom    F3 Clean")
 	member_index=value
 	model.isolate(value)
@@ -554,6 +562,13 @@ func _wear():
 	elif panel_index>=0: _panel_view(preview_wear-1)
 	else: _condition_line()
 	_reframe=true
+func _stride():
+	if site_mode or earth_mode or shell>=2: return
+	stride_mode=(stride_mode+1)%FOOT_MODES.size()
+	stride_key.caption="Pace "+FOOT_MODES[stride_mode]
+	stride_key.accessibility_name="Walking pace "+FOOT_MODES[stride_mode]
+	stride_key.set_choice(stride_mode!=0)
+
 func _rate(value):
 	playback = value
 	for i in modes.size(): modes[i].set_choice(i==value)
@@ -574,7 +589,7 @@ func _change():
 	preview_wear=0
 	member_index=-1
 	portrait_key.caption="Portrait"
-	member_key.caption="Next member"
+	member_key.caption="Next"
 	wrecked=false
 	windscreen=false
 	driver_view=0
@@ -583,6 +598,7 @@ func _change():
 	cabin=false
 	panel_index=-1
 	stream = 0.
+	foot_speed = -1.
 	theta = 0.
 	zoom = 1.
 	did_pose = false
@@ -710,6 +726,13 @@ func update_view(real_dt:float):
 		_site_view(dt,real_dt)
 		return
 	var pace=provider.study_pace(stream,actor.pace) if role==10 else actor.pace
+	if shell<2:
+		# Ease a change of gait without restarting the motion or moving the
+		# isolated viewer off this member. Rest still lets the actor breathe.
+		if stride_mode>0: pace=[0.,1.26,3.26,0.][stride_mode]
+		if foot_speed<0.: foot_speed=pace
+		foot_speed=move_toward(foot_speed,pace,dt*3.85)
+		pace=foot_speed
 	if lamp_view:
 		lamp_clock+=dt
 		pace=_lamp_pace(lamp_clock,pace)
@@ -793,6 +816,7 @@ func _unhandled_input(event):
 			KEY_K: _phase(8)
 			KEY_N: _wall_cycle()
 			KEY_W: _windscreen()
+			KEY_M: _stride()
 			KEY_D: _wear()
 			KEY_R: _restart()
 			KEY_C: _focus()

@@ -16,6 +16,9 @@ import win32gui as gui
 ROOT = Path(__file__).resolve().parents[1]
 # Name -> width, height, fixed simulation Hz (0 = real time), in-player switches.
 SCENES = {
+    'stride': (1920, 1080, 30, '--stride'),
+    'stride-2160': (3840, 2160, 30, '--stride'),
+    'stride-film': (1920, 1080, 30, '--stride --motion'),
     'districts': (1920, 1080, 30, '--districts'),
     'districts-2160': (3840, 2160, 30, '--districts'),
     'sandbox': (1280, 720, 30, '--sandbox'),
@@ -81,7 +84,7 @@ def replay(scene, name, source=False):
         if hz:
             command += ['--fixed-fps', str(hz)]
         command += ['--', '--inspect-field', '--set=' + name, *switches.split()]
-        deadline = time.monotonic() + (220 if scene == 'release' else 150)
+        deadline = time.monotonic() + (360 if '--motion' in switches else 150)
         with (dest / 'console.out').open('wb') as log, subprocess.Popen(
                 command, cwd=ROOT if source else player, env=env, stdout=log, stderr=subprocess.STDOUT,
                 creationflags=subprocess.CREATE_NO_WINDOW) as child:

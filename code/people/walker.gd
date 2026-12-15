@@ -80,6 +80,7 @@ func fit(model: Node3D, material: Material, slot: Vector2, load_index: int, shad
 			mesh.free()
 	for bone in BODY:
 		bones.append(rig.find_bone(bone))
+	load_rest=rig.get_bone_rest(bones[5]).origin
 	rest_head=rig.get_bone_global_rest(bones[4]).affine_inverse()
 	left = Leg.new(rig, "L")
 	right = Leg.new(rig, "R")
@@ -284,6 +285,39 @@ func arms(index: int, channel: int, hold: float, side: float, draw: float):
 			pose = pose.slerp(q(channel+i+3), hold)
 		rig.set_bone_pose_rotation(bones[index+i], pose)
 
+# [FICTIONAL] A damped follow-through lags the captured hip and chest.
+# The same absolute motion drives the hands and pack with different damping.
+# Integrate the critically damped response in closed form, including a slow
+# frame when a formation comes back into close view.
+var travel=[Vector3.ZERO,Vector3.ZERO]
+var momentum=[Vector3.ZERO,Vector3.ZERO]
+var load_rest=Vector3.ZERO
+var carry_lag=Vector3.ZERO
+var pack_lag=Vector3.ZERO
+
+func _lag(index:int,step:Vector3,rate:float,dt:float,reset:bool) -> Vector3:
+	if reset or dt>.19:
+		travel[index]=step
+		momentum[index]=Vector3.ZERO
+		return Vector3.ZERO
+	var error:Vector3=travel[index]-step
+	var slope:Vector3=momentum[index]+error*rate
+	var decay=exp(-rate*dt)
+	travel[index]=step+(error+slope*dt)*decay
+	momentum[index]=(momentum[index]-slope*rate*dt)*decay
+	return (travel[index]-step).limit_length(.087)
+
+func _inertia(root:Vector3,load_pose:Quaternion,first:bool,dt:float):
+	var step=root+Vector3(.25*sway+.048*look_ahead,.072*absf(push),-.48*push)
+	carry_lag=_lag(0,step,28.6-4.7*burden+carriage*.57,dt,first)
+	pack_lag=_lag(1,step,19.4-3.5*burden+carriage*.73,dt,first)
+	var weight=.21+.115*burden
+	var slip=pack_lag*Vector3(weight,.31+.05*burden,.17)
+	var rock=Quaternion(Vector3.RIGHT,clampf(-pack_lag.z*.83-.27*pack_lag.y,-.091,.091))
+	rock*=Quaternion(Vector3.BACK,clampf(pack_lag.x*1.31,-.097,.097))
+	rig.set_bone_pose_position(bones[5],load_rest+slip)
+	rig.set_bone_pose_rotation(bones[5],load_pose*rock)
+
 func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	if gait < 1. or not stepping:
 		sample(idle, fposmod(clock*idle_rate, 1.), 1., 1.)
@@ -305,16 +339,20 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	var near_arm = clampf(strap + burden*(.19-.09*running), 0., 1.)
 	var far_arm = settle * burden * (1.-running) * .57
 	var tug = (1. if lead_hand else -1.) * (near_arm - far_arm)
+	# The rising shoulder leads a turn. Keep a small torso lean through the
+	# middle of the run, even after initial acceleration has died away.
+	var drive=running*(.055+.045*burden+.023*sin(offset_time))
+	drive+=.14*gait*clampf(grade,-.24,.36)
 	var pelvis = q(1)
-	var spine = q(2) * Quaternion(Vector3.RIGHT, -burden*.084 - push*.58 + breath*.012 - gear.lean*.32)
+	var spine = q(2) * Quaternion(Vector3.RIGHT, -burden*.084 - drive - push*.58 + breath*.012 - gear.lean*.32)
 	var cant: float = CARRY_ROLL[carriage] * (.64 + .72*burden) - tug*.048
-	var twist = look_ahead*.30 + scan*rest*.22 + tug*.074
+	var twist = look_ahead*.30 + .064*running*sin(cycle*TAU-.67) + scan*rest*.22 + tug*.074
 	var chest = q(3) * Quaternion(Vector3.UP, twist) * Quaternion(Vector3.BACK, sway*.70 + cant)
 	chest *= Quaternion(Vector3.RIGHT, breath*.021 - push*.42)
 	var gaze = glance(clock)
 	var neck = q(4) * Quaternion(Vector3.UP, look_ahead*.38 + scan*rest*.25) * Quaternion.IDENTITY.slerp(gaze, .39)
 	var head = q(5) * Quaternion(Vector3.UP, look_ahead*.32 - tug*.055) * Quaternion.IDENTITY.slerp(gaze, .61)
-	head *= Quaternion(Vector3.RIGHT, burden*.059 + push*.74 - breath*.023 - gear.lean*.19)
+	head *= Quaternion(Vector3.RIGHT, burden*.059 + drive*.77 + push*.74 - breath*.023 - gear.lean*.19)
 	head *= Quaternion(Vector3.BACK, -sway*.51 - cant*.54)
 	var load_pose = q(6) * Quaternion(Vector3.UP, -sway*.93) * Quaternion(Vector3.BACK, -cant*.72)
 	rig.set_bone_pose_rotation(bones[0], pelvis)
@@ -322,7 +360,6 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	rig.set_bone_pose_rotation(bones[2], chest)
 	rig.set_bone_pose_rotation(bones[3], neck)
 	rig.set_bone_pose_rotation(bones[4], head)
-	rig.set_bone_pose_rotation(bones[5], load_pose)
 	var draw = scan*.16 + .047*sin(clock*(.61 + idle_rate)) + .066*push
 	arms(6,7,near_arm if lead_hand else far_arm, -1., draw)
 	arms(9,15,far_arm if lead_hand else near_arm, 1., -draw*.81)
@@ -352,7 +389,8 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 		root.y = minf(root.y,hip_height + 1.05*dt)
 	hip_height = root.y
 	rig.set_bone_pose_position(bones[0], root)
-	gear.move(self,clock,rest,breath)
+	_inertia(root,load_pose,first,dt)
+	gear.move(self,clock,rest,breath,carry_lag,close)
 	expression(dt,close)
 	left.bend(rig, root, pelvis)
 	right.bend(rig, root, pelvis)

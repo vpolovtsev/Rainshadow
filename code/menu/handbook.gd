@@ -59,7 +59,7 @@ const PAGES = [
 		["Compare settings", "Turn on the FPS counter and compare the same view. V-sync and a frame limit can hide differences in frame rate."],
 	],
 	[
-		["F4   /   Model studies", "At deployment press F4. Pick a foot unit, then C for a portrait and R to see the next member. C returns to the group."],
+		["F4   /   Model studies", "At deployment press F4. On foot use M for pace, C for a portrait or the group, and R for the next person."],
 		["Tab   /   1–4", "Tab cycles subjects. 1–4 selects a force. On wheels try L for lights, W for glass or W then C for a driver. R turns."],
 		["Drag   /   Wheel", "Drag to orbit and scroll to zoom. T opens terrain. Try Single then Soil for the rim or Trees then Break for the stump."],
 		["D   /   Damage", "D steps through cuts, wear or collapse. It changes the subject in Cover, Tracks and Pools, and the pace in Boots."],

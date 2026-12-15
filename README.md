@@ -4,6 +4,8 @@ Rainshadow is an offline Windows RTS built with Godot 4.8 and Vulkan. Choose a f
 
 Choose **Sandbox** or press **F8** at deployment for an open test field. Choose a card, click to place, then press **F** to fire. Choose Light, Heavy or Ruin and click anywhere on the field. Ctrl-click reaches the ground. **P** pauses, resets or changes setup. A day lasts 48 match minutes by default. Choose Fixed for a steady light or use the sandbox clock. F7 toggles automatic night vision.
 
+At deployment, open **F4** and pick a foot unit. Use **M** to cycle Auto, Walk, Run and Rest. **C** isolates a person and **R** steps through the group. **Space** freezes the pose. [See the 4K frame](design/atlas/stride.webp).
+
 ## Build a fresh checkout
 
 Use the official [Godot 4.8 Windows x86-64 standard build and export templates](https://godotengine.org/download/archive/4.8-stable/). The build runs the portable editor in self-contained mode.
