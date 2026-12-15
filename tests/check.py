@@ -19,7 +19,7 @@ ENGINE = ROOT / 'runtime/Godot_v4.8-stable_win64_console.exe'
 PLAYER = ROOT / 'player'
 DUMMY = ['--headless', '--accessibility-driver', 'dummy']
 BAD = re.compile(r'(?:^|\s)(?:ERROR:|WARNING:|FAIL |SCRIPT ERROR:|Parse Error:)|END failures=[1-9]', re.M)
-SCRIPTS = ['shaders', 'sky_clock', 'sandbox', 'audio', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'ruts', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'destruction', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'bodywork', 'wear', 'wreckage', 'sites', 'passages', 'interiors', 'delivery', 'loading', 'actors', 'portraits', 'gestures',
+SCRIPTS = ['shaders', 'sky_clock', 'sandbox', 'networks', 'audio', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'ruts', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'destruction', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'bodywork', 'wear', 'wreckage', 'sites', 'passages', 'interiors', 'delivery', 'loading', 'actors', 'portraits', 'gestures',
            'desk', 'catalogue', 'land', 'campaign', 'ten']
 # Frame rates here advance the simulation clock only. Do not report them as GPU performance.
 REPLAYS = {
@@ -32,6 +32,7 @@ REPLAYS = {
     'workshops': ('--workshops', '1920x1080', 30),
     'workshops-2160': ('--workshops', '3840x2160', 30),
     'roster': ('--roster --motion', '1920x1080', 30),
+    'districts': ('--districts', '1600x900', 30),
     'regions': ('--landscapes', '1600x900', 30),
     'weather': ('--stress', '1920x1080', 30),
     'air': ('--air', '1920x1080', 30),
@@ -91,7 +92,7 @@ def main():
                    '--script','res://tests/'+script+'.gd']
             if name=='ten':
                 cmd += ['--','ten']
-            required = ['END failures=0' if name in ['shaders','sky_clock','sandbox','audio','ten','campaign','land','banks','destruction','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','bodywork','wear','wreckage','economy','gestures','loading','portraits','woodland','showers','lamps','drivers'] else 'PASS ']
+            required = ['END failures=0' if name in ['shaders','sky_clock','sandbox','networks','audio','ten','campaign','land','banks','destruction','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','bodywork','wear','wreckage','economy','gestures','loading','portraits','woodland','showers','lamps','drivers'] else 'PASS ']
         elif name=='content':
             cmd = [sys.executable,'-B',ROOT/'tests/content.py']
             if opts.source_only:

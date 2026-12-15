@@ -4,6 +4,8 @@
 #ifdef CUT_WALL
 #include "res://code/hamlet/scars.gdshaderinc"
 #endif
+#include "res://code/hamlet/district.gdshaderinc"
+uniform sampler2DArray district_detail : filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform float field_time;
 global uniform float wetness;
 uniform sampler2DArray pigments : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -27,6 +29,7 @@ instance uniform float fall_time = -10.;
 instance uniform bool demolish = false;
 instance uniform float patina = 1.0;
 instance uniform float powder = 0.;
+instance uniform vec4 joint = vec4(0.);
 
 varying vec3 local;
 varying vec3 paint;
@@ -112,8 +115,19 @@ void vertex() {
 			// Local bays lose support at slightly different times. Gravity
 			// advances on the field clock, including pause and slow motion.
 			float offset = .5+.5*sin(phase.x*19.+local.x*.82+local.z*.43);
+			if (joint.w>.5) {
+				// One pivot per half for a rigid unsupported porch or roof rack.
+				float side=UV2.x>=16. ? -1. : 1.;
+				offset=fract(phase.x+phase.y*1.433+.31*side);
+				float spin=max(0.,elapsed-.19*offset);
+				float angle=side*min(1.38,spin*spin*(1.17+offset));
+				mat2 turn=mat2(vec2(cos(angle),sin(angle)),vec2(-sin(angle),cos(angle)));
+				VERTEX.yz=joint.yz+turn*(VERTEX.yz-joint.yz);
+				NORMAL.yz=turn*NORMAL.yz;
+				VERTEX.z+=side*spin*spin*.82;
+			}
 			float t = max(0.,elapsed-.19*offset);
-			float distance_fallen = t*t*7.9;
+			float distance_fallen = t*t*(joint.w>.5 ? 10.8 : 7.9);
 			VERTEX.y -= distance_fallen;
 			VERTEX.x += t*t*(offset-.5)*1.9;
 			VERTEX.z -= t*t*(.33+.41*offset);
@@ -278,17 +292,47 @@ void fragment() {
 				surface_uv.x += floor(surface_uv.y)*.433;
 			}
 		}
-		if (layer==0. || layer==2. || layer==9. || layer==3.) {
-			vec4 bed = textureGrad(finishes,vec3(surface_uv,1.),du,dv);
-			float high = layer==0. ? bed.r : (layer==2. ? bed.g : (layer==9. ? bed.b : bed.a));
-			float relief_scale = layer==9. ? .014 : (layer==3. ? .009 : .006);
-			float closeup = 1.-smoothstep(18.,44.,-VERTEX.z);
-			surface_uv += ray.xy*(relief_scale*closeup*(.53-high)/max(.36,ray.z));
-			cavity = .735+.265*smoothstep(.057,.43,high);
+		int district=district_slot(group,layer,fract(phase.x+phase.y*1.893));
+		vec3 map;
+		if (district>=0) {
+			vec2 tile=UV+vec2(phase.x,0.);
+			float reach=district==1 ? 1.54 : (district==6 ? 1.19 : .95);
+			tile*=reach;
+			vec2 dx=du*reach, dy=dv*reach;
+			vec3 sample_at=vec3(tile,float(district));
+			vec4 skin=textureGrad(district_faces,sample_at,dx,dy);
+			if (-VERTEX.z<58.) {
+				// Repeat the height lookup along the view to reduce parallax
+				// overshoot on the stacked beams and the edges of stone.
+				float amount=(district==1 || district==0 ? .018 : .007);
+				vec2 slope=ray.xy*amount*(1.-smoothstep(23.,58.,-VERTEX.z))/max(.31,ray.z);
+				vec2 step_uv=slope*(.54-skin.a);
+				float echo=textureGrad(district_faces,sample_at+vec3(step_uv,0.),dx,dy).a;
+				sample_at.xy+=slope*(.54-mix(skin.a,echo,.49));
+				skin=textureGrad(district_faces,sample_at,dx,dy);
+			}
+			vec4 detail=textureGrad(district_detail,sample_at,dx,dy);
+			cavity=.68+.32*detail.a;
+			map=detail.rgb;
+			float wash=fract(phase.x+phase.y*1.893);
+			vec3 dye=district_tint(district,wash);
+			base=skin.rgb*mix(vec3(1.),paint,.43);
+			if (facade) base*=mix(dye,vec3(.86,.815,.74),.33*smoothstep(.61,.88,weather.b));
+			else base*=vec3(.75,.84,.91);
+			if (district==4) metal=.31;
+		} else {
+			if (layer==0. || layer==2. || layer==9. || layer==3.) {
+				vec4 bed = textureGrad(finishes,vec3(surface_uv,1.),du,dv);
+				float high = layer==0. ? bed.r : (layer==2. ? bed.g : (layer==9. ? bed.b : bed.a));
+				float relief_scale = layer==9. ? .014 : (layer==3. ? .009 : .006);
+				float closeup = 1.-smoothstep(18.,44.,-VERTEX.z);
+				surface_uv += ray.xy*(relief_scale*closeup*(.53-high)/max(.36,ray.z));
+				cavity = .735+.265*smoothstep(.057,.43,high);
+			}
+			vec3 sample_at = vec3(surface_uv,layer);
+			base = textureGrad(pigments,sample_at,du,dv).rgb * paint;
+			map = textureGrad(relief,sample_at,du,dv).rgb;
 		}
-		vec3 sample_at = vec3(surface_uv,layer);
-		base = textureGrad(pigments,sample_at,du,dv).rgb * paint;
-		vec3 map = textureGrad(relief,sample_at,du,dv).rgb;
 		vec2 xy = map.rg*2.-1.;
 		float strength = (facade || roofing) ? .978 : .79;
 		NORMAL = normalize(plane+(t*xy.x+v*xy.y)*strength);
@@ -330,7 +374,7 @@ void fragment() {
 			vec3 warm = layer==0. ? vec3(1.135,.762,.531) : vec3(1.064,.809,.596);
 			vec3 tint = mix(cool,warm,wash);
 			float lime = smoothstep(.68,.936,weather.a+.17*weather.b);
-			base *= tint*(.742+.43*stain);
+			base *= (district>=0 ? vec3(1.) : tint)*(.742+.43*stain);
 			base = mix(base,vec3(.314,.29,.246)*paint,lime*.36);
 			base *= mix(vec3(1.),vec3(.462,.428,.372),runoff);
 			gloss = clamp(.227+.647*map.b+.102*lime-.344*rain,.238,.96);

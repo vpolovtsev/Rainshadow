@@ -362,7 +362,29 @@ Layer macadam(vec2 p, vec4 route, float close, float breakup, float aa, vec4 cru
 	float crossing = smoothstep(4.7, 5.2, route.w) * smoothstep(3.4, 4.5, route.y);
 	float flake = smoothstep(.265,.76,tar.grain + .66*(breakup-.5) + .39*(crust.r-.5) - .20*repairs);
 	float paint = min(1.,(white+center)*crossing*flake*.69) * min(1., .145/aa);
-	tar.color = mix(tar.color,vec3(.58,.546,.468) * (.82 + .36*seal.g),paint);
+	vec3 stripe=vec3(.58,.546,.468);
+	// [FICTIONAL] Trunk paving weathers into the local substrate. Fine
+	// aggregate works over the edges and the paint breaks at wheel ruts.
+	if (rs_region==1) {
+		float fines=smoothstep(.82,3.58,route.x+.67*(seal.g-.5));
+		tar.color=mix(tar.color,vec3(.124,.112,.085)*(.45+.89*crust.a),.56*fines);
+		paint*=.31*step(.2,center);
+	} else if (rs_region==2) {
+		float edge_strip=line(abs(route.x-2.9),.036,aa);
+		paint=max(paint,edge_strip*crossing*flake*.32*min(1.,.106/aa));
+		stripe=vec3(.72,.68,.61);
+	} else if (rs_region==3) {
+		float sand=smoothstep(.54,3.9,route.x+1.8*(breakup-.5)+.82*seal.r);
+		tar.color=mix(tar.color,vec3(.32,.235,.141)*(.48+.66*crust.a),.63*sand);
+		tar.grain=mix(tar.grain,crust.a,.41*sand);
+		paint*=.67-.6*sand;
+		stripe=mix(stripe,vec3(.82,.51,.16),step(.23,center));
+	} else if (rs_region==4) {
+		paint*=.22;
+		tar.color*=vec3(.83,.96,1.09)*(.89+.39*seal.r);
+		tar.rough+=.073;
+	}
+	tar.color = mix(tar.color,stripe * (.82 + .36*seal.g),paint);
 	tar.rough += 0.08 * paint;
 	return tar;
 }

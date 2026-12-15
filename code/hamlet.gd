@@ -59,6 +59,9 @@ func setup(sim, terrain):
 	_material.shader = Masonry
 	_material.set_shader_parameter("fractures",preload("res://assets/structures/fractures.dds"))
 	_material.set_shader_parameter("pigments", preload("res://assets/structures/stone.dds"))
+	_material.set_shader_parameter("district_id",sim.cfg.region)
+	_material.set_shader_parameter("district_faces",preload("res://assets/structures/district.dds"))
+	_material.set_shader_parameter("district_detail",preload("res://assets/structures/district_detail.dds"))
 	_material.set_shader_parameter("relief", preload("res://assets/structures/relief.dds"))
 	_material.set_shader_parameter("courtyard", preload("res://assets/structures/courtyard.dds"))
 	_material.set_shader_parameter("finishes", preload("res://assets/structures/finishes.dds"))
@@ -67,6 +70,7 @@ func setup(sim, terrain):
 	# Load once per local model during setup. Avoid reading any geometry on impact.
 	for key in Streets.COLLECTIONS[sim.cfg.region]: panels.prime(key)
 	for i in 6: panels.prime("station%d"%i)
+	panels.material.set_shader_parameter("district_id",sim.cfg.region)
 	Streets.new().layout(self, sim, terrain)
 	windows.prepare(_material,_lots.size())
 	chips.prepare(_material)
@@ -160,10 +164,39 @@ func _shorten(mark: Decal, depth: float, split: bool):
 	mark.size.z = (depth*.5 if split else depth)+1.947
 	mark.position.z = depth*.25 if split else 0.
 
+# [FICTIONAL] Region-dependent skyline pieces share the underlying wall
+# shader and its local Z=0 cut. No extra nodes are created at impact.
+const FITTINGS = {
+	"chapel":.91,"stone":.29,"byre":.56,
+	"pine":.87,"birch":.69,"timber":.91,
+	"estate":.57,"flats":.72,"adobe":.8,"sand":.84,
+	"tin":.94,"lodge":.86
+}
+func _fit_exterior(obj:MeshInstance3D):
+	var key=obj.mesh.resource_path.get_file().get_basename()
+	if not FITTINGS.has(key): return
+	var pt=obj.position
+	var choice=posmod(roundi(pt.x*26.743+pt.z*61.8)+int(_sim.cfg.seed),2039)
+	if float(choice)/2039.>FITTINGS[key]: return
+	var model="fittings/"+key+str(choice%2)
+	var wing=MeshInstance3D.new()
+	wing.name="Exterior"
+	wing.set_meta(&"exterior",true)
+	wing.mesh=_model(model)
+	wing.material_override=_material
+	wing.visibility_range_end=283.
+	wing.visibility_range_end_margin=20.
+	wing.extra_cull_margin=1.25
+	wing.set_instance_shader_parameter("patina",.84+.22*float(choice%37)/36.)
+	var center=wing.mesh.get_aabb().get_center()
+	wing.set_instance_shader_parameter("joint",Vector4(center.x,center.y,center.z,1.))
+	obj.add_child(wing)
+
 func register_lot(obj: MeshInstance3D, rect: Rect2, face: Vector2, car: bool):
 	# Indices stay paired through breach, obstruction removal and remeshing.
 	var contact: Decal
 	if not car:
+		_fit_exterior(obj)
 		var size = obj.mesh.get_meta("plot")
 		contact = _contact(obj,size)
 		_porches[obj] = obj.transform * Vector3(.79,2.22,-size.y*.5-1.03)
@@ -216,6 +249,11 @@ func _break_border(wall,p,radius,quiet):
 	return gone
 
 func _fall(node, whole:bool, quiet:bool, breached=false, completion=1., opening=-1., burn=.62, coat=null):
+	var exterior=node.get_node_or_null("Exterior")
+	if exterior:
+		exterior.set_instance_shader_parameter("fall_time",-10. if quiet else clock)
+		if whole: exterior.set_instance_shader_parameter("demolish",true)
+		else: exterior.set_instance_shader_parameter("distress",.91)
 	if quiet:
 		if whole: node.queue_free()
 		return

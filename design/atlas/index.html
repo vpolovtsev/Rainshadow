@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<!-- [FICTIONAL] Photo review of rendered game scenes. All timings are game time. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Landscape studies</title>
+<style>
+@font-face{font-family:Barlow;src:url(../../ui/sans.ttf)}
+@font-face{font-family:Plex;src:url(../../ui/mono.ttf)}
+*{box-sizing:border-box}
+:root{background:#0c1619;color:#e5e9df;font:17px Barlow,system-ui,sans-serif;--rule:#324447;--mint:#95dbca;--rust:#f7bc6d}
+body{margin:auto;max-width:1800px;padding:clamp(12px,2.4vw,44px)}
+header,nav,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding-bottom:20px;border-bottom:1px solid var(--rule)}
+header img{width:50px}
+header div{flex:1}
+mark,small,.meta{font:12px Plex,monospace;letter-spacing:.115em;text-transform:uppercase;background:none;color:var(--mint)}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,2.3vw,36px)}h2{font-size:32px}p{line-height:1.44;color:#bacac8}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(214px,18%);gap:22px;margin:18px 0}
+article{min-width:0}.row{justify-content:space-between;min-height:65px}
+nav{gap:4px;margin-bottom:11px}button,a{font:inherit;cursor:pointer;color:#c1d1ce;transition:background .16s}
+button{border:1px solid transparent;border-radius:0;background:#19292d;padding:.61em .89em}
+button:hover{background:#2a393b}button[aria-pressed=true]{border-color:#70c7b5;background:#23423e;color:#e3fff7}
+button:focus-visible,a:focus-visible{outline:2px solid var(--rust);outline-offset:3px}
+aside{display:grid;align-content:start;gap:9px}
+aside button{padding:0;position:relative;overflow:hidden;min-height:58px;text-align:left;aspect-ratio:16/7;width:100%}
+aside img{width:100%;height:100%;object-fit:cover;display:block;opacity:.6}
+aside button:hover img,aside button[aria-pressed=true] img{opacity:1}
+aside strong{position:absolute;bottom:0;left:0;right:0;padding:21px 13px 9px;background:linear-gradient(transparent,#071012ef);font-size:19px;color:#fff}
+aside span{font:13px Plex,monospace;color:var(--mint);margin-right:.7em}
+figure{margin:0;position:relative;border:1px solid var(--rule);background:#18282c}
+figure img{display:block;width:100%;height:auto;aspect-ratio:16/9}
+figure a{display:block;cursor:zoom-in}
+figure button{position:absolute;right:13px;bottom:13px;background:#0c171be9;border:1px solid #d1e4da6e;font:13px Plex,monospace;user-select:none;touch-action:none}
+figure button[aria-pressed=true]{background:#fac172;color:#172529}
+figcaption{position:absolute;top:16px;left:16px;color:white;background:#0c171bd9;padding:.45em .8em;font:12px Plex,monospace}
+small{color:var(--rust)}
+.meta{color:#a5b7b6}footer{border-top:1px solid var(--rule);padding:16px 0;justify-content:space-between}
+footer a{color:var(--mint)}kbd{font:13px Plex,monospace;background:#213337;border:1px solid var(--rule);padding:1px 5px}
+@media(max-width:940px){main{grid-template-columns:100%}aside{grid-row:1;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}aside strong{font-size:16px;padding:13px 6px 5px}aside span{display:none}nav{gap:3px}nav button{padding:9px 10px;font-size:15px}header img{width:39px}}
+@media(max-width:520px){body{font-size:15px}aside strong{font-size:13px;padding:11px 2px 4px;text-align:center}figure button{bottom:6px;right:6px;font-size:10px}figcaption{left:7px;top:7px;font-size:10px}.meta{font-size:10px}main{gap:12px}}
+</style>
+<header><img src="../../ui/desk/crest.svg" alt=""><div><mark>Rainshadow &nbsp; / &nbsp; Field atlas</mark><h1>Five landscapes, one seed</h1></div><span class="meta">17091 &nbsp; · &nbsp; 15:42 &nbsp; · &nbsp; Clear &nbsp; / &nbsp; 1920 × 1080</span></header>
+<main>
+<article>
+<nav aria-label="View"></nav>
+<figure>
+<a id="enlarge" target="_blank" rel="noopener"><img id="frame" alt=""></a>
+<figcaption id="caption"></figcaption>
+<button id="peek" aria-pressed="false">Hold for previous map &nbsp; B</button>
+</figure>
+<div class="row"><h2 id="title"></h2><small id="stage"></small></div>
+<p id="note" aria-live="polite"></p>
+</article>
+<aside aria-label="Landscape"></aside>
+</main>
+<footer><p><kbd>←</kbd> <kbd>→</kbd> View &nbsp; <kbd>↑</kbd> <kbd>↓</kbd> Landscape &nbsp; Hold <kbd>B</kbd> to compare road plans. Click a frame to enlarge.</p><a href="../REGIONS.md">Sources and capture notes</a></footer>
+<script>
+const maps=[
+ ['Village','A winding high street skirts two farm clusters. Short drives serve tiled cottages and byres. A louvered vent rises from the ridge.'],
+ ['Forest','Tracks fork into clearings among the conifers. Log ends project from the cabin corners. Timber stacks sit under a shallow shed roof.'],
+ ['City','Continuous avenues enclose shorter service streets. Raised water tanks and panel racks interrupt the flat roofs above the balconies.'],
+ ['Desert','Side tracks turn around courtyard groups. Clay surfaces catch the low light and the roof screens cast narrow bars of shade.'],
+ ['Tundra','A causeway connects two groups of short access roads. Stove pipes, corrugated siding and a sheltered entry distinguish the houses.']
+]
+const views=[['plan','Road plan'],['quarter','Neighborhood'],['house','Building'],['break','Impact'],['cut','Aftermath']]
+const get=id=>document.getElementById(id)
+const frame=get('frame'),peek=get('peek'),nav=document.querySelector('nav'),rail=document.querySelector('aside')
+let region=0,view=0,previous=false
+const update=()=>{
+ const [name,note]=maps[region], [file,title]=views[view]
+ const source=previous?'before':file
+ frame.src=source+'-'+name+'.webp'
+ get('enlarge').href=frame.src
+ frame.alt=name+' — '+(previous?'Previous road plan':title)
+ get('caption').textContent=previous?'PREVIOUS PLAN':name.toUpperCase()+'  /  '+title.toUpperCase()
+ get('title').textContent=name
+ get('stage').textContent=previous?'Earlier layout':view===3?'Same camera · first movement':view===4?'Same camera · opened shell':'Native player · High'
+ get('note').textContent=previous?'The earlier generator reused a straight cross and a ring of lanes. Release to return to the current field.':note
+ peek.hidden=view!==0
+ peek.setAttribute('aria-pressed',previous)
+ peek.textContent=previous?'Previous map':'Hold for previous map   B'
+ for(const [i,b] of [...rail.children].entries())b.setAttribute('aria-pressed',i===region)
+ for(const [i,b] of [...nav.children].entries())b.setAttribute('aria-pressed',i===view)
+}
+for(const [i,[name]] of maps.entries()){
+ const b=document.createElement('button')
+ b.innerHTML='<img alt="" src="quarter-'+name+'.webp"><strong><span>0'+(i+1)+'</span>'+name+'</strong>'
+ b.onclick=()=>{region=i;previous=false;update()}
+ rail.append(b)
+}
+for(const [i,[,title]] of views.entries()){
+ const b=document.createElement('button')
+ b.textContent=title
+ b.onclick=()=>{view=i;previous=false;update()}
+ nav.append(b)
+}
+const release=()=>{if(previous){previous=false;update()}}
+peek.onpointerdown=e=>{peek.setPointerCapture(e.pointerId);previous=true;update()}
+peek.onpointerup=peek.onpointercancel=peek.onlostpointercapture=release
+window.onblur=release
+window.onkeydown=e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){view=(view+(e.key==='ArrowRight'?1:4))%5;previous=false}
+ else if(e.key==='ArrowUp'||e.key==='ArrowDown'){region=(region+(e.key==='ArrowDown'?1:4))%5}
+ else if(e.code==='KeyB'||(e.target===peek&&['Space','Enter'].includes(e.code)))previous=true
+ else return
+ e.preventDefault()
+ update()
+}
+window.onkeyup=e=>{if(['KeyB','Space','Enter'].includes(e.code))release()}
+update()
+</script>
+</html>

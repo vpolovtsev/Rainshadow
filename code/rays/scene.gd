@@ -415,7 +415,14 @@ func _neighborhood(hamlet) -> void:
 		var closest = _eye.clamp(bounds.position, bounds.end)
 		var limit = node.visibility_range_end
 		if _eye.distance_squared_to(closest) > 202.*202.: continue
-		if node.has_meta("foundation"):
+		# Roof and entrance fittings inherit the parent shell's cut. Never
+		# let a removed half continue to shadow the reopened footprint.
+		if node.has_meta(&"exterior"):
+			var shell=node.get_parent()
+			if shell.has_meta(&"collapsing"): continue
+			if breached.has(shell): _architecture(_street,node,true)
+			else: _street.append(_masonry(node))
+		elif node.has_meta("foundation"):
 			_ruins.append(node)
 		elif breached.has(node):
 			_architecture(_street,node,true)

@@ -81,3 +81,69 @@ https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cracked_concrete_wall/cr
 SHA-256 4d568c12f91f6e7a8b936596a3bd05bb3613999d552ffef90fd7aeb412f4d6fd
 https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cracked_concrete_wall/cracked_concrete_wall_arm_1k.png
 SHA-256 d60036ea83a30c3e4c1f8c68f9b405025c792cfa43b4a5e3a617406f5e0cadd3
+
+Regional cladding. CC0 1.0 from Poly Haven. Diffuse, DirectX normals, AO/roughness and displacement.
+old_stone_wall_02 / Charlotte Baglioni / https://polyhaven.com/a/old_stone_wall_02
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/old_stone_wall_02/old_stone_wall_02_diff_1k.png
+SHA-256 5153d2275d29ebff3e044bc77b060945b8e82e609acfc0c45dfbfde772655242
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/old_stone_wall_02/old_stone_wall_02_nor_dx_1k.png
+SHA-256 5d203abb6f50acd10bc32dcfbb5234fb76ab600bbea6fe447ea15f558e222458
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/old_stone_wall_02/old_stone_wall_02_arm_1k.png
+SHA-256 71c315477d794692e53e6725d288162b1c9373c4a0103d7c72b6cbcf03aefc1d
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/old_stone_wall_02/old_stone_wall_02_disp_1k.png
+SHA-256 56caf89b4a5fb09c956565023680f9e9752d25666b4b460750f903d73b089035
+beam_wall_01 / Rob Tuytel / https://polyhaven.com/a/beam_wall_01
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/beam_wall_01/beam_wall_01_diff_1k.png
+SHA-256 992b5556028f13bee63a4b1b28f57480cb0f935cc8dec894eff0a5a87101a62e
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/beam_wall_01/beam_wall_01_nor_dx_1k.png
+SHA-256 7e5ec0dceb7eda99ca60afb1f5d4f67030bc9e98201d766024b6a0383cd8fb60
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/beam_wall_01/beam_wall_01_arm_1k.png
+SHA-256 9d14462da10c573f8714d3df3273b12a57af6ed975672c267d64db5e8d4456cd
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/beam_wall_01/beam_wall_01_disp_1k.png
+SHA-256 dae445d140f7e22fec04d7a55c29ae389aa432bc9cc9a03b7700eadbaeb82fb7
+exterior_wall_cladding_02 / Charlotte Baglioni / https://polyhaven.com/a/exterior_wall_cladding_02
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/exterior_wall_cladding_02/exterior_wall_cladding_02_diff_1k.png
+SHA-256 1c91c32619310cab3731d40b6b2c730599156cb6c2ae5d078d269095d3949bc8
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/exterior_wall_cladding_02/exterior_wall_cladding_02_nor_dx_1k.png
+SHA-256 3c586ad4eacddfdc55ecb4f7bb248b85cc20dde63a3ecde6cde519129405a86f
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/exterior_wall_cladding_02/exterior_wall_cladding_02_arm_1k.png
+SHA-256 db243059e6f2866690308bd4be4b9f20389986775c7bde710dbc8dcae076e5e6
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/exterior_wall_cladding_02/exterior_wall_cladding_02_disp_1k.png
+SHA-256 597a25a129420bff8bbfd426b2ed04d0a683dcf8c7bed7a3242bcde728f2be0b
+clay_block_wall / Amal Kumar / https://polyhaven.com/a/clay_block_wall
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/clay_block_wall/clay_block_wall_diff_1k.png
+SHA-256 4aa999a0a01ab786e75a1acc9eceb245e18d08e292637302bc53acba45822a16
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/clay_block_wall/clay_block_wall_nor_dx_1k.png
+SHA-256 554a6bfed3db06dd679d12f1cb95730410fd94d1d622001ac5525f0fb476745a
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/clay_block_wall/clay_block_wall_arm_1k.png
+SHA-256 428d8e1e5e8001fa64d9f0f96ab1586fb75b36a23e1672598a9474c2a09b3863
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/clay_block_wall/clay_block_wall_disp_1k.png
+SHA-256 4d9867b8e74058e64161aed70ec4c1badf50558a5bfb9bf38adaa170a9363cd5
+corrugated_iron_03 / Charlotte Baglioni / https://polyhaven.com/a/corrugated_iron_03
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron_03/corrugated_iron_03_diff_1k.png
+SHA-256 a2b1abef891e63a939bafe20fbd7779eeb16681f0932f29d657509884a0180d3
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron_03/corrugated_iron_03_nor_dx_1k.png
+SHA-256 e8c22f632935d5605fb4055fff492e8f98387f3731137251e372a1307d7e0a90
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron_03/corrugated_iron_03_arm_1k.png
+SHA-256 78ddb4f62385a166a65bbb78dd558b60f1a7f7be4e7a7e252478c3bd7ea1813d
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/corrugated_iron_03/corrugated_iron_03_disp_1k.png
+SHA-256 eb4accccde1eeacc7887eb1c7d75cac170b358907d60b2f1f1092a88b88e76f6
+raw_plank_wall / Dimitrios Savva / https://polyhaven.com/a/raw_plank_wall
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/raw_plank_wall/raw_plank_wall_diff_1k.png
+SHA-256 45b19249f28066c15737dda8d5c3273c0906d7f1d7e27eaedf3cfc245bec55fe
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/raw_plank_wall/raw_plank_wall_nor_dx_1k.png
+SHA-256 15785491a0b98c9dfc7bc63358c9991780f2e2f402838311cd76edb98cbed6e2
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/raw_plank_wall/raw_plank_wall_arm_1k.png
+SHA-256 f1c837c66e2ef78a00070d16d24954265d5296735e854420743aba079d2d5939
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/raw_plank_wall/raw_plank_wall_disp_1k.png
+SHA-256 f6e5c00cfac0204e1c66cbbe62922bd40ebc8ccf16ee446ae025db082831409d
+precast_concrete_wall / Dimitrios Savva / https://polyhaven.com/a/precast_concrete_wall
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/precast_concrete_wall/precast_concrete_wall_diff_1k.png
+SHA-256 5fd3f827c42845f7530267953b4e1813dbc5634ce0be6fcb785c490105eb3718
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/precast_concrete_wall/precast_concrete_wall_nor_dx_1k.png
+SHA-256 c46e367d93cd150bbe8ee1f911cc8826dc200795e3aa2792cc147b79d106e69b
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/precast_concrete_wall/precast_concrete_wall_arm_1k.png
+SHA-256 e1166e1e34613c6ac0ecfef90a8d371522347aa918984fdc35b0d9701c909d62
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/precast_concrete_wall/precast_concrete_wall_disp_1k.png
+SHA-256 28328ed20b4e1d2c973366370aff06de7fdbf5c4afcf2fab68810706a254191f
+End of regional cladding.

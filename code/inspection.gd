@@ -152,6 +152,7 @@ func run(app):
 	await draw(22)
 	await shot("01-deployment")
 	record("Ray queries %s / scene instances %d / frames %d"%[game.lighting.rays.capable,game.lighting.rays.active_count,game.lighting.rays.dispatched])
+	if "--districts" in args: await _districts()
 	if "--sandbox" in args:
 		await _sandbox()
 	if "--lighting" in args:
@@ -178,6 +179,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
+		elif "--districts" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:
@@ -324,6 +326,90 @@ func _sandbox():
 	await choose("Leave")
 	await _field_ready("brief")
 	check(game.mode=="brief" and not game.sim.sandbox and game.cfg==config and game.sim.cfg==game.cfg,"Leave without overwriting deployment")
+
+# [FICTIONAL] Controlled composition study. Change only the map and the
+# normal player camera. Use the same seed, clock, weather and ground heights.
+func _district_view(at:Vector2,height:float,distance:float,angle:float,tilt:float):
+	var lens=game.camera
+	lens.follows=false
+	lens.focus=at
+	lens.focus_height=height
+	lens.range_m=distance
+	lens.bearing=angle
+	lens.elevation=tilt
+	lens.cut()
+
+func _districts():
+	var original=game.cfg.duplicate()
+	for region in 5:
+		var name=game.Book.REGIONS[region]
+		game.cfg.region=region
+		game.cfg.weather=1
+		game.cfg.light=1
+		game.cfg.day_minutes=0
+		await game._load_field(false,true)
+		game.hidden=true
+		await draw(8)
+		_district_view(Vector2.ZERO,0.,740.,.0,1.54)
+		await draw(17)
+		var keys={}
+		var score=-INF
+		var house
+		var chosen
+		var desired=[["lime","stone","chapel"],["pine","timber","birch"],["estate","town","flats"],["adobe","plaza","sand"],["lodge","tin","birch"]][region]
+		for plot in game.hamlet._lots:
+			if plot.car: continue
+			var mesh=plot.node.mesh.resource_path.get_file().get_basename()
+			keys[mesh]=keys.get(mesh,0)+1
+			var p=Vector2(plot.node.position.x,plot.node.position.z)
+			var current=(10 if mesh in desired else 0)-absf(p.length()-144.)*.04
+			if plot.node.has_node("Exterior"): current+=7.
+			if current>score:
+				score=current
+				house=plot.node
+				chosen=plot
+		record("District %s, %d minor roads, %d civilian plots, %s"%[name,game.terrain.lanes.size(),game.hamlet._lots.size(),keys])
+		check(house!=null and keys.size()>=3,"Street variety in "+name)
+		await shot("plan-"+name)
+		if not house: continue
+		var center=Vector2(house.position.x,house.position.z)
+		var front=house.rotation.y+PI
+		_district_view(center,2.4,148.,front+.6,.74)
+		await draw(18)
+		await shot("quarter-"+name)
+		var extent=house.mesh.get_aabb().size
+		if house.has_node("Exterior"):
+			extent.y=maxf(extent.y,house.get_node("Exterior").mesh.get_aabb().end.y)
+		var side=1. if region%2 else -1.
+		var distance=clampf(extent.length()*1.59,25.,50.)
+		var pixel=Vector2.INF
+		var span=house.mesh.get_meta("plot")
+		for view in [[.51,.35],[-.54,.38],[.28,.51],[-.22,.57],[.46,.74],[.0,1.24]]:
+			_district_view(center,extent.y*.49,distance,front+side*view[0],view[1])
+			await draw(3)
+			for x in [.0,.21,-.21]:
+				var face=Vector3(x*span.x,extent.y*.43,-.49*span.y)
+				var at=game.camera.unproject_position(house.to_global(face))
+				if not Rect2(Vector2.ZERO,size).has_point(at): continue
+				var pick=preload("res://code/sandbox_pick.gd").mark(game,at,game.camera.ground_at(at),false)
+				if pick.lot==chosen.key:
+					pixel=at
+					break
+			if pixel.is_finite(): break
+		check(pixel.is_finite(),"Clear view of "+name+" house")
+		if not pixel.is_finite(): continue
+		await draw(16)
+		await shot("house-"+name)
+		await key(KEY_F)
+		await click(pixel)
+		await draw(7)
+		check(chosen.breached,"Test shot reached the selected "+name+" wall")
+		await shot("break-"+name)
+		await draw(52)
+		await shot("cut-"+name)
+	game.cfg=original
+	await game._load_field(true)
+	await draw(5)
 
 func _landscapes():
 	for scene in [["Forest","Dawn","Clear",0],["Desert","Dusk","Clear",8],["Village","Day","Rain",9]]:

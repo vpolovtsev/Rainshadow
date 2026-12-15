@@ -16,6 +16,7 @@ static func _check(out:Dictionary,box:AABB,transform:Transform3D,id:int=0,snap=f
 	if distance>=out.nearest: return
 	out.nearest=distance
 	out.id=id
+	out.lot=0
 	out.contact=point
 	var center=transform.origin if snap else point
 	out.pos=Vector2(center.x,center.z)
@@ -27,7 +28,7 @@ static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 	var cam=app.camera
 	var eye:Vector3=cam.project_ray_origin(screen)
 	var dir:Vector3=cam.project_ray_normal(screen)
-	var out={id=0,contact=Vector3.INF,pos=p,eye=eye,dir=dir,nearest=cam.far*cam.far}
+	var out={id=0,lot=0,contact=Vector3.INF,pos=p,eye=eye,dir=dir,nearest=cam.far*cam.far}
 	if bare: return out
 	if p.is_finite():
 		var end=Vector3(p.x,app.terrain.height(p),p.y)
@@ -50,9 +51,16 @@ static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 			var box=_bounds(SPAN[e.kind])
 			if e.air: box.position.y-=box.size.y*.5
 			_check(out,box,root.global_transform,id)
-	for lot in app.hamlet._lots:
+	for i in app.hamlet._lots.size():
+		var lot=app.hamlet._lots[i]
 		var house=lot.node
+		var before=out.nearest
 		_check(out,house.mesh.get_aabb(),house.global_transform)
+		if out.nearest<before:
+			# A projecting roof or balcony still belongs to this plot.
+			var rect=app.hamlet.obstacles[i]
+			out.pos=out.pos.clamp(rect.position,rect.end)
+			out.lot=lot.key
 	for wall in app.hamlet.borders:
 		_check(out,wall.node.mesh.get_aabb(),wall.node.global_transform)
 	for batch in app.growth.stands.blocks.values():

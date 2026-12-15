@@ -32,7 +32,7 @@ func prepare(material:ShaderMaterial):
 	exposed.shader=Surface
 	chips=ShaderMaterial.new()
 	chips.shader=Fragment
-	for slot in [&"fractures",&"pigments",&"relief",&"courtyard",&"finishes",&"exposure_maps",&"window_marks",&"frost",&"dusk"]:
+	for slot in [&"district_id",&"district_faces",&"district_detail",&"fractures",&"pigments",&"relief",&"courtyard",&"finishes",&"exposure_maps",&"window_marks",&"frost",&"dusk"]:
 		var value=original.get_shader_parameter(slot)
 		if value==null: continue
 		exposed.set_shader_parameter(slot,value)

@@ -14,7 +14,9 @@ with tempfile.TemporaryDirectory(prefix='balance-check-',dir=scratch) as tmp:
     folder=Path(tmp)
     for ext in ['exe','pck']:
         name = 'Rainshadow.'+ext
-        os.link(root/'player'/name,folder/name)
+        # Windows denies cleanup of an executable hard link while another
+        # replay is running the installed image. Keep this image private.
+        (shutil.copyfile if ext == 'exe' else os.link)(root/'player'/name,folder/name)
     source = root/'player'/'balance.json'
     local = folder/'balance.json'
     log = folder/'result.log'

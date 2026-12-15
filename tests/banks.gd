@@ -206,7 +206,13 @@ func turf(t):
 		scatter.resettle(CENTER,8.)
 		paired=paired and layer.multimesh.instance_count==count and full.offsets[first]!=offset
 	expect(paired and seeded and count>0 and count<=19,"%d rooted clods with soil crumbs share the same flight seed, first contact and following hop"%count)
-	scatter.scatter(Vector2(.0,96.),2.,"earth",.0,2)
+	# The bare fixture has no implicit roads. Install one asphalt length
+	# and prove the sample switches from soft soil to continuous pavement.
+	var street=Vector2(.0,96.)
+	expect(t.soft_ground(street)>.95,"blank terrain carries no hidden central road")
+	t._bin(Vector4(0.,67.,0.,125.),t._paving,20.)
+	expect(t.soft_ground(street)==0.,"fixture road is paved")
+	scatter.scatter(street,2.,"earth",.0,2)
 	var clear=not scatter.patches.back().has("turf")
 	t._region=3
 	scatter.scatter(CENTER,4.,"earth",.0,2)

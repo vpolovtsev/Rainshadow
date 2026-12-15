@@ -26,6 +26,7 @@ func prime(key:String):
 		material.shader=Film
 		material.set_shader_parameter("fractures",preload("res://assets/structures/fractures.dds"))
 		material.set_shader_parameter("movement",ImageTexture.create_from_image(moves))
+		material.set_shader_parameter("district_faces",preload("res://assets/structures/district.dds"))
 		material.set_shader_parameter("pigments",preload("res://assets/structures/stone.dds"))
 	prepared[key]=load(DIRECTORY+key+".res")
 	if key not in ["station4","station5"]:

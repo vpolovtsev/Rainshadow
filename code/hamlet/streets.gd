@@ -2,13 +2,15 @@ extends RefCounted
 # [FICTIONAL] Procedural world, surface response and animation use authored game values.
 
 const COLLECTIONS = [
-	["chapel", "lime", "lime", "byre", "byre", "stone", "pine", "shop", "works"],
-	["pine", "pine", "birch", "timber", "timber", "stone", "byre", "works"],
-	["town", "estate", "estate", "flats", "town", "chapel", "shop", "works"],
-	["adobe", "adobe", "sand", "plaza", "sand", "works", "tin"],
-	["lodge", "lodge", "pine", "birch", "tin", "works", "timber"],
+	["chapel","lime","byre","stone","lime","stone","byre","shop","works"],
+	["pine","pine","birch","timber","timber","byre","works"],
+	["town","estate","estate","flats","town","flats","shop","works"],
+	["adobe","adobe","sand","plaza","sand","plaza","works"],
+	["lodge","lodge","lodge","tin","tin","works"],
 ]
-const DENSITY = [.73, .42, .945, .59, .44]
+const DENSITY = [.86,.68,.958,.88,.72]
+const PITCH = [Vector2(15.,22.),Vector2(17.,25.),Vector2(14.,18.),Vector2(14.,18.),Vector2(17.,22.)]
+const SETBACK = [Vector2(4.6,7.1),Vector2(5.1,10.5),Vector2(4.1,4.94),Vector2(3.98,5.1),Vector2(5.6,8.9)]
 const CARS = ["saloon", "wagon", "van"]
 var _rng = RandomNumberGenerator.new()
 # Cosmetic choices must not consume the generator that places obstacles.
@@ -34,12 +36,8 @@ func layout(hamlet, simulation, terrain):
 	_region = simulation.cfg.region
 	_rng.seed = int(simulation.cfg.seed)*691 + 173
 	_dressing.seed = int(simulation.cfg.seed)*6751 + 29
-	var end = simulation.half-11.0
-	for axis in [Vector2.DOWN, Vector2.RIGHT]:
-		_street(-axis*end,axis*end,true)
-	for start in simulation.starts:
-		if minf(absf(start.x),absf(start.y)) > .01:
-			_street(Vector2.ZERO, start+start.normalized()*48.0, true)
+	for line in simulation.ground.spokes:
+		_street(Vector2(line.x,line.y),Vector2(line.z,line.w),true)
 	for lane in terrain.lanes:
 		for i in range(1,lane.size()):
 			_street(lane[i-1],lane[i],false)
@@ -90,17 +88,19 @@ func _street(a: Vector2, b: Vector2, main: bool):
 		else:
 			front = Vector2(0,-signf(normal.y))
 		var yaw = atan2(-front.x,-front.y)
-		var cursor = _rng.randf_range(8.0,14.0)
+		var cursor = _rng.randf_range(7.0,12.0)
+		var pitch=PITCH[_region]
+		var setback=SETBACK[_region]
 		var previous = Vector3.INF
 		while cursor < length-5.0:
 			var anchor = a+direction*cursor
-			cursor += _rng.randf_range(16.5,20.0) if _region==2 else _rng.randf_range(16.0,23.0)
-			if _rng.randf() > DENSITY[_region]:
+			cursor += _rng.randf_range(pitch.x,pitch.y)
+			if _rng.randf() > DENSITY[_region]*_game.ground.roads.occupation(anchor):
 				continue
 			var key = _pick(COLLECTIONS[_region])
 			var size = _village.plot(key)
 			var ext = _extent(size,front)
-			var offset = (3.5 if main else 2.7)+_rng.randf_range(4.5,7.4)+normal.abs().dot(ext)*.5
+			var offset = (3.5 if main else 2.7)+_rng.randf_range(setback.x,setback.y)+normal.abs().dot(ext)*.5
 			var center = anchor + normal*offset
 			var rect = Rect2(center-ext*.5,ext)
 			var parcel = rect.merge(Rect2(center+front*(size.y*.5+3.6),Vector2.ZERO)).grow(.89)
@@ -120,7 +120,7 @@ func _street(a: Vector2, b: Vector2, main: bool):
 			var lane = Geometry2D.get_closest_point_to_segment(gate,a,b)
 			_drive(door,front,gate,lane,3.5 if main else 2.7,half_width,floor_y)
 			_surround(center,front,across,size,half_width,key=="works")
-			if _rng.randf() < .4 and size.x>9 and key!="works" and _region!=2:
+			if _region in [0,1] and _rng.randf() < .4 and size.x>9 and key!="works":
 				var site = door+front*2.92
 				var h = _land.height(site)
 				if absf(_land.height(site-across*4.3)-h)<.29 and absf(_land.height(site+across*4.3)-h)<.29:
@@ -128,6 +128,8 @@ func _street(a: Vector2, b: Vector2, main: bool):
 			if _rng.randf() < .62:
 				var side_site = door + front*1.56 + across*size.x*.305
 				var prop = "yard0" if key=="works" else ("yard1" if _region==2 else _pick(["yard1","yard2"]))
+				# A wet or frozen yard gets bins in place of the washing line.
+				if prop=="yard2" and (_region==4 or preload("res://code/book.gd").weather(_game.cfg) in [2,3]): prop="yard1"
 				_village.furnish(prop,side_site,yaw,_land.height(side_site),143.)
 			_frontage(key,door,front,across,size.x,yaw)
 			if _rng.randf() < (.44 if _region==2 else .29):
@@ -177,6 +179,8 @@ func _frontage(key: String, door: Vector2, front: Vector2, across: Vector2, widt
 		item = "cycle"
 	elif _region==3:
 		item = "succulents"
+	elif _region==4:
+		item = "yard0"
 	elif choice > .86 and width > 9.25:
 		item = "yard2" if _region!=2 else "yard1"
 	var reach = _dressing.randf_range(1.24,2.11)

@@ -61,7 +61,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -80,6 +80,14 @@ def main():
             assert target.is_file(),(path,href)
             links+=1
     print('PASS',links,'local documentation links')
+    atlas_dir=ROOT/'design/atlas'
+    for place in ('Village','Forest','City','Desert','Tundra'):
+        for view in ('before','plan','quarter','house','break','cut'):
+            frame=atlas_dir/(view+'-'+place+'.webp')
+            header=frame.read_bytes()[:30]
+            assert header[:4]==b'RIFF' and header[8:16]==b'WEBPVP8 ',frame
+            assert int.from_bytes(header[26:28],'little')==1920 and int.from_bytes(header[28:30],'little')==1080,frame
+    print('PASS 30 native atlas images')
     if source_only:
         assert (ROOT/'assets/terrain/rut_grain.bin').stat().st_size==1024*1024*4
         atlas=(ROOT/'assets/cards.bin').read_bytes()

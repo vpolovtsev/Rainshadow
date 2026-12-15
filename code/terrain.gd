@@ -71,8 +71,8 @@ func setup(sim) -> void:
 	_parcels = _map("parcels.bin", Image.FORMAT_RGBA8)
 	_elevation = ImageTexture.create_from_image(_contour)
 	_cover = ImageTexture.create_from_image(_parcels)
-	_layout(sim, rng)
-	_index_network(sim.ground.spokes)
+	_layout(sim)
+	_index_network(sim.ground.spokes,sim.ground.roads.course)
 	_work_map = ImageTexture.create_from_image(_table(Image.FORMAT_RGBAF, CELLS + 256))
 	_spoil = Image.create_from_data(SPOIL_EDGE,SPOIL_EDGE,false,Image.FORMAT_RG8,FileAccess.get_file_as_bytes(DATA+"spoil.bin"))
 	_mounds = ImageTexture.create_from_image(_spoil)
@@ -170,51 +170,12 @@ func _scans() -> void:
 	_surface.set_shader_parameter("detail", detail)
 
 
-func _layout(sim, rng: RandomNumberGenerator) -> void:
+func _layout(sim) -> void:
 	_yards.append(Vector4(0, 0, _base(Vector2.ZERO), 30.0))
 	for yard: Vector4 in sim.ground.yards:
 		yard.z = _base(Vector2(yard.x,yard.y))
 		_yards.append(yard)
-	var axes = [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]
-	var reach = PackedFloat32Array()
-	for i in 4:
-		reach.append(rng.randf_range(110.0, 155.0))
-	for i in 4:
-		var next = (i + 1) % 4
-		var a: Vector2 = axes[i] * reach[i]
-		var b: Vector2 = axes[next] * reach[next]
-		var bend = 0.97 if _region == 2 else rng.randf_range(0.66, 0.99)
-		var corner = (a + b) * bend
-		var close_in = 0.88 if _region == 2 else rng.randf_range(0.57, 0.80)
-		var left = a.lerp(corner, close_in)
-		var right = b.lerp(corner, close_in)
-		var lane = PackedVector2Array([a, left])
-		for k in range(1, 4):
-			var t = k * 0.25
-			lane.append(left.lerp(corner, t).lerp(corner.lerp(right, t), t))
-		lane.append(right)
-		lane.append(b)
-		lanes.append(lane)
-		# A branching farm lane meets the approach road beyond the bend.
-		var outpost: Vector2 = axes[i] * sim.half * rng.randf_range(0.59, 0.75)
-		# Rural spurs join the straight before the village, not the middle
-		# of a building plot or the outside of a blind bend.
-		for home: Vector2 in sim.starts:
-			if outpost.distance_squared_to(home) < 35.*35.:
-				outpost = axes[i]*(home.dot(axes[i])-35.)
-				break
-		var mid = corner.lerp(outpost, 0.54) + axes[next] * rng.randf_range(8.0, 47.0)
-		var spur = PackedVector2Array([lane[3], lane[3].lerp(mid, 0.72)])
-		var exit = mid.lerp(outpost, 0.28)
-		for k in range(1, 4):
-			var t = k * 0.25
-			spur.append(spur[1].lerp(mid, t).lerp(mid.lerp(exit, t), t))
-		spur.append(exit)
-		spur.append(outpost)
-		lanes.append(spur)
-		if _region == 2:
-			lanes.append(PackedVector2Array([a * 0.5, a * 0.5 + b * 0.5, b * 0.5]))
-			lanes.append(PackedVector2Array([lane[1].lerp(a, 0.55), b * 0.5]))
+	lanes=sim.ground.roads.lanes
 
 
 func _table(format: int, entries: int) -> Image:
@@ -238,7 +199,7 @@ func _bin(segment: Vector4, buckets: Array[PackedVector4Array], radius: float, p
 			buckets[x + z * 64].append(segment)
 
 
-func _index_network(spokes: PackedVector4Array) -> void:
+func _index_network(spokes: PackedVector4Array, course:Dictionary) -> void:
 	_paving.resize(CELLS)
 	_gravel.resize(CELLS)
 	_bench.resize(CELLS)
@@ -253,17 +214,23 @@ func _index_network(spokes: PackedVector4Array) -> void:
 		_bin(yard, _bench, yard.w + 32.0, true)
 	var entries = CELLS
 	for i in CELLS:
-		entries += _paving[i].size() + _gravel[i].size() + _bench[i].size()
+		entries += 2*_paving[i].size() + _gravel[i].size() + _bench[i].size()
 	var data = _table(Image.FORMAT_RGBAF, entries)
 	var offset = CELLS
 	for i in CELLS:
-		var b = offset + _paving[i].size()
+		var b = offset + 2*_paving[i].size()
 		var c = b + _gravel[i].size()
 		var d = c + _bench[i].size()
 		if d == offset:
 			continue
 		data.set_pixel(i & 255, i >> 8, Color(offset, b, c, d))
-		for lines in [_paving[i], _gravel[i], _bench[i]]:
+		for line:Vector4 in _paving[i]:
+			var mark=course[line]
+			data.set_pixel(offset & 255,offset >> 8,Color(line.x,line.y,line.z,line.w))
+			offset+=1
+			data.set_pixel(offset & 255,offset >> 8,Color(mark.x,mark.y,0.,0.))
+			offset+=1
+		for lines in [_gravel[i], _bench[i]]:
 			for line: Vector4 in lines:
 				data.set_pixel(offset & 255, offset >> 8, Color(line.x, line.y, line.z, line.w))
 				offset += 1

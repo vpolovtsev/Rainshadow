@@ -7,6 +7,9 @@ const OUT = "res://assets/structures/"
 func _init():
 	var args = OS.get_cmdline_user_args()
 	DirAccess.make_dir_recursive_absolute(OUT)
+	if "regions" in args:
+		for atlas in ["district","district_detail"]:
+			_pack_dds(atlas,7,1024,"res://.work/regional/")
 	if "plates" in args:
 		for atlas in ["stone", "relief"]:
 			_pack_dds(atlas)
@@ -28,6 +31,20 @@ func _init():
 		if total!=18:
 			quit(1)
 			return
+	if "fittings" in args:
+		var folder="res://.work/fittings/objects/"
+		DirAccess.make_dir_recursive_absolute(OUT+"fittings/")
+		var count=0
+		for file in DirAccess.get_files_at(folder):
+			if file.ends_with(".meshdata"):
+				if _pack_mesh(file,folder,"fittings/")<=0:
+					quit(1)
+					return
+				count+=1
+		if count!=24:
+			quit(1)
+			return
+		print("Packed ",count," regional meshes")
 	if "meshes" in args:
 		var total = 0
 		var tris = 0
@@ -51,7 +68,7 @@ func _courtyard(i: int) -> Image:
 	im.resize(1024,1024,Image.INTERPOLATE_LANCZOS)
 	return im
 
-func _pack_dds(name: String, count: int = 16, size: int = 1024):
+func _pack_dds(name: String, count: int = 16, size: int = 1024, dir: String = "res://plates/"):
 	# Native DX10 texture arrays avoid atlas bleed in distant, anisotropic mips.
 	var path = OUT + name + ".dds"
 	var out = FileAccess.open(path, FileAccess.WRITE)
@@ -62,7 +79,7 @@ func _pack_dds(name: String, count: int = 16, size: int = 1024):
 		98, 3, 0, count, 0]).to_byte_array())
 	assert(out.get_position() == 148)
 	for i in count:
-		var im = _courtyard(i) if name == "courtyard" else Image.load_from_file("res://plates/%s%d.png" % [name, i])
+		var im = _courtyard(i) if name == "courtyard" else Image.load_from_file(dir+"%s%d.png" % [name, i])
 		assert(im.get_width()==size and im.get_height()==size)
 		im.convert(Image.FORMAT_RGBA8)
 		im.generate_mipmaps()
@@ -74,7 +91,7 @@ func _pack_dds(name: String, count: int = 16, size: int = 1024):
 	assert(texture is Texture2DArray and texture.get_layers() == count and texture.get_width() == size)
 	print(path, " : ", texture.get_layers(), " layers, BC7 mips")
 
-func _pack_mesh(file: String,folder="res://objects/") -> int:
+func _pack_mesh(file: String,folder="res://objects/",subdir="") -> int:
 	var input = FileAccess.open(folder + file, FileAccess.READ)
 	var nv = input.get_32()
 	var ni = input.get_32()
@@ -91,13 +108,13 @@ func _pack_mesh(file: String,folder="res://objects/") -> int:
 	if plot.x > 0:
 		mesh.set_meta("plot", plot)
 	var hinge = Vector2(input.get_float(), input.get_float())
-	if folder!="res://objects/":
+	if folder!="res://objects/" and subdir.is_empty():
 		if hinge==Vector2.ZERO: return -1
 		var previous=load(OUT+file.get_basename()+".res")
 		if previous.get_meta(&"plot")!=plot or previous.surface_get_array_index_len(0)!=ni: return -1
 	if hinge != Vector2.ZERO:
 		mesh.set_meta("hinge", hinge)
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
-	var error = ResourceSaver.save(mesh, OUT + file.get_basename() + ".res", ResourceSaver.FLAG_COMPRESS)
+	var error = ResourceSaver.save(mesh, OUT + subdir + file.get_basename() + ".res", ResourceSaver.FLAG_COMPRESS)
 	assert(error == OK)
 	return ni / 3

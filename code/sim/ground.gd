@@ -67,10 +67,11 @@ func protection(p:Vector2) -> float:
 			if border.spans[bay]: result = minf(result,border.protection)
 	return result
 var half: float
+var roads = preload("res://code/sim/routes.gd").new()
 var spokes = PackedVector4Array()
 var yards = PackedVector4Array()
 
-func setup(size: float, starts: Array):
+func setup(size: float, starts: Array, region:int=0, seed_value:int=0):
 	plots.clear()
 	permanent.clear()
 	houses.clear()
@@ -84,13 +85,11 @@ func setup(size: float, starts: Array):
 	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	grid.jumping_enabled = true
 	grid.update()
-	spokes.clear()
+	roads.layout(size,starts,region,seed_value)
+	spokes=roads.paving
 	yards.clear()
 	for start: Vector2 in starts:
 		yards.append(Vector4(start.x,start.y,0.,48.))
-		if minf(absf(start.x),absf(start.y)) > .01:
-			var end = start+start.normalized()*50.
-			spokes.append(Vector4(0.,0.,end.x,end.y))
 	scars.clear()
 	shelter.clear()
 
@@ -244,7 +243,7 @@ func mark(p: Vector2, radius: float):
 # terrain passes spatially binned subsets; the simulation has at most ten.
 # Match the arc and local width correction in terrain/relief.gdshaderinc.
 static func paved_distance(p: Vector2, roads: PackedVector4Array, plots: PackedVector4Array) -> float:
-	var paved = minf(absf(p.x),absf(p.y))
+	var paved = 20.
 	for line in roads:
 		var q = Geometry2D.get_closest_point_to_segment(p,Vector2(line.x,line.y),Vector2(line.z,line.w))
 		paved = minf(paved,p.distance_to(q))
@@ -263,7 +262,7 @@ static func paved_distance(p: Vector2, roads: PackedVector4Array, plots: PackedV
 	return paved
 
 func surface(p: Vector2) -> float:
-	var pace = 1.13 if paved_distance(p,spokes,yards)<3.5 else 1.0
+	var pace = 1.13 if paved_distance(p,roads.near(p),yards)<3.5 else 1.0
 	var key = Vector2i((p/DAMAGE_CELL).floor())
 	if scars.has(key):
 		var r = 1.22

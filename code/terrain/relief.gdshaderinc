@@ -30,18 +30,24 @@ ivec4 rs_bounds(vec2 p) {
 
 // Paving and gravel distances from centre, chainage and next crossing.
 vec4 rs_routes(vec2 p, ivec4 limits) {
-	vec4 tracks = abs(p.x) < abs(p.y) ? vec4(abs(p.x), 19.0, p.y, abs(p.y))
-									 : vec4(abs(p.y), 19.0, p.x, abs(p.x));
+	// The same segments determine movement, grading and the material.
+	vec4 tracks = vec4(20.,19.,0.,20.);
+	float road_id = -1.;
 	for (int i = limits.x; i < limits.z; i++) {
 		vec4 line = texelFetch(rs_network, rs_texel(i), 0);
 		vec2 d = line.zw - line.xy;
 		float t = clamp(dot(p - line.xy, d) / dot(d, d), 0.0, 1.0);
 		float dist = length(p - line.xy - d * t);
 		if (i < limits.y) {
-			tracks.w = min(tracks.w, max(dist, tracks.x));
+			// Continue stripes through bends. Only a different street
+			// interrupts the paint, even when a curve has short segments.
+			i++;
+			vec2 chain=texelFetch(rs_network,rs_texel(i),0).xy;
+			if (road_id!=chain.y) tracks.w=min(tracks.w,max(dist,tracks.x));
 			if (dist < tracks.x) {
 				tracks.x = dist;
-				tracks.z = t * length(d);
+				tracks.z = chain.x+t*length(d);
+				road_id=chain.y;
 			}
 		} else {
 			tracks.y = min(tracks.y, dist);

@@ -64,7 +64,7 @@ func setup(config: Dictionary, free_play:bool=false):
 	var rng = RandomNumberGenerator.new()
 	rng.seed = cfg.seed
 	Territory.layout(self, rng)
-	ground.setup(half, starts)
+	ground.setup(half,starts,int(cfg.region),int(cfg.seed))
 	for i in cfg.players:
 		var team = i if cfg.ffa else i % 2
 		var player = {id=i, team=team, faction=(cfg.faction + i) % 4, credits=float(Book.rules.opening_credits),

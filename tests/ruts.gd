@@ -226,7 +226,8 @@ func axles():
 	expect(count==24 and same and verified==96,"96 contact endpoints on the actual rear axle of 24 moving variants")
 	expect(below and resumed,"the surface follows the marks and a long jump makes no connecting stripe")
 	field.ruts.clear()
-	var pair=Vector2(0.,-58.)
+	# Sample the straight length approaching this map's first gate.
+	var pair=sim.starts[0]+front*55.
 	expect(field.soft_ground(pair)==0. and field.soft_ground(start)>.6,"soft field off the paved street")
 	var sample=sim.create(sim.players[0],13,false,start,0.)
 	var vehicle=art.spawn(sample)
