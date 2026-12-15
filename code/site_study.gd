@@ -35,6 +35,9 @@ var inside
 const BEAT=60
 const DEPART=BEAT*6
 const PERIOD=BEAT*12
+# The last wall falls at 5 s. Give the late dust a clear frame before
+# the next cycle restores the room and its contact shadow.
+const DAMAGE_CYCLE=13.5
 
 # [FICTIONAL] K follows a complete wall, N visits the street models.
 # Reuse the exact atlas, shelf survey and moving pieces from live play.
@@ -262,7 +265,7 @@ func pose(game,t:float,dt:float,clock:float):
 			status="OCCUPIED    /    "+("CROSSING" if inside.moving else ("READING" if inside.member.gear.focus>.52 else "AT REST"))
 		4: _pass(game,t,clock)
 		3:
-			var beat=fposmod(t,9.)
+			var beat=fposmod(t,DAMAGE_CYCLE)
 			var breached=beat>=2.1 and order<4
 			fallen=beat>=5.
 			e.hp=e.max_hp*(.22 if breached else (1.-.53*smoothstep(.45,1.89,beat)))
@@ -281,9 +284,12 @@ func pose(game,t:float,dt:float,clock:float):
 					piece.set_instance_shader_parameter("fall_time",-10. if released_panels else start)
 			if fallen: game.hamlet.chips.clear(piece)
 			piece.set_instance_shader_parameter("demolish",fallen)
-			piece.visible=beat<6.56
+			# Loose panels are children of the original shell. Keep that
+			# parent visible for the whole motion, even after the cut.
+			var settled=5.+(game.hamlet.Pieces.LIFETIME if order<6 else 1.56)
+			piece.visible=beat<settled
 			if piece.contact: piece.contact.visible=beat<5.73
 			rubble.visible=beat>5.15
-			status="RUBBLE" if beat>=6.56 else ("COLLAPSE" if fallen else ("BREACH" if breached else "DAMAGE"))
+			status="RUBBLE" if beat>=settled else ("COLLAPSE" if fallen else ("BREACH" if breached else "DAMAGE"))
 	game.company.pose_site(piece,e,dt,t,game.camera.global_position)
-	if piece.wreck and fallen: piece.wreck.visible=fposmod(t,9.)<5.73
+	if piece.wreck and fallen: piece.wreck.visible=fposmod(t,DAMAGE_CYCLE)<5.73

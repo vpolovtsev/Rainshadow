@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -154,6 +154,31 @@ def main():
             matched.add(hashlib.sha256(data).digest())
     assert len(matched)==38
     print('PASS seventeen room pairs and two diffuse light comparisons')
+    falling=['estate','shop','lodge','front-estate','full-estate','full-shop','front-works','full-works',
+             'front-timber','full-lodge','front-adobe','full-chapel']
+    matched=set()
+    for key in falling:
+        for era in ('old','new'):
+            file=atlas_dir/'fall'/f'{key}-{era}.webp'
+            data=file.read_bytes()
+            assert data[8:16]==b'WEBPVP8 ' and data[:4]==b'RIFF',file
+            assert tuple(int.from_bytes(data[i:i+2],'little') for i in (26,28))==(1920,1080),file
+            matched.add(hashlib.sha256(data).digest())
+    for key in falling[:3]:
+        file=atlas_dir/'fall'/f'{key}.mp4'
+        data=file.read_bytes()
+        assert data[4:8]==b'ftyp' and b'avc1' in data[:65536],file
+        # The single track has both views. The sample size box records
+        # either a constant byte size or one size per displayed frame.
+        start=data.index(b'stsz')
+        assert int.from_bytes(data[start+12:start+16],'big')==270,file
+        sizes=data.index(b'avc1',data.index(b'stsd')+4)
+        assert tuple(int.from_bytes(data[i:i+2],'big') for i in (sizes+28,sizes+30))==(2560,720),file
+        matched.add(hashlib.sha256(data).digest())
+    assert len(matched)==27
+    motion=ROOT/'assets/structures/loose/motion.bin'
+    assert motion.stat().st_size==141*1024*8
+    print('PASS twelve pairs of collapse views, three synchronized clips and the panel motion atlas')
     for name in ('stride','playback'):
         file=atlas_dir/(name+'.webp')
         data=file.read_bytes()[:30]
@@ -169,6 +194,13 @@ def main():
         assert atlas[:8]==b'\x89PNG\r\n\x1a\n' and atlas[16:24]==b'\x00\x00\x07\xd0\x00\x00\x04\x00'
         print('PASS checkout assets without local archive')
         return
+    masonry=ROOT/'reference/masonry'
+    record=(masonry/'SOURCES.txt').read_text(encoding='utf-8')
+    for name in ('rebar.jpg','aggregate.jpg','timber.jpg','wire.jpg'):
+        attribution=record.split('\n'+name+'\n',1)[1].split('\n\n')[0]
+        assert hashlib.sha256((masonry/name).read_bytes()).hexdigest() in attribution
+        assert 'commons.wikimedia.org/wiki/File:' in attribution and 'creativecommons.org/' in attribution
+    print('PASS four masonry and timber reference records')
     bays=ROOT/'reference/bays'
     record=(bays/'SOURCES.txt').read_text(encoding='utf-8')
     for name in ['stripped.jpg', 'derelict.jpg', 'sitting.jpg', 'kitchen.jpg', 'joinery.jpg', 'bench.jpg', 'logs.jpg', 'moose.jpg', 'missing.jpg', 'lath.jpg', 'leak.jpg']:

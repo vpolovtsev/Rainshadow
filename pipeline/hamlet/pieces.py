@@ -19,46 +19,60 @@ from prepare import single_sheet
 
 STAGE=ROOT/'.work/cards/loose'
 DIST=ROOT/'assets/structures/loose'
-FRAMES=81
+FRAMES=141
 COUNT=32
 LEVELS=16
 
 
 def palette():
-    # At rest up to release. Leading edges drop before the high trim. Settle
-    # into the permanent rubble after the first contact and a small rebound.
+    # [FICTIONAL] Local game animation. Adjacent sections use nearby phase
+    # indices. They move as a bent strip until the gaps begin to open.
     rng=np.random.default_rng(312109)
     film=np.empty((LEVELS*COUNT,2,FRAMES,4))
-    x=np.linspace(0.,1.6,FRAMES)
+    x=np.arange(FRAMES)/50.
     def smooth(z):
         v=np.clip(z,0,1)
         return v*v*(3.-2.*v)
     for j in range(LEVELS*COUNT):
         h=j//COUNT
-        delay=rng.uniform(.003,.148)+h*.0088
+        # Unequal strips give way in separate groups. A continuous
+        # gradient would shear every row of windows into the same curve.
+        lane=(j%COUNT)
+        segment=np.searchsorted([3,8,10,15,19,22,27,30],lane,side='right')
+        edge=[.716,.06,.827,.255,.191,.936,.44,.638,.206][segment]
+        tilt=[-.39,.884,.137,-.518,.137,-.739,.96,-.207,.812][segment]
+        stream=np.sin(segment*3.219+.83+h*.31)
+        # A floor starts giving way in one area first. Keep the sections
+        # above it lined up for a short time before they settle and tip.
+        delay=.016+.236*edge+.009*h+rng.uniform(.0,.105)
         t=np.maximum(0.,x-delay)
-        lift=rng.uniform(.05,.91)
-        fall=rng.uniform(10.9,14.4)
-        touch=(lift+np.sqrt(lift*lift+4.*fall*max(.14,h-.26)))/(2.*fall)
+        v0=rng.uniform(.08,.36)
+        g=rng.uniform(9.36,10.35)
+        d=max(.113,h-.351+rng.uniform(-.096,.128))
+        touch=(np.sqrt(v0*v0+2*g*d)-v0)/g
         free=np.minimum(t,touch)
-        grounded=np.maximum(0.,t-touch)
-        rotation=rng.uniform(1.04,3.87)
-        turn=rotation*(.17*free+.845*free*free+.068*smooth(grounded/.127))
-        axis=rng.normal(size=3)*[1.,.35,1.]
+        after=np.maximum(0.,t-touch)
+        ease=smooth(free/.443)
+        turn=free*(.104+.14*edge)+free**2*rng.uniform(.214,1.12)
+        turn+=rng.uniform(-.338,.331)*smooth(after/.173)
+        axis=np.array([.58+.39*stream,-.233*tilt,.722*tilt])
+        axis+=rng.normal(size=3)*[.313,.218,.395]
         axis/=np.linalg.norm(axis)
         spin=film[j,0]
         spin[:,:3]=axis*np.sin(.5*turn)[:,None]
         spin[:,3]=np.cos(.5*turn)
+        # Small lateral spread, with a low secondary pivot on contact.
+        # Debris moves into the authored ground pile while dust is active.
         v=film[j,1]
-        move=free*(.49+.89*free)+.135*smooth(grounded/.16)
-        v[:,0]=rng.uniform(-1.25,1.25)*move
-        v[:,2]=rng.uniform(-1.51,.82)*move
-        jump=.17*np.sin(np.minimum(1.,grounded/.179)*np.pi)
-        v[:,1]=lift*free-fall*free*free+jump
-        # Clear above-ground geometry before the temporary pass is retired.
-        sink=np.maximum(smooth(grounded/.37),smooth((x-1.236)/.306))
-        v[:,1]-=3.2*sink
-        v[:,3]=1.-sink
+        move=free*(.24+.24*free)*(.53+.47*ease)+.156*smooth(after/.264)
+        v[:,0]=(.355*tilt+rng.uniform(-.462,.51))*move
+        v[:,2]=(-.376+.219*stream+rng.uniform(-.384,.364))*move
+        rebound=rng.uniform(.018,.112)*np.sin(np.minimum(1.,after/.181)*np.pi)
+        v[:,1]=-v0*free-.5*g*free**2+rebound
+        settle=smooth(after/rng.uniform(.348,.472))
+        v[:,1]-=2.983*settle
+        v[:,3]=1.-settle
+        assert touch+delay<2.31 and np.isclose(v[-1,3],0.),(h,delay,touch)
     assert np.allclose(film[:,0,0],[0.,0.,0.,1.])
     assert np.allclose(film[:,1,0],[0.,0.,0.,1.])
     assert not film[:,1,-1,3].any()
@@ -153,7 +167,11 @@ def bake(key):
     np.maximum.at(hi,owners,values[:,:3])
     pivots=(lo+hi)*.5
     rng=np.random.default_rng(98413+sum(ord(c)*(i+3) for i,c in enumerate(key)))
-    motion=rng.integers(COUNT,size=groups)+COUNT*np.rint(pivots[:,1]).clip(0,LEVELS-1)
+    # Continuous phase around the 32-column loop. The instance's phase
+    # offset moves the first visible sag without changing the geometry.
+    channel=(pivots[:,0]*1.487+pivots[:,2]*.923+rng.uniform(-1.49,1.49,groups))
+    slot=np.rint(channel).astype('i')%COUNT
+    motion=slot+COUNT*np.rint(pivots[:,1]).clip(0,LEVELS-1)
     tag=np.c_[pivots,motion][owners]
     source=area(data,tri[keep])
     after=area(values,output)

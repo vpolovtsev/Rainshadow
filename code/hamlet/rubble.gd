@@ -2,13 +2,27 @@ extends RefCounted
 # [FICTIONAL] Per-model rubble was settled in the offline authoring project.
 # Units walk over the sampled surface. Deposits never close a cleared route.
 const Surface=preload("res://code/hamlet/rubble.gdshader")
-const PILES={
-	"housing":preload("res://assets/structures/loose/housing.res"),
-	"front":preload("res://assets/structures/loose/front.res"),
-	"workshop":preload("res://assets/structures/loose/workshop.res"),
-	"bay":preload("res://assets/structures/loose/bay.res"),
-	"low":preload("res://assets/structures/loose/low.res")
-}
+const DIRECTORY="res://assets/structures/loose/"
+const SMALL=["station4","station5","station6","station7","station8"]
+var profiles={}
+
+# The low utility deposit has a single form. Every windowed shell has a
+# matched front and full pile with a separate settled surface for each.
+static func profile(theme:String,split:bool) -> String:
+	if theme in SMALL: return "low"
+	if theme=="station1": return "front" if split else "housing"
+	if theme=="station2": return "bay" if split else "workshop"
+	return "ruin-"+theme+("-front" if split else "")
+
+func prime(theme:String):
+	for split in [false,true]:
+		var name=profile(theme,split)
+		if not profiles.has(name):
+			var model=load(DIRECTORY+name+".res")
+			assert(model and model.get_meta("shell")==("station4" if name=="low" else theme))
+			assert(model.get_meta("partial")==bool(split and name!="low"))
+			profiles[name]=model
+
 const CELL=16.
 var field
 var soft=false
@@ -26,6 +40,8 @@ func setup(terrain,winter=false):
 	finish.shader=Surface
 	finish.set_shader_parameter("pigments",preload("res://assets/structures/stone.dds"))
 	finish.set_shader_parameter("surface_detail",preload("res://assets/structures/relief.dds"))
+	finish.set_shader_parameter("mortar",preload("res://assets/structures/chips/mortar.dds"))
+	finish.set_shader_parameter("grit",preload("res://assets/structures/chips/grit.dds"))
 	finish.set_shader_parameter("frost",winter)
 	if field.has_method("bind_relief"): field.bind_relief(finish)
 
@@ -39,10 +55,9 @@ func retire(node,t:float):
 
 func place(parent:Node3D,span:Vector2,split:bool,theme:String,when:float,preview=false):
 	var pile=MeshInstance3D.new()
-	var shed=theme in ["station2","station3","tin","works","shop"]
-	var small=theme in ["station4","station5","station6","station7","station8"]
-	var key=("bay" if shed else "front") if split else ("low" if small else ("workshop" if shed else "housing"))
-	pile.mesh=PILES[key]
+	var key=profile(theme,split)
+	if not profiles.has(key): prime(theme)
+	pile.mesh=profiles[key]
 	pile.material_override=finish
 	pile.scale=Vector3(span.x*.1,minf(1.,span.y*.26),span.y*.125)
 	pile.extra_cull_margin=2.4

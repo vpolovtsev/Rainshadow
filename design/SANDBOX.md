@@ -16,6 +16,8 @@ Choose a landscape, seed, sky and time of day at deployment. Choose **Sandbox** 
 
 **[FICTIONAL]** In **Scenery**, pick **City → Housing block** or **Tundra → Lodge**. Turn the front toward the camera with **R** before placing it. Press **F** and use **Heavy** once on the building. Allow the dust to thin, then press **K** and lower the camera for a look inside. Use **Heavy** on the remaining half and **period** to step its descent. [Compare 17 buildings](atlas/rooms.html) or [open the notes and individual frames](INTERIORS.md).
 
+Try a workshop next. Compare its sheet roof with the timber lodge. After the second break, select a wheeled or tracked unit and give it a move order across the site. Watch the centre wheels take the load. [Play both versions together](atlas/fall.html) or [inspect the stills and ground tests](COLLAPSE.md).
+
 ## Watch the surface change
 
 On City streets, try a covered vehicle. Click two different places on its side. Choose Ruin and hold Shift on the next click, then use **period** to see how the top separates and how its edges gather on the road. Press **F3** for a clear frame. [Compare the two versions](atlas/salvage.html) or [review the test and sources](SCATTER.md).

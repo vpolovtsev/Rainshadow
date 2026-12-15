@@ -3,7 +3,7 @@ extends SceneTree
 # The player loads one indexed surface and a small map of walking heights.
 const WORK="res://.work/settle/"
 const OUT="res://assets/structures/loose/"
-const MODELS=["housing","front","workshop","bay","low"]
+var models={}
 
 func _initialize(): call_deferred("exercise")
 
@@ -70,6 +70,12 @@ func settle(key):
 		scene.add_child(node)
 		items.append(node)
 	for i in 300: await physics_frame
+	# A sliver balanced across two contact planes can keep rocking. Let
+	# the final small contacts dissipate without changing the initial drop.
+	for body in items:
+		body.linear_damp=3.23
+		body.angular_damp=4.1
+	for i in 96: await physics_frame
 	var awake=0
 	var retained=0
 	var output=[]
@@ -112,14 +118,23 @@ func package(key):
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	mesh.set_meta("grade",grade)
 	mesh.set_meta("pieces",k)
+	mesh.set_meta("shell",models[key][0])
+	mesh.set_meta("partial",models[key][1])
+	mesh.set_meta("notice","[FICTIONAL] Settled building geometry")
 	print(key," packed ",n," vertices   ",m/3," triangles")
 	return ResourceSaver.save(mesh,OUT+key+".res",ResourceSaver.FLAG_COMPRESS)==OK
 
 func exercise():
 	var args=OS.get_cmdline_user_args()
+	var record=JSON.parse_string(FileAccess.get_file_as_string(WORK+"models.json"))
+	if not record is Dictionary or not record.has("profiles") or record.profiles.size()!=43:
+		push_error("Generate the per-building profiles with settle.py")
+		quit(1)
+		return
+	models=record.profiles
 	var fails=0
-	for key in MODELS:
-		if not args.is_empty() and args[-1] in MODELS and not key in args: continue
+	for key in models:
+		if not args.is_empty() and args[-1] in models and not key in args: continue
 		if "pack" in args:
 			if not package(key): fails+=1
 		else:

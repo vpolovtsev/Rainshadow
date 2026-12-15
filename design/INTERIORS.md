@@ -2,6 +2,8 @@
 
 **[FICTIONAL]** Each room is an art layout for an original game building. Floor plans, damage, surfaces, animation and illumination use invented values. An opened house keeps the same gameplay footprint and occupancy rules as before.
 
+These captures document the room changes in release 61. See the [later collapse study](COLLAPSE.md) for the motion, dust and settled surfaces in release 62.
+
 [Compare all 17 street buildings and two lighting tests](atlas/rooms.html). Open the local page, choose a region, drag the divider or hold **B**. Left and right change buildings. Up and down change collections. The links below open individual captures on GitHub.
 
 | Example | Earlier | Revised |

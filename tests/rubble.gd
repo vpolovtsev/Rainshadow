@@ -16,18 +16,39 @@ func _initialize(): call_deferred("exercise")
 
 func panels():
 	var data=FileAccess.get_file_as_bytes(Pieces.DIRECTORY+"motion.bin")
-	var movie=Image.create_from_data(81,1024,false,Image.FORMAT_RGBAH,data)
+	var final_key=Pieces.COLUMNS-1
+	var movie=Image.create_from_data(Pieces.COLUMNS,1024,false,Image.FORMAT_RGBAH,data)
 	var intact=true
 	var worst=0.
+	var last_touch=0
+	var fastest=final_key
+	var heights=PackedFloat32Array()
+	heights.resize(16)
 	for row in 512:
 		var i=row*2
 		intact=intact and movie.get_pixel(0,i)==Color(0.,0.,0.,1.) and movie.get_pixel(0,i+1)==Color(0.,0.,0.,1.)
-		intact=intact and movie.get_pixel(80,i+1).a==0. and movie.get_pixel(80,i+1).g< -2.
-		for sample in range(0,81,3):
+		intact=intact and movie.get_pixel(final_key,i+1).a==0. and movie.get_pixel(final_key,i+1).g< -2.
+		# [FICTIONAL] Inspect every stored profile, including the longest
+		# upper-floor descent and its closing keys after the first contact.
+		var step=1
+		while step<final_key and movie.get_pixel(step,i+1).a>=.9995: step+=1
+		var tier=row/32
+		if step>=final_key-1: intact=false
+		heights[tier]+=float(step)*.02/32.
+		fastest=mini(fastest,step)
+		last_touch=maxi(last_touch,step)
+		if tier>=3:
+			var position=movie.get_pixel(20,i+1)
+			intact=intact and absf(position.r)<.11 and absf(position.b)<.12
+		for sample in range(0,Pieces.COLUMNS,3):
 			var q=movie.get_pixel(sample,i)
 			var rotation=Quaternion(q.r,q.g,q.b,q.a)
 			worst=maxf(worst,absf(rotation.length()-1.))
 	expect(intact and worst<.001,"512 turns start still, remain rigid and settle below grade")
+	var ascending=heights[0]<.41 and heights[15]>1.9
+	for h in range(1,16): ascending=ascending and heights[h]>heights[h-1]
+	expect(ascending and fastest>4 and last_touch<Pieces.COLUMNS-10,"later upper-floor arrivals and enough time to settle")
+	print("Contact by tier ",heights)
 	var library=Pieces.new()
 	var shadows=Scene.new()
 	shadows._falling.open()
@@ -86,7 +107,7 @@ func panels():
 	shadows._falling.gather(shadows,library,2.42)
 	expect(shadows.instances==moving,"paused panel shadows have no drift")
 	shadows.instances=[]
-	shadows._falling.gather(shadows,library,3.561)
+	shadows._falling.gather(shadows,library,2.+Pieces.LIFETIME-.01)
 	expect(shadows.instances.is_empty(),"last motion sample leaves no airborne shadows")
 	library.update(2.2)
 	library.update(2.2)
@@ -100,11 +121,131 @@ func panels():
 	for i in 6:
 		var last=library.active.pop_back()
 		last.node.free()
-	library.update(3.58)
+	library.update(2.+Pieces.LIFETIME+.01)
 	expect(library.active.size()==1 and library.active[0].part==Pieces.BACK,"two cuts retire independently")
 	subject.free()
-	library.update(3.7)
+	library.update(2.+Pieces.LIFETIME+.12)
 	expect(library.active.is_empty(),"preview close discards invalidated panel references")
+
+# [FICTIONAL] Exercise the real wheel and track suspension on a grade,
+# including a stationary rig over a new pile and its replacement plot.
+func support_revision(_p:Vector2) -> Vector2i:
+	return Vector2i(0,earth_revision)
+
+func carriage_checks(piles,scene,at:Vector2):
+	var fleet=preload("res://code/column.gd").new()
+	var resting={vel=Vector2.ZERO}
+	var rigs=[]
+	for design in [2,9]:
+		var rig=fleet.spawn({id=27+design,design=design,faction=0})
+		scene.add_child(rig)
+		rigs.append(rig)
+	var checks=[]
+	for path in 2:
+		checks.append({count=0,depth=0.,air=0.,both=0.,stops=0,fit=0.,ends=PackedFloat32Array()})
+	var settled=true
+	var motion=true
+	var range_ok=true
+	var highest=0.
+	var raised=0
+	var number=0
+	for key in piles.profiles:
+		var model=piles.profiles[key]
+		var theme=model.get_meta("shell")
+		var half=model.get_meta("partial")
+		var turn=number*.791
+		number+=1
+		var size=Vector2(10.8,8.9)
+		var pile=piles.place(scene,size,half,theme,1.)
+		pile.position=Vector3(at.x,height(at),at.y)
+		pile.rotation.y=turn
+		piles.update(1.)
+		var center=at+Vector2(.19,-1.63 if half else .19).rotated(-turn)
+		var old=[]
+		for rig in rigs:
+			rig.position=Vector3(center.x,piles.height(center),center.y)
+			rig.rotation.y=turn+.188
+			rig.place(resting,piles,.033,4.)
+			old.append(rig.carriage.global_position.y)
+		piles.update(2.)
+		for i in rigs.size():
+			var rig=rigs[i]
+			rig.position.y=piles.height(center)
+			rig.place(resting,piles,.033,4.)
+			var lift=rig.carriage.global_position.y-old[i]
+			highest=maxf(lift,highest)
+			if lift>.067: raised+=1
+			motion=motion and rig.carriage.global_transform.is_finite() and lift>=-.015
+			# Traverse the complete deposit, or follow the remaining wall.
+			# Also stress the steep clipped edge from the closed side. The
+			# second path is a suspension fixture outside normal navigation.
+			for stress in ([false,true] if half else [false]):
+				var side_path=half and not stress
+				rig.rotation.y=turn+(PI*.5 if side_path else .188)
+				for step in range(-14,15):
+					var offset=Vector2(-.027*step,.446*step)
+					if side_path: offset=Vector2(.546*step,-.714)
+					var q=center+offset.rotated(-turn)
+					rig.position=Vector3(q.x,piles.height(q),q.y)
+					rig.place(resting,piles,.033,4.)
+					var left=INF
+					var right=INF
+					var up=rig.carriage.global_basis.y
+					for hub in rig.hubs:
+						if rig.belts and hub.y>.5: continue
+						var pose=rig.wheels.global_transform*rig._hub_transform(hub)
+						var pt=pose.origin-up*hub.y
+						var gap=pt.y-piles.height(Vector2(pt.x,pt.z))
+						range_ok=range_ok and is_finite(gap)
+						if hub.x<0: left=minf(left,absf(gap))
+						else: right=minf(right,absf(gap))
+						var travel=rig._height_at(hub.z,hub.x<0)
+						var hanging=travel<rig.DROP+.0001 and gap>0.
+						var last=is_equal_approx(hub.z,rig.front_station) or is_equal_approx(hub.z,rig.back_station)
+						var series=checks[int(stress)]
+						series.count+=1
+						series.depth=minf(series.depth,gap)
+						series.air=maxf(series.air,gap)
+						if last:
+							series.ends.append(absf(gap))
+							if hanging: series.stops+=1
+							else: series.fit=maxf(series.fit,absf(gap))
+					checks[int(stress)].both=maxf(checks[int(stress)].both,maxf(left,right))
+			rig.rotation.y=turn+.188
+		# Park on top first, so disappearing material exercises the cache.
+		for rig in rigs:
+			rig.position=Vector3(center.x,piles.height(center),center.y)
+			rig.place(resting,piles,.033,4.)
+		piles.clear_plot(at,size,turn)
+		if half:
+			settled=settled and not pile.is_queued_for_deletion()
+			piles.retire(pile,2.)
+			piles.update(3.)
+		for i in rigs.size():
+			var rig=rigs[i]
+			rig.position.y=piles.height(center)
+			rig.place(resting,piles,.033,4.)
+			settled=settled and absf(rig.carriage.global_position.y-old[i])<.0001
+		if half: pile.queue_free()
+		await process_frame
+		settled=settled and piles.current.is_empty() and piles.bins.is_empty()
+	for rig in rigs: rig.free()
+	expect(motion and raised==86 and highest>.41,"wheels and tracks respond to rising deposits")
+	for i in 2:
+		var measure=checks[i]
+		var ends=measure.ends
+		ends.sort()
+		var label="street" if i==0 else "closed edge"
+		var p95=ends[floori(.95*ends.size())]
+		print(label," / hubs ",measure.count," depth ",measure.depth," air ",measure.air," either side ",measure.both,
+			" / ends ",ends.size()," p95 ",p95," at droop ",measure.stops," remaining peak ",measure.fit)
+		expect(range_ok and ends.size()==[9976,4872][i] and measure.count==[22446,10962][i],"all wheel and track samples on "+label)
+		expect(p95<.002 and measure.fit<.009 and measure.depth>-.015,"support agrees with tilted contact axes on "+label)
+		# A crest lifts an outer roller at full droop. A different roller
+		# must still support the rig on each side of every single frame.
+		expect(measure.stops>0 and measure.both<.004,"every bridge has support on the left and right on "+label)
+		if i==0: expect(measure.air<.47,"accessible paths keep end gaps below a half metre")
+	expect(settled,"both carriages return after clearing or retiring all 43 slopes")
 
 func exercise():
 	panels()
@@ -116,11 +257,27 @@ func exercise():
 	rays._terrain=self
 	var at=Vector2(15.68,-16.34)
 	var size=Vector2(13.,9.)
-	for key in Piles.PILES:
-		var pile=Piles.PILES[key]
+	var tested={}
+	var signature={}
+	for group in Streets.COLLECTIONS:
+		for tag in group: tested[tag]=true
+	for i in 9: tested["station%d"%i]=true
+	for tag in tested: piles.prime(tag)
+	expect(piles.profiles.size()==43,"unique front and complete piles for 21 shells plus a shared utility deposit")
+	for key in piles.profiles:
+		var pile=piles.profiles[key]
 		var grade=pile.get_meta("grade")
 		var crest=Array(grade).max()
-		expect(grade.size()==3445 and crest>.32 and crest<2.46 and pile.get_meta("pieces")>160,"settled surface "+key)
+		var theme=pile.get_meta("shell")
+		var front_only=pile.get_meta("partial")
+		var span=pile.get_aabb()
+		var correct=theme in tested and Piles.profile(theme,front_only)==key
+		correct=correct and (not front_only or span.end.z<.44)
+		for sample in grade:
+			if not is_finite(sample) or sample<0.: correct=false
+		signature[hash(grade)]=true
+		expect(correct and grade.size()==3445 and crest>.32 and crest<2.46 and pile.get_meta("pieces")>160,"settled surface "+key)
+	expect(signature.size()==43,"all settled grades differ")
 	for turn in [0.,.73,-1.57,2.61]:
 		var node=piles.place(scene,size,false,"station1",3.)
 		node.position=Vector3(at.x,height(at),at.y)
@@ -155,6 +312,7 @@ func exercise():
 		expect(node.is_queued_for_deletion() and piles.height(at)==height(at),"replacement foundation clears the pile")
 		await process_frame
 		expect(piles.bins.is_empty() and piles.current.is_empty() and rays._levels.is_empty(),"released all occupied grade cells and light data")
+	await carriage_checks(piles,scene,at)
 	var pending=piles.place(scene,size,false,"station1",3.)
 	pending.position=Vector3(at.x,0.,at.y)
 	piles.clear_plot(at,size,.73)

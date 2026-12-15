@@ -92,7 +92,9 @@ func place(game,rect:Rect2,yaw:float):
 	else:
 		var car=key in Streets.CARS
 		var height=street._land.height(center) if car else street._foundation(rect)
-		if not car: village.panels.prime(key)
+		if not car:
+			village.panels.prime(key)
+			village.footing.prime(key)
 		var node=village.furnish(key,center,yaw,height,277. if car else .0)
 		if not car: node.set_instance_shader_parameter("patina",street._dressing.randf_range(.82,1.08))
 		village.register_lot(node,rect,front,car)

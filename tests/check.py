@@ -42,6 +42,7 @@ REPLAYS = {
     'workshops': ('--workshops', '1920x1080', 30),
     'workshops-2160': ('--workshops', '3840x2160', 30),
     'roster': ('--roster --motion', '1920x1080', 30),
+    'meadow': ('--meadow', '1280x720', 30),
     'districts': ('--districts', '1600x900', 30),
     'regions': ('--landscapes', '1600x900', 30),
     'weather': ('--stress', '1920x1080', 30),

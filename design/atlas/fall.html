@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" class="roadside rooms">
+<!-- [FICTIONAL] Paired game motion and settled structures. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · After the wall falls</title>
+<link rel="stylesheet" href="comparison.css">
+<style>
+[hidden]{display:none!important}
+#moving{position:absolute;inset:0}
+#moving canvas{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+.split #later{clip-path:inset(0 0 0 var(--edge,50%))}
+.screen #later{visibility:hidden}
+#controls{margin-top:11px;border-top:1px solid var(--rule);padding-top:12px}
+#controls button,select{border:1px solid var(--rule);border-radius:0;padding:7px 11px;font:15px Barlow,system-ui,sans-serif}
+select{color:#e3fff7;background:#142529}
+#controls button#play{color:#0c1619;background:var(--mint);min-width:72px}
+#timeline{display:flex;align-items:center;gap:12px}
+#timeline input{flex:1;accent-color:var(--rust)}
+#timeline output{min-width:11.4em;text-align:right}
+#transport{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:10px}
+#transport a{margin-left:auto;font-size:15px}
+#transport .jump{border-color:#51686b}
+figure[aria-busy=true]::after{content:"Loading motion…";position:absolute;left:1rem;bottom:1rem;background:#0c1619dd;padding:8px 11px}
+#notice{color:var(--rust);margin:7px 0}
+#scenes button:nth-child(4){grid-column-start:1}
+#scenes button:nth-child(-n+3){margin-bottom:9px}
+#scenes button:nth-child(-n+3) span{color:var(--mint)}
+#phase{margin-left:auto;font-size:11px}
+@media(max-width:540px){#phase{width:100%}#transport a{margin-left:0}#controls button,select{padding:6px 8px}}
+</style>
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>After the wall falls</h1></div><span class="meta">City &nbsp; · &nbsp; 17091 &nbsp; · &nbsp; High &nbsp; / &nbsp; 30 Hz</span></header>
+<main>
+<section>
+<nav aria-label="Comparison"></nav>
+<figure id="frame" aria-label="Earlier and revised versions">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<div id="moving" hidden><canvas id="earlier" width="1280" height="720"></canvas><canvas id="later" width="1280" height="720"></canvas></div>
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Revised</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+<video id="strip" muted playsinline hidden></video>
+<p id="notice" role="status" hidden></p>
+<div id="controls" hidden>
+<div id="timeline"><input id="scrub" type="range" min="0" max="269" step="1" value="53" aria-label="Frame"><output id="clock" for="scrub"></output></div>
+<div id="transport">
+<button id="play">Play</button>
+<button id="back" title="Previous frame (,)" aria-label="Previous frame">−1</button>
+<button id="ahead" title="Next frame (.)" aria-label="Next frame">+1</button>
+<select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option></select>
+<button class="jump" id="wall">First break</button><button class="jump" id="rear">Second break</button>
+<small id="phase"></small>
+<a id="filmLink" target="_blank" rel="noopener">Paired video</a>
+</div>
+</div>
+</section>
+<aside>
+<div id="scenes" role="group" aria-label="Three motion studies and nine stills"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit" id="caption"></p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener">Earlier image</a> &nbsp; · &nbsp; <a id="rightFile" target="_blank" rel="noopener">Revised image</a></p>
+</aside>
+</main>
+<footer><p>Drag to compare. ← → Scene &nbsp; B Earlier &nbsp; K Play or pause &nbsp; , . Step one frame</p><a href="rooms.html">Open rooms</a><a href="salvage.html">Loose panels</a><a href="earth.html">Broken ground</a><a href="index.html">Landscapes</a><a href="../COLLAPSE.md">Details and sources</a></footer>
+<script>
+const folder='fall',files=['old','new'],modes=['Split','Earlier','Revised']
+const views=[
+ ["estate","▶ Block","Four floors in motion","Watch the strip of balconies above the entry. The lower courses start to slip while the upper rows stay together. A second break brings the rest down.",53],
+ ["shop","▶ Shop","A room gives way","Use Second break, then step forward to follow the rear wall and the floor above the counter. The falling contents briefly disappear into dust.",200],
+ ["lodge","▶ Lodge","A timber frame","Compare the roofline through the first second. Watch for separate boards tumbling through the opening and a lighter cloud close to the ground.",48],
+ ["front-estate","Opening","Beneath the balconies","The first pile stops in front of the exposed rooms. Look along the edges of the concrete for a jagged core, bent wire and small chips in the gaps."],
+ ["full-estate","Block","The broken slab","Dark roof fragments lie across thicker, paler slabs. Small stones and clay fragments interrupt the edge of the pile."],
+ ["full-shop","Shop","Plaster and slate","The broken surfaces catch the sky at different angles. A few pieces of the slate roof retain a strip of the original pattern."],
+ ["front-works","Workshop","Along the workshop sill","Thin sheets fold across the entrance. The floor behind the opening and the stacked material in the room remain visible."],
+ ["full-works","Roof","Light through the ribs","Follow the edges of the grey sheets. Several have turned over. Curled lips cast thin shadows and expose the frame underneath."],
+ ["front-timber","Timber","Split lengths of timber","Look for splinters on the long dark boards and a few short lengths of sheet roofing resting in the open doorway."],
+ ["full-lodge","Lodge","A deeper timber pile","The two-storey lodge leaves longer boards across a bed of crushed masonry. Slate and weathered timber follow the original exterior."],
+ ["front-adobe","Courtyard","Warm plaster","Compare the ochre finish and the loose masonry beside the exposed room. The earthen finish carries through the bed and broken surfaces."],
+ ["full-chapel","Chapel","Brick and roof courses","The brick shell leaves individual pieces of clay among larger wall sections. Dark slate fragments break up the outline of the heap."]
+]
+const section=i=>i<3?'Motion':'Aftermath'
+</script>
+<script src="comparison.js"></script>
+<script src="fall.js"></script>
+</html>

@@ -23,6 +23,7 @@ function show(i){
  get('place').textContent=section(i)+'  /  '+String(i+1).padStart(2,'0')
  for(const [index,b] of [...buttons.children].entries())b.setAttribute('aria-pressed',index===i)
  compare()
+ frame.dispatchEvent(new Event('scenechange'))
 }
 for(const [i,[file,title]] of views.entries()){
  const b=document.createElement('button')

@@ -38,16 +38,18 @@ def single_sheet(vertices,faces):
 
 @lru_cache(maxsize=1)
 def trajectory():
-    return np.fromfile(ROOT/'assets/structures/loose/motion.bin','<f2').reshape(512,2,81,4).astype('f')
+    return np.fromfile(ROOT/'assets/structures/loose/motion.bin','<f2').reshape(512,2,-1,4).astype('f')
 
 
 def released(points,normals,centers,elapsed,variant=0):
     # The exact RGBAH texture and interpolation in pieces.gdshader. Keep a
     # single rotation and offset for every corner of each rigid fragment.
-    pos=min(80.,max(0.,elapsed*50.))
+    table=trajectory()
+    end=table.shape[2]-1
+    pos=min(float(end),max(0.,elapsed*50.))
     f=int(pos)
     a=pos-f
-    samples=trajectory()[:,:,f]*(1.-a)+trajectory()[:,:,min(f+1,80)]*a
+    samples=table[:,:,f]*(1.-a)+table[:,:,min(f+1,end)]*a
     row=np.rint(centers[:,3]).astype('i')
     row=row//32*32+(row+variant)%32
     q=samples[row,0]
@@ -93,7 +95,7 @@ def object_data(name,pose=None):
             if part_id=='open/station1' and not front: continue
             if part_id=='breach' and not 1.<=sec<4.43: continue
             if part_id=='debris' and not settled: continue
-            if part_id=='loose/station1' and not 0.<=elapsed<1.57: continue
+            if part_id=='loose/station1' and not 0.<=elapsed<(trajectory().shape[2]-1)/50.: continue
         p=arr('vertices',3)
         normal=arr('normal',3) if 'normal' in part else np.zeros_like(p)
         if 'bind' in part:

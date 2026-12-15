@@ -1,5 +1,7 @@
 Rainshadow · light and camera
 
+Four pile and joinery studies are credited at reference/masonry/SOURCES.txt. The settlement model uses authored geometry. The surface scans are credited at reference/hamlet/SOURCES.txt. The demolition footage is recorded at reference/aftermath/SOURCES.txt.
+
 Exposed rooms draw on eleven credited studies in reference/bays/SOURCES.txt. The local photographs cover worn interiors, furniture, timber lath, exposed masonry and ceiling damage. The game uses its own models, surfaces and room arrangements.
 
 Independent visual studies of painted panels, folding fabric and fractured roads are credited in the source project at reference/reclamation/SOURCES.txt. The game contains original geometry and shaders for these effects. The reference photographs remain in the local review archive.

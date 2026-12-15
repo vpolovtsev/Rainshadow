@@ -123,7 +123,7 @@ func _landing(film:Image,row:int):
 	if not touch.has(row):
 		var y=2*row+1
 		var a=0
-		var b=80
+		var b=film.get_width()-1
 		while b-a>1:
 			var m=(a+b)>>1
 			if film.get_pixel(m,y).a<.9995: b=m
@@ -149,7 +149,14 @@ func collapse(batch,film:Image):
 	if distance>95.: cap=7
 	var cells={}
 	var first_key=serial
-	var dry=.69 if climate==2 else 1.
+	var dry=.54 if climate==2 else 1.
+	# [FICTIONAL] Reserve a separate tint range for fine wall dust.
+	# A wetter or mostly timber building emits a shorter, thinner veil.
+	var timber=batch.key in ["birch","pine","timber","lodge","station1"]
+	var earth=batch.key in ["adobe","sand","plaza"]
+	var metal=batch.key in ["tin","works","station2","station3"]
+	var life=(.83 if timber or metal else 1.)*(.82 if climate==2 else 1.)
+	if timber or metal: dry*=.716
 	for i in range(0,t.size(),Proxies.STRIDE):
 		if batch.progress+.002<t[i+7]: continue
 		var front=t[i+17]>.5
@@ -169,27 +176,43 @@ func collapse(batch,film:Image):
 		var center=pose*local
 		center.y=ground.height(Vector2(center.x,center.z))+.29
 		var strength=clampf(.53+pivot.y*.1,.61,1.29)
-		var lift=rng.randf_range(.38,1.33)
+		var lift=rng.randf_range(.59,1.83)*(.51+.642*strength)
 		var at=batch.started+hit.y
-		var flow=outward*rng.randf_range(.94,2.47)+Vector3.UP*lift
-		var spread=rng.randf_range(5.,7.85)*strength
-		_cloud(rng.randi()&1,center,at,rng.randf_range(1.96,2.75),spread,1.12*dry,flow)
+		var flow=outward*rng.randf_range(.86,2.29)+Vector3.UP*lift
+		var spread=rng.randf_range(6.48,9.36)*strength
+		var duration=(rng.randf_range(3.71,5.53)+.39*strength)*life
+		_cloud(rng.randi()&1,center,at,duration,spread,.947*dry,flow)
 		if cells.size()%3==0 and pivot.y>2. and distance<110.:
 			# A thin shedding layer follows the loose faces on the way down.
 			var p=pose*pivot
-			_cloud(1,p,batch.started+hit.y*.29,.82,spread*.59,.46*dry,Vector3.DOWN*minf(3.,pivot.y*.54))
+			var drift=outward*.67+Vector3.DOWN*minf(4.48,pivot.y*.63)
+			_cloud(1,p,batch.started+hit.y*.198,1.34+.414*hit.y,spread*.618,.61*dry,drift)
 		if batch.part==2 and cells.size()%3==2 and distance<110.:
 			# The second fall joins the two piles, displacing dust back over
 			# the former opening and into the gaps between the loose panels.
 			var p=center.lerp(pose.origin,.49)
 			p.y=ground.height(Vector2(p.x,p.z))+.82
 			var inward=pose.basis*Vector3(rng.randf_range(-.82,.82),.66,rng.randf_range(-5.61,-2.87))
-			_cloud(0,p,at+.084,2.38,1.24*spread,.97*dry,inward)
+			_cloud(0,p,at+.084,3.71*life,1.24*spread,.81*dry,inward)
 		if cells.size()%3==1 and distance<110.:
-			# Pale skirt pushes out below the slower curls.
-			_cloud(0,center,at+.078,2.47,7.3*strength,.69*dry,outward*3.53+Vector3.UP*.44)
+			# A faster skirt rolls out below the slower curls.
+			_cloud(0,center,at+.045,3.37*life,8.7*strength,.735*dry,outward*3.85+Vector3.UP*.46)
 			plumes.back().shape=.54
 		if cells.size()>=cap: break
+	if batch.part!=2 and distance<110. and not cells.is_empty():
+		# [FICTIONAL] Thin curtains at the front of the break. The first
+		# loose lower courses disturb the floor before the upper slabs
+		# reach the ground. The floor and outside skirts meet here.
+		var span=batch.node.mesh.get_aabb().size
+		var strips=clampi(roundi(span.x*.39),2,6)
+		for j in strips:
+			var lateral=(float(j)+rng.randf_range(.24,.76))/strips-.5
+			var face=pose*Vector3(lateral*span.x,0.,-span.z*.43)
+			face.y=ground.height(Vector2(face.x,face.z))+.45
+			var draft=pose.basis*Vector3(lateral*1.61,rng.randf_range(.58,1.13),rng.randf_range(-1.88,-.84))
+			var at=batch.started+rng.randf_range(.284,.681)+absf(lateral)*.169
+			_cloud(j%2,face,at,3.32*life,rng.randf_range(6.17,8.87),.831*dry,draft)
+			plumes.back().shape=.715
 	if batch.part==2 and distance<110.:
 		# A shallow veil grows between late arrivals and the solid pile.
 		var spots=plumes.slice(plumes.size()-(serial-first_key))
@@ -199,8 +222,15 @@ func collapse(batch,film:Image):
 			var p=pose.origin.lerp(s.origin,.98)
 			p.y=ground.height(Vector2(p.x,p.z))+.47
 			var low=pose.basis*Vector3(rng.randf_range(-1.9,1.8),.41,rng.randf_range(-2.,1.41))
-			_cloud(0,p,s.start+.127,2.45,s.width*1.24,.69*dry,low)
+			_cloud(0,p,s.start+.127,4.43*life,s.width*1.16,.501*dry,low)
 			plumes.back().shape=.74
+	for i in range(plumes.size()-(serial-first_key),plumes.size()):
+		var dust=plumes[i]
+		var tone=absf(dust.color)-1.
+		var tint=.33+.669*tone
+		if earth: tint=.071+.36*tone
+		elif timber: tint=.128+.572*tone
+		dust.color=signf(dust.color)*(2.+tint)
 
 # [FICTIONAL] Local, intermittent tongues stay near the body. The older
 # smoke moves with the same prevailing direction as the swaying vegetation.
@@ -249,13 +279,18 @@ func _place(c:Cloud,t:float):
 	var fire=c.bank==FIRE
 	var soot=c.bank==SOOT
 	var rise=1.-exp(-t*(.48 if soot else 1.56))
-	var breeze=1. if soot else (.21 if fire else .52)
+	var wall=absf(c.color)>=2.
+	var breeze=1. if soot else (.21 if fire else (.644 if wall else .52))
 	var wind=WIND*(breeze*t*(.44+.35*rise))
 	c.position=c.origin+c.flow*rise+wind
+	if wall:
+		# A strong initial push slows to a wind-borne drift. Retain the
+		# vertical lift while near-ground dust moves downwind.
+		c.position+=Vector3.UP*maxf(c.flow.y,0.)*age*.48
 	var spread=.38+.87*sqrt(age) if not fire else (.77+.53*age)
 	if soot: spread=.26+.89*sqrt(age)
 	c.size=Vector2(1.,c.shape)*c.width*spread
-	var base=.22 if soot else .34
+	var base=.22 if soot or wall else .34
 	var gain=smoothstep(0.,.042 if fire else .097,t)*(1.-smoothstep(base,1.,age))
 	var degree=c.turn*(.34+age)
 	var phase=float(c.bank*STEPS)+minf(22.999,age*23.)

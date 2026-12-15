@@ -208,6 +208,65 @@ const {pathToFileURL}=require('node:url')
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
    if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','rooms-'+width+'.png'),fullPage:true})
   }
+  await page.locator('footer a[href="fall.html"]').click()
+  await page.waitForURL('**/fall.html',{waitUntil:'load'})
+  await page.setViewportSize({width:1320,height:870})
+  const movie=page.locator('#strip')
+  const reel=page.locator('#moving')
+  const clips=[['estate',53],['shop',200],['lodge',48]]
+  async function atFrame(t){
+   await page.waitForFunction(n=>document.getElementById('moving').dataset.frame===String(n),t)
+   assert.equal(await page.locator('#scrub').inputValue(),String(t))
+   assert.equal(await reel.isVisible(),true)
+  }
+  for(const [i,[clipName,opening]] of clips.entries()){
+   if(i)await page.locator('#scenes button').nth(i).click()
+   await atFrame(opening)
+   assert.deepEqual(await movie.evaluate(m=>[m.videoWidth,m.videoHeight,m.duration,m.paused,m.src.split('/').pop()]),[2560,720,9,true,clipName+'.mp4'])
+   await page.locator('#rear').click()
+   await atFrame(166)
+   await page.keyboard.press(',')
+   await atFrame(165)
+   await page.keyboard.press('.')
+   await atFrame(166)
+   await page.locator('#wall').click()
+   await atFrame(21)
+   await page.locator('#ahead').click()
+   await atFrame(22)
+   await page.locator('#back').click()
+   await atFrame(21)
+   await page.locator('#speed').selectOption('1')
+   await page.locator('#play').click()
+   await page.waitForFunction(()=>Number(document.getElementById('moving').dataset.frame)>27)
+   await page.keyboard.press('k')
+   await page.waitForFunction(()=>document.getElementById('strip').paused&&!document.getElementById('strip').seeking)
+   await page.locator('#scrub').fill('61')
+   await atFrame(61)
+   await page.keyboard.down('b')
+   assert.equal(await frame.getAttribute('class'),'screen')
+   await page.keyboard.up('b')
+   assert.equal(await frame.getAttribute('class'),'split')
+   assert.equal(await page.locator('#filmLink').getAttribute('href'),'fall/'+clipName+'.mp4')
+  }
+  const piles=['front-estate','full-estate','full-shop','front-works','full-works','front-timber','full-lodge','front-adobe','full-chapel']
+  for(const [i,name] of piles.entries()){
+   await page.locator('#scenes button').nth(i+3).click()
+   for(const [id,ending] of [['screen','old'],['hybrid','new']]){
+    const picture=page.locator('#'+id)
+    await picture.evaluate(async im=>await im.decode())
+    assert.deepEqual(await picture.evaluate(im=>[im.naturalWidth,im.naturalHeight,im.src.split('/').pop()]),[1920,1080,name+'-'+ending+'.webp'])
+   }
+   assert.equal(await page.locator('#controls').isVisible(),false)
+   assert.equal(await page.locator('#moving').isVisible(),false)
+  }
+  await page.keyboard.press('ArrowRight')
+  await atFrame(53)
+  for(const [width,height] of [[360,812],[1366,850],[3840,2160]]){
+   await page.setViewportSize({width,height})
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+   if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','fall-'+width+'.png'),fullPage:true})
+  }
+  console.log('PASS three synchronized 270-frame movies, frame stepping, timing, nine paired ruins and mobile to 4K')
   assert.deepEqual(errors,[])
   console.log('PASS 30 landscape, 12 lighting, 18 street, 12 earth, 18 salvage and 38 room frames, comparison controls, frame links, narrow to 4K')
  }finally{await browser.close()}

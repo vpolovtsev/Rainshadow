@@ -7,7 +7,8 @@ const Film=preload("res://code/hamlet/pieces.gdshader")
 const ALL=0
 const FRONT=1
 const BACK=2
-const LIFETIME=1.57
+const COLUMNS=141
+const LIFETIME=(COLUMNS-1)/50.
 var material:ShaderMaterial
 var moves:Image
 var prepared={}
@@ -20,8 +21,8 @@ func prime(key:String):
 	if not material:
 		var path=DIRECTORY+"motion.bin"
 		var frames=FileAccess.get_file_as_bytes(path)
-		assert(frames.size()==81*1024*8)
-		moves=Image.create_from_data(81,1024,false,Image.FORMAT_RGBAH,frames)
+		assert(frames.size()==COLUMNS*1024*8)
+		moves=Image.create_from_data(COLUMNS,1024,false,Image.FORMAT_RGBAH,frames)
 		material=ShaderMaterial.new()
 		material.shader=Film
 		material.set_shader_parameter("fractures",preload("res://assets/structures/fractures.dds"))

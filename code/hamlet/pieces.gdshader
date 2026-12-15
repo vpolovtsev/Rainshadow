@@ -51,18 +51,19 @@ void vertex(){
 		VERTEX.xz=pivot+rot*(VERTEX.xz-pivot);
 		NORMAL.xz=rot*NORMAL.xz;
 	}
-	float elapsed=clamp(field_time-released,0.,1.6);
+	float columns=float(textureSize(movement,0).x);
+	float elapsed=clamp(field_time-released,0.,(columns-1.)*.02);
 	// Columns are 50 Hz samples. Each adjacent pair of rows contains
 	// rotation and offset for one height and one of its 32 motion variants.
 	float row=CUSTOM0.w;
 	float level=floor(row/32.);
 	row=level*32.+mod(row+variant,32.);
-	vec2 base=vec2((50.*elapsed+.5)/81.,(2.*row+.5)/1024.);
+	vec2 base=vec2((50.*elapsed+.5)/columns,(2.*row+.5)/1024.);
 	vec4 q=normalize(textureLod(movement,base,0.));
 	vec4 travel=textureLod(movement,base+vec2(0.,1./1024.),0.);
 	VERTEX=CUSTOM0.xyz+travel.xyz+spin(q,VERTEX-CUSTOM0.xyz);
 	NORMAL=spin(q,NORMAL);
-	grime=clamp(.17+burned*.48+elapsed*.26+.16*fract(row*.618),.0,.92);
+	grime=clamp(.17+burned*.48+elapsed*.15+.16*fract(row*.618),.0,.92);
 	if(omit||travel.w<=.001) VERTEX=vec3(0.);
 }
 

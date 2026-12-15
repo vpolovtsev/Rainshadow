@@ -50,7 +50,40 @@ func examine(name:String,stage:bool):
 		if live<=0 or live>raw.indices.size(): return false
 	return true
 
-func _initialize():
+# A K inspection uses a plain mesh for the selected finish. The preview
+# has no facility script, even for the first four production exteriors.
+func wall_studies():
+	var field=Field.new()
+	var wall=MeshInstance3D.new()
+	root.add_child(wall)
+	wall.position=Vector3(14.,1.,2.)
+	wall.rotation.y=.715
+	var preview={site={phase=8},model=wall,earth_mode=false}
+	var checked=0
+	for name in preload("res://code/hamlet/scenery.gd").CIVIC+["station0","station1","station2","station3"]:
+		wall.mesh=load("res://assets/structures/"+name+".res")
+		field.instances=[]
+		field.additions=[]
+		field._study(preview)
+		var first=field.instances
+		var good=not first.is_empty() and field._plans.has(wall.mesh)
+		for draw in first:
+			good=good and draw.key>0 and draw.pose.is_finite() and draw.category==Field.HARD
+		field.instances=[]
+		field.additions=[]
+		field._study(preview)
+		good=good and first==field.instances and field.additions.is_empty()
+		if good: checked+=1
+	field.instances=[]
+	wall.visible=false
+	field._study(preview)
+	check(checked==21 and field.instances.is_empty(),"21 raw wall-study shells supply stable ray geometry and respect visibility")
+	wall.free()
+
+func _initialize(): call_deferred("exercise")
+
+func exercise():
+	wall_studies()
 	check(Field._paint_data(5,null,null,null).is_empty(),"Unpainted geometry uses simple material")
 	for building in ["town","pine","stone","tin","adobe","station0","station4"]:
 		check(examine(building,building.begins_with("station")),building+" positions, UVs and breach cuts")

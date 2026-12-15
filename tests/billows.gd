@@ -54,7 +54,7 @@ func exercise():
 		var at=roundi(touch.y*50.)
 		var p=library.moves.get_pixel(at,2*i+1)
 		var next=library.moves.get_pixel(at+1,2*i+1)
-		right=right and touch.is_finite() and at>0 and at<79 and p.a>=.9995 and next.a<.9995 and touch.x==p.r and touch.z==p.b
+		right=right and touch.is_finite() and at>0 and at<library.moves.get_width()-2 and p.a>=.9995 and next.a<.9995 and touch.x==p.r and touch.z==p.b
 	expect(right,"first ground key follows all 512 clips without drift")
 	var ids=[]
 	for group in Streets.COLLECTIONS:
@@ -66,6 +66,7 @@ func exercise():
 	var aligned=true
 	var sorted=true
 	var max_visible=0
+	var lingering=0
 	for name in ids:
 		library.prime(name)
 		model.mesh=load("res://assets/structures/"+name+".res")
@@ -80,8 +81,9 @@ func exercise():
 			if not f.plumes.is_empty(): sources+=1
 			for p in f.plumes:
 				var x=Vector2(p.origin.x,p.origin.z)
-				aligned=aligned and p.start>10. and p.start<11.7
-				if p.span>1. and p.shape>.8:
+				aligned=aligned and p.start>10. and p.start<10.+library.LIFETIME
+				aligned=aligned and absf(p.color)>=2. and absf(p.color)<3.
+				if p.flow.y>=0. and p.span>1. and p.shape>.8:
 					var lift=p.origin.y-height(x)
 					aligned=aligned and (is_equal_approx(lift,.29) or is_equal_approx(lift,.82))
 			f.draw(10.,eye)
@@ -96,11 +98,15 @@ func exercise():
 					prev=p.distance
 				sorted=sorted and f.visible.size()==f.mesh.visible_instance_count
 			library.update(16.)
-			f.draw(16.,eye)
+			f.draw(15.,eye)
+			if not f.visible.is_empty(): lingering+=1
+			f.draw(19.,eye)
 			aligned=aligned and f.plumes.is_empty() and f.visible.is_empty()
 	print("Releases ",seen," with clouds ",sources," peak ",max_visible)
 	expect(aligned and sources>=63 and seen==65,"delayed local cells across all 23 shells, rotated slopes and three releases")
 	expect(sorted and max_visible<=58,"sorted, bounded draws and valid frame pairs")
+	print("Late veils ",lingering)
+	expect(lingering>22,"wall dust lingers after moving faces clear")
 	f.clear()
 	f.ignition(Vector3.UP,16.,5.2,true)
 	f.draw(17.,eye)

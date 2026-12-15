@@ -157,6 +157,7 @@ func run(app):
 	if "--stride" in args: await _stride()
 	if "--gloss" in args: await _gloss()
 	if "--districts" in args: await _districts()
+	if "--meadow" in args: await preload("res://code/inspection/meadow.gd").new().run(self)
 	if "--sandbox" in args:
 		await _sandbox()
 	if "--frames" in args: await _freeze_test()
@@ -194,7 +195,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
+		elif "--meadow" in args or "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:
@@ -1255,6 +1256,8 @@ func _workshops():
 	check(cuts.active.size()==1 and cuts.active[0].part==cuts.BACK,"only the surviving half falls next")
 	await shot("works-fall")
 	await draw(30)
+	check(s.site.piece.visible and cuts.active.size()==1 and cuts.active[0].node.is_visible_in_tree(),"late panels retain their visible parent")
+	await draw(ceil((cuts.LIFETIME-1.6)*30.)+3)
 	check(not s.site.piece.visible and s.site.rubble.visible,"rubble alone remains")
 	check(cuts.active.is_empty(),"transient panels cleared")
 	await shot("works-ruins")

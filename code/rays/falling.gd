@@ -38,9 +38,10 @@ func gather(scene,library,clock:float):
 		if not left: return
 
 func _place(scene,film:Image,batch,clock:float,limit:int) -> int:
-	var frame=clampf((clock-batch.started)*50.,0.,80.)
+	var end=film.get_width()-1
+	var frame=clampf((clock-batch.started)*50.,0.,end)
 	var k=floori(frame)
-	var next=mini(k+1,80)
+	var next=mini(k+1,end)
 	var w=frame-k
 	var global=batch.node.global_transform
 	var table:PackedFloat32Array=shapes[batch.key]

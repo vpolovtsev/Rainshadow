@@ -48,6 +48,10 @@ var _cached_ground=false
 const RISE=.415
 const DROP=-.438
 const BODY_LIFT=.089
+# [FICTIONAL] The long run of rollers can bridge an abrupt ridge on
+# its middle pair with both ends at full droop. Allow body clearance
+# above their supporting plane, keeping individual travel limits fixed.
+const BELT_LIFT=.789
 var _last_fit=Vector2i(-1,-1)
 var _last_range=-1.
 var left_ride = Vector4.ZERO
@@ -310,9 +314,31 @@ func _support(land,frame:Transform3D,x:float,z:float,coarse:float,detail:float) 
 	var axis=frame.basis.y
 	var y=(_level(land,Vector2(point.x,point.z))-point.y)/axis.y
 	if absf(y)*(absf(axis.x)+absf(axis.z))>.002:
-		var q=point+axis*y
-		y=(_level(land,Vector2(q.x,q.z))-point.y)/axis.y
-	return lerpf(coarse,clampf(y,DROP,RISE+BODY_LIFT),detail)
+		# [FICTIONAL] Solve on the tilted spring axis. The first lateral
+		# correction is enough on most ground. At an abrupt lip use the
+		# changing height residual to bracket the supported pose.
+		var last=0.
+		var residual=y
+		var low=DROP
+		var high=RISE+(BELT_LIFT if belts else BODY_LIFT)
+		if y>0.: low=0.
+		else: high=0.
+		y=clampf(y,low,high)
+		for step in 5:
+			var q=point+axis*y
+			var gap=(_level(land,Vector2(q.x,q.z))-q.y)/axis.y
+			if absf(gap)<.0004: break
+			if gap>0.: low=y
+			else: high=y
+			if high-low<.0002: break
+			var scale=(last-y)/(gap-residual) if absf(gap-residual)>.00005 else 1.
+			var next=y+gap*clampf(scale,.32,2.7)
+			if step>0 and (next<=low or next>=high): next=(low+high)*.5
+			last=y
+			residual=gap
+			y=clampf(next,low,high)
+			if absf(y-last)<.0007 or (step==0 and absf(gap)<.002): break
+	return lerpf(coarse,clampf(y,DROP,RISE+(BELT_LIFT if belts else BODY_LIFT)),detail)
 
 func _height_at(z:float,left:bool):
 	var rise=left_ride if left else right_ride
@@ -342,7 +368,7 @@ func _ground(terrain, center: Vector2, right: Vector2, back: Vector2, distance: 
 	var y = total.dot(Vector4.ONE)*.25
 	var dx = (r-l).dot(Vector4.ONE)*.125
 	var dz = total.dot(Vector4(-.45,-.15,.15,.45))
-	carriage.position.y = y-position.y-dz*axle_center/reach
+	carriage.position = Vector3(0.,y-position.y-dz*axle_center/reach,0.)
 	carriage.rotation = Vector3(-atan(dz/reach),0.0,atan(dx/half_width))
 	var gradient = Vector4(-dz,-dz/3.0,dz/3.0,dz)
 	var coarse_l=(l-gradient-Vector4.ONE*(y-dx)).clampf(-.26,.26)
@@ -375,14 +401,17 @@ func _ground(terrain, center: Vector2, right: Vector2, back: Vector2, distance: 
 		var z=middle_z[j]
 		left_inset[j]=_support(terrain,frame,-half_width,z,left_inset[j],weight)
 		right_inset[j]=_support(terrain,frame,half_width,z,right_inset[j],weight)
-	_clear_crest(frame.basis.y.y)
+	_clear_crest()
 
-func _clear_crest(vertical:float):
+func _clear_crest():
 	var high=maxf(left_ride[left_ride.max_axis_index()],right_ride[right_ride.max_axis_index()])
 	high=maxf(high,maxf(left_inset[left_inset.max_axis_index()],right_inset[right_inset.max_axis_index()]))
 	if high<=RISE: return
-	var lift=minf(high-RISE,BODY_LIFT)
-	carriage.position.y+=lift*vertical
+	var lift=minf(high-RISE,BELT_LIFT if belts else BODY_LIFT)
+	# Translate along the same axis used by _support before subtracting
+	# the extra lift from the suspension. A vertical-only offset shifts
+	# every contact sideways on cross slopes.
+	carriage.position+=carriage.basis.y*lift
 	left_ride=(left_ride-Vector4.ONE*lift).clampf(DROP,RISE)
 	right_ride=(right_ride-Vector4.ONE*lift).clampf(DROP,RISE)
 	left_inset=(left_inset-Vector3.ONE*lift).clampf(DROP,RISE)

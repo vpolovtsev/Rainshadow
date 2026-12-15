@@ -70,8 +70,12 @@ func setup(sim, terrain):
 	_material.set_shader_parameter("exposure_maps", preload("res://assets/structures/exposure.dds"))
 	_material.set_shader_parameter("frost", Book.weather(sim.cfg) == 3)
 	# Load once per local model during setup. Avoid reading any geometry on impact.
-	for key in Streets.COLLECTIONS[sim.cfg.region]: panels.prime(key)
-	for i in 6: panels.prime("station%d"%i)
+	for key in Streets.COLLECTIONS[sim.cfg.region]:
+		panels.prime(key)
+		footing.prime(key)
+	for i in 6:
+		panels.prime("station%d"%i)
+		footing.prime("station%d"%i)
 	panels.material.set_shader_parameter("district_id",sim.cfg.region)
 	Streets.new().layout(self, sim, terrain)
 	windows.prepare(_material,_lots.size())
@@ -272,7 +276,7 @@ func _fall(node, whole:bool, quiet:bool, breached=false, completion=1., opening=
 	node.set_instance_shader_parameter("fall_time",-10. if detached else clock)
 	node.set_instance_shader_parameter("demolish",whole)
 	if whole: node.set_meta("collapsing",true)
-	if whole: falling.append({node=node,until=clock+1.58})
+	if whole: falling.append({node=node,until=clock+(Pieces.LIFETIME+.02 if detached else 1.58)})
 
 # Show only edits released to this observer. Rules, cover and paths already
 # changed in the same tick as the impact, even for a distant unobserved lot.

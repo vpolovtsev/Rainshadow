@@ -74,18 +74,7 @@ func gather(game, include_ground:bool) -> void:
 	for child in game.port.get_children():
 		if child is Node3D and not child is Light3D and _near(child):
 			_rigid(child)
-	if game.studies:
-		var study = game.studies
-		if study.earth_mode:
-			if study.earth.model: _actor(study.earth.model,study.earth.subject)
-		elif study.site:
-			if study.site.party: _actor(study.site.party,study.site.party_unit)
-			if study.site.dressing: _cover(study.site.dressing)
-			if study.site.fallen:
-				if study.site.rubble.visible: _deposit(study.site.rubble)
-				if study.model.wreck and study.model.wreck.visible: _deposit(study.model.wreck)
-			elif study.model.visible: _building(study.model)
-		else: _actor(study.model, study.actor)
+	if game.studies: _study(game.studies)
 	var company = game.company
 	if not company.is_visible_in_tree(): return
 	_cover(company.garrisons)
@@ -98,6 +87,24 @@ func gather(game, include_ground:bool) -> void:
 			_actor(frame.node, frame.sample)
 	for root in company.remains:
 		if _near(root): _rigid(root)
+
+func _study(study):
+	if study.earth_mode:
+		if study.earth.model: _actor(study.earth.model,study.earth.subject)
+	elif study.site:
+		# [FICTIONAL] The K wall-finish view carries a bare shell. It
+		# has no progress, production, interior damage or crew state.
+		# Use the same finished courses as an unbroken street facade.
+		if study.site.phase==8:
+			if study.model.visible: _architecture(instances,study.model,false)
+			return
+		if study.site.party: _actor(study.site.party,study.site.party_unit)
+		if study.site.dressing: _cover(study.site.dressing)
+		if study.site.fallen:
+			if study.site.rubble.visible: _deposit(study.site.rubble)
+			if study.model.wreck and study.model.wreck.visible: _deposit(study.model.wreck)
+		elif study.model.visible: _building(study.model)
+	else: _actor(study.model, study.actor)
 
 func _building(site):
 	_architecture(instances,site,site.damage>=.65,site.stage,site.activity)
