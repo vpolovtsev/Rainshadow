@@ -65,6 +65,8 @@ func gather(game, include_ground:bool) -> void:
 	instances.append_array(_street)
 	_frontages()
 	_edges(game.hamlet.toppled)
+	for item in game.hamlet.furniture.falling.values():
+		if _near(item.node): instances.append(_masonry(item.node))
 	_preview_edges(game.studies.earth.rows if game.studies and game.studies.earth_mode else null)
 	_falling.gather(self,game.hamlet.panels,_clock)
 	for heap in _ruins:
@@ -411,6 +413,7 @@ func _bind(hamlet) -> void:
 	_bound = true
 	hamlet.child_order_changed.connect(_invalidate)
 	hamlet.boundary_changed.connect(_changed_edge)
+	hamlet.furniture.changed.connect(_invalidate)
 	for service in hamlet._services.values():
 		if not service.span.visibility_changed.is_connected(_invalidate):
 			service.span.visibility_changed.connect(_invalidate)
@@ -431,6 +434,7 @@ func _neighborhood(hamlet) -> void:
 	for node: MeshInstance3D in hamlet.find_children("*", "MeshInstance3D", true, false):
 		if not node.is_visible_in_tree() or node.is_queued_for_deletion() or node.get_parent().is_queued_for_deletion(): continue
 		if node.has_meta("loose_panels") or node.has_meta("collapsing") or node.has_meta("downed_edge"): continue
+		if node.has_meta(&"downed_post") and hamlet.furniture.falling.has(node.get_meta(&"street_fitting")): continue
 		# One street mesh uses absolute coordinates and spans the entire valley.
 		var bounds = node.global_transform * node.mesh.get_aabb()
 		var closest = _eye.clamp(bounds.position, bounds.end)

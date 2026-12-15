@@ -14,6 +14,39 @@ var slots:Array=[]
 var choice=0
 var street=Streets.new()
 
+const Furniture=preload("res://code/hamlet/furniture.gd")
+const STREET=["linewood","linetwin","linecast","lantern","light","dual","stake","guide","waystone","bollard","rail","sign9"]
+const POSTS=["Wood poles","Twin poles","Cast poles","Lantern","Streetlight","Twin lamps","Snow stake","Reflector","Waystone","Bollard","Guard rail","Road sign"]
+var streets=false
+var previous_street=0
+var previous_plot=""
+
+func show_streets(value:bool):
+	if value==streets: return
+	streets=value
+	if streets:
+		previous_plot=chosen()
+		slots=STREET.duplicate()
+		choice=previous_street
+	else:
+		previous_street=choice
+		select_region(page)
+		choice=maxi(0,slots.find(previous_plot))
+
+func _posts(center:Vector2,yaw:float) -> PackedVector2Array:
+	var step=Vector2.DOWN.rotated(-yaw)*Furniture.RUN*.5
+	return PackedVector2Array([center-step,center+step])
+
+func _install(key:String,center:Vector2,yaw:float):
+	if key in Furniture.HEADS:
+		var order=PackedInt32Array()
+		for p in _posts(center,yaw):
+			var pole=village.furnish(key,p,yaw,street._land.height(p),338.)
+			order.append(pole.get_meta(&"street_fitting"))
+		village.furniture.join_posts(village,order[0],order[1])
+	else:
+		village.furnish(key,center,yaw,street._land.height(center),304.)
+
 func _init(region:int):
 	select_region(region)
 
@@ -32,10 +65,12 @@ func select_region(region:int):
 	choice=maxi(0,slots.find(previous))
 
 static func atlas(item:String) -> int:
+	if item in STREET: return EXTRAS.size()+CIVIC.size()+STREET.find(item)
 	var i=EXTRAS.find(item)
 	return i if i>=0 else EXTRAS.size()+CIVIC.find(item)
 
 static func caption(item:String) -> String:
+	if item in STREET: return POSTS[STREET.find(item)]
 	var i=EXTRAS.find(item)
 	return NAMES[i] if i>=0 else HOUSES[CIVIC.find(item)]
 
@@ -45,7 +80,11 @@ func chosen() -> String:
 func footprint(point:Vector2,yaw:float) -> Rect2:
 	var key=chosen()
 	var dimensions:Vector2
-	if key=="wall" or key=="hedge":
+	if key in Furniture.HEADS:
+		dimensions=Vector2(village.plot(key).x,Furniture.RUN+1.25)
+	elif key in Furniture.SIGNS:
+		dimensions=Vector2(1.62,.41)
+	elif key=="wall" or key=="hedge":
 		dimensions=Vector2(LINE_SPAN,.48)
 	elif key=="picket":
 		var bounds=village._model(key).get_aabb()
@@ -75,7 +114,23 @@ func _spans(ground,box:Rect2) -> bool:
 func issue(ground,rect:Rect2) -> String:
 	if _spans(ground,rect.grow(.16)): return "Move clear of standing cover"
 	var key=chosen()
-	if key in ["wall","hedge"]: return ""
+	if village.furniture.overlaps(rect.grow(.24)): return "Move clear of street fittings"
+	if key in Furniture.HEADS:
+		var step=Vector2.RIGHT if rect.size.x>rect.size.y else Vector2.DOWN
+		var p=rect.get_center()
+		step*=Furniture.RUN*.5
+		if absf(street._land.height(p-step)-street._land.height(p+step))>2.8: return "Find a gentler slope"
+		if key=="linetwin":
+			var width=step.orthogonal().normalized()*.565
+			for foot in [p-step,p+step]:
+				if absf(street._land.height(foot+width)-street._land.height(foot-width))>.257:
+					return "Find flatter ground"
+		return ""
+	if key=="rail":
+		var step=Vector2.RIGHT if rect.size.x>rect.size.y else Vector2.DOWN
+		var p=rect.get_center()
+		if absf(street._land.height(p-step*.769)-street._land.height(p+step*.769))>.154: return "Find flatter ground"
+	if key in ["wall","hedge"] or streets: return ""
 	if street._foundation(rect)==INF: return "Find flatter ground"
 	return ""
 
@@ -83,6 +138,10 @@ func place(game,rect:Rect2,yaw:float):
 	var key=chosen()
 	var center=rect.get_center()
 	var front=Vector2.UP.rotated(-yaw).round()
+	if streets:
+		_install(key,center,yaw)
+		return
+	village.furniture.clear_plot(village,rect.grow(.12))
 	if key in ["wall","hedge"]:
 		var half=Vector2(-front.y,front.x)*LINE_SPAN*.5
 		var stone=key=="wall"

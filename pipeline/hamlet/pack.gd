@@ -31,20 +31,21 @@ func _init():
 		if total!=18:
 			quit(1)
 			return
-	if "fittings" in args:
-		var folder="res://.work/fittings/objects/"
-		DirAccess.make_dir_recursive_absolute(OUT+"fittings/")
+	for group in ["fittings","roadside"]:
+		if not group in args: continue
+		var folder="res://.work/"+("road67" if group=="roadside" else "fittings")+"/objects/"
+		DirAccess.make_dir_recursive_absolute(OUT+group+"/")
 		var count=0
 		for file in DirAccess.get_files_at(folder):
 			if file.ends_with(".meshdata"):
-				if _pack_mesh(file,folder,"fittings/")<=0:
+				if _pack_mesh(file,folder,group+"/")<=0:
 					quit(1)
 					return
 				count+=1
-		if count!=24:
+		if count!=(14 if group=="roadside" else 24):
 			quit(1)
 			return
-		print("Packed ",count," regional meshes")
+		print("Packed ",count," ",group," meshes")
 	if "parked" in args:
 		for key in ["saloon","wagon","van"]:
 			if not _pack_parked(key):

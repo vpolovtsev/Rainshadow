@@ -35,6 +35,9 @@ SCENES = {
     'scrap': (1920, 1080, 30, '--scrap'),
     'scrap-2160': (3840, 2160, 30, '--scrap'),
     'scrap-film': (1920, 1080, 30, '--scrap --motion'),
+    'streets': (1280, 720, 30, '--streets'),
+    'streets-2160': (3840, 2160, 30, '--streets'),
+    'streets-film': (1920, 1080, 30, '--streets --motion'),
     'scenery': (1280, 720, 30, '--scenery'),
     'scenery-1080': (1920, 1080, 30, '--scenery'),
     'scenery-2160': (3840, 2160, 30, '--scenery'),
@@ -117,7 +120,7 @@ def replay(scene, name, source=False):
         if hz:
             command += ['--fixed-fps', str(hz)]
         command += ['--', '--inspect-field', '--set=' + name, *switches.split()]
-        deadline = time.monotonic() + (360 if '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
+        deadline = time.monotonic() + (360 if '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
         with (dest / 'console.out').open('wb') as log, subprocess.Popen(
                 command, cwd=ROOT if source else player, env=env, stdout=log, stderr=subprocess.STDOUT,
                 creationflags=subprocess.CREATE_NO_WINDOW) as child:

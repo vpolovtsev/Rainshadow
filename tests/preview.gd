@@ -68,6 +68,25 @@ func exercise():
 			var key=lab.props.chosen()
 			if not seen.has(key): seen[key]=_visit(app,preview)
 	expect(seen.size()==23 and not seen.values().has(false),"All street previews rotate without replacing the mesh")
+	lab.category=lab.STREETS
+	for i in lab.props.slots.size():
+		lab.props.choice=i
+		var key=lab.props.chosen()
+		var clean=_visit(app,preview)
+		if key in Hamlet.Furniture.HEADS:
+			var run=preview.preview_line
+			clean=clean and run!=null and run.draw.multimesh.instance_count==3*run.count
+			for j in 2:
+				var post=preview.subject.get_child(j)
+				var pos=post.global_position
+				clean=clean and absf(pos.y-height(Vector2(pos.x,pos.z)))<.0001
+				var mounts=Hamlet.Furniture.points(key,post.global_transform)
+				for k in 3:
+					var end=preview.to_global(run.sample(run.strokes[k],j*run.count))
+					clean=clean and end.distance_to(mounts[k])<.0001
+		seen[key]=clean
+	expect(seen.size()==35 and not seen.values().has(false) and village.furniture.items.is_empty() and
+		village.furniture.spans.is_empty() and village._lamps.is_empty(),"Street previews fit a slope and reserve no lamp or cable")
 	lab.category=lab.STRUCTURES
 	var sites=true
 	for i in Book.BUILDINGS.size():

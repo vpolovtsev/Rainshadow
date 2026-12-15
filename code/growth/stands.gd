@@ -86,6 +86,7 @@ var land
 var region: int
 var limit: float
 var blocks = {}
+var revision=0
 var models = []
 var surfaces = []
 var grove = FastNoiseLite.new()
@@ -407,6 +408,7 @@ func cut(area: Rect2, circular=false) -> Array:
 						shade.set_instance_custom_data(batch.contacts[i],Color.TRANSPARENT)
 						batch.contacts.remove_at(i)
 						batch.poses.remove_at(i)
+						revision+=1
 						batch.shades.remove_at(i)
 						batch.tier = -1
 				if batch.tier < 0 and batch.outer:

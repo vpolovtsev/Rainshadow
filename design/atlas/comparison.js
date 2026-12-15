@@ -14,6 +14,7 @@ function compare(){
 }
 function show(i){
  active=i
+ if(typeof prepareModes==='function')prepareModes(i)
  const [id,short,name,note]=views[i]
  const url=key=>typeof fileFor==='function'?fileFor(id,key):folder+'/'+id+'-'+key+'.webp'
  get('leftFile').href=screenShot.src=url(files[0])
@@ -29,7 +30,8 @@ function show(i){
 }
 for(const [i,[file,title]] of views.entries()){
  const b=document.createElement('button')
- b.innerHTML='<img alt="" src="'+folder+'/'+file+'-'+files[1]+'.webp"><span>'+title+'</span>'
+ const icon=typeof fileFor==='function'?fileFor(file,files[1]):folder+'/'+file+'-'+files[1]+'.webp'
+ b.innerHTML='<img alt="" src="'+icon+'"><span>'+title+'</span>'
  b.onclick=()=>show(i)
  buttons.append(b)
 }

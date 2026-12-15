@@ -242,10 +242,8 @@ func _settings(patch):
 		if file.save(_preferences)!=OK: push_warning("Could not save "+_preferences)
 
 func _obstacles():
-	var all = hamlet.obstacles.duplicate()
-	all.append_array(port.obstacles)
-	camera.obstacles = all
-	return all
+	camera.blocks(hamlet,port.obstacles)
+	return camera.obstacles
 
 func _load_field(brief:bool, sandbox:bool=false):
 	busy = true
@@ -279,6 +277,7 @@ func _load_field(brief:bool, sandbox:bool=false):
 	var obstacles = _obstacles()
 	growth = _attach("growth",world)
 	growth.setup(sim,terrain,obstacles)
+	camera.treetops.stands=growth.stands
 	growth.quality(gfx.quality)
 	terrain.surround(sim,growth)
 	company = _attach("company",world)
@@ -286,6 +285,7 @@ func _load_field(brief:bool, sandbox:bool=false):
 	company.setup(sim,hamlet,terrain,_artists)
 	nodes = company.roots
 	camera.sites = company.sites
+	camera.facilities = company.roots
 	company.place(1.)
 	atmos = _attach("atmos",world)
 	atmos.entities_by_id = nodes
@@ -389,6 +389,7 @@ func _sandbox_tool(key:String,value):
 			sim.cfg.hour_offset=float(sim.cfg.get("hour_offset",.0))+value
 			# Time can stand still while the player adjusts the sun.
 			lighting.last_update=-INF
+			lighting.last_sky=-INF
 			hamlet._last_sun=-INF
 			hamlet._last_eye=Vector3.INF
 		"lab_hold":
@@ -475,7 +476,9 @@ func action(key:String,value=null):
 				company.visible = true
 				atmos.present(sim,nodes)
 				camera.setup(terrain,sim,true)
+				camera.treetops.stands=growth.stands
 				camera.sites = company.sites
+				camera.facilities = company.roots
 				_obstacles()
 			elif mode in ["manual","options"]: mode = _return_mode
 			elif mode=="pause": mode = "play"

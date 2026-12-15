@@ -266,6 +266,45 @@ func break_vehicle(parent,source,ground,clock:float,dent:Vector4):
 		if batch.count>=MAX_CHIPS: break
 	return _launch(parent,batch,clock)
 
+# [FICTIONAL] Thin opal panes on the lantern and oval undersides on the
+# taller lights. Shards start at the actual contact pose, independently
+# of the small rebound that follows the mesh change.
+func shatter_light(parent,source:MeshInstance3D,key:String,ground,clock:float,rest:Transform3D):
+	var camera=source.get_viewport().get_camera_3d()
+	var batch=Fragments.new()
+	if camera:
+		var distance=camera.global_position.distance_squared_to(rest.origin)
+		if distance>DISTANCE*DISTANCE: return 0
+		batch.listener=camera.global_position
+	prepare()
+	var poses:Array[Transform3D]=[]
+	if key=="lantern":
+		for j in 6:
+			var angle=TAU*(j+.5)/6.
+			var out=Vector3(sin(angle),-.161,cos(angle)).normalized()
+			var x=Vector3(cos(angle),0.,-sin(angle))*.196
+			var y=out.cross(x).normalized()*.447
+			var middle=Vector3(sin(angle)*.203,3.736,cos(angle)*.203)
+			poses.append(Transform3D(Basis(x,y,out),middle-(x+y)*.5))
+	else:
+		for j in (2 if key=="dual" else 1):
+			var middle=Vector3(0.,6.507,-1.942 if j==0 else 1.942)
+			var x=Vector3.RIGHT*.187
+			var z=Vector3.BACK*.349
+			poses.append(Transform3D(Basis(x,z,Vector3.DOWN),middle-(x+z)*.5))
+	for j in poses.size():
+		var pose=rest*poses[j]
+		if pose.basis.z.y<-.44: continue
+		var seed_id=pane_seed(address(pose.origin),j,0,0)
+		var card=facets[sheet(seed_id)]
+		var stride=7 if key=="lantern" else 4
+		for i in range(seed_id%stride,card.size(),stride):
+			var art=card[i]
+			batch.add(ground,pose,Rect2(.0,.0,1.,1.),art,seed_id+117*i,.042*art.release,null)
+			if batch.count>=MAX_CHIPS: break
+		if batch.count>=MAX_CHIPS: break
+	return _launch(parent,batch,clock)
+
 func _launch(parent,batch,clock:float):
 	if not batch.count: return 0
 	update(clock)

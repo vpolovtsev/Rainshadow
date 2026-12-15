@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<!-- [FICTIONAL] Street fixtures, five landscapes and a moving study. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Street lights and wires</title>
+<link rel="stylesheet" href="comparison.css">
+<style>
+.photo #images,figure:not(.photo) #macro{visibility:hidden}
+nav button{font-size:15px;padding:.67em .93em}
+nav button:nth-child(4){margin-left:7px}
+aside img{aspect-ratio:2.4}
+aside span{padding:4px 7px}
+#old,#new{max-width:46%}
+#macro{visibility:hidden}
+.photo #macro{visibility:visible}
+@media(min-width:1280px){aside div{grid-template-columns:repeat(3,1fr)}aside img{aspect-ratio:1.42}}
+@media(max-width:570px){#old,#new{font-size:10px}}
+nav button:nth-child(n+4){border-bottom-color:var(--rust)}
+.credit strong{color:#e5e9df}
+details{margin-top:16px;border-top:1px solid var(--rule);padding-top:12px}
+summary{cursor:pointer;color:var(--mint);font-size:18px}
+summary:focus-visible{outline:2px solid var(--rust)}
+#clips{margin:12px 0;display:flex;gap:4px;flex-wrap:wrap}
+#clips button{font-size:15px;flex:auto}
+video{display:block;aspect-ratio:16/9;width:100%;background:#071012}
+@media(max-width:570px){nav button{flex-grow:1}nav button:nth-child(4){margin-left:0}}
+</style>
+<link rel="stylesheet" href="native.css">
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Street lights and wires</h1></div><span class="meta">High &nbsp; · &nbsp; Seed 17091 &nbsp; · &nbsp; 3840 × 2160</span></header>
+<main>
+<section>
+<nav aria-label="View mode"></nav>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<img id="macro" alt="">
+<div id="divider"></div>
+<em id="old">Standing</em><em id="new">After</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+<div class="help">
+<button id="zoom" aria-pressed="false">See detail</button>
+<div id="map" hidden role="group" tabindex="0" aria-label="Image navigator. Drag or use the arrow keys to move the crop."><img alt="" draggable="false"><span id="bounds"></span></div>
+<p id="hint">Drag the divider to compare. Double-click an area to inspect it at one image pixel per CSS pixel.</p>
+</div>
+<details id="reel">
+<summary>Watch the fall &nbsp; · &nbsp; 12.6 s, silent</summary>
+<div id="clips"><button data-time="0">Lights out &nbsp; 0:00</button><button data-time="3.9">First post &nbsp; 0:04</button><button data-time="8.533333">Last post &nbsp; 0:09</button></div>
+<video id="release" controls preload="metadata" playsinline aria-label="Twin lamps go dark. Two posts fall in succession and the cables slacken." src="streets/release.mp4"></video>
+</details>
+</section>
+<aside>
+<div id="scenes" aria-label="Street details and landscapes"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit"><strong>In the game</strong> &nbsp; Open F8 → Streets. Choose Wood poles and press R to turn both bases. With the clock paused, switch to Fire and click a post. Press the period key to advance one frame.</p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener"></a> &nbsp; <a id="rightFile" target="_blank" rel="noopener"></a> &nbsp; <a id="photoFile" target="_blank" rel="noopener" hidden></a></p>
+</aside>
+</main>
+<footer><p>1–8 View &nbsp; · &nbsp; Hold B for the first image &nbsp; · &nbsp; Z Detail</p><a href="workwear.html">Hands and clothing</a><a href="verges.html">Road verges</a><a href="index.html">Landscapes</a><a href="../STREETS.md">Sources and field notes</a></footer>
+<script>
+const folder='streets',files=[0,1],modes=['Split','Standing','Down','Falling','Crossarm','At rest','Both down']
+const views=[
+ ['timber','Wires','One end free','Drag across the road to see where the slack gathers. The falling post keeps its shape while the three wires pull away. Follow the lowest one down from the post on the left.',.621,.582],
+ ['night','Blackout','A pool of light disappears','The two shades go dark together. The small lantern on the left still lights its patch of grass. Look along the kerb for the resting place of the tall lamp.',.609,.611],
+ ['lantern','Lantern','Behind the glass','Compare the same six-sided lamp in afternoon sun and at night. A warmer centre shines through the dust, with a dark seam where the glass seats in the iron.',.494,.442],
+ ['Village','Village','Stone at the gate','Wooden poles run behind the field margin. Choose Marker for the low rounded stone on the inside of a bend.',.274,.49],
+ ['Forest','Forest','A break in the canopy','The wires follow a turn through the trees. A dark cap frames the small reflector against the leaves.',.614,.506],
+ ['City','City','Round the corner','Look along the curve of the black posts and past the short rail. Taller concrete poles carry the lines through this district.',.344,.54],
+ ['Desert','Desert','Light on the dust','Compare the slender lamp with the wider concrete pole across the road. Pale reflector posts interrupt the dry shoulder.',.609,.548],
+ ['Tundra','Tundra','Above the drift','Two timber legs support each long crossarm. A red and white stake rises above the snow at the road edge.',.294,.553]
+]
+const pairs=[
+ ['standing','down','Standing','Down'],['lit','dark','Lit','Dark'],['glass','light','Afternoon','Night'],
+ ...views.slice(3).map(([name])=>['street-'+name,'marker-'+name,'Street','Marker'])
+]
+const marks=[[.49,.513],[.498,.498],[.542,.539],[.491,.51],[.506,.451]]
+const angles=[
+ [['falling','Falling','On the way down','The crossarm is already below the taut wires on the far post. The loose ends trail behind it.',.699,.465],
+  ['arm','Crossarm','Across the grain','See how the dark loop hangs below the box and how the metal straps meet the grain of the post.',.473,.426],
+  ['rest','At rest','Against the kerb','The edge of the canister supports the timber over the pavement. The other end lies in disturbed earth.',.507,.591],
+  ['both','Both down','A second release','After the second post falls the last suspended curves settle against the ground.',.402,.722]],
+ [['bow','Twin arms','Two curved arms','Follow the bend from the common shaft to the two cast housings. Each arm has a thin diagonal brace.',.434,.456],
+  ['pair','Dusk','Two warm shades','Each diffuser has its own pool of light. The cross street remains dark between the lamps.',.779,.371],
+  ['shattered','Fragments','At street level','The lens has fallen out. A few pieces of glass remain in the metal channel around the reflector.',.488,.505],
+  ['daylight','Daylight','The open shade','Daylight reveals the recessed shell, a porcelain collar and the small fixings in the rim.',.476,.512]],
+ [['span','Full span','Along the pavement','The central cable starts lower down. Compare the depth of its curve with both wires on the crossarms.',.486,.354],
+  ['palette','Controls','Place a span','The two bases and all three wires turn together in the preview. The other cards place a single object.',.136,.377]]
+]
+const section=i=>i<3?'City · Sandbox':'Field · '+views[i][0]
+const fileFor=(id,key)=>folder+'/'+pairs[views.findIndex(v=>v[0]===id)][key]+'.webp'
+function prepareModes(i){
+ const [, ,first,last]=pairs[i]
+ mode=i<3?0:1
+ split.value=[64,61,50][i]||50
+ peek=false
+ modes.splice(1,6,first,last,...(angles[i]||[]).map(a=>a[1]))
+ for(const [k,b] of [...nav.children].entries()){
+  b.hidden=k>=modes.length||(k===0&&i>=3)
+  b.textContent=modes[k]||''
+ }
+ get('leftFile').textContent=first+' ↗'
+ get('rightFile').textContent=last+' ↗'
+ get('old').textContent=first
+ get('new').textContent=last
+}
+function closeView(i){
+ const photo=i>=3,link=get('photoFile')
+ const [, ,title,note]=photo?angles[active][i-3]:views[active]
+ link.hidden=!photo
+ if(photo){
+  link.href=get('macro').src=folder+'/'+angles[active][i-3][0]+'.webp'
+  get('macro').alt=title
+  link.textContent=modes[i]+' ↗'
+ }
+ get('title').textContent=title
+ get('note').textContent=note
+ return photo
+}
+function focusPoint(){
+ if(active>=3&&frame.classList.contains('hybrid'))return marks[active-3]
+ return null
+}
+</script>
+<script src="comparison.js"></script>
+<script src="native.js"></script>
+<script>
+const reel=get('reel'),clip=get('release')
+reel.addEventListener('toggle',()=>{if(!reel.open)clip.pause()})
+for(const chapter of get('clips').children)chapter.onclick=()=>{
+ clip.currentTime=Number(chapter.dataset.time)
+ clip.play().catch(()=>clip.focus())
+}
+function guide(){
+ if(detail)get('hint').textContent='Drag in the small view or focus it and use the arrow keys to move.'
+ else if(frame.classList.contains('split'))get('hint').textContent='Drag the divider to compare. Double-click to see the original pixels.'
+ else get('hint').textContent='Double-click an area to inspect it at full resolution. Hold B to see the first view.'
+}
+frame.addEventListener('viewchange',guide)
+zoom.addEventListener('click',guide)
+frame.addEventListener('dblclick',guide)
+document.addEventListener('keydown',guide)
+guide()
+</script>
+</html>

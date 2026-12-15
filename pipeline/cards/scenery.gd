@@ -6,7 +6,7 @@ const Catalog=preload("res://code/hamlet/scenery.gd")
 const CARD=Vector2i(192,120)
 const PITCH=Vector2i(200,128)
 const PAD=Vector2i(4,4)
-const SIZE=Vector2i(1200,512)
+const SIZE=Vector2i(1200,768)
 var sheet=Image.create(SIZE.x,SIZE.y,false,Image.FORMAT_RGB8)
 var completed={}
 var rig
@@ -91,6 +91,64 @@ func _frame(lab,key:String,point:Vector2,yaw:float):
 	_store(frame,Catalog.atlas(key))
 	completed[key]=true
 
+func _street(lab,key:String,at:Vector2,yaw:float):
+	var reason=lab.place(game.sim,at,yaw)
+	rig.check(reason.is_empty(),"Street card "+key+" "+reason)
+	if not reason.is_empty(): return
+	var props=game.hamlet.furniture
+	var subject=props.items[props._id].node
+	var p=Vector2(subject.position.x,subject.position.z)
+	var zone=lab.footprint(at,yaw).grow(4.)
+	game.growth.clear_lot(zone)
+	game.growth.stands.cut(zone.grow(11.))
+	var h=subject.mesh.get_aabb().end.y
+	var spread=1.04
+	var angle=.54
+	var aim=h*.56
+	var tilt=.19
+	if key in Catalog.Furniture.HEADS:
+		spread=2.07 if key=="linetwin" else 1.885
+		aim=h-.648
+		angle=.48
+		tilt=-.333
+	elif key in ["light","dual"]:
+		p+=Vector2.UP.rotated(-yaw)*(.86 if key=="light" else 0.)
+		aim=h-.465
+		spread=3.06 if key=="dual" else 2.23
+		angle=1.248
+		tilt=-.324
+	elif key=="lantern":
+		spread=1.47
+		aim=h-.671
+		angle=.76
+		tilt=-.219
+	elif key=="stake":
+		spread=1.386
+		aim=h-.638
+		angle=.72
+		tilt=.142
+	elif key=="sign9":
+		spread=1.536
+		aim=h-.553
+		angle=.454
+		tilt=-.063
+	elif key=="rail":
+		spread=1.34
+		angle=.484
+	elif key=="waystone":
+		spread=.902
+	elif key in ["guide","bollard"]:
+		spread=1.135
+	rig._district_view(p,aim,spread*3.91,yaw-PI+angle,tilt)
+	await rig.draw(10)
+	var full=rig.viewport.get_texture().get_image()
+	var size=Vector2i(8,5)*(full.get_height()/8)
+	var frame=full.get_region(Rect2i((full.get_size()-size)/2,size))
+	var code=frame.save_png(rig.base.path_join(key+".png"))
+	rig.check(code==OK,"Street detail "+key+" "+str(size))
+	_store(frame,Catalog.atlas(key))
+	completed[key]=true
+
 func render(review):
 	rig=review
 	game=rig.game
@@ -115,7 +173,17 @@ func render(review):
 				continue
 			used.append(point)
 			await _frame(lab,key,point,yaw)
-	var ready=completed.size()==Catalog.EXTRAS.size()+Catalog.CIVIC.size()
+		if region!=0: continue
+		lab.category=lab.STREETS
+		for i in lab.props.slots.size():
+			lab.props.choice=i
+			var point=_site(lab,used,PI*.5)
+			if not point.is_finite():
+				rig.check(false,"Missing street detail "+lab.title())
+				continue
+			used.append(point)
+			await _street(lab,lab.props.chosen(),point,PI*.5)
+	var ready=completed.size()==Catalog.EXTRAS.size()+Catalog.CIVIC.size()+Catalog.STREET.size()
 	rig.check(ready,"All scenery cards captured")
 	if ready:
 		var data=FileAccess.open(rig.base.path_join("scenery.bin"),FileAccess.WRITE)

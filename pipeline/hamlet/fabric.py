@@ -154,7 +154,7 @@ class Fabric:
         self.box(x,y,z,w,h,.045,RUST,OIL)
         self.front(x-w/2,y-h/2,x+w/2,y+h/2,z-.024,LETTER,uv=(a+.004,b+.004,a+.496,b+.121))
 
-    def save(self, name, plot=(0,0)):
+    def save(self, name, plot=(0,0), normal_filter=None):
         verts, indices = [], []
         # Split every crossing polygon in the same plane. A damaged front can be
         # physically opened while the rear half stays aligned to its obstacle.
@@ -193,6 +193,8 @@ class Fabric:
                 part(rear,m)
                 part(front,m+16)
         data = np.asarray(verts, dtype='<f4')
+        if normal_filter is not None:
+            normal_filter(data)
         assert np.isfinite(data).all()
         if name.startswith('station'):
             bounds = np.max(np.abs(data[:, [0,2]]), axis=0)*2

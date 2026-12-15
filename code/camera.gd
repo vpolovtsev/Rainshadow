@@ -6,6 +6,10 @@ var terrain
 var half = 0.0
 var obstacles = []
 var sites = {}
+var facilities={}
+var _roofs:Array[AABB]=[]
+var treetops=preload("res://code/growth/crowns.gd").new()
+var _avoid_trees=false
 var focus = Vector2.ZERO
 var focus_height = 0.0
 var bearing = 0.0
@@ -43,6 +47,10 @@ func setup(field, sim, brief:bool):
 	half = sim.half
 	obstacles = []
 	sites = {}
+	facilities={}
+	_roofs.clear()
+	treetops.stands=null
+	treetops.revision=-1
 	var start = sim.starts[0]
 	var front = -start.normalized()
 	var starboard = Vector2(-front.y,front.x)
@@ -175,34 +183,82 @@ func mounted(frame:Transform3D,eye:Vector3,mark:Vector3,width:float):
 	# A subsequent exterior view must begin at the new exterior pose.
 	cut()
 
-func _clearance(target:Vector3,eye:Vector3,floor_height:float=1.26) -> float:
-	var offset = 0.0
-	var start = Vector2(target.x,target.z)
-	var end = Vector2(eye.x,eye.z)
-	var field_y = terrain.height(end)
-	offset = maxf(offset,field_y+floor_height-eye.y)
-	if _actual_pitch > .68: return offset
-	var n = mini(18,ceili(_actual_range / 4.))
-	for k in range(1,n):
-		var w = float(k)/n
-		var p = start.lerp(end,w)
-		offset = maxf(offset,(terrain.height(p)+.24-lerpf(target.y,eye.y,w))/w)
-	for id in sites:
-		offset = maxf(offset,_roof(sites[id],start,end,target.y,eye.y))
-	for footprint in obstacles:
-		offset = maxf(offset,_roof(footprint,start,end,target.y,eye.y))
-	return minf(offset, .75*_actual_range)
+# [FICTIONAL] Camera obstruction volumes keep the complete rendered height
+# of each lot, including rotated gables and the cap of an exposed staircase.
+# Navigation still uses the walkable plan. Refresh only when that plan changes.
+func blocks(village,port:Array):
+	obstacles=village.obstacles.duplicate()
+	obstacles.append_array(port)
+	_roofs.clear()
+	for i in village._lots.size():
+		var lot=village._lots[i]
+		var box:AABB=lot.node.global_transform*lot.node.mesh.get_aabb()
+		var wing=lot.node.get_node_or_null("Exterior")
+		if wing:
+			box=box.merge(wing.global_transform*wing.mesh.get_aabb())
+		if lot.breached:
+			var standing:Rect2=obstacles[i].grow(.24)
+			box=box.intersection(AABB(Vector3(standing.position.x,box.position.y-1.,standing.position.y),
+				Vector3(standing.size.x,box.size.y+2.,standing.size.y)))
+		_roofs.append(box.grow(.253))
+	for area in port:
+		var bottom=terrain.height(area.get_center())
+		_roofs.append(AABB(Vector3(area.position.x,bottom,area.position.y),Vector3(area.size.x,9.,area.size.y)))
 
-func _roof(footprint:Rect2,start:Vector2,end:Vector2,target:float,eye:float) -> float:
-	if footprint.has_point(start): return 0.
-	var center = footprint.get_center()
-	if center.distance_squared_to(start)>pow(_actual_range+footprint.size.length(),2.): return 0.
-	var point = Geometry2D.get_closest_point_to_segment(center,start,end)
-	if not footprint.has_point(point): return 0.
-	var fraction = start.distance_to(point)/maxf(.01,start.distance_to(end))
-	if fraction<=.13: return 0.
-	var top = terrain.height(point)+minf(9.,.6*footprint.size.length())
-	return (top-lerpf(target,eye,fraction))/fraction
+func _clearance(target:Vector3,eye:Vector3,floor_height:float=1.26) -> float:
+	var start=Vector2(target.x,target.z)
+	var end=Vector2(eye.x,eye.z)
+	var offset=maxf(.0,terrain.height(end)+floor_height-eye.y)
+	if _actual_pitch>.68 and eye.y-target.y>29.: return offset
+	if _actual_pitch<=.68:
+		var n=mini(18,ceili(_actual_range/4.))
+		for k in range(1,n):
+			var w=float(k)/n
+			var p=start.lerp(end,w)
+			offset=maxf(offset,(terrain.height(p)+.24-lerpf(target.y,eye.y,w))/w)
+	var segment=Rect2(start,end-start).abs().grow(.001)
+	for id in sites:
+		var footprint:Rect2=sites[id]
+		if not footprint.grow(.56).intersects(segment): continue
+		var top=terrain.height(footprint.get_center())+6.
+		var node=facilities.get(id)
+		if node is MeshInstance3D and node.mesh:
+			var bounds:AABB=node.global_transform*node.mesh.get_aabb()
+			top=bounds.end.y+.24
+		offset=maxf(offset,_roof(footprint.grow(.26),start,end,target.y,eye.y,top))
+	for box in _roofs:
+		if box.position.x>segment.end.x or box.position.z>segment.end.y: continue
+		if box.end.x<segment.position.x or box.end.z<segment.position.y: continue
+		if box.end.y<minf(target.y,eye.y): continue
+		var footprint=Rect2(box.position.x,box.position.z,box.size.x,box.size.z)
+		offset=maxf(offset,_roof(footprint,start,end,target.y,eye.y,box.end.y))
+	if _avoid_trees and _actual_range>3.:
+		var height=treetops.clearance(start,end,target.y,eye.y)
+		offset=maxf(offset,height*smoothstep(3.,6.,_actual_range))
+	return offset
+
+func _roof(footprint:Rect2,start:Vector2,end:Vector2,target:float,eye:float,top:float) -> float:
+	# Clip the entire segment against both slabs. The closest point to
+	# the centre misses shallow corner crossings and the near roof edge.
+	var lift=maxf(0.,top-eye) if footprint.has_point(end) else .0
+	if footprint.has_point(start): return lift
+	var delta=end-start
+	var near_t=.0
+	var far_t=1.
+	for i in 2:
+		if absf(delta[i])<.00001:
+			if start[i]<footprint.position[i] or start[i]>footprint.end[i]: return lift
+		else:
+			var a=(footprint.position[i]-start[i])/delta[i]
+			var b=(footprint.end[i]-start[i])/delta[i]
+			near_t=maxf(near_t,minf(a,b))
+			far_t=minf(far_t,maxf(a,b))
+			if near_t>far_t: return lift
+	# Let the camera inspect the outer face of the subject itself. Never
+	# cap the lift needed to keep the eye clear of a tall room.
+	var t=near_t if top>target else far_t
+	if t<.073: return lift
+	return maxf(lift,minf((top-lerpf(target,eye,t))/t,.93*_actual_range))
 
 # The followed body needs its visible detail tier before the pose supplies
 # its anchor. Share the same damping for a powered lens and a hard cut.
@@ -212,6 +268,7 @@ func next_range(dt:float,motion:bool) -> float:
 	return maxf(follow_min,result) if follows else result
 
 func view(dt:float, brief:bool, motion:bool, enable_keys:bool, quality:int,hold_drift=false,eye_guide:Callable=Callable()):
+	_avoid_trees=enable_keys or brief
 	if enable_keys and not _overview:
 		var move = Vector2(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_UP)))
 		if move.length_squared() > 0.01: pan(move.normalized()*dt*maxf(8.,span*.61))
@@ -255,6 +312,8 @@ func view(dt:float, brief:bool, motion:bool, enable_keys:bool, quality:int,hold_
 	var eye = optical_axis + backward*_actual_range
 	var guide:Vector2=eye_guide.call(optical_axis,eye) if eye_guide.is_valid() else Vector2(1.26,.0)
 	var lift = maxf(guide.y,_clearance(optical_axis,eye,guide.x))
+	if _avoid_trees and motion and not _anchor_active and Engine.get_process_frames()!=_cut_frame:
+		lift=maxf(lift,lerpf(_recovery,lift,1.-exp(-dt*8.91)))
 	if floating > 0.:
 		_recovery = maxf(lift,lerpf(_recovery,lift,1.-exp(-dt*6.7)))
 		var t = _float_time

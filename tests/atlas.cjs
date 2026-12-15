@@ -466,6 +466,74 @@ const {pathToFileURL}=require('node:url')
    await page.waitForFunction(()=>document.querySelector('#crew').paused)
    console.log('PASS four 4K workwear comparisons, eight close angles, native detail and all three reel chapters')
   }
+  await page.setViewportSize({width:1366,height:850})
+  await page.locator('footer a[href="streets.html"]').click()
+  await page.waitForURL('**/streets.html',{waitUntil:'load'})
+  {
+   const scenes=[
+    ['standing','down','falling','arm','rest','both'],
+    ['lit','dark','bow','pair','shattered','daylight'],
+    ['glass','light','span','palette'],
+    ...['Village','Forest','City','Desert','Tundra'].map(name=>['street-'+name,'marker-'+name])
+   ]
+   const picture=async(id,key,link)=>{
+    const image=page.locator('#'+id)
+    await image.evaluate(el=>el.decode())
+    assert.equal(await image.isVisible(),true)
+    assert.deepEqual(await image.evaluate(el=>[el.naturalWidth,el.naturalHeight,el.getAttribute('src')]),[3840,2160,'streets/'+key+'.webp'])
+    assert.equal(await page.locator('#'+link).getAttribute('href'),'streets/'+key+'.webp')
+   }
+   const nav=page.locator('nav button')
+   const map=page.locator('#map img')
+   const split=page.locator('#split')
+   for(const [i,[a,b,...details]] of scenes.entries()){
+    await page.keyboard.press(String(i+1))
+    assert.equal(await split.isVisible(),i<3)
+    await picture('screen',a,'leftFile')
+    if(i>=3)await nav.nth(2).click()
+    await picture('hybrid',b,'rightFile')
+    await page.keyboard.press('z')
+    assert.ok((await map.getAttribute('src')).endsWith('/'+b+'.webp'))
+    for(const [k,key] of details.entries()){
+     await nav.nth(3+k).click()
+     await picture('macro',key,'photoFile')
+     assert.ok((await map.getAttribute('src')).endsWith('/'+key+'.webp'))
+    }
+    await page.keyboard.down('b')
+    assert.equal(await page.locator('#frame').getAttribute('class'),'screen')
+    assert.ok((await map.getAttribute('src')).endsWith('/'+a+'.webp'))
+    await page.keyboard.up('b')
+    assert.equal(await page.locator('#frame').getAttribute('class'),i<3?'photo':'hybrid')
+    await page.keyboard.press('z')
+   }
+   for(const [width,height] of [[360,812],[820,1100],[1366,850],[3840,2160]]){
+    await page.setViewportSize({width,height})
+    for(const i of [0,1,7]){
+     await page.locator('#scenes button').nth(i).click()
+     if(i===1){
+      await nav.nth(6).click()
+      await page.locator('#zoom').click()
+     }
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+     if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','streets-'+width+'-'+i+'.png'),fullPage:true})
+     if(i===1)await page.locator('#zoom').click()
+    }
+   }
+   await page.locator('#reel summary').click()
+   const movie=page.locator('#release')
+   await page.waitForFunction(()=>document.querySelector('#release').readyState>=1)
+   assert.deepEqual(await movie.evaluate(el=>[el.videoWidth,el.videoHeight,Math.round(30*el.duration)]),[1920,1080,379])
+   for(const [i,time] of [0,3.9,8.53333].entries()){
+    await page.locator('#clips button').nth(i).click()
+    await page.waitForFunction(t=>{
+     const el=document.querySelector('#release')
+     return !el.paused && el.currentTime>=t && el.currentTime<t+1.7
+    },time)
+   }
+   await page.locator('#reel summary').click()
+   await page.waitForFunction(()=>document.querySelector('#release').paused)
+   console.log('PASS three street pairs, ten close views, five regions and three reel chapters')
+  }
   assert.deepEqual(errors,[])
   console.log('PASS 30 landscape, 12 lighting, 18 street, 12 earth, 18 salvage and 38 room frames, comparison controls, frame links, narrow to 4K')
  }finally{await browser.close()}

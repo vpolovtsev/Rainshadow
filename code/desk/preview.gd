@@ -25,7 +25,33 @@ func _geometry(node):
 		node.hide()
 	for child in node.get_children(): _geometry(child)
 
+var preview_line
+
+func _run(app,key:String):
+	var group=Node3D.new()
+	add_child(group)
+	var heads=[]
+	for sign_ in [-1.,1.]:
+		var post=MeshInstance3D.new()
+		post.mesh=app.hamlet._model(key)
+		post.position.z=sign_*Wall.Furniture.RUN*.5
+		heads.append(Wall.Furniture.points(key,post.transform))
+		group.add_child(post)
+	preview_line=Wall.Furniture.Span.new()
+	preview_line.link(group,Wall.Furniture.Span.strand(),heads[0],heads[1],0,1)
+	return group
+
+func _slope(surface,p:Vector2,frame:Basis,origin:float):
+	var step=Vector2(frame.z.x,frame.z.z)*Wall.Furniture.RUN*.5
+	var left=surface.height(p-step)-origin
+	var right=surface.height(p+step)-origin
+	subject.get_child(0).position.y=left
+	subject.get_child(1).position.y=right
+	preview_line.fit(left,right)
+
 func _piece(app,key:String):
+	preview_line=null
+	if key in Wall.Furniture.HEADS: return _run(app,key)
 	var model=MeshInstance3D.new()
 	if key in ["wall","hedge"]:
 		var street=Streets.new()
@@ -86,7 +112,8 @@ func project(app,p:Vector2,yaw:float,valid:bool):
 	elif key in ["wall","hedge"]:
 		var step=Vector2(frame.x.x,frame.x.z)*Wall.LINE_SPAN*.5
 		frame.x.y=(surface.height(p+step)-surface.height(p-step))/Wall.LINE_SPAN
-	elif lab and lab.scenery and key!="picket":
+	elif preview_line: _slope(surface,p,frame,origin)
+	elif lab and lab.scenery and not lab.props.streets and key!="picket":
 		var level=lab.props.street._foundation(lab.footprint(p,yaw))
 		if is_finite(level): origin=level
 	transform=Transform3D(frame,Vector3(p.x,origin+elevation,p.y))

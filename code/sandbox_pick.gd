@@ -86,6 +86,7 @@ static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 			out.lot=lot.key
 	for wall in app.hamlet.borders:
 		_check(out,wall.node.mesh.get_aabb(),wall.node.global_transform)
+	app.hamlet.furniture.pick(out)
 	for batch in app.growth.stands.blocks.values():
 		if batch.kind==Stands.STONE or batch.kind==Stands.HEDGE: continue
 		# Reject whole groves beyond the closest hard surface or off this pixel.

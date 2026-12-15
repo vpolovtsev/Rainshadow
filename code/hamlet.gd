@@ -3,6 +3,7 @@ extends Node3D
 
 const Book = preload("res://code/book.gd")
 const Streets = preload("res://code/hamlet/streets.gd")
+const Furniture=preload("res://code/hamlet/furniture.gd")
 const Masonry = preload("res://code/hamlet/masonry.gdshader")
 const Pieces = preload("res://code/hamlet/pieces.gd")
 const Border=preload("res://code/hamlet/border.gd")
@@ -42,6 +43,7 @@ var _material = ShaderMaterial.new()
 var _models = {}
 var _terrain
 var _sim
+var furniture=Furniture.new()
 var _lamps = PackedVector3Array()
 var _lights: Array[OmniLight3D] = []
 var _last_sun = -INF
@@ -106,7 +108,8 @@ func setup(sim, terrain):
 
 func _model(key: String) -> ArrayMesh:
 	if not _models.has(key):
-		_models[key] = load(DATA + key + ".res")
+		var root=DATA+"roadside/" if key in Furniture.MODELS else DATA
+		_models[key] = load(root + key + ".res")
 	return _models[key]
 
 func plot(key: String) -> Vector2:
@@ -135,8 +138,8 @@ func furnish(key: String, p: Vector2, yaw: float, height: float, fade: float = 0
 				gap=minf(gap,absf(v.x))
 			obj.mesh.set_meta("walk_half",gap)
 		border(obj,p-axis,p+axis,false,2,obj.mesh.get_meta("walk_half"))
-	if key == "light":
-		_lamps.append(obj.transform * Vector3(0.0, 6.16, -1.82))
+	if key in Furniture.MODELS or key in Furniture.SIGNS:
+		furniture.install(self,key,obj)
 	return obj
 
 func _contact(parent: Node3D, size: Vector2) -> Decal:
@@ -281,6 +284,7 @@ func _fall(node, whole:bool, quiet:bool, breached=false, completion=1., opening=
 # Show only edits released to this observer. Rules, cover and paths already
 # changed in the same tick as the impact, even for a distant unobserved lot.
 func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
+	furniture.impact(self,p,radius,quiet)
 	toppled.resettle(_terrain,p,radius)
 	parking.settle(p,radius,clock,quiet)
 	for i in range(borders.size()-1,-1,-1):
@@ -338,6 +342,7 @@ func spawn(e,preview=false) -> Node3D:
 	var node = Facility.new()
 	node.preview=preview
 	if not preview:
+		furniture.clear_plot(self,Ground.footprint(e.kind,e.pos,e.yaw).grow(.35))
 		footing.clear_plot(e.pos,Book.BUILDINGS[e.kind].size,e.yaw)
 		toppled.clear_plot(e.pos,Book.BUILDINGS[e.kind].size,e.yaw)
 		if _terrain and _terrain.has_method(&"prepare_plot"):
@@ -457,6 +462,7 @@ func update_view(camera, _dt: float):
 	glazing.update(clock)
 	chips.update(clock)
 	windows.publish()
+	furniture.update(clock)
 	toppled.update(clock)
 	footing.update(clock)
 	parking.update(clock,_dark)

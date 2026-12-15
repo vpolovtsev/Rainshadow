@@ -26,7 +26,7 @@ static func prepare_scenery():
 	if scenery: return
 	var image=Image.new()
 	var code=image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://assets/scenery.bin"))
-	if code!=OK or image.get_size()!=Vector2i(1200,512):
+	if code!=OK or image.get_size()!=Vector2i(1200,768):
 		push_error("Missing scenery. See design/SANDBOX.md to rebuild assets/scenery.bin.")
 		return
 	image.generate_mipmaps()

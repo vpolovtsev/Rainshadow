@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Lights, cables and street edges.** [Twenty-five photographs and two storm recovery videos](../reference/roadside/SOURCES.txt) cover the fittings, hanging lines, broken shades and edge markers. [Compare the five landscapes](atlas/streets.html) or [look up the times and details](STREETS.md).
+
 **[FICTIONAL] Cloth, gloves and timber.** [Thirteen credited studies](../reference/workwear/SOURCES.txt) cover fabric structure, the two sides of a glove, stitching and the direction of cut fibres. [Compare the hand poses and materials](atlas/workwear.html) or [see the checks and sources](JOINERY.md).
 
 [Camera lenses](OPTICS.md) connects the six interactive still comparisons to photographic depth of field, exposure and the Godot 4.8 blur implementation. The moving workbench and building references are recorded separately below.

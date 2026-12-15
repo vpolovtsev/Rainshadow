@@ -156,7 +156,7 @@ def main():
     print('PASS seventeen room pairs and two diffuse light comparisons')
     falling=['estate','shop','lodge','front-estate','full-estate','full-shop','front-works','full-works',
              'front-timber','full-lodge','front-adobe','full-chapel']
-    def inspect_movie(folder,frames,clips,details=()):
+    def inspect_movie(folder,frames,clips,details=(),clip_size=(2560,720)):
         signatures=set()
         for key in [part+'-'+era for part in frames for era in ('old','new')]+list(details):
             file=atlas_dir/folder/f'{key}.webp'
@@ -169,23 +169,23 @@ def main():
             file=atlas_dir/folder/f'{key}.mp4'
             data=file.read_bytes()
             assert data[4:8]==b'ftyp' and b'avc1' in data[:65536],file
-            # Both views share the track and its single sample clock.
+            # Chapters within each clip share one sample clock.
             start=data.index(b'stsz')
             assert int.from_bytes(data[start+12:start+16],'big')==n,file
             sizes=data.index(b'avc1',data.index(b'stsd')+4)
-            assert tuple(int.from_bytes(data[i:i+2],'big') for i in (sizes+28,sizes+30))==(2560,720),file
+            assert tuple(int.from_bytes(data[i:i+2],'big') for i in (sizes+28,sizes+30))==clip_size,file
             signatures.add(hashlib.sha256(data).digest())
         assert len(signatures)==2*len(frames)+len(details)+len(clips)
     inspect_movie('fall',falling,dict.fromkeys(falling[:3],270))
     inspect_movie('joinery',['bench','trestle','scaffold','bench-a','bench-c','bench-f','collect','carry','deliver','climb','guide','release'],
                   {'bench':126,'trestle':246,'scaffold':366},['bench-controls','seat','stroke','pickup','walk','place'])
-    inspect_movie('workwear',[],{},['seat-new','stroke-new','walk-new','place-new','settled','crown',
-                                    'under','top','lifted','shelf','seat-board','empty'])
-    reel=(atlas_dir/'workwear/crew.mp4').read_bytes()
-    assert reel[4:8]==b'ftyp' and int.from_bytes(reel[reel.index(b'stsz')+12:reel.index(b'stsz')+16],'big')==738
-    frame=reel.index(b'avc1',reel.index(b'stsd')+4)
-    assert tuple(int.from_bytes(reel[frame+i:frame+i+2],'big') for i in (28,30))==(1920,1080)
+    inspect_movie('workwear',[],{'crew':738},['seat-new','stroke-new','walk-new','place-new','settled','crown',
+                                    'under','top','lifted','shelf','seat-board','empty'],(1920,1080))
     print('PASS twelve 4K workwear views and the 738 frame unpaired reel')
+    roads='standing falling down arm rest both lit dark bow pair shattered daylight glass light span palette'.split()
+    roads+=[view+'-'+region for view in ('street','marker') for region in ('Village','Forest','City','Desert','Tundra')]
+    inspect_movie('streets',[],{'release':379},roads,(1920,1080))
+    print('PASS twenty-six 4K roadside views and the 379 frame reel')
     import wave
     import struct
     sound=set()
@@ -223,7 +223,7 @@ def main():
     print('PASS 30 landscape, 12 lighting, 18 street and 12 earth frames plus 4K movement and playback')
     scene_sheet=(ROOT/'assets/scenery.bin').read_bytes()
     assert scene_sheet[:8]==b'\x89PNG\r\n\x1a\n'
-    assert tuple(int.from_bytes(scene_sheet[i:i+4],'big') for i in (16,20))==(1200,512)
+    assert tuple(int.from_bytes(scene_sheet[i:i+4],'big') for i in (16,20))==(1200,768)
     if source_only:
         assert (ROOT/'assets/terrain/rut_grain.bin').stat().st_size==1024*1024*4
         atlas=(ROOT/'assets/cards.bin').read_bytes()
@@ -254,6 +254,19 @@ def main():
         assert hashlib.sha256((cloth/filename).read_bytes()).hexdigest() in attribution
         assert 'commons.wikimedia.org/wiki/File:' in attribution and 'creativecommons.org/' in attribution
     print('PASS thirteen garment, glove and timber records')
+    posts=ROOT/'reference/roadside'
+    record=(posts/'SOURCES.txt').read_text(encoding='utf-8')
+    for name in ('winter light pair post woods lamp iron lantern sandy florida wilma ian '
+                 'snow delineator corner walk bollard broken fallen shade wet fixture arm ribs frost').split():
+        filename=name+'.jpg'
+        attribution=record.split('\n'+filename+'\n',1)[1].split('\n\n')[0]
+        assert hashlib.sha256((posts/filename).read_bytes()).hexdigest() in attribution
+        assert 'commons.wikimedia.org/wiki/File:' in attribution and 'creativecommons.org/' in attribution
+    for clip in ['625899.mp4','707468.mp4']:
+        attribution=record.split('\n'+clip+'\n',1)[1].split('\n\n')[0]
+        assert hashlib.sha256((posts/clip).read_bytes()).hexdigest() in attribution
+        assert 'dvidshub.net/video/'+clip[:-4] in attribution
+    print('PASS twenty-five roadside photographs and two storm recovery videos')
     masonry=ROOT/'reference/masonry'
     record=(masonry/'SOURCES.txt').read_text(encoding='utf-8')
     for name in ('rebar.jpg','aggregate.jpg','timber.jpg','wire.jpg'):
@@ -492,15 +505,15 @@ def main():
     print('PASS',len(cards),'production tiles match their full-sized studio images')
     art=Image.open(ROOT/'assets/scenery.bin')
     tiles=set()
-    for i in range(23):
+    for i in range(35):
         x,y=(i%6)*200+4,(i//6)*128+4
         card=art.crop((x,y,x+192,y+120))
         assert min(ImageStat.Stat(card).stddev)>7,i
         for u,v in ((-4,0),(195,0),(0,-4),(191,123),(195,123),(-4,123)):
             assert art.getpixel((x+u,y+v))==card.getpixel((max(0,min(u,191)),max(0,min(v,119)))),i
         tiles.add(hashlib.sha256(card.tobytes()).digest())
-    assert len(tiles)==23
-    print('PASS 23 distinct scenery tiles with padded edges')
+    assert len(tiles)==35
+    print('PASS 35 distinct scenery tiles with padded edges')
 
 
 if __name__=='__main__':

@@ -7,6 +7,10 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### Street lights and overhead lines
+
+[FICTIONAL] The five landscapes carry different combinations of lights, hanging wires and markers. The first blow can darken a post or set one end of a span in motion. A later terrain edit changes how the pieces rest. **F8 → Streets** provides twelve pictures. The fixtures leave movement, territory and income unchanged. [Watch the sequence](atlas/streets/release.mp4) and [see the references](STREETS.md).
+
 ### At the workbench
 
 [FICTIONAL] The two ground workers share a workbench. One carries timber between trestles. The other drives four nail heads in short groups of three taps. New protective clothing, tools, ties, boards and site sounds follow their motions. **F4 → Structures → Motor pool** gives a close view with **J**, a travelling view with **B** and a view of the ladder and hoist with **L**. **Space** holds the pose, **R** replays it, and **C** returns to the wide view. **H** in the workbench and carrier views follows the gloved hands. The two grips, rolled sleeves, stitch lines and timber get [four 4K comparisons and eight close angles](atlas/workwear.html). [Watch the paired cameras](atlas/joinery.html) or [open the new 4K frames](JOINERY.md).

@@ -12,6 +12,12 @@ Choose a landscape, seed, sky and time of day at deployment. Choose **Sandbox** 
 4. Use **period** or **+1 frame** to move forward one simulation tick. Move the camera around the result. Try **Ctrl+Shift-click** underneath the subject to cut the ground. The counter restarts at zero for the new impact.
 5. **K** plays or freezes. **J / L** step through playback rates from 0.25× to 4× and start playback. Click a rate to play at that speed. **P** opens the pause menu where you can reset the field or leave it.
 
+## Drop a street light
+
+[FICTIONAL] Open **Streets**. Pick Wood poles, Twin poles or Cast poles for a pair with three hanging lines. Press **R** to turn the whole preview and click to place it. The nine other cards place a Lantern, Streetlight, Twin lamps, Snow stake, Reflector, Waystone, Bollard, Guard rail or Road sign. Switching between Streets and Scenery preserves the selected card on both pages.
+
+Turn the clock to evening and place a lantern near the Twin lamps. Choose **Light** and Shift-click a shade. The lamps on that post go out. The lantern stays on. Use **period** and **J** to see the glass break on landing. You can also click a post to release one end of the wires. The wires and posts are decorative and leave paths open. [Watch the falls](atlas/streets/release.mp4) or [see the controls and references](STREETS.md).
+
 ## Open a building
 
 **[FICTIONAL]** In **Scenery**, pick **City → Housing block** or **Tundra → Lodge**. Turn the front toward the camera with **R** before placing it. Press **F** and use **Heavy** once on the building. Allow the dust to thin, then press **K** and lower the camera for a look inside. Use **Heavy** on the remaining half and **period** to step its descent. [Compare 17 buildings](atlas/rooms.html) or [open the notes and individual frames](INTERIORS.md).
@@ -75,8 +81,8 @@ The still above comes from the Windows player at 3840 × 2160. It shows the held
 
 ## Rebuilding the pictures
 
-[FICTIONAL] The 23 scenery pictures in `assets/scenery.bin` are separate from the 73 production pictures. A source-only GPU pass places each model on a matching landscape and clears the temporary camera path. It crops each subject to 8∶5, creates 192 × 120 cards and extends the edges by four pixels for filtering. The packed file is a PNG with six columns and four rows. One cell is empty.
+[FICTIONAL] The 23 scenery and 12 street pictures in `assets/scenery.bin` are separate from the 73 production pictures. A source-only GPU pass places each model on a matching landscape and clears the temporary camera path. It crops each subject to 8∶5, creates 192 × 120 cards and extends the edges by four pixels for filtering. The packed file is a PNG with six columns and six rows. One cell is empty.
 
 1. Use `python -B pipeline/inspect_player.py scenery-art --source --name street-cards` on a machine with a secondary display. Use a fresh capture name.
 2. Review `captures/street-cards/scenery.png` and the individual views. Check for clipped roofs, trees in front, buried wheels and repeated cards. Copy the accepted `scenery.bin` to `assets` and build again.
-3. Run `python -B tests/check.py --only content scenery preview glass borders scenery-720 scenery-2160 --replay player`. The two field replays enter and leave a Sandbox through the menus, then start a normal match. For actual pictures use `python -B pipeline/inspect_player.py scenery-2160 --name street-check`.
+3. Run `python -B tests/check.py --only content scenery utilities preview glass borders scenery-720 scenery-2160 streets-720 streets-2160 --replay player`. The scenery replays enter and leave a Sandbox through the menus, then start a normal match. For actual pictures use `python -B pipeline/inspect_player.py scenery-2160 --name street-check`.

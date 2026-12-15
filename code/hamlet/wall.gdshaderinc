@@ -6,6 +6,7 @@
 #endif
 #include "res://code/hamlet/district.gdshaderinc"
 #include "res://code/hamlet/furnish.gdshaderinc"
+#include "res://code/hamlet/streetlight.gdshaderinc"
 uniform sampler2DArray district_detail : filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform float field_time;
 global uniform float wetness;
@@ -284,6 +285,45 @@ void fragment() {
 			float pool = .49+.51*smoothstep(.014,.48,q.y);
 			EMISSION += dusk*lamp*(.027+room_color*(.78+.76*seed.z))*through*pool*(1.-.62*loss.x);
 		}
+	} else if (group==2 && layer==12.) {
+		// PANE stock with the lamp tag is reserved for faceted street lanterns.
+		vec3 eye=normalize(transpose(mat3(VIEW_MATRIX*MODEL_MATRIX))*VIEW);
+		vec2 edge=min(UV,1.-UV);
+		float border=smoothstep(.0,.113,min(edge.x,edge.y*2.));
+		vec4 dirt=textureGrad(finishes,vec3(UV*vec2(.41,.66)+phase,2.),du*.58,dv*.58);
+		float lit=loadout< -1.5 ? 0. : dusk;
+		vec2 trail_uv=UV*vec2(.733,.214)+phase;
+		vec2 trail=textureGrad(finishes,vec3(trail_uv,0.),du*vec2(.733,.214),dv*vec2(.733,.214)).ga;
+		vec4 colour=lantern_glass(local,eye,UV,border,dirt.b,lit);
+		colour*=.757+.18*trail.x+.104*trail.y-.2*smoothstep(.694,.986,UV.y+.143*trail.x);
+		base=colour.rgb*(loadout< -1.5 ? .31 : 1.);
+		float grazing=pow(1.-clamp(ray.z,0.,1.),3.);
+		NORMAL=normalize(plane+(t*(dirt.r-.5)+v*(dirt.g-.5))*(.067+wetness*.134));
+		vec3 r=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
+		vec2 horizon=vec2(atan(r.x,r.z)/TAU+.51,clamp(.78-r.y*1.11,.018,.978));
+		vec3 reflected=textureLod(finishes,vec3(horizon,3.),1.).rgb;
+		EMISSION=reflected*reflected*(.078+grazing*.32)*(1.-.96*dusk)
+			+vec3(1.,.565,.253)*colour.a;
+		gloss=.196+.13*dirt.b-.074*rain;
+		metal=.0;
+		spec=.5;
+	} else if (group==8 && layer==12.) {
+		// Low-sheen enamel and cast metal. Narrow specular highlights
+		// follow the actual rolled edges. Keep pinholes under sun and rain.
+		vec2 patina_uv=UV*5.1+phase;
+		vec3 oxide=textureGrad(pigments,vec3(patina_uv,5.),du*5.1,dv*5.1).rgb;
+		vec3 coat=textureGrad(relief,vec3(patina_uv,5.),du*5.1,dv*5.1).rgb;
+		vec2 long_uv=UV*vec2(3.85,.84)+phase.yx;
+		vec2 veil=textureGrad(finishes,vec3(long_uv,0.),du*vec2(3.85,.84),dv*vec2(3.85,.84)).ba;
+		float pitting=clamp(.299+.281*stain+.244*veil.r+.302*veil.g-.64*oxide.r,.0,1.);
+		float wear=smoothstep(.596,.763,pitting+.074*rain+.164*damp);
+		vec2 slope=(coat.rg-.5)*(1.249+.638*wear);
+		NORMAL=normalize(plane+t*slope.x+v*slope.y);
+		base=paint*(.546+.264*stain+.124*streak+.163*veil.r)*(1.-.259*rain-.361*damp);
+		base=mix(base,oxide*vec3(.411,.323,.264),wear*.729);
+		base*=.497+1.16*oxide.r;
+		gloss=clamp(.204+.237*veil.g+.307*wear-.169*rain,.163,.881);
+		metal=.428+.31*max(paint.g,paint.b)-.279*wear;
 	} else if (group>=27 && group<=31) {
 		// The cut is open to daylight but still under a ceiling. Maintain
 		// the signed tangent on adjoining faces and shelter textiles from
@@ -439,7 +479,11 @@ void fragment() {
 			gloss = .133+.063*stain;
 			metal = .037;
 		} else if (group==2) {
-			EMISSION = vec3(1.,.611,.288)*(.097+5.48*dusk)*soot;
+			// Chipped masonry uses every instance slot. Street lamps have
+			// no production animation. Reserve -2 for a cold diffuser.
+			bool blackout=loadout< -1.5;
+			EMISSION = blackout ? vec3(0.) : vec3(1.,.611,.288)*(.097+5.48*dusk)*soot;
+			if(blackout) base*=vec3(.29,.273,.241);
 		} else if (group==5 && loadout>=0.) {
 			EMISSION = vec3(1.,.391,.066)*(.61+1.4*loadout+.4*sin(6.*field_time));
 		}

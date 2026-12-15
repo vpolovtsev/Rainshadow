@@ -14,6 +14,7 @@ const SETBACK = [Vector2(4.6,7.1),Vector2(5.1,10.5),Vector2(4.1,4.94),Vector2(3.
 const CARS = ["saloon", "wagon", "van"]
 var _rng = RandomNumberGenerator.new()
 # Cosmetic choices must not consume the generator that places obstacles.
+var _utilities=preload("res://code/hamlet/utilities.gd").new()
 var _dressing = RandomNumberGenerator.new()
 var _land
 var _game
@@ -37,9 +38,12 @@ func layout(hamlet, simulation, terrain):
 	_rng.seed = int(simulation.cfg.seed)*691 + 173
 	_dressing.seed = int(simulation.cfg.seed)*6751 + 29
 	for line in simulation.ground.spokes:
+		_utilities.road(Vector2(line.x,line.y),Vector2(line.z,line.w),int(simulation.ground.roads.course[line].y))
 		_street(Vector2(line.x,line.y),Vector2(line.z,line.w),true)
-	for lane in terrain.lanes:
+	for j in terrain.lanes.size():
+		var lane=terrain.lanes[j]
 		for i in range(1,lane.size()):
+			_utilities.road(lane[i-1],lane[i],-1-j)
 			_street(lane[i-1],lane[i],false)
 	# The street ledger is complete before reserving any space for gardens.
 	# They can yield to a later driveway, house or parked car, never vice versa.
@@ -47,6 +51,7 @@ func layout(hamlet, simulation, terrain):
 	for plot in _gardens:
 		_enclose(Vector2(plot.x,plot.y),Vector2(plot.z,plot.w))
 	_finish()
+	_utilities.finish(self)
 
 func _finish():
 	var mesh=_take_mesh()
@@ -94,7 +99,6 @@ func _street(a: Vector2, b: Vector2, main: bool):
 		var cursor = _rng.randf_range(7.0,12.0)
 		var pitch=PITCH[_region]
 		var setback=SETBACK[_region]
-		var previous = Vector3.INF
 		while cursor < length-5.0:
 			var anchor = a+direction*cursor
 			cursor += _rng.randf_range(pitch.x,pitch.y)
@@ -143,33 +147,11 @@ func _street(a: Vector2, b: Vector2, main: bool):
 			var pole = anchor + normal*(5.14 if main else 4.33) + direction*5.46
 			if not _free(Rect2(pole-Vector2.ONE*.43, Vector2.ONE*.86)) or _land.verge(pole)<.95:
 				continue
-			var road_yaw = atan2(normal.x,normal.y)
-			var ground = _land.height(pole)
-			# Consume the same legacy street-sign choice even on the new
-			# utility side, to keep all later buildings and cars in place.
-			var service = "light" if main or _region==2 else _pick(["sign9","sign12","sign14"])
-			if side > 0:
-				# A roadside run follows each village, including secondary lanes.
-				# Turn the crossarm across the verge; a longitudinal arm would
-				# make its two conductors project onto exactly the same line.
-				var hanger = Vector3(pole.x,ground+7.89,pole.y)
-				_village.furnish("pole",pole,road_yaw+PI*.5,ground)
-				var span = hanger.distance_to(previous)
-				if span < 78.:
-					if span > 38.:
-						var mid = Vector2(hanger.x+previous.x,hanger.z+previous.z)*.5
-						if _free(Rect2(mid-Vector2.ONE*.5,Vector2.ONE)) and _land.verge(mid)>.96:
-							var grade = _land.height(mid)
-							_village.furnish("pole",mid,road_yaw+PI*.5,grade)
-							var center_post = Vector3(mid.x,grade+7.89,mid.y)
-							_span(previous,center_post,normal)
-							_span(center_post,hanger,normal)
-					else:
-						_span(previous,hanger,normal)
-				previous = hanger
-			else:
-				var rot = road_yaw if service=="light" else road_yaw-side*1.12
-				_village.furnish(service,pole,rot,ground,304.)
+			# Preserve the original sign choice in the parcel stream.
+			# Lighting and overhead runs have independent road stations.
+			if not main and _region!=2:
+				var sign_key=_pick(["sign9","sign12","sign14"])
+				if side<0: _utilities.signpost(pole,atan2(normal.x,normal.y)-side*1.12,sign_key)
 
 func _frontage(key: String, door: Vector2, front: Vector2, across: Vector2, width: float, yaw: float):
 	var choice = _dressing.randf()
@@ -195,13 +177,6 @@ func _frontage(key: String, door: Vector2, front: Vector2, across: Vector2, widt
 	var prop = _village.furnish(item,p,yaw+turn,height,153.)
 	if item=="cycle":
 		prop.rotation.x = -.119
-
-func _span(a: Vector3,b: Vector3,normal: Vector2):
-	for d in [-.86,.86]:
-		var off = Vector3(normal.x*d,0.,normal.y*d)
-		_cable(a+off,b+off,.019,.032+d*.005)
-	var low = Vector3.DOWN*1.18
-	_cable(a+low,b+low,.032,.044)
 
 func _extent(size: Vector2, front: Vector2) -> Vector2:
 	return size if front.x==0.0 else Vector2(size.y,size.x)
@@ -428,19 +403,3 @@ func border_mesh(start: Vector2,end: Vector2,height: float,stone: bool):
 		_edge(top_l,top_r,Vector3.UP,dist*.5,4 if stone else layer,cap,i>0,6,group)
 		_edge(top_r,r-Vector3.UP*.22,normal,dist*.5,layer,tint,i>0,6,group)
 	return {mesh=_take_mesh(),count=n}
-
-func _cable(a: Vector3,b: Vector3,radius: float,droop: float):
-	var dx = a.direction_to(b)
-	var lateral = dx.cross(Vector3.UP).normalized()
-	var up = lateral.cross(dx)
-	var section = [lateral,up,-lateral,-up]
-	var color = Color(.251,.267,.275,0)
-	var sag = clampf(a.distance_to(b)*droop,.29,1.52)
-	for j in 4:
-		var side = section[j]
-		var next = section[(j+1)%4]
-		var normal = (side+next).normalized()
-		for i in 11:
-			var t = float(i)*.1
-			var p = a.lerp(b,t)-Vector3.UP*(4.*sag*t*(1.-t))
-			_edge(p+side*radius,p+next*radius,normal,i,5,color,i>0,2,0)

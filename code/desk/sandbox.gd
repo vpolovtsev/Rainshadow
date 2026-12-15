@@ -12,6 +12,7 @@ var show_tools = Plate.DeckButton.new()
 var categories = []
 var forces = []
 var regions=[]
+var street_guide
 var detail=Control.new()
 var detail_title
 var detail_note
@@ -34,7 +35,8 @@ func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(panel)
 	panel.mouse_filter=Control.MOUSE_FILTER_STOP
-	categories = panel.strip(Rect2(18,91,332,32),["Units","Structures","Scenery"],_tab)
+	categories = panel.strip(Rect2(18,91,332,32),["Units","Structures","Scenery","Streets"],_tab)
+	street_guide=panel.label(Rect2(18,127,332,32),"STREET DETAILS     /     R ROTATES",13,Plate.SECONDARY,true,HORIZONTAL_ALIGNMENT_CENTER)
 	forces = panel.strip(Rect2(18,127,332,32),Book.FACTIONS,_force)
 	regions=panel.strip(Rect2(18,127,332,32),Book.REGIONS,_region)
 	for b in regions: b.tone=Plate.BASE
@@ -112,8 +114,9 @@ func refresh(state:Dictionary):
 	for i in forces.size():
 		forces[i].visible=not lab.scenery
 		forces[i].set_choice(lab.force==i)
+	street_guide.visible=lab.props.streets
 	for i in regions.size():
-		regions[i].visible=lab.scenery
+		regions[i].visible=lab.scenery and not lab.props.streets
 		regions[i].set_choice(lab.props.page==i)
 	var preview=lab.props.choice
 	for i in cards.size():
@@ -143,7 +146,11 @@ func refresh(state:Dictionary):
 			detail.queue_redraw()
 			panel.fit_line(detail_title,lab.props.caption(subject))
 			var note="VACANT  /  G GARRISON"
-			if preview<3: note="PARKED  /  GLASS & BODY"
+			if lab.props.streets:
+				note="MARKER  /  BREAKABLE"
+				if preview<3: note="TWO POSTS  /  16 m RUN"
+				elif preview<6: note="LAMP  /  LIT AT NIGHT"
+			elif preview<3: note="PARKED  /  GLASS & BODY"
 			elif preview<6: note="COVER  /  BREAKABLE"
 			panel.fit_line(detail_note,note)
 	step_title.visible=lab.structures

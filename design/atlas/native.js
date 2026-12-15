@@ -34,9 +34,10 @@ frame.ondblclick=e=>{if(!detail)centre(e);crop(!detail)}
 zoom.onclick=()=>crop(!detail)
 frame.addEventListener('viewchange',()=>{
  const photo=frame.classList.contains('photo')
- const key=active*10+(photo?mode:0)
+ const extra=typeof focusPoint==='function'?focusPoint():null
+ const key=active*10+(photo?mode:extra?2:0)
  if(key!==lastScene){
-  at=(photo?angles[active][mode-3]:views[active]).slice(-2)
+  at=extra||(photo?angles[active][mode-3]:views[active]).slice(-2)
   lastScene=key
   place()
  }
