@@ -43,6 +43,7 @@ var _material = ShaderMaterial.new()
 var _models = {}
 var _terrain
 var _sim
+var yards=preload("res://code/hamlet/yards.gd").new()
 var furniture=Furniture.new()
 var aprons=preload("res://code/hamlet/aprons.gd").new()
 var kerb=preload("res://code/terrain/kerb.gd").new()
@@ -293,12 +294,12 @@ func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
 	kerb.impact(p,radius,-1. if quiet else clock)
 	furniture.impact(self,p,radius,quiet)
 	toppled.resettle(_terrain,p,radius)
+	var changed=yards.impact(self,p,radius,quiet,cuts)
 	parking.settle(p,radius,clock,quiet)
 	for i in range(borders.size()-1,-1,-1):
 		if _break_border(borders[i],p,radius,quiet): borders.remove_at(i)
 	windows.nearby(self,p,radius,quiet,cuts)
-	if cuts.is_empty(): return false
-	var changed = false
+	if cuts.is_empty(): return changed
 	for i in range(_lots.size()-1, -1, -1):
 		var lot = _lots[i]
 		if not cuts.has(lot.key): continue
@@ -349,6 +350,7 @@ func spawn(e,preview=false) -> Node3D:
 	var node = Facility.new()
 	node.preview=preview
 	if not preview:
+		yards.clear_plot(self,Ground.footprint(e.kind,e.pos,e.yaw).grow(.35))
 		furniture.clear_plot(self,Ground.footprint(e.kind,e.pos,e.yaw).grow(.35))
 		footing.clear_plot(e.pos,Book.BUILDINGS[e.kind].size,e.yaw)
 		toppled.clear_plot(e.pos,Book.BUILDINGS[e.kind].size,e.yaw)

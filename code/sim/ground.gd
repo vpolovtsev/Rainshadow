@@ -15,6 +15,14 @@ var shelter = {}
 var plots = []
 var permanent = []
 var _parcel_number = 0
+var stock={}
+var _stock_number=0
+
+func register_stock(area:Rect2) -> int:
+	# Negative IDs leave occupied rooms and parked cars in their own order.
+	_stock_number-=1
+	stock[_stock_number]=area
+	return _stock_number
 
 # World-space strips, indexed only where a section can be close to them.
 # Cover is a formation modifier, independent of the larger navigation grid.
@@ -72,6 +80,8 @@ var spokes = PackedVector4Array()
 var yards = PackedVector4Array()
 
 func setup(size: float, starts: Array, region:int=0, seed_value:int=0):
+	stock.clear()
+	_stock_number=0
 	plots.clear()
 	permanent.clear()
 	houses.clear()
@@ -127,6 +137,11 @@ func strike(game,p:Vector2,radius:float) -> Dictionary:
 			var center=box.get_center()-lot.face*(lot.size.y*.25)
 			lot.box=Rect2(center-remaining*.5,remaining)
 		changed[lot.id]={gone=gone,box=lot.box,center=box.get_center()}
+	for key in stock.keys():
+		var rect:Rect2=stock[key]
+		if p.distance_squared_to(p.clamp(rect.position,rect.end))>r2: continue
+		stock.erase(key)
+		changed[key]={gone=true,box=rect,center=rect.get_center()}
 	if not changed.is_empty(): rebuild(game.entities)
 	return changed
 
@@ -137,6 +152,7 @@ func replace(rects: Array, actors: Dictionary):
 func rebuild(actors: Dictionary):
 	houses.clear()
 	for lot in plots: houses.append(lot.box)
+	houses.append_array(stock.values())
 	houses.append_array(permanent)
 	grid.fill_solid_region(grid.region, false)
 	for rect in houses:

@@ -31,6 +31,24 @@ func _init():
 		if total!=18:
 			quit(1)
 			return
+	if "yards" in args:
+		_pack_dds("yard",6,1024,"res://.work/yards/")
+		var folder="res://.work/yards/objects/"
+		DirAccess.make_dir_recursive_absolute(OUT+"yards/")
+		var count=0
+		var faces=0
+		for file in DirAccess.get_files_at(folder):
+			if not file.ends_with(".meshdata"): continue
+			var n=_pack_mesh(file,folder,"yards/")
+			if n<=0:
+				quit(1)
+				return
+			count+=1
+			faces+=n
+		print("Packed ",count," backyard meshes / ",faces," triangles")
+		if count!=23:
+			quit(1)
+			return
 	for group in ["fittings","roadside"]:
 		if not group in args: continue
 		var folder="res://.work/"+("road67" if group=="roadside" else "fittings")+"/objects/"
@@ -183,6 +201,34 @@ func _pack_mesh(file: String,folder="res://objects/",subdir="") -> int:
 		if previous.get_meta(&"plot")!=plot or previous.surface_get_array_index_len(0)!=ni: return -1
 	if hinge != Vector2.ZERO:
 		mesh.set_meta("hinge", hinge)
+	if subdir=="yards/":
+		# [FICTIONAL] Store contiguous polygon ranges so a newly released
+		# piece needs no full-mesh scan on the frame it is first seen.
+		var slices=[]
+		var color=data[Mesh.ARRAY_COLOR]
+		var points=data[Mesh.ARRAY_VERTEX]
+		var corners=data[Mesh.ARRAY_INDEX]
+		var v=0
+		var t=0
+		while v<points.size():
+			var start=v
+			var first=t
+			var piece=roundi(color[v].a*255.)
+			var box=AABB(points[v],Vector3.ZERO)
+			while v<points.size() and roundi(color[v].a*255.)==piece:
+				box=box.expand(points[v])
+				v+=1
+			while t<corners.size() and corners[t]<v:
+				assert(corners[t]>=start)
+				t+=1
+			assert(t>first and t%3==0 and piece==slices.size())
+			var local=corners.slice(first,t)
+			for j in local.size(): local[j]-=start
+			slices.append({vertices=start,end=v,indices=first,last=t,bounds=box,local=local})
+		mesh.set_meta("slices",slices)
+		# [FICTIONAL] The same packed source feeds the first ray build,
+		# impact split and moving cloth without a GPU readback.
+		mesh.set_meta(&"yard_data",data)
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
 	var error = ResourceSaver.save(mesh, OUT + subdir + file.get_basename() + ".res", ResourceSaver.FLAG_COMPRESS)
 	assert(error == OK)

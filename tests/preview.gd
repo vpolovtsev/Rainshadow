@@ -87,6 +87,13 @@ func exercise():
 		seen[key]=clean
 	expect(seen.size()==35 and not seen.values().has(false) and village.furniture.items.is_empty() and
 		village.furniture.spans.is_empty() and village._lamps.is_empty(),"Street previews fit a slope and reserve no lamp or cable")
+	lab.category=lab.YARDS
+	for i in lab.props.slots.size():
+		lab.props.choice=i
+		var key=lab.props.chosen()
+		seen[key]=_visit(app,preview)
+	expect(seen.size()==47 and not seen.values().has(false) and village.yards.items.is_empty() and
+		sim.ground.stock.is_empty(),"Twelve yard previews follow the slope without reserving it")
 	lab.category=lab.STRUCTURES
 	var sites=true
 	for i in Book.BUILDINGS.size():

@@ -16,6 +16,12 @@ Choose a landscape, seed, sky and time of day at deployment. Choose **Sandbox** 
 
 [FICTIONAL] Press **K** to freeze the field, then open **F9** or click the time between the hour buttons. Drag the strip from midnight to late evening. Choose a preset or press **[** or **]** for a single minute. Hold **Shift** to step by 15 minutes. The wheel over the strip moves five minutes. **F3** hides the controls. **Run sun** resumes the selected day length once the field moves. A **Fixed** start uses 48 minutes when you explicitly choose to run the sun. [See the clock](atlas/skyline/time.webp) and [compare the skies](atlas/skyline.html).
 
+## Empty a yard
+
+[FICTIONAL] Choose **Yards** for twelve new cards. The selection stays put when you switch pages. Click **Hay bales**, press **R**, then place the stack on a slope. Select **Light** and **Shift-click** the outer roll. Press **period** a few times. The upper course can fall away with the lower one. **Heavy** clears the rest. Try a second cut near a loose roll after it stops.
+
+A **Shade frame** has separate posts, rafters and strips of cloth. Freeze the fall halfway through and move below the slats. In City, try the **Wheel stop** in a parking row. The white paint follows the new edge of the ground. [Watch the four cuts](atlas/yards/release.mp4), [see the palette](atlas/yards/selection.webp) or [check the solid footprints](YARDS.md).
+
 ## Break a crossing
 
 [FICTIONAL] In City, find a yellow sidewalk ramp. Choose **Heavy** and **Ctrl+Shift-click** the kerb by a drain. Use **period** to step through the release, then **K** to play. Move in close to see where the grate came to rest. Cut across one side of the rim again and compare the surviving asphalt. [View both cuts](atlas/corners/crossing.mp4) or [compare the stills](atlas/corners.html).
@@ -89,8 +95,8 @@ The still above comes from the Windows player at 3840 × 2160. It shows the held
 
 ## Rebuilding the pictures
 
-[FICTIONAL] The 23 scenery and 12 street pictures in `assets/scenery.bin` are separate from the 73 production pictures. A source-only GPU pass places each model on a matching landscape and clears the temporary camera path. It crops each subject to 8∶5, creates 192 × 120 cards and extends the edges by four pixels for filtering. The packed file is a PNG with six columns and six rows. One cell is empty.
+[FICTIONAL] The 23 scenery, 12 street and 12 yard pictures in `assets/scenery.bin` are separate from the 73 production pictures. A source-only GPU pass places each model on a matching landscape and clears the temporary camera path. It crops each subject to 8∶5, creates 192 × 120 cards and extends the edges by four pixels for filtering. The packed file is a PNG with six columns and eight rows. One cell is empty.
 
 1. Use `python -B pipeline/inspect_player.py scenery-art --source --name street-cards` on a machine with a secondary display. Use a fresh capture name.
 2. Review `captures/street-cards/scenery.png` and the individual views. Check for clipped roofs, trees in front, buried wheels and repeated cards. Copy the accepted `scenery.bin` to `assets` and build again.
-3. Run `python -B tests/check.py --only content scenery utilities preview glass borders scenery-720 scenery-2160 streets-720 streets-2160 --replay player`. The scenery replays enter and leave a Sandbox through the menus, then start a normal match. For actual pictures use `python -B pipeline/inspect_player.py scenery-2160 --name street-check`.
+3. Run `python -B tests/check.py --only content scenery utilities yards preview glass borders scenery-720 scenery-2160 streets-720 streets-2160 yards-720 yards-film --replay player`. The scenery replays enter and leave a Sandbox through the menus, then start a normal match. For actual pictures use `python -B pipeline/inspect_player.py scenery-2160 --name street-check`.

@@ -211,6 +211,11 @@ def main():
     details+='blue first high west long last lunar dark forest bluehill street time canyon study-time ice snow squall sun'.split()
     inspect_movie('skyline',[],{'day':363},details,(1920,1080))
     print('PASS nine sky comparisons, eighteen separate hours and views, and three time-lapses')
+    yard_pairs='vegetables farm west wards bays goods yard patio winter'.split()
+    details=[name+'-'+version for name in yard_pairs for version in ('old','new')]
+    details+='leaf parishes hay wrap rind reel stalls selection parking-flight parking-after bins stack shade vine trellis-flight trellis-after rack sheds'.split()
+    inspect_movie('yards',[],{'release':402},details,(1920,1080))
+    print('PASS nine garden pairs, eighteen details and four impacts')
     import wave
     import struct
     sound=set()
@@ -248,7 +253,7 @@ def main():
     print('PASS 30 landscape, 12 lighting, 18 street and 12 earth frames plus 4K movement and playback')
     scene_sheet=(ROOT/'assets/scenery.bin').read_bytes()
     assert scene_sheet[:8]==b'\x89PNG\r\n\x1a\n'
-    assert tuple(int.from_bytes(scene_sheet[i:i+4],'big') for i in (16,20))==(1200,768)
+    assert tuple(int.from_bytes(scene_sheet[i:i+4],'big') for i in (16,20))==(1200,1024)
     if source_only:
         assert (ROOT/'assets/terrain/rut_grain.bin').stat().st_size==1024*1024*4
         atlas=(ROOT/'assets/cards.bin').read_bytes()
@@ -355,6 +360,19 @@ def main():
             assert 'commons.wikimedia.org/wiki/File:' in attribution
             assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
     print('PASS nineteen valley photos, four weather clips, seven HDR captures and the lunar mosaic')
+    yards=ROOT/'reference/yards'
+    record=(yards/'SOURCES.txt').read_text(encoding='utf-8')
+    # The first line is the archive name. The Wikimedia title on the
+    # second line can also be a bare filename, e.g. Kesbah.jpg.
+    entries=[block.split('\n',1) for block in record.strip().split('\n\n')[1:]]
+    yard_inputs=[name for name,_ in entries]
+    assert len(yard_inputs)==len(set(yard_inputs))==52 and sum(n.endswith('.webm') for n in yard_inputs)==7
+    for filename,attribution in entries:
+        assert re.fullmatch(r'[\w.]+\.(?:jpe?g|png|webm)',filename)
+        assert hashlib.sha256((yards/filename).read_bytes()).hexdigest() in attribution,filename
+        assert 'commons.wikimedia.org/wiki/File:' in attribution
+        assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
+    print('PASS forty-five yard photos and seven movement studies')
     masonry=ROOT/'reference/masonry'
     record=(masonry/'SOURCES.txt').read_text(encoding='utf-8')
     for name in ('rebar.jpg','aggregate.jpg','timber.jpg','wire.jpg'):
@@ -593,15 +611,15 @@ def main():
     print('PASS',len(cards),'production tiles match their full-sized studio images')
     art=Image.open(ROOT/'assets/scenery.bin')
     tiles=set()
-    for i in range(35):
+    for i in range(47):
         x,y=(i%6)*200+4,(i//6)*128+4
         card=art.crop((x,y,x+192,y+120))
         assert min(ImageStat.Stat(card).stddev)>7,i
         for u,v in ((-4,0),(195,0),(0,-4),(191,123),(195,123),(-4,123)):
             assert art.getpixel((x+u,y+v))==card.getpixel((max(0,min(u,191)),max(0,min(v,119)))),i
         tiles.add(hashlib.sha256(card.tobytes()).digest())
-    assert len(tiles)==35
-    print('PASS 35 distinct scenery tiles with padded edges')
+    assert len(tiles)==47
+    print('PASS 47 distinct scenery tiles with padded edges')
 
 
 if __name__=='__main__':

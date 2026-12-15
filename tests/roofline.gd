@@ -24,7 +24,7 @@ func test():
 	root.add_child(node)
 	var lot={node=node,breached=false}
 	var plan=Rect2(0.,8.,9.,10.)
-	var buildings={_lots=[lot],obstacles=[plan]}
+	var buildings={_lots=[lot],obstacles=[plan],yards={items=[]}}
 	camera.blocks(buildings,[])
 	var height_at_lens=camera._clearance(Vector3(.17,4.,.0),Vector3(.17,7.,16.))
 	expect(height_at_lens+7.>14.2 and camera.obstacles==[plan],"Keep the eye above a tall corner without widening the walkable plan")
@@ -39,7 +39,7 @@ func test():
 	var open=camera._clearance(Vector3(.78,1.,.0),Vector3(.78,4.,22.))
 	var blocked=camera._clearance(Vector3(8.,1.,.0),Vector3(8.,4.,22.))
 	expect(open==0. and blocked>10.,"A cut room leaves a clear half and keeps the surviving half")
-	camera.blocks({_lots=[],obstacles=[]},[])
+	camera.blocks({_lots=[],obstacles=[],yards={items=[]}},[])
 	var plants=Stands.new()
 	var batch=Stands.Batch.new()
 	batch.kind=Stands.FIR

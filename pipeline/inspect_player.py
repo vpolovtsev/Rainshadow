@@ -16,6 +16,10 @@ import win32gui as gui
 ROOT = Path(__file__).resolve().parents[1]
 # Name -> width, height, fixed simulation Hz (0 = real time), in-player switches.
 SCENES = {
+    'yards': (1280, 720, 30, '--yards --short'),
+    'yards-1080': (1920, 1080, 30, '--yards'),
+    'yards-2160': (3840, 2160, 30, '--yards'),
+    'yards-film': (1920, 1080, 30, '--yards --motion'),
     'skyline': (1280, 720, 30, '--skyline --short'),
     'skyline-1080': (1920, 1080, 30, '--skyline'),
     'skyline-2160': (3840, 2160, 30, '--skyline'),
@@ -87,6 +91,7 @@ SCENES = {
     'light-720': (1280, 720, 30, '--lighting'),
     'light-2160': (3840, 2160, 30, '--lighting'),
     'native-rt': (3840, 2160, 0, '--performance --follow'),
+    'native-yards': (3840, 2160, 0, '--yards --time-yards'),
     'native-cuts': (3840, 2160, 0, '--corners --time-cuts'),
     'native-cuts-script': (3840, 2160, 0, '--corners --time-cuts --script-ground'),
     'corners-script-2160': (3840, 2160, 30, '--corners --script-ground'),
@@ -139,7 +144,7 @@ def replay(scene, name, source=False):
         if hz:
             command += ['--fixed-fps', str(hz)]
         command += ['--', '--inspect-field', '--set=' + name, *switches.split()]
-        deadline = time.monotonic() + (360 if '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
+        deadline = time.monotonic() + (360 if '--yards' in switches or '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
         with (dest / 'console.out').open('wb') as log, subprocess.Popen(
                 command, cwd=ROOT if source else player, env=env, stdout=log, stderr=subprocess.STDOUT,
                 creationflags=subprocess.CREATE_NO_WINDOW) as child:

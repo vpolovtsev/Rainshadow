@@ -86,6 +86,14 @@ func exercise():
 	town.setup(sim,field)
 	root.add_child(viewer)
 	rays._bind(town)
+	var cold=rays.additions.is_empty() and not rays._deposits.is_empty()
+	for mesh in town.panels.openings.values():
+		cold=cold and rays._plans.has(mesh) and rays._plans[mesh].has(1)
+		for course in rays._plans[mesh][1]:
+			cold=cold and not course.key and course.indices.size()>0
+	for streams in rays._deposits.values():
+		cold=cold and streams[0].size()>0 and streams[1].size()>0 and streams[1].size()%3==0
+	expect(cold,"Breach and rubble geometry is ready before the first cut without a ray upload")
 	var stamp=.0
 	for y in [156.5449,3.611,-141.4317]:
 		for d in [Vector2.ZERO,Vector2(2.108,-.068)]:

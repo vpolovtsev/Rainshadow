@@ -22,6 +22,7 @@ var _serial = 0
 var _keys = {}
 var _mobile = {}
 var _plans = {}
+var _deposits = {}
 var _furniture = {}
 var _falling = preload("res://code/rays/falling.gd").new()
 var _ruins = []
@@ -227,7 +228,12 @@ func _surface(mesh: Mesh, surface: int = 0) -> int:
 			var geometry=source.get_meta(&"street_surface")
 			keys[surface]=_publish(geometry[0],geometry[1])
 			return keys[surface]
-		var data = source.surface_get_arrays(surface)
+		if surface==0 and _deposits.has(source):
+			var streams=_deposits[source]
+			keys[surface]=_publish(streams[0],streams[1])
+			_deposits.erase(source)
+			return keys[surface]
+		var data=source.get_meta(&"yard_data") if source.has_meta(&"yard_data") else source.surface_get_arrays(surface)
 		var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
 		var indices = data[Mesh.ARRAY_INDEX]
 		if indices == null or indices.is_empty():
@@ -395,6 +401,9 @@ func _changed_edge(previous:Mesh,node:MeshInstance3D):
 
 func _edges(falls):
 	for entry in falls.pieces:
+		# The open fabric grid changes every frame. Only publish its
+		# settled triangles to the fixed hardware ray cache.
+		if entry.has("awning") and not entry.awning.done: continue
 		if _eye.distance_squared_to(entry.node.global_transform*entry.local)<144.*144.:
 			instances.append(_masonry(entry.node))
 
@@ -452,6 +461,19 @@ func _streets(hamlet):
 
 func _bind(hamlet) -> void:
 	_bound = true
+	# [FICTIONAL] Sort the breached local shells during field load. The
+	# GPU receives a course only once an actual building needs it. Keep
+	# just the opaque points and faces of each matching rubble mound.
+	for mesh in hamlet.panels.openings.values(): _plans[mesh]={1:_plan(mesh,true,false)}
+	for key in hamlet._models:
+		if key.begins_with("fittings/"):
+			var mesh=hamlet._models[key]
+			_plans[mesh]={1:_plan(mesh,true,false)}
+	for mesh in hamlet.footing.profiles.values():
+		var source=mesh.shadow_mesh if mesh.shadow_mesh else mesh
+		var data=source.surface_get_arrays(0)
+		_deposits[source]=[data[Mesh.ARRAY_VERTEX],data[Mesh.ARRAY_INDEX]]
+	_falling.open()
 	hamlet.child_entered_tree.connect(_street_child)
 	hamlet.child_exiting_tree.connect(_street_child)
 	hamlet.boundary_changed.connect(_changed_edge)
@@ -619,7 +641,11 @@ func _plan(mesh: Mesh, broken: bool, building: bool) -> Array:
 			course.indices.append(lookup[v]-1)
 	if not shell.is_empty():
 		var fixed = Course.new()
-		fixed.key = _publish(points,shell,_paint_data(points.size(),colors,data[Mesh.ARRAY_TEX_UV],tags))
+		fixed.vertices = points
+		fixed.indices = shell
+		fixed.uv = coords
+		fixed.colors = colors
+		fixed.tags = tags
 		courses[0] = fixed
 	return courses.values()
 

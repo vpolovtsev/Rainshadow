@@ -20,6 +20,7 @@ var _land
 var _game
 var _village
 var _region: int
+var _addresses=[]
 var _parcels: Array[Rect2] = []
 var _gardens: Array[Vector4] = []
 var _walks: Array[Rect2] = []
@@ -52,6 +53,7 @@ func layout(hamlet, simulation, terrain):
 		_enclose(Vector2(plot.x,plot.y),Vector2(plot.z,plot.w))
 	_finish()
 	_utilities.finish(self)
+	_village.yards.layout(self)
 
 func _finish():
 	var mesh=_take_mesh()
@@ -126,6 +128,7 @@ func _street(a: Vector2, b: Vector2, main: bool):
 			var door = center+front*(size.y*.5)
 			var half_width = 1.89 if key=="works" else _rng.randf_range(.55,.84)
 			var across = Vector2(-front.y,front.x)
+			_addresses.append({key=key,center=center,size=size,across=across,front=front,a=a,b=b,main=main})
 			var gate = door+front*2.9
 			var lane = Geometry2D.get_closest_point_to_segment(gate,a,b)
 			_drive(door,front,gate,lane,3.5 if main else 2.7,half_width,floor_y)

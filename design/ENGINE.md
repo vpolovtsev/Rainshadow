@@ -8,6 +8,39 @@ Open the [reflection comparison](atlas/lighting.html) from a local checkout. Mov
 
 [Compare the camera profiles](atlas/optics.html). [Lens settings and measurements](OPTICS.md) cover the native camera and the same six views through four treatments.
 
+## [FICTIONAL] Yard impacts
+
+[Compare the five landscapes](atlas/yards.html) or read the [garden and service yard notes](YARDS.md). The same Windows PC ran the two packaged players consecutively on High, native 3840 × 2160, RTX 5090, 2× MSAA, Balanced indirect light and Screen reflections. Both runs used seed 17091 and no frame cap. The populated run sampled 600 frames. The other views sampled 96 apiece. The camera moves during measurement.
+
+| View | 72 FPS | 73 FPS | 72 median ms | 73 median ms | 72 p95 ms | 73 p95 ms | Ray instances 72 → 73 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| City overhead | 139.5 | 140.5 | 7.156 | 7.033 | 7.881 | 7.916 | 585 → 685 |
+| City on foot | 70.0 | 71.5 | 14.235 | 13.970 | 15.068 | 14.731 | 871 → 1,030 |
+| City vehicle | 75.4 | 76.3 | 13.246 | 13.089 | 13.914 | 13.803 | 916 → 1,095 |
+| 64 formations | 101.0 | 99.3 | 9.619 | 9.741 | 12.225 | 12.361 | 1,900 → 1,966 |
+
+The timed yard build preceded a correction that preserves the placement of road covers beside parking bays. The 4K yard atlas and its movie use the corrected build.
+
+The small frame-rate differences fall within the spread between runs on this machine. The older results below illustrate the size of that spread. Each new City view includes more visible geometry. A moving camera, other software and the GPU clock can all change the result. Use the local `captures/control73-*` and `captures/after73-*` reports for a paired comparison.
+
+The live Sandbox run uses **Ctrl-click** on the ground at the centre of each item with **Heavy** selected. It measures time between rendered frames while the game continues. Each run samples the median of the previous 20 intervals, the longest interval in the first 18 frames from the click, and the 95th percentile over the next 96 frames. Both passes use freshly generated fields in a new process. Inspect the `HIT` lines in `captures/after73-native-yards/run.txt` and `captures/repeat73-native-yards/run.txt` to see which frame took longest.
+
+| Location | First peak ms | Repeat peak ms | Repeat baseline ms | Repeat following p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Village · Hay | 37.31 | 15.62 | 8.29 | 10.91 |
+| Village · Beds | 18.95 | 12.07 | 7.52 | 8.82 |
+| Village · Wrap and byre | 59.92 | 29.14 | 9.41 | 12.17 |
+| Forest · Saw logs | 27.85 | 10.95 | 9.00 | 11.56 |
+| Forest · Shelter | 31.68 | 12.06 | 7.81 | 10.73 |
+| City · Bay | 61.76 | 18.34 | 10.28 | 12.87 |
+| City · Pallets | 42.94 | 15.95 | 8.54 | 10.85 |
+| Desert · East shade | 20.43 | 19.38 | 7.65 | 10.37 |
+| Desert · West shade | 20.25 | 20.45 | 7.28 | 9.69 |
+| Tundra · Shed | 10.32 | 10.76 | 8.92 | 11.32 |
+| Tundra · Reels | 11.55 | 11.83 | 9.86 | 12.16 |
+
+A single edit beside a byre can dent the grade, release wrapped bales, break the enclosing hedge, open the building, scatter glass and trigger a new lighting survey. In a development run that edit peaked at 54.98 ms. Reusing the hedge's existing CPU geometry, preparing the wall groups and contact table at load, and retaining the rubble streams moved several reads out of the first cut. All yard models keep the local indices and CPU positions used for their fragments and [triangle picking](https://docs.godotengine.org/en/4.8/classes/class_trianglemesh.html). The lighting cache uploads the prepared groups when they are needed. Some simultaneous cuts still exceed the 16.67 ms budget for a sustained 60 fps.
+
 ## [FICTIONAL] Light over the valley
 
 [Over the ridge](SKY.md) explains the sky and far terrain layers. [Compare the results](atlas/skyline.html) or [watch the time-lapse](atlas/skyline/day.mp4). The cloud and air effects use the normal graphics pipeline and a compute pass. Nearby shadows, diffuse lighting and hybrid reflections keep their existing ray paths.

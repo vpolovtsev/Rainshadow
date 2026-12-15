@@ -6,7 +6,7 @@ const Catalog=preload("res://code/hamlet/scenery.gd")
 const CARD=Vector2i(192,120)
 const PITCH=Vector2i(200,128)
 const PAD=Vector2i(4,4)
-const SIZE=Vector2i(1200,768)
+const SIZE=Vector2i(1200,1024)
 var sheet=Image.create(SIZE.x,SIZE.y,false,Image.FORMAT_RGB8)
 var completed={}
 var rig
@@ -69,13 +69,18 @@ func _frame(lab,key:String,point:Vector2,yaw:float):
 	var cover=key in ["wall","hedge","picket"]
 	var car=key in Catalog.Streets.CARS
 	var subject=game.hamlet.borders.back().node if cover else game.hamlet._lots.back().node
+	if lab.props.yards: subject=game.hamlet.yards.items.back().node
 	var bounds=subject.global_transform*subject.mesh.get_aabb()
 	var height=bounds.end.y-game.terrain.height(point)
 	var width=maxf(plot.size.x,plot.size.y)
 	var distance=maxf(height*4.35,width*(2.89 if car or cover else 3.66))
 	var bearing=yaw-PI+(.94 if car else (1.023 if cover else .614))
 	game.growth.stands.cut(plot.grow(distance+7.))
-	rig._district_view(point,height*.5,distance,bearing,.232 if car or cover else .264)
+	var tilt=.232 if car or cover else .264
+	if lab.props.yards:
+		tilt=.572 if key in ["greens","pots","stops","rounds","reels"] else .311
+		if key in ["greens","bales","silage","stops","shelter","canopy","skids"]: bearing=yaw-PI+.437
+	rig._district_view(point,height*.5,distance,bearing,tilt)
 	await rig.draw(13)
 	var projected=_bounds(subject,game.terrain.height(point)-.08)
 	var extent=ceili(maxf(projected.size.x/8.,projected.size.y/5.)*(1.104 if car else 1.167))
@@ -173,6 +178,16 @@ func render(review):
 				continue
 			used.append(point)
 			await _frame(lab,key,point,yaw)
+		lab.category=lab.YARDS
+		for i in lab.props.slots.size():
+			if [0,0,0,1,1,2,2,2,3,3,4,4][i]!=region: continue
+			lab.props.choice=i
+			var point=_site(lab,used,PI*.5)
+			if not point.is_finite():
+				rig.check(false,"Missing yard detail "+lab.title())
+				continue
+			used.append(point)
+			await _frame(lab,lab.props.chosen(),point,PI*.5)
 		if region!=0: continue
 		lab.category=lab.STREETS
 		for i in lab.props.slots.size():
@@ -183,7 +198,7 @@ func render(review):
 				continue
 			used.append(point)
 			await _street(lab,lab.props.chosen(),point,PI*.5)
-	var ready=completed.size()==Catalog.EXTRAS.size()+Catalog.CIVIC.size()+Catalog.STREET.size()
+	var ready=completed.size()==Catalog.EXTRAS.size()+Catalog.CIVIC.size()+Catalog.STREET.size()+Catalog.Yards.KEYS.size()
 	rig.check(ready,"All scenery cards captured")
 	if ready:
 		var data=FileAccess.open(rig.base.path_join("scenery.bin"),FileAccess.WRITE)

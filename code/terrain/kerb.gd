@@ -18,6 +18,26 @@ var parent
 var random=RandomNumberGenerator.new()
 var changed=0
 var extra=.0
+var _access={}
+
+func _entrances():
+	for plot in parent.yards.plots:
+		if plot.lines<=0: continue
+		var half=plot.side*(plot.width*.5+.192)
+		var throat=plot.p-plot.back*(plot.depth*.5-.06)
+		var area=Rect2(throat-half,half*2.-plot.back*4.14).abs()
+		var a=Vector2i((area.position/16.).floor())
+		var b=Vector2i((area.end/16.).floor())
+		for x in range(a.x,b.x+1):
+			for z in range(a.y,b.y+1):
+				var cell=Vector2i(x,z)
+				if not _access.has(cell): _access[cell]=[]
+				_access[cell].append(area)
+
+func _dropped(p:Vector2) -> bool:
+	for rect in _access.get(Vector2i((p/16.).floor()),[]):
+		if rect.has_point(p): return true
+	return false
 
 func _group(point:Vector2,kind:int):
 	var bin=Vector3i(floori(point.x/STEP),kind,floori(point.y/STEP))
@@ -69,7 +89,7 @@ func _place(p:Vector2,kind:int,pose:Transform3D,shade:Color,live=false) -> Dicti
 static func _v(p:Vector2,h:float) -> Vector3:
 	return Vector3(p.x,h,p.y)
 
-func _kerb(p:Vector2,axis:Vector2,length:float,left:float,right:float):
+func _kerb(p:Vector2,axis:Vector2,length:float,left:float,right:float,flush:bool):
 	var edge=Vector2(-axis.y,axis.x)
 	var rise=random.randf_range(.009,.018)
 	var h=(left+right)*.5+rise
@@ -77,9 +97,9 @@ func _kerb(p:Vector2,axis:Vector2,length:float,left:float,right:float):
 	var z=_v(edge,random.randf_range(-.038,.042))
 	var pose=Transform3D(Basis(x,z.cross(x).normalized(),z),_v(p,h))
 	var coat=Color(random.randf(),random.randf(),random.randf(),.0)
-	_place(p,K.CURB,pose,coat)
+	if not flush: _place(p,K.CURB,pose,coat)
 
-func _casting(p:Vector2,axis:Vector2,kind:int):
+func _casting(p:Vector2,axis:Vector2,kind:int,flush=false):
 	var z=Vector2(-axis.y,axis.x)
 	var row=field.height(p)
 	var reach=.28 if kind==K.COVER else .178
@@ -93,7 +113,7 @@ func _casting(p:Vector2,axis:Vector2,kind:int):
 	var h=maxf(row,maxf((a+b)*.5,(c+d)*.5))-.0035
 	var pose=Transform3D(Basis(x3,z3.cross(x3).normalized(),z3).orthonormalized(),_v(p,h))
 	var coat=Color(random.randf(),random.randf(),random.randf(),.0)
-	_place(p,kind,pose,coat)
+	if not flush: _place(p,kind,pose,coat)
 
 func _length(plan,road,side:float):
 	var axis:Vector2=road.axis*side
@@ -124,7 +144,12 @@ func _length(plan,road,side:float):
 		var left=last if is_finite(last) else field.height(sample-step)
 		var right=field.height(sample+step)
 		last=right
-		_kerb(p,axis,span-.013,left,right)
+		# Flush driveways keep the public sidewalk but omit the proud
+		# kerb units and drains immediately between the stall and road.
+		# Preserve the seeded road survey, including all paint samples.
+		# A private entrance must never move a public cover farther along.
+		var flush=_dropped(p)
+		_kerb(p,axis,span-.013,left,right,flush)
 		if plan.ramp(sample)>.0: continue
 		# Put a drain just beyond the landing where there is a channel.
 		var t=plan.at(center)
@@ -138,7 +163,7 @@ func _length(plan,road,side:float):
 		if near or distance>next_drain:
 			var site=center+out*(road.r-.208)
 			if field.verge(site)>-.408:
-				_casting(site,axis,K.INLET)
+				_casting(site,axis,K.INLET,flush)
 			next_drain=distance+random.randf_range(30.,47.)
 		if distance>next_cover and side>0.:
 			var shift=random.randf_range(.54,1.52)*(-1. if random.randf()<.5 else 1.)
@@ -161,6 +186,7 @@ func setup(village):
 	material.set_shader_parameter(&"winter",field._surface.get_shader_parameter(&"winter"))
 	random.seed=parent._sim.cfg.seed*7123+23
 	var plan=field.city
+	_entrances()
 	for road in plan.roads:
 		_length(plan,road,1.)
 		_length(plan,road,-1.)

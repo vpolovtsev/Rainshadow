@@ -201,6 +201,12 @@ func blocks(village,port:Array):
 			box=box.intersection(AABB(Vector3(standing.position.x,box.position.y-1.,standing.position.y),
 				Vector3(standing.size.x,box.size.y+2.,standing.size.y)))
 		_roofs.append(box.grow(.253))
+	# [FICTIONAL] Only substantial service sheds and stacks obstruct a
+	# low eye. Open rafters and foliage can be inspected from underneath.
+	for item in village.yards.items:
+		if not item.id or not item.key in ["store","shelter","rounds","bales","silage"]: continue
+		var bounds:AABB=item.node.global_transform*item.node.mesh.get_aabb()
+		_roofs.append(bounds.grow(.124))
 	for area in port:
 		var bottom=terrain.height(area.get_center())
 		_roofs.append(AABB(Vector3(area.position.x,bottom,area.position.y),Vector3(area.size.x,9.,area.size.y)))

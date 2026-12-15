@@ -466,7 +466,7 @@ const {pathToFileURL}=require('node:url')
    await page.waitForFunction(()=>document.querySelector('#crew').paused)
    console.log('PASS four 4K workwear comparisons, eight close angles, native detail and all three reel chapters')
   }
-  for(const folder of ['streets','corners','packs','faces','fittings','skyline']){
+  for(const folder of ['streets','corners','packs','faces','fittings','skyline','yards']){
    await page.setViewportSize({width:1366,height:850})
    await page.locator(`footer a[href="${folder}.html"]`).click()
    await page.waitForURL(`**/${folder}.html`,{waitUntil:'load'})
@@ -475,7 +475,18 @@ const {pathToFileURL}=require('node:url')
    const faces=folder==='faces'
    const fittings=folder==='fittings'
    const skyline=folder==='skyline'
-   const scenes=skyline?[
+   const yards=folder==='yards'
+   const scenes=yards?[
+    ["vegetables-old","vegetables-new","leaf","parishes"],
+    ["farm-old","farm-new","hay","wrap"],
+    ["west-old","west-new","rind","reel"],
+    ["wards-old","wards-new","stalls","selection"],
+    ["bays-old","bays-new","parking-flight","parking-after"],
+    ["goods-old","goods-new","bins","stack"],
+    ["yard-old","yard-new","shade","vine"],
+    ["patio-old","patio-new","trellis-flight","trellis-after"],
+    ["winter-old","winter-new","rack","sheds"]
+   ]:skyline?[
     ['dawn-old','dawn-new','blue','first'],
     ['mid-old','mid-new','high','west'],
     ['late-old','late-new','long','last'],
@@ -519,7 +530,7 @@ const {pathToFileURL}=require('node:url')
     ['chips-old','chips-new','lip','binder'],['joint-old','joint-new','slab'],
     ['twice-old','twice-new'],['cut-old','cut-new'],['along-new','wet']
    ]
-   const chapters=skyline?[0,4.6,8.8]:fittings?[0,3.5,5.9,8.6]:faces?[0,3.6,6,7.8]:foot?[0,3.4,5.8,7.8]:streets?[0,3.9,8.53333]:[0,1,3.966667]
+   const chapters=yards?[0,4.1,7.2,10.3]:skyline?[0,4.6,8.8]:fittings?[0,3.5,5.9,8.6]:faces?[0,3.6,6,7.8]:foot?[0,3.4,5.8,7.8]:streets?[0,3.9,8.53333]:[0,1,3.966667]
    assert.equal(await page.locator('#scenes button').count(),scenes.length)
    const picture=async(id,key,link)=>{
     const image=page.locator('#'+id)
@@ -555,8 +566,8 @@ const {pathToFileURL}=require('node:url')
    }
    for(const [width,height] of [[360,812],[820,1100],[1366,850],[3840,2160]]){
     await page.setViewportSize({width,height})
-    const detailIndex=foot||faces||fittings||skyline?0:streets?1:10
-    for(const i of foot||faces||fittings||skyline?[4,0,8]:streets?[0,1,7]:[0,10,14]){
+    const detailIndex=foot||faces||fittings||skyline||yards?0:streets?1:10
+    for(const i of foot||faces||fittings||skyline||yards?[4,0,8]:streets?[0,1,7]:[0,10,14]){
      await page.locator('#scenes button').nth(i).click()
      if(i===detailIndex){
       await nav.nth(streets?6:4).click()
@@ -570,7 +581,7 @@ const {pathToFileURL}=require('node:url')
    await page.locator('#reel summary').click()
    const movie=page.locator('#release')
    await page.waitForFunction(()=>document.querySelector('#release').readyState>=1)
-   assert.deepEqual(await movie.evaluate(el=>[el.videoWidth,el.videoHeight,Math.round(30*el.duration)]),[1920,1080,skyline?363:fittings?315:faces?300:foot?324:streets?379:254])
+   assert.deepEqual(await movie.evaluate(el=>[el.videoWidth,el.videoHeight,Math.round(30*el.duration)]),[1920,1080,yards?402:skyline?363:fittings?315:faces?300:foot?324:streets?379:254])
    for(const [i,time] of chapters.entries()){
     await page.locator('#clips button').nth(i).click()
     await page.waitForFunction(t=>{

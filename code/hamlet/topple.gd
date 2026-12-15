@@ -1,12 +1,15 @@
 extends RefCounted
 # [FICTIONAL] Small street pieces have individual pivot, weight and rest
 # poses. They use the field clock. A later edit can change the ground below.
+const Awning=preload("res://code/hamlet/awning.gd")
+const Rolls=preload("res://code/hamlet/rolls.gd")
 const LIMIT=112
 var pieces=[]
 var moving=[]
 var elapsed=0.
 
 func _dispose(entry):
+	if entry.has("drum"): entry.drum.dead=true
 	moving.erase(entry)
 	var node=entry.node
 	if is_instance_valid(node):
@@ -54,6 +57,13 @@ func _land(entry,field):
 	entry.finish=Vector3(p.x,bed-low*entry.burial,p.y)
 
 func _pose(entry,t:float):
+	if entry.has("awning"):
+		entry.awning.pose(t)
+		return
+	if entry.has("drum"):
+		entry.batch.advance(t)
+		entry.target=Vector2(entry.drum.centre.x,entry.drum.centre.z)
+		return
 	var q=clampf((t-entry.at)/entry.duration,0.,1.)
 	var root=entry.start
 	var pivot=entry.local
@@ -62,7 +72,11 @@ func _pose(entry,t:float):
 		return
 	if q<1.:
 		var roll=smoothstep(0.,.89,q)+.056*sin((q-.82)*PI/.18)*smoothstep(.75,.9,q)
-		root.basis=Basis(Quaternion.IDENTITY.slerp(entry.rot,roll))*root.basis
+		if entry.has("spin"):
+			var tip=entry.rot*Quaternion(entry.axle,-entry.spin)
+			root.basis=Basis(Quaternion.IDENTITY.slerp(tip,roll)*Quaternion(entry.axle,entry.spin*roll))*root.basis
+		else:
+			root.basis=Basis(Quaternion.IDENTITY.slerp(entry.rot,roll))*root.basis
 		var lift=4.*q*(1.-q)*entry.lift
 		var center=entry.center.lerp(entry.finish,q)
 		center.y=lerpf(entry.center.y,entry.finish.y,q*q)+lift
@@ -121,9 +135,114 @@ func drop(hamlet,fragment,source,strip,index:int,impact:Vector2,quiet:bool):
 	if not quiet: moving.append(entry)
 	return body
 
+# [FICTIONAL] The authored part keeps its own pivot and a sparse set of
+# support points. Loose rolls and cloth have separate contact solvers.
+func scatter(hamlet,item,mesh:Mesh,index:int,p:Vector2,r:float,quiet:bool):
+	var initial=item.node.transform
+	var bounds=mesh.get_aabb()
+	var pivot=bounds.get_center()
+	var center=initial*pivot
+	var at=Vector2(center.x,center.z)
+	var salt=at.dot(Vector2(19.63,58.37))+index*7.14+p.x*1.81
+	var u=sin(salt)
+	var v=cos(salt*2.778)
+	var dir=p.direction_to(at).rotated(.413*v)
+	if dir.length_squared()<.8: dir=Vector2.from_angle(salt)
+	var rolling=item.key in ["bales","silage"]
+	var textile=item.key=="canopy" and index>=27
+	var round_log=item.key=="rounds" and index>=2
+	var axis=Vector3(dir.y,0.,-dir.x)
+	var radius=bounds.size.length()*.5
+	var weight=clampf(1.217-radius*.284,.51,1.041)
+	var power=clampf(r*.5,.587,2.21)
+	var slip=(.77+.34*u)*weight*power
+	var angle=1.37+.96*v
+	if round_log:
+		var course=Vector2(initial.basis.x.x,initial.basis.x.z).normalized()
+		if course.dot(dir)<0.: course=-course
+		dir=course.lerp(dir,.169).normalized()
+		axis=Vector3(dir.y,0.,-dir.x)
+		slip*=1.57
+		angle=slip/.219
+	var slat=item.key=="canopy" and index>=6 and not textile
+	if slat:
+		axis=initial.basis.x
+		dir=dir.rotated(.83*sin(salt*1.357))
+		slip*=1.01+.39*sin(index*3.455)
+	var turn=Quaternion(Vector3.UP,v*(.253 if round_log else .77 if slat else 1.111))
+	var target=at+dir*slip
+	var support=PackedVector3Array()
+	var points=mesh.get_meta(&"street_surface")[0]
+	# Retain the extreme contacts of a long beam. A log on a rim should
+	# rest on its edge even when the centre of the roll is above the bowl.
+	for j in range(0,points.size(),maxi(1,points.size()/104)):
+		support.append(points[j])
+	var bundle=hamlet.street_mesh(mesh,true)
+	bundle.material_override=hamlet.yards.skin
+	bundle.visibility_range_end=148.
+	bundle.visibility_range_end_margin=8.
+	bundle.set_instance_shader_parameter(&"patina",item.tint)
+	bundle.set_instance_shader_parameter(&"powder",.237+.133*u)
+	var major=Vector3.ZERO
+	if round_log: major=Vector3.BACK*bounds.size.z*.433
+	elif bounds.size.y>1.36 and bounds.size.x<.69: major=Vector3.UP*bounds.size.y*.444
+	elif bounds.size.x>1.86 and bounds.size.y<.72: major=Vector3.RIGHT*bounds.size.x*.43
+	var entry={node=bundle,part=index,major=major,timber=true,support=support,
+		local=pivot,start=initial,center=center,target=target,radius=radius,
+		roll=turn*Quaternion(axis,angle),direction=dir,spin=angle,axle=axis,
+		at=hamlet.clock+.043*(1.+u),duration=.537+.086*v+.042*power,
+		lift=(.361+.119*u)*weight*power,burial=.67,stock=item.key}
+	if textile:
+		bundle.transform=initial
+		bundle.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		entry.awning=Awning.new()
+		entry.awning.begin(hamlet,bundle,p,r)
+		entry.at=hamlet.clock
+		entry.duration=Awning.DURATION
+		entry.target=at
+		if quiet: entry.awning.pose(INF)
+	elif rolling:
+		bundle.transform=initial
+		entry.target=at
+		entry.fresh_roll=true
+	else:
+		_land(entry,hamlet._terrain)
+		_pose(entry,INF if quiet else hamlet.clock)
+	if pieces.size()>=LIMIT: _dispose(pieces.pop_front())
+	pieces.append(entry)
+	if not quiet: moving.append(entry)
+
+func start_rolls(parent,p:Vector2,r:float,quiet:bool):
+	var batch
+	for entry in pieces:
+		if not entry.get("fresh_roll",false):
+			if not entry.has("drum") or entry.target.distance_to(p)>r+entry.radius: continue
+		if not batch:
+			batch=Rolls.new()
+			batch.field=parent._terrain
+			batch.origin=parent.clock
+		entry.erase("fresh_roll")
+		batch.loose(entry,p,r)
+		if quiet: moving.erase(entry)
+		elif not moving.has(entry): moving.append(entry)
+	if not batch: return
+	batch.standing(parent.yards.items)
+	if quiet:
+		batch.advance(INF)
+		for entry in pieces:
+			if entry.get("batch")==batch: _pose(entry,INF)
+
 func resettle(land,at:Vector2,r:float):
 	for entry in pieces:
 		if at.distance_squared_to(entry.target)>pow(1.53*r+entry.radius+1.,2.): continue
+		if entry.has("awning"):
+			entry.awning.drape()
+			continue
+		if entry.has("drum"):
+			if not moving.has(entry):
+				entry.drum.centre.y+=land.height(entry.target)-entry.drum.ground_y
+				entry.drum.show_roll(land)
+			continue
 		_land(entry,land)
 		_pose(entry,elapsed if moving.has(entry) else INF)
 

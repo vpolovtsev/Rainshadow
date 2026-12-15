@@ -474,6 +474,8 @@ Layer broken_road(Layer soil, Layer aggregate, vec2 p, vec3 work,
 	return soil;
 }
 
+#include "res://code/terrain/work_plots.gdshaderinc"
+
 void fragment() {
 	vec2 p = ground.xz;
 	float distance_m = distance(ground, observer);
@@ -624,6 +626,9 @@ void fragment() {
 			litter.color *= vec3(.48,.51,.46);
 			mat = blend(mat,litter,close*smoothstep(.07,.88,duff+.24*(litter.grain-mat.grain)));
 		}
+	}
+	if(has_gardens && distance_m<531.){
+		mat=work_plot(mat,p,crust,aa,close,terrain_dx,terrain_dz,hardstanding);
 	}
 	if (winter || rs_region == 4) {
 		Layer ice = stratum(16.0, domain / 73.0, aerial.a);

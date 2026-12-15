@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Gardens and service yards.** [Forty-five photographs and seven clips](../reference/yards/SOURCES.txt) cover storage behind buildings, stacked timber, the end of a roll, a plant bed, parking paint, cloth in motion and snow around a shed. [Compare the streets](atlas/yards.html), [watch four cuts](atlas/yards/release.mp4) or [see the reference times and model notes](YARDS.md).
+
 **[FICTIONAL] Sky and valley.** [Nineteen photographs, four clips, seven HDR skies and a lunar map](../reference/sky/SOURCES.txt) show where bands of mist end, how light changes on low clouds and how a treeline breaks up a crest. [Over the ridge](SKY.md) links the source times, the [paired game frames](atlas/skyline.html) and the [three time-lapses](atlas/skyline/day.mp4). The Windows build includes the rendered fields and the credit list. The observational footage stays in the local study collection.
 
 **[FICTIONAL] Headgear.** [Twenty photographs and two videos](../reference/headwear/SOURCES.txt) show fabric over curved surfaces, ear cushions, wire supports, buckles, foam covers and short hair at the nape. [Compare the field actors](atlas/fittings.html), [watch the turn](atlas/fittings/fit.mp4) or [see the source times](HEADWEAR.md).

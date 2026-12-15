@@ -7,6 +7,12 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### Behind the houses
+
+[FICTIONAL] A house faces the street. What happens behind it depends on the neighbourhood. Village gardens follow the planks of the raised beds. Timber stacks sit in clearings in Forest. City parking rows and deliveries share the edges of blocks. Desert courtyards turn away from the street. In Tundra, split logs sit under cover near the sheds. [Compare the five landscapes](atlas/yards.html).
+
+[FICTIONAL] **F8 → Yards** places any of twelve [yard objects](YARDS.md). Eight have solid footprints. The last standing section keeps the space occupied until the ground simulation clears it. A collision with a wall, a stack and a car can change all three in one edit. Watch cloth settle into a new hollow or follow a roll downhill by stepping the frozen clock. [Play the cuts](atlas/yards/release.mp4).
+
 ### The changing sky
 
 [FICTIONAL] In **F4** or **F8**, open **F9** to move the light while keeping the field still. The sun and stars follow the chosen hour. Cloud banks and drifting fog follow the scene clock. The same low cloud shapes cast shade over the roads. At the edge of the map the forest climbs the surrounding ridges, giving way to bare rock and snow. See [Over the ridge](SKY.md), the [4K comparison](atlas/skyline.html) and the [time-lapse](atlas/skyline/day.mp4).

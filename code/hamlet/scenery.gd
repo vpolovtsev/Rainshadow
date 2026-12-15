@@ -17,19 +17,27 @@ var street=Streets.new()
 const Furniture=preload("res://code/hamlet/furniture.gd")
 const STREET=["linewood","linetwin","linecast","lantern","light","dual","stake","guide","waystone","bollard","rail","sign9"]
 const POSTS=["Wood poles","Twin poles","Cast poles","Lantern","Streetlight","Twin lamps","Snow stake","Reflector","Waystone","Bollard","Guard rail","Road sign"]
+const Yards=preload("res://code/hamlet/yards.gd")
 var streets=false
+var yards=false
 var previous_street=0
+var previous_yard=0
 var previous_plot=""
 
-func show_streets(value:bool):
-	if value==streets: return
-	streets=value
+func show_sets(lines:bool,stock:bool):
+	if streets==lines and yards==stock: return
+	if streets: previous_street=choice
+	elif yards: previous_yard=choice
+	else: previous_plot=chosen()
+	streets=lines
+	yards=stock
 	if streets:
-		previous_plot=chosen()
 		slots=STREET.duplicate()
 		choice=previous_street
+	elif yards:
+		slots=Yards.KEYS.duplicate()
+		choice=previous_yard
 	else:
-		previous_street=choice
 		select_region(page)
 		choice=maxi(0,slots.find(previous_plot))
 
@@ -65,11 +73,13 @@ func select_region(region:int):
 	choice=maxi(0,slots.find(previous))
 
 static func atlas(item:String) -> int:
+	if item in Yards.KEYS: return EXTRAS.size()+CIVIC.size()+STREET.size()+Yards.KEYS.find(item)
 	if item in STREET: return EXTRAS.size()+CIVIC.size()+STREET.find(item)
 	var i=EXTRAS.find(item)
 	return i if i>=0 else EXTRAS.size()+CIVIC.find(item)
 
 static func caption(item:String) -> String:
+	if item in Yards.KEYS: return Yards.CAPTIONS[Yards.KEYS.find(item)]
 	if item in STREET: return POSTS[STREET.find(item)]
 	var i=EXTRAS.find(item)
 	return NAMES[i] if i>=0 else HOUSES[CIVIC.find(item)]
@@ -80,7 +90,9 @@ func chosen() -> String:
 func footprint(point:Vector2,yaw:float) -> Rect2:
 	var key=chosen()
 	var dimensions:Vector2
-	if key in Furniture.HEADS:
+	if yards:
+		dimensions=village.plot("yards/"+key)
+	elif key in Furniture.HEADS:
 		dimensions=Vector2(village.plot(key).x,Furniture.RUN+1.25)
 	elif key in Furniture.SIGNS:
 		dimensions=Vector2(1.62,.41)
@@ -114,6 +126,7 @@ func _spans(ground,box:Rect2) -> bool:
 func issue(ground,rect:Rect2) -> String:
 	if _spans(ground,rect.grow(.16)): return "Move clear of standing cover"
 	var key=chosen()
+	if (yards or streets) and village.yards.overlaps(rect.grow(.16)): return "Move clear of yard items"
 	if village.furniture.overlaps(rect.grow(.24)): return "Move clear of street fittings"
 	if key in Furniture.HEADS:
 		var step=Vector2.RIGHT if rect.size.x>rect.size.y else Vector2.DOWN
@@ -141,6 +154,11 @@ func place(game,rect:Rect2,yaw:float):
 	if streets:
 		_install(key,center,yaw)
 		return
+	if yards:
+		var item=village.yards.install(village,key,center,yaw)
+		if item.id: game.ground.rebuild(game.entities)
+		return
+	village.yards.clear_plot(village,rect.grow(.12))
 	village.furniture.clear_plot(village,rect.grow(.12))
 	if key in ["wall","hedge"]:
 		var half=Vector2(-front.y,front.x)*LINE_SPAN*.5

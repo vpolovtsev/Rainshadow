@@ -19,11 +19,13 @@ ENGINE = ROOT / 'runtime/Godot_v4.8-stable_win64_console.exe'
 PLAYER = ROOT / 'player'
 DUMMY = ['--headless', '--accessibility-driver', 'dummy']
 BAD = re.compile(r'(?:^|\s)(?:ERROR:|WARNING:|FAIL |SCRIPT ERROR:|Parse Error:)|END failures=[1-9]', re.M)
-SCRIPTS = ['shaders', 'sky_clock', 'textiles', 'eyes', 'headwear', 'luggage', 'lens', 'coatings', 'carriage', 'sandbox', 'scenery', 'utilities', 'curb', 'grade', 'street_rays', 'roofline', 'preview', 'networks', 'audio', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'sift', 'ruts', 'understory', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'parking', 'destruction', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'bodywork', 'wear', 'paint', 'wreckage', 'sites', 'passages', 'interiors', 'delivery', 'joinery', 'loading', 'actors', 'portraits', 'gestures',
+SCRIPTS = ['shaders', 'sky_clock', 'textiles', 'eyes', 'headwear', 'luggage', 'lens', 'coatings', 'carriage', 'sandbox', 'scenery', 'yards', 'utilities', 'curb', 'grade', 'street_rays', 'roofline', 'preview', 'networks', 'audio', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'sift', 'ruts', 'understory', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'parking', 'destruction', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'bodywork', 'wear', 'paint', 'wreckage', 'sites', 'passages', 'interiors', 'delivery', 'joinery', 'loading', 'actors', 'portraits', 'gestures',
            'desk', 'catalogue', 'land', 'campaign', 'ten']
 # Frame rates here advance the simulation clock only. Do not report them as GPU performance.
 REPLAYS = {
     'skyline': ('--skyline --short', '1280x720', 30),
+    'yards-720': ('--yards --short', '1280x720', 30),
+    'yards-film': ('--yards --motion', '1920x1080', 30),
     'skyline-film': ('--skyline --motion', '1920x1080', 30),
     'bays-720': ('--bays', '1280x720', 30),
     'scrap': ('--scrap', '1920x1080', 30),
@@ -122,7 +124,7 @@ def main():
                    '--script','res://tests/'+script+'.gd']
             if name=='ten':
                 cmd += ['--','ten']
-            required = ['END failures=0' if name in ['shaders','sky_clock','textiles','eyes','headwear','luggage','lens','coatings','carriage','sandbox','scenery','utilities','curb','grade','street_rays','roofline','preview','networks','audio','ten','campaign','land','banks','sift','destruction','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','bodywork','wear','paint','wreckage','economy','gestures','loading','portraits','woodland','showers','lamps','drivers'] else 'PASS ']
+            required = ['END failures=0' if name in ['shaders','yards','sky_clock','textiles','eyes','headwear','luggage','lens','coatings','carriage','sandbox','scenery','utilities','curb','grade','street_rays','roofline','preview','networks','audio','ten','campaign','land','banks','sift','destruction','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','bodywork','wear','paint','wreckage','economy','gestures','loading','portraits','woodland','showers','lamps','drivers'] else 'PASS ']
         elif name=='content':
             cmd = [sys.executable,'-B',ROOT/'tests/content.py']
             if opts.source_only:

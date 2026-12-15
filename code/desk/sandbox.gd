@@ -35,7 +35,8 @@ func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(panel)
 	panel.mouse_filter=Control.MOUSE_FILTER_STOP
-	categories = panel.strip(Rect2(18,91,332,32),["Units","Structures","Scenery","Streets"],_tab)
+	categories = panel.strip(Rect2(18,91,332,32),["Units","Structures","Scenery","Streets","Yards"],_tab)
+	for b in categories: b.tone=Plate.BASE
 	street_guide=panel.label(Rect2(18,127,332,32),"STREET DETAILS     /     R ROTATES",13,Plate.SECONDARY,true,HORIZONTAL_ALIGNMENT_CENTER)
 	forces = panel.strip(Rect2(18,127,332,32),Book.FACTIONS,_force)
 	regions=panel.strip(Rect2(18,127,332,32),Book.REGIONS,_region)
@@ -115,9 +116,10 @@ func refresh(state:Dictionary):
 	for i in forces.size():
 		forces[i].visible=not lab.scenery
 		forces[i].set_choice(lab.force==i)
-	street_guide.visible=lab.props.streets
+	street_guide.visible=lab.props.streets or lab.props.yards
+	street_guide.text="YARD DETAILS     /     R ROTATES" if lab.props.yards else "STREET DETAILS     /     R ROTATES"
 	for i in regions.size():
-		regions[i].visible=lab.scenery and not lab.props.streets
+		regions[i].visible=lab.scenery and not street_guide.visible
 		regions[i].set_choice(lab.props.page==i)
 	var preview=lab.props.choice
 	for i in cards.size():
@@ -147,7 +149,9 @@ func refresh(state:Dictionary):
 			detail.queue_redraw()
 			panel.fit_line(detail_title,lab.props.caption(subject))
 			var note="VACANT  /  G GARRISON"
-			if lab.props.streets:
+			if lab.props.yards:
+				note="SOLID  /  BREAKABLE" if subject in lab.props.Yards.SOLID else "DETAIL  /  BREAKABLE"
+			elif lab.props.streets:
 				note="MARKER  /  BREAKABLE"
 				if preview<3: note="TWO POSTS  /  16 m RUN"
 				elif preview<6: note="LAMP  /  LIT AT NIGHT"

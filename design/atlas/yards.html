@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" class="roadside">
+<!-- [FICTIONAL] Original game settlements, landscape and damage. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Beyond the back door</title>
+<link rel="stylesheet" href="comparison.css">
+<link rel="stylesheet" href="reel.css">
+<link rel="stylesheet" href="native.css">
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Beyond the back door</h1></div><span class="meta">High &nbsp; · &nbsp; Seed 17091 &nbsp; · &nbsp; 3840 × 2160</span></header>
+<main>
+<section>
+<nav aria-label="View mode"></nav>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<img id="macro" alt="">
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Current</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+<div class="help">
+<button id="zoom" aria-pressed="false">See detail</button>
+<div id="map" hidden role="group" tabindex="0" aria-label="Image navigator. Drag or use the arrow keys to move the crop."><img alt="" draggable="false"><span id="bounds"></span></div>
+<p id="hint">Drag the divider to compare. Double-click an area to inspect it at one image pixel per CSS pixel.</p>
+</div>
+<details id="reel">
+<summary>Watch four impacts &nbsp; · &nbsp; 13.4 s, silent</summary>
+<div id="clips"><button data-time="0">Roll &nbsp; 0:00</button><button data-time="4.1">Scatter &nbsp; 0:04</button><button data-time="7.2">Shade &nbsp; 0:07</button><button data-time="10.3">Parking &nbsp; 0:10</button></div>
+<video id="release" controls preload="metadata" playsinline aria-label="A player breaks a stack in stages, drops the canopy of a courtyard and cuts into a parking bay." src="yards/release.mp4"></video>
+</details>
+</section>
+<aside>
+<div id="scenes" aria-label="Backyard details across the five landscapes"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit"><strong>In the game</strong> &nbsp; Open F8 and select Yards. Choose a card, rotate it with R and place it. Use F for an impact, K to freeze, then the period key to step one frame.</p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener"></a> &nbsp; <a id="rightFile" target="_blank" rel="noopener"></a> &nbsp; <a id="photoFile" target="_blank" rel="noopener" hidden></a></p>
+</aside>
+</main>
+<footer><p>1–9 View &nbsp; · &nbsp; Hold B for the first image &nbsp; · &nbsp; Z Detail</p><a href="skyline.html">Over the ridge</a><a href="streets.html">Street lights</a><a href="index.html">Landscapes</a><a href="../YARDS.md">Sources and field notes</a></footer>
+<script>
+const folder='yards',files=[0,1],modes=['Split','Earlier','Current','Detail','Detail']
+const views=[
+ ["vegetables","Beds","Kitchen gardens","The open lane between beds leads toward the back wall. The dark soil, unpainted boards and varied crops continue past the tree shadow.",0.58,0.546],
+ ["farm","Barn","Between cut and storage","Loose straw gives way to dark plastic at the near end of the stack. The lighter ground turns back to grass a little beyond the last roll.",0.484,0.558],
+ ["west","Forest","Where the trees thin out","The log piles occupy openings beside the cabins. Small gaps between the crowns reveal the sloping road and the roofs below.",0.451,0.728],
+ ["wards","Blocks","Gaps between buildings","The street grid leaves space for parking and deliveries between the larger houses. The short rows stop at the crossings.",0.302,0.677],
+ ["bays","Bays","Open to the road","Asphalt extends to the public walk. The central bay stays clear. A narrow stripe meets the pale blocks at the back.",0.504,0.623],
+ ["goods","Freight","Behind the flats","A hinged bin and open pallets occupy the service court. A worn yellow hatch marks the working edge of the pavement.",0.571,0.558],
+ ["yard","Court","Walled patio","A low return shields the corner and leaves a wide entrance beside the pots. The slats above the cloth cast narrow bars across the walk.",0.493,0.594],
+ ["patio","Frame","A second household","The house faces the road. A deeper courtyard behind it has room for a shaded frame, tile paving and a clear route past the pots.",0.477,0.581],
+ ["winter","Snow","Winter stores","Cold sunlight picks out the metal roofs. The racks have different amounts of firewood beneath them.",0.493,0.457]
+]
+const pairs=views.map(([key])=>[key+'-old',key+'-new','Earlier','Current'])
+const angles={
+ 0:[["leaf","Leaves","At ground level","Small stakes stand proud of the planks. Look between the dark leaves for pale new growth and the smooth edge of a garden label.",0.582,0.531],
+    ["parishes","Village","From the command camera","The road still follows the bend. Look behind the houses to see the direction and spacing of the planted rows.",0.491,0.702]],
+ 1:[["hay","Straw","Crossing the grain","Follow the spiral on the cut faces and the fine fibres running over the top. Each roll has its own axis.",0.381,0.573],
+    ["wrap","Wrap","Two layers of wrap","Thin creases interrupt the highlight on the lower rolls. A much paler film covers the taller stack in the background.",0.39,0.587]],
+ 2:[["rind","Logs","Bark and cut ends","Long trunks lie across sleepers. Their ends stop at different depths. Look for a lighter ring just inside the bark.",0.61,0.651],
+    ["reel","Reels","Between the drums","The cable drums sit on disturbed ground. Each wooden end has a central hole and a circle of small fastenings.",0.484,0.461]],
+ 3:[["stalls","Parking","Three spaces by the road","A parked van and a saloon sit at different depths. Each painted stall ends in a low wheel stop.",0.509,0.552],
+    ["selection","Palette","The fifth Sandbox tab","Yards groups twelve types of scenery. Each card uses a camera view of the prop. A movable preview on the field shows the rotation.",0.126,0.311]],
+ 4:[["parking-flight","Impact","A missing stop","The ground gives way at the back of the empty bay. Pieces of concrete leave the row and both nearby vehicles buckle.",0.485,0.46],
+    ["parking-after","After","A broken edge","The remaining parking marks disappear into the cut. The broken vehicles have settled on the slope.",0.448,0.627]],
+ 5:[["bins","Bin","Sheet metal in shadow","Look for chipped paint along the ribs, a dark hinged lid and the short lugs at either side of the bin.",0.486,0.414],
+    ["stack","Pallets","Packing straps","Bands cross the edges of the cartons. The stack beside them has open gaps between the runners.",0.519,0.55]],
+ 6:[["shade","Shade","Below the rafters","The cloth dips lower between the two side beams. The wall still catches sunlight behind it.",0.507,0.317],
+    ["vine","Pots","Fired clay","Glazed and unglazed vessels have different lip profiles. The plants bend outward around the rims.",0.471,0.54]],
+ 7:[["trellis-flight","Fall","A frame coming apart","In another courtyard, slats separate above the falling posts. The cloth folds between them and a section of outer wall breaks away.",0.457,0.396],
+    ["trellis-after","After","Set into the depression","The cloth has followed the changing ground. Look for strips of the warm border under the timber and masonry.",0.492,0.649]],
+ 8:[["rack","Timber","Under the eaves","The end grain picks up the low sun. Pale snow lies on exposed surfaces, while the lower rows stay in shade.",0.474,0.584],
+    ["sheds","Zinc","A second roof","Follow the seams in the corrugated shell and the folded metal along the lower edge.",0.585,0.545]]
+}
+const section=i=>["Village · Gardens","Village · Hay","Forest · Logging","City · Street","City · Parking","City · Deliveries","Desert · Courtyard","Desert · Damage","Tundra · Storage"][i]
+const dividers=[42,39,48,52,37,44,48,39,48]
+</script>
+<script src="pairs.js"></script>
+<script src="comparison.js"></script>
+<script src="native.js"></script>
+<script src="reel.js"></script>
+</html>

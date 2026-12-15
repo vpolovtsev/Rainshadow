@@ -60,7 +60,7 @@ func _piece(app,key:String):
 		var edge=Vector2.RIGHT*Wall.LINE_SPAN*.5
 		model.mesh=street.border_mesh(-edge,edge,.68 if key=="wall" else .94,key=="wall").mesh
 	else:
-		model.mesh=app.hamlet._model(key)
+		model.mesh=app.hamlet._model("yards/"+key if key in Wall.Yards.KEYS else key)
 		if key.begins_with("station"):
 			var target=Book.BUILDINGS[int(key.trim_prefix("station"))].size
 			var ratio=target/model.mesh.get_meta("plot")
@@ -113,6 +113,11 @@ func project(app,p:Vector2,yaw:float,valid:bool):
 		var step=Vector2(frame.x.x,frame.x.z)*Wall.LINE_SPAN*.5
 		frame.x.y=(surface.height(p+step)-surface.height(p-step))/Wall.LINE_SPAN
 	elif preview_line: _slope(surface,p,frame,origin)
+	elif key in Wall.Yards.KEYS:
+		app.hamlet.yards._seat({key=key,spot=p,yaw=yaw,node=subject,mesh=subject.mesh},surface)
+		frame=subject.transform.basis
+		origin=subject.position.y
+		subject.transform=Transform3D.IDENTITY
 	elif lab and lab.scenery and not lab.props.streets and key!="picket":
 		var level=lab.props.street._foundation(lab.footprint(p,yaw))
 		if is_finite(level): origin=level

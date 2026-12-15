@@ -2,7 +2,7 @@
 
 Rainshadow is an offline Windows RTS built with Godot 4.8 and Vulkan. Choose a force, a landscape and a starting light at deployment. The match simulates connected territory, construction, garrisons and damage to the field. F1 opens the controls and F4 opens the interactive model and terrain studies.
 
-Choose **Sandbox** or press **F8** at deployment for an open test field. Use Units, Structures, Scenery and Streets to place formations, build facilities and lay out a neighborhood. **R** turns the preview. With infantry selected, **G** enters a house and **U** fortifies it. Press **F** to fire. Choose Light, Heavy or Ruin and click anywhere on the field. Ctrl-click reaches the ground. **Shift-click** freezes the first impact. **Period** advances one 30 Hz step, **K** resumes or freezes the field and **J / L** change playback speed. The camera stays live. **P** pauses, resets or changes setup. See the [Sandbox controls](design/SANDBOX.md). A day lasts 48 match minutes by default. Choose Fixed for a steady light or use the sandbox clock. F7 toggles automatic night vision.
+Choose **Sandbox** or press **F8** at deployment for an open test field. Use Units, Structures, Scenery, Streets and Yards to place formations, build facilities and lay out a neighborhood. **R** turns the preview. With infantry selected, **G** enters a house and **U** fortifies it. Press **F** to fire. Choose Light, Heavy or Ruin and click anywhere on the field. Ctrl-click reaches the ground. **Shift-click** freezes the first impact. **Period** advances one 30 Hz step, **K** resumes or freezes the field and **J / L** change playback speed. The camera stays live. **P** pauses, resets or changes setup. See the [Sandbox controls](design/SANDBOX.md). A day lasts 48 match minutes by default. Choose Fixed for a steady light or use the sandbox clock. F7 toggles automatic night vision.
 
 Open **F4** or **F8** and press **F9** for the daylight strip. Use **[** and **]** to move one minute or hold **Shift** to move 15. In the Sandbox, **Run sun** resumes the selected cycle. [Compare five landscapes at 4K](design/atlas/skyline.html), [watch sunrise and sunset](design/atlas/skyline/day.mp4) or [read about the sky and mountains](design/SKY.md).
 
@@ -31,6 +31,7 @@ With the Visual Studio x64 C++ tools installed, the build also compiles a [nativ
 ## Source and review
 
 - Open the [field atlas](design/atlas/index.html) locally for interactive road, building and damage comparisons. [Five landscapes](design/REGIONS.md) shows stills directly on GitHub.
+- Open **Yards → Hay bales** for a rolling stack, or **Shade frame** to see the roof slats separate from the cloth. [Watch all four cuts](design/atlas/yards/release.mp4), [compare the five landscapes](design/atlas/yards.html) or [read the notes](design/YARDS.md).
 - Try **Streets → Wood poles** and **Twin lamps**. [Watch the lights and cables fall](design/atlas/streets/release.mp4), [inspect all five roads](design/atlas/streets.html) or [read the notes](design/STREETS.md).
 - [Compare the work crews](design/atlas/joinery.html) through 738 paired frames or [see six 4K views and sources](design/JOINERY.md).
 - Compare [five roadside plant families](design/atlas/verges.html) at three heights, or see [the ground cover notes and sources](design/VERGES.md).

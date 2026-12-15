@@ -284,7 +284,7 @@ func _load_field(brief:bool, sandbox:bool=false):
 	sim.set_obstacles(port.obstacles)
 	var obstacles = _obstacles()
 	growth = _attach("growth",world)
-	growth.setup(sim,terrain,obstacles)
+	growth.setup(sim,terrain,obstacles+hamlet.yards.clearings)
 	camera.treetops.stands=growth.stands
 	growth.quality(gfx.quality)
 	terrain.surround(sim,growth)

@@ -15,17 +15,17 @@ var frozen=false
 var queued=0
 var last_shot=-1
 var force = 0
-enum {UNITS,STRUCTURES,SCENERY,STREETS}
+enum {UNITS,STRUCTURES,SCENERY,STREETS,YARDS}
 var props
 var category=UNITS:
 	set(value):
 		category=value
-		if props: props.show_streets(value==STREETS)
+		if props: props.show_sets(value==STREETS,value==YARDS)
 var structures:bool:
 	get: return category==STRUCTURES
 	set(on): category=STRUCTURES if on else UNITS
 var scenery:bool:
-	get: return category==SCENERY or category==STREETS
+	get: return category==SCENERY or category==STREETS or category==YARDS
 var building_up = false
 var role = 2
 var site = 0

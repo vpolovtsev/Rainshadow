@@ -12,7 +12,7 @@ func _finish(winter:bool):
 	material.set_shader_parameter(&"frost",winter)
 
 func stations(wall):
-	var data=wall.source.surface_get_arrays(0)
+	var data=preload("res://code/hamlet/border.gd")._original(wall)
 	var v:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
 	var strip=wall.strip
 	var stone=strip.protection<.8

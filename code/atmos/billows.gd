@@ -65,6 +65,7 @@ static func load_atlas():
 	atlas=film
 
 func bind(parent,field,weather):
+	if shapes.shapes.is_empty(): shapes.open()
 	sift.bind(parent)
 	ground=field
 	climate=weather
