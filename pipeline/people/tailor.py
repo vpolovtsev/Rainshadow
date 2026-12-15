@@ -10,10 +10,13 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, str(Path(__file__).parent))
 from rig import BIND, PARENT, OUT, WORK, point, smooth
 from panels import head_panel, hand_panels
-from trimmings import cap, front, sleeve, belt_loops
+from trimmings import front, sleeve, belt_loops
 from drape import collar, overshirt, sleeve_shell
 import footwear
 import lids
+import headwear
+import headsets
+import retention
 import luggage
 import cradle
 
@@ -91,7 +94,6 @@ class Cut:
         self.face=None
         self.domes=None
         self.closures=[]
-        self.crop=None
         self.gloves=None
         self.joiner=False
         self.finish_tags=[]
@@ -257,7 +259,6 @@ class Cut:
             orbit=np.exp(-((np.abs(p[:,0])-35.)/16.)**2-(p[:,1]/7.)**2)
             bounce=np.array([.29,.21,.18])+orbit[:,None]*[.28,.31,.33]
             rgb[ids_head,:3]+=bounce*(1.-rgb[ids_head,:3])
-            if self.crop is not None: rgb[ids_head,:3]*=self.crop
         for first,last,amount in self.free:
             rgb[first:last,3]=amount
         color.data.foreach_set('color',rgb.ravel())
@@ -477,25 +478,10 @@ def reshape(v,n):
              -.004*np.exp(-((lip-.053)/.018)**2-((y-1.801)/.029)**2))
 
 
-def seat(v,n):
-    # [FICTIONAL] Roll the lower edge of the chin cup under the jaw.
-    # Each fit follows the base sculpt, leaving room for the atlas relief
-    # and the small breathing motion of the lower lip and chin.
-    x,y,z=v.T
-    center=smooth((.063-np.abs(x+.003))/.034)
-    trim=smooth((1.779-y)/.021)*smooth((z-.032)/.034)
-    under=smooth((1.750-y)/.012)
-    tip=smooth((1.764-y)/.019)
-    profile=[.004,-.004,.001,.009][n]
-    z+=center*trim*(.001+profile+.0042*tip-.0016*under)
-    y-=trim*under*(.0053+.0059*center)
-    x*=1.+trim*(.018+.017*tip+.019*under)
-
-
 def jacket(n, workwear=False):
     c=Cut()
     c.joiner=workwear
-    for i,cell in [(3,(0,1)),(0,(0,0)),(2,(1,0))]:
+    for i,cell in [(3,(0,1)),(2,(1,0))]:
         # [FICTIONAL] The worksite wardrobe has its own crown, straps and
         # vest. Leave the cap and load-bearing canvas on the field cut.
         if workwear and i!=3: continue
@@ -521,28 +507,14 @@ def jacket(n, workwear=False):
             xy=np.column_stack((.5+(x+.003)/.256,(1.944-y)/.256))
             fade=smooth((z-.005)/.049)*smooth((y-1.699)/.032)*smooth((1.946-y)/.036)
             c.face=np.flatnonzero(head),xy,fade
-            if workwear:
-                # A close crop above the nape visible under the shallow
-                # suspension band. Leave the ears and face UVs untouched.
-                hairline=1.746+[.006,-.004,.012,.021][n]+.038*smooth((z+.094)/.077)
-                hairline+=.042*smooth((z+.021)/.041)+.005*np.sin(101.*x+41.*z)
-                ear=smooth((np.abs(x+.004)-.076)/.012)*smooth((1.907-y)/.025)
-                coverage=smooth((y-hairline)/.044)*smooth((.062-z)/.053)*(1.-ear)
-                tone=np.array([[.18,.21,.216],[.092,.121,.137],[.29,.259,.195],[.132,.166,.192]])[n]
-                c.crop=1.-coverage[:,None]*(1.-tone)
-        if i==0:
-            group='Head'
-            v[:,0]*=[1.,1.042,1.026,.99][n]
-            v[:,1]+=smooth((v[:,1]-1.892)/.1)*[0,.018,.011,.003][n]
-            brim=smooth((v[:,1]-1.848)/.043)
-            v[:,1]+=brim*(.006+v[:,2]*.054)
-            v[:,2]-=brim*.004
-            chin=smooth((1.8-v[:,1])/.035)*smooth((v[:,2]-.035)/.055)
-            v[:,2]+=.005*chin
-            v[:,0]*=1.+.044*chin
-            seat(v,n)
-            cap(c,v,f,n)
+            if not workwear:
+                # Match the cut directly to the posed cheek and chin chart.
+                surface=v[f[head[f[:,0]]]]*1000.
         if i==2:
+            headwear.crown(c,n)
+            for side in [-1,1]:
+                headsets.cup(c,side,n)
+            retention.sew(c,n,surface)
             group='Chest'
             # Draw in the heavy front canvas to make room for separate flaps.
             v[:,2]*=.91-.094*smooth((v[:,2]-.193)/.056)

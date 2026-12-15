@@ -9,6 +9,8 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 ### On foot
 
+[FICTIONAL] In the **F4** portrait and pack views, right-drag to pan and right-click to centre. **R** keeps the crop while switching people. The [fitted headgear](HEADWEAR.md) uses woven bindings, shaped cushions, a flexible microphone and a separate hairline around the neck. Compare the [nine 4K pairs](atlas/fittings.html) or [watch the changes in pace](atlas/fittings/fit.mp4).
+
 [FICTIONAL] **F4 → Units → Portrait** brings the camera in toward eye level. Drag to one side while a person blinks to see the lashes turn with the lid. The [portraits](PORTRAITS.md) use moving lids, a curved eye surface, individual iris and hair patterns and a fine skin texture. [Compare nine poses](atlas/faces.html) or [watch the movement](atlas/faces/gaze.mp4).
 
 [FICTIONAL] **F4 → Units → Pack** follows the load as a person walks, runs or stops. Use **G** for the rear view, **C** for a portrait, **R** for the next person and **M** to change pace. The [three pack sizes](PACKS.md) use the regular field actors. The loose ends settle independently. All twenty training cards for groups on foot now show the current gear. [Watch the movement](atlas/packs/load.mp4) or [compare the frames](atlas/packs.html).

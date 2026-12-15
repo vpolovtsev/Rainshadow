@@ -34,6 +34,10 @@ var pack_mode=false
 var portrait_key
 var member_key
 var member_index=-1
+# [FICTIONAL] Camera plane offset relative to the same moving person.
+var crop=Vector2.ZERO
+var shifting=false
+var shift_travel=.0
 var windscreen_key
 var lamp_key
 var lamp_view=0
@@ -293,6 +297,8 @@ func _pack():
 func _member(value:int,back=false):
 	var cam=game.camera
 	var focus_back=back and value>=0
+	shifting=false
+	if value<0 or member_index<0 or focus_back!=pack_mode: crop=Vector2.ZERO
 	cam.cut()
 	if value<0:
 		theta=exterior.x
@@ -311,7 +317,7 @@ func _member(value:int,back=false):
 			cam.elevation=.135 if focus_back else .037
 			cam.follow_min=.648 if focus_back else .323
 		member_key.caption="Next %d/%d"%[value+1,model.members.size()]
-		panel.fit_line(ratings,"DRAG Orbit    WHEEL Zoom    F3 Clean")
+		panel.fit_line(ratings,"DRAG Orbit   RIGHT Pan   WHEEL Zoom   F3 Clean")
 	member_index=value
 	pack_mode=focus_back
 	portrait_key.caption="Group" if value>=0 and not pack_mode else "Portrait"
@@ -632,6 +638,8 @@ func _change():
 	actor=null
 	preview_wear=0
 	member_index=-1
+	crop=Vector2.ZERO
+	shifting=false
 	pack_mode=false
 	pack_key.caption="Pack"
 	pack_key.tooltip_text="Follow this person’s pack from behind."
@@ -845,6 +853,11 @@ func update_view(real_dt:float):
 	cam.bearing = actor.yaw + (2.05 if role == 8 else 2.43) + theta
 	if member_index>=0:
 		cam.bearing=model.members[member_index].heading+2.43+theta
+		if crop!=Vector2.ZERO:
+			var horizontal=Vector3(cos(cam.bearing),0.,-sin(cam.bearing))
+			var back=Vector3(sin(cam.bearing),0.,cos(cam.bearing))
+			var vertical=Vector3.UP*cos(cam.elevation)-back*sin(cam.elevation)
+			mark+=horizontal*crop.x+vertical*crop.y
 	elif panel_index>=0:
 		var v:Vector4=model.get_meta(&"surface_wear").marks[panel_index]
 		mark=model.body.to_global(Vector3(v.x,v.y,v.z))
@@ -864,6 +877,15 @@ func update_view(real_dt:float):
 	var aim = Vector2(mark.x,mark.z)-Vector2(cos(cam.bearing),-sin(cam.bearing))*framing
 	cam.frame_at(aim,mark.y-game.terrain.height(aim),false)
 	cam.view(real_dt,false,motion,false,game.gfx.quality)
+
+func _pan(relative:Vector2):
+	var camera=game.camera
+	var height=get_viewport().get_visible_rect().size.y
+	if height<=0.: return
+	var width=2.*camera.range_m*tan(deg_to_rad(.5*camera.fov))/height
+	var reach=Vector2(.356,.361) if pack_mode else Vector2(.184,.165)
+	crop=(crop+relative*Vector2(-width,width)).clamp(-reach,reach)
+	_reframe=true
 
 func _unhandled_input(event):
 	if game.mode!="study": return
@@ -908,6 +930,13 @@ func _unhandled_input(event):
 			_: return
 	elif event is InputEventMouseButton:
 		if event.button_index==MOUSE_BUTTON_LEFT: rotating = event.pressed
+		elif event.button_index==MOUSE_BUTTON_RIGHT and member_index>=0:
+			if event.pressed:
+				shift_travel=.0
+			elif shifting and shift_travel<3.:
+				crop=Vector2.ZERO
+				_reframe=true
+			shifting=event.pressed
 		elif event.pressed:
 			_reframe = true
 			if driver_view==3:
@@ -925,6 +954,11 @@ func _unhandled_input(event):
 					var minimum=.134 if lamp_view else (.20 if shell<2 else .30)
 					zoom = maxf(maxf(minimum,game.camera.follow_min/_framing_range()),zoom*.86)
 			if event.button_index==MOUSE_BUTTON_WHEEL_DOWN: zoom = minf(2.4,zoom/.86)
+	elif event is InputEventMouseMotion and shifting:
+		shifting=member_index>=0 and event.button_mask & MOUSE_BUTTON_MASK_RIGHT != 0
+		if shifting:
+			shift_travel+=event.relative.length()
+			_pan(event.relative)
 	elif event is InputEventMouseMotion and rotating:
 		rotating = event.button_mask & MOUSE_BUTTON_MASK_LEFT != 0
 		if rotating:

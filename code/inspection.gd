@@ -1670,6 +1670,9 @@ func _earth_study(s):
 # [FICTIONAL] Exercise the actual pace and orbit controls. These images show
 # the same formation that the player can inspect from deployment.
 func _stride():
+	if "--fittings" in args:
+		await preload("res://code/inspection/wardrobe.gd").new().run(self)
+		return
 	if "--faces" in args:
 		await preload("res://code/inspection/portrait.gd").new().run(self)
 		return

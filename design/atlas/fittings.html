@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" class="roadside">
+<!-- [FICTIONAL] Headsets, woven straps and covers in the unit viewer. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · A closer fit</title>
+<link rel="stylesheet" href="comparison.css">
+<link rel="stylesheet" href="reel.css">
+<link rel="stylesheet" href="native.css">
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>A closer fit</h1></div><span class="meta">High &nbsp; · &nbsp; Seed 17091 &nbsp; · &nbsp; 3840 × 2160</span></header>
+<main>
+<section>
+<nav aria-label="View mode"></nav>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<img id="macro" alt="">
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Current</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+<div class="help">
+<button id="zoom" aria-pressed="false">See detail</button>
+<div id="map" hidden role="group" tabindex="0" aria-label="Image navigator. Drag or use the arrow keys to move the crop."><img alt="" draggable="false"><span id="bounds"></span></div>
+<p id="hint">Drag the divider to compare. Double-click an area to inspect it at one image pixel per CSS pixel.</p>
+</div>
+<details id="reel">
+<summary>Watch the turn &nbsp; · &nbsp; 10.5 s, silent</summary>
+<div id="clips"><button data-time="0">Walk &nbsp; 0:00</button><button data-time="3.5">Run &nbsp; 0:04</button><button data-time="5.9">Rest &nbsp; 0:06</button><button data-time="8.6">Olive &nbsp; 0:09</button></div>
+<video id="release" controls preload="metadata" playsinline aria-label="A close look at the headset in motion. The person walks, runs and stops. The last shot shows a second person at rest." src="fittings/fit.mp4"></video>
+</details>
+</section>
+<aside>
+<div id="scenes" aria-label="Headsets and covers"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit"><strong>In the game</strong> &nbsp; In F4 choose a foot unit. Press C for a portrait or G for a pack. Drag to orbit, right-drag to pan and right-click to centre. R keeps the framing as you change people.</p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener"></a> &nbsp; <a id="rightFile" target="_blank" rel="noopener"></a> &nbsp; <a id="photoFile" target="_blank" rel="noopener" hidden></a></p>
+</aside>
+</main>
+<footer><p>1–9 View &nbsp; · &nbsp; Hold B for the first image &nbsp; · &nbsp; Z Detail</p><a href="faces.html">In a blink</a><a href="packs.html">On foot</a><a href="workwear.html">Hands and clothing</a><a href="index.html">Landscapes</a><a href="../HEADWEAR.md">Sources and field notes</a></footer>
+<script>
+const folder='fittings',files=[0,1],modes=['Split','Earlier','Current','Detail','Detail']
+const views=[
+ ["fitted","Fit","Under the band","The new cover sits lower at the back. Compare the space around the eyes, the folded straps beside the cheeks and the silhouette of the microphone.",0.476,0.454],
+ ["left","Yoke","Over the ear","A wire yoke runs down each side of the ear cup. Follow the reflection from the bar at the top to the two short pivots.",0.663,0.465],
+ ["tip","Boom","Clear of the lips","Two curves travel together from the swivel to a soft tip. The short cable hangs below the stiffer stem.",0.69,0.471],
+ ["jaw","Chin","Around the turn","The wide strip crosses in front of the chin. A second length supports the curve below it, with a gap where the two separate.",0.442,0.556],
+ ["band","Band","Woven edges","Trace the two rows of stitches around the band. The narrower fabric over the crown disappears behind it.",0.416,0.481],
+ ["top","Crown","Over the top","The seams bend over the crown and down the other side. The dyed cloth breaks up where the raised fabric rubs.",0.471,0.422],
+ ["nape","Rear","At the nape","Two upright loops hold a short return against the cover. The narrow binding follows the lower edge above the hairline.",0.482,0.725],
+ ["wardrobe1","Slate","At the temple","The arms of the glasses pass behind the ear cups. Compare the separate highlights on the glasses, wire and soft material.",0.411,0.497],
+ ["side2","Olive","From the side","Follow the lower web from behind the ear toward the jaw. Both pieces meet at a single pivot beside the chin.",0.48,0.678]
+]
+const pairs=views.map(([key])=>[key+'-old',key+'-new','Earlier','Current'])
+const angles={
+ 0:[["right","Temple","Forward edge","The strap passes between the edge of the ear cushion and the eye. A small return folds around the slider.",0.568,0.527],
+    ["wire","Cable","Behind the cushion","A braided lead curves up toward the rear of the cover. Look for the thicker sleeve where it reaches the earphone.",0.589,0.461]],
+ 1:[["plug","Inset","Inside the black lip","A thin return separates the inset from the curved shell. Three ribs on the small panel catch the light.",0.413,0.497]],
+ 2:[["foam","Foam","The outer surface","The rounded end has small, irregular pits. Look near the brighter edge to see how the pores continue around the form.",0.302,0.424]],
+ 3:[["clip","Slider","Where the webbing folds","The rising tape passes behind the frame and doubles back over the crossbar. A flattened loop holds down its free end.",0.471,0.501]],
+ 4:[["hem","Edge","Below the seams","The folded edge rolls beneath the cover. It changes height with the small gathers above it.",0.58,0.511]],
+ 5:[["crown3","Sand","A different cut","Follow the curved panels on this cover. Two short tabs turn over the band at the back.",0.461,0.411]],
+ 6:[["rim","Rim","Above the headset","The raised strap and the stitched crown cross in front of a small loop. The earpiece sits lower than the bound edge.",0.476,0.471]],
+ 7:[["crown1","Blue","Over the brow","The darker band crosses the sewn panels below the lighter crown. A small patch turns toward the front.",0.467,0.482],
+    ["glasses","Lenses","Across the bridge","The same frame sits beneath a different cover. The flexible lead curves clear of the lens.",0.512,0.521]],
+ 8:[["wardrobe3","Sand","The fourth wardrobe","This cover has its own shape, pigment and wear. Compare with Slate to see the variation around the brow.",0.454,0.397]]
+}
+const section=i=>i<2?'Headwear · Fit':i<4?'Headwear · Profile':i<7?'Headwear · Cover':'Headwear · Wardrobes'
+const dividers=[48,57,55,48,53,52,51,46,42]
+</script>
+<script src="pairs.js"></script>
+<script src="comparison.js"></script>
+<script src="native.js"></script>
+<script src="reel.js"></script>
+</html>

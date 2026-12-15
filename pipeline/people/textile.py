@@ -63,7 +63,64 @@ def clamp(v):
     return np.asarray(np.clip(v,0,255), dtype=np.uint8)
 
 
+def cover_sheet(faction):
+    # [FICTIONAL] A single radial panel covers the cap. The side welts and
+    # band are modelled separately. Let the two bias seams meet in a crown.
+    dyes=np.array(DYES[faction],dtype='f')
+    rng=np.random.default_rng(71973)
+    base=print_run(dyes,faction,rng,[1.64,1.34,1.49,2.03][faction])
+    grain=field(rng,1.14)
+    tooth=field(rng,3.32)
+    grime=field(rng,27.)+.57*field(rng,11.)+.47*tooth
+    ripple=field(rng,53.)+.38*field(rng,21.)
+    x=X-512.; y=Y-512.
+    radius=np.hypot(x,y)
+    turn=np.arctan2(x,y)
+    u=x+.64*ripple
+    v=y+.52*ripple
+    # The diagonal twill sits below interrupted heavier threads.
+    weave=np.cos(2.47*u-2.7*v)*(.91+.36*grain)
+    warp=np.maximum(.0,np.cos(u*.413+v*.013))**8
+    weft=np.maximum(.0,np.cos(v*.421-u*.013))**8
+    check=(warp+weft-.48)*(.84+.26*tooth)
+    ridges=field(rng,15.)+.754*field(rng,6.2)
+    # Shallow folds gather at the rolled edge of the cover.
+    drift=turn+.008*ripple+.044*np.sin(radius*.032+turn*3.)
+    fold=np.sin(41.*drift+turn)+.772*np.sin(62.*turn+1.09*ripple)
+    fold*=smooth((radius-283.)/168.)
+    seam=np.abs(x+2.78*np.sin(.023*y)+1.2*ripple)
+    dart=np.maximum(smooth((-y-41.)/65.),smooth((y-167.)/144.))
+    rib=(np.exp(-((seam-5.)/1.66)**2)-.63*np.exp(-(seam/3.)**2))*dart
+    thread=np.exp(-((seam-9.)/1.17)**2)*smooth(.46+.81*np.cos(.761*v))*dart
+    worn=smooth((radius-432.+grime*4.)/48.)+.44*smooth((grime-1.39)/1.4)
+    surface=2.01*rib+1.48*thread+.684*fold+.169*check+.211*grain+.092*weave+.373*ridges
+    tone=8.4*ripple+4.1*grime+5.*tooth+2.4*grain+1.7*weave+2.46*check
+    tone+=16.5*rib+25.*thread+6.7*fold+9.4*worn
+    portion=[.629,.341,.636,.399][faction]
+    color=dyes[0]*.906+(base-dyes[0])*portion+tone[...,None]*[1.04,.93,.83]
+    normal=np.full_like(color,255.)
+    normal[:,:,0]=128.-np.gradient(surface,axis=1)*38.41
+    normal[:,:,1]=128.+np.gradient(surface,axis=0)*38.41
+    rough=217.-14.*worn+6.*grain+6.*tooth+3.*grime-21.*thread
+    return clamp(color),clamp(normal),clamp(rough)
+
+
+def reprint_covers():
+    """Update only the cap chart on the six existing wardrobe maps."""
+    for f in range(4):
+        layers=cover_sheet(f)
+        for i,name in enumerate([f'cloth_{f}.png','fibre.png','finish.png']):
+            if i and f: continue
+            path=OUT/name
+            with Image.open(path) as source:
+                page=source.copy()
+            assert page.size==(2048,2048)
+            page.paste(Image.fromarray(layers[i]),(0,0))
+            page.save(path,compress_level=3)
+
+
 def sheet(maps, cell, faction, panels):
+    if cell==0: return cover_sheet(faction)
     dyes=np.array(DYES[faction],dtype='f')
     rng=np.random.default_rng(433+cell)
     s,r,n=maps
@@ -85,18 +142,7 @@ def sheet(maps, cell, faction, panels):
     normal[:,:,1]+=fibre*6.-weave*4.
     rough=np.clip(r[:,:,1]*.61+76+faded*1.6,145,248)
     printcloth=print_run(dyes,faction,rng,[1.28,1.1,1.11,1.43][cell])
-    if cell==0:
-        # The original olive and ochre islands distinguish sewn covers from
-        # edge binding, earpieces and fittings. No pattern on the latter.
-        cover=(s[:,:,1]-s[:,:,0]>3.)&(grey>48.)
-        shade=np.clip((grey+10.)/94.,.51,1.14)
-        color=dyes[1]*shade[...,None]
-        intensity=[.62,.18,.54,.35][faction]
-        color[cover]=(dyes[0]+(printcloth[cover]-dyes[0])*intensity)*shade[cover,None]
-        color[grey<51.]=np.array([54.,51.,43.])+faded[grey<51.,None]
-        rough[:]=213.+4.*earth
-        rough[~cover]=184.+earth[~cover]*5.
-    elif cell==1:
+    if cell==1:
         # Preserve the relief and wear of the original yoke but dye the canvas
         # separately from the shirt. No repeating high contrast flap print.
         buckle=(s[:,:,2]>=s[:,:,1]*.86)&(grey<57.)
@@ -209,4 +255,8 @@ def main():
 
 
 if __name__=='__main__':
-    main()
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--covers',action='store_true',help='Refresh just the cap quadrant')
+    if parser.parse_args().covers: reprint_covers()
+    else: main()

@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Headgear.** [Twenty photographs and two videos](../reference/headwear/SOURCES.txt) show fabric over curved surfaces, ear cushions, wire supports, buckles, foam covers and short hair at the nape. [Compare the field actors](atlas/fittings.html), [watch the turn](atlas/fittings/fit.mp4) or [see the source times](HEADWEAR.md).
+
 **[FICTIONAL] Portraits.** [Fifteen photographs and three clips](../reference/gaze/SOURCES.txt) show different iris patterns, a closing lid, eye movements, reflections and the direction of short stubble. [Watch the blink](atlas/faces/gaze.mp4), [compare the faces](atlas/faces.html) or [review the study times](PORTRAITS.md).
 
 **[FICTIONAL] On foot.** [Nineteen photographs and a walking clip](../reference/luggage/SOURCES.txt) show pocket folds, bundled covers, fasteners and loose webbing. [Compare the three sizes](atlas/packs.html), [watch the change of pace](atlas/packs/load.mp4) or [find the reference times](PACKS.md).

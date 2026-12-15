@@ -22,6 +22,13 @@ var swing_speed=Vector4.ZERO
 # [FICTIONAL] Apply skin motion in the same head frame as the lid margins.
 const EYE_LINE=Vector3(.00274,1.70849,-.13975)
 var rest_head:Transform3D
+# [FICTIONAL] A flexible boom responds to the wearer's steps. Positions
+# are sampled in rig space to exclude the camera and world origin.
+const PICKUP=Vector3(-.024,1.6388,-.184)
+var last_pickup=Vector3.INF
+var pickup_velocity=Vector3.ZERO
+var flex=Vector2.ZERO
+var flex_rate=Vector2.ZERO
 var effort=.0
 # [FICTIONAL] Left and right water heights in garment space and the two
 # last soak times. Motion can leave a wake between successive plant events.
@@ -238,12 +245,36 @@ func advance(goal: Vector2, yaw: float, pace: float, terrain, dt: float, clock: 
 func eye_line():
 	return rig.global_transform*(rig.get_bone_global_pose(bones[4])*(rest_head*EYE_LINE))
 
-func expression(dt:float,nearby:bool):
+func _headset(head:Transform3D,dt:float,first:bool):
+	if dt<=0. and not first: return
+	var at=head*PICKUP
+	if first or dt>.111 or not last_pickup.is_finite():
+		last_pickup=at
+		pickup_velocity=Vector3.ZERO
+		flex=Vector2.ZERO
+		flex_rate=Vector2.ZERO
+	else:
+		var v=(at-last_pickup)/dt
+		var change=head.basis.transposed()*(v-pickup_velocity)
+		last_pickup=at
+		pickup_velocity=v
+		# The wire is stiffer sideways. Carry the velocity impulse
+		# through one damped step and keep the tip away from the cheek.
+		var impulse=Vector2(change.x*.131,change.y*.247).limit_length(.142)
+		var motion=_flutter(flex,flex_rate-impulse,Vector2.ZERO,39.6,dt)
+		flex=Vector2(motion.x,motion.y).limit_length(.0039)
+		flex_rate=Vector2(motion.z,motion.w).limit_length(.211)
+	body.set_instance_shader_parameter(&"boom_follow",flex)
+
+func expression(dt:float,nearby:bool,first=false):
 	var target=clampf(gait*(.317+.566*gait_mix+.116*burden)+gear.lean*.21,.0,1.)
 	if dt>.0:
 		effort=lerpf(effort,target,1.-exp(-dt*(.331 if effort<target else .096)))
-	if not nearby: return
+	if not nearby:
+		last_pickup=Vector3.INF
+		return
 	var local=rig.get_bone_global_pose(bones[4])*rest_head
+	if rucksack: _headset(local,dt,first)
 	var q=local.basis.orthonormalized().get_rotation_quaternion()
 	body.set_instance_shader_parameter(&"head_frame",Vector4(q.x,q.y,q.z,q.w))
 	body.set_instance_shader_parameter(&"effort",effort)
@@ -447,6 +478,6 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	rig.set_bone_pose_position(bones[0], root)
 	_inertia(root,load_pose,first,dt)
 	gear.move(self,clock,rest,breath,carry_lag,close)
-	expression(dt,close)
+	expression(dt,close,first)
 	left.bend(rig, root, pelvis)
 	right.bend(rig, root, pelvis)

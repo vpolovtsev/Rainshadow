@@ -44,7 +44,8 @@ func _costume(key:String,builder:bool):
 			valid=valid and arrays[Mesh.ARRAY_TEX_UV2][i].x>.04 and uvw.length()<=18.
 		else:
 			var pocket=not builder and kind>=7.99 and kind<=11.001 and absf(kind-roundf(kind))<.001
-			valid=valid and (pocket or absf(kind-3.)<.001)
+			var headwear=not builder and kind>=15.99 and kind<=29.01 and absf(kind-roundf(kind))<.001
+			valid=valid and (pocket or headwear or absf(kind-3.)<.001)
 			error=maxf(error,p.distance_to(uvw))
 		valid=valid and uvw.is_finite() and p.is_finite()
 		if index<0: continue

@@ -43,6 +43,9 @@ vec2 face_uv(vec2 uv) {
 #include "res://code/people/skin_detail.gdshaderinc"
 
 #include "res://code/people/eyes.gdshaderinc"
+#include "res://code/people/headwear.gdshaderinc"
+
+instance uniform vec2 boom_follow=vec2(.0);
 
 // [FICTIONAL] The free ends bend about a horizontal axis. Turn the cloth
 // frame through the same arc to keep the contact highlight on the fold.
@@ -53,6 +56,13 @@ vec3 bent_frame(vec3 v,vec3 a,float bend,float back) {
 
 void vertex() {
 	pattern=CUSTOM0;
+	if(pattern.w>25.5 && pattern.w<27.5) {
+		// [FICTIONAL] Common bend for the foam, sleeves and paired
+		// wires. Full travel on the foam and zero at the pivot.
+		float reach=-pattern.z-.102;
+		float u=pattern.w<26.5 ? 1. : smoothstep(.0,.079,reach);
+		VERTEX+=head_vector(vec3(boom_follow*u,.0));
+	}
 	if (pattern.w>7.015 && pattern.w<7.3) {
 		float length_m=(pattern.w-7.)*.915;
 		float t=COLOR.a;
@@ -142,6 +152,10 @@ void fragment() {
 		if (COLOR.a>.8 && globe<.5 && abs(fringe.x)<.5 && -VERTEX.z<5.13) {
 			skin_detail(p,uv,-VERTEX.z,1.-COLOR.a,pigment,relief);
 		}
+		float scalp=.0;
+		if(pattern.w<3.5 && pattern.z>-.122) {
+			scalp=nape_detail(pattern.xyz,VERTEX,TANGENT,BINORMAL,pigment,relief);
+		}
 		float cornea = 0.;
 		float span=clamp(.511*max(fwidth(p.x),fwidth(p.y)),.041,1.81);
 		if (COLOR.a > .8 && abs(abs(p.x)-35.3)<17. && abs(p.y)<13.) {
@@ -159,7 +173,7 @@ void fragment() {
 		float radius = .199 * abs(PROJECTION_MATRIX[1][1])/distance_m;
 		SSS_STRENGTH = min(.95,radius)*tissue*(1.-smoothstep(11.,17.,distance_m));
 		NORMAL_MAP = vec3(relief.xy,1.);
-		NORMAL_MAP_DEPTH = COLOR.a*(1.-cornea);
+		NORMAL_MAP_DEPTH = max(scalp,COLOR.a)*(1.-cornea);
 		// A mirror smooth eye under the brim would reflect the whole sky
 		// across a few pixels. Keep the limbal ring readable through that lobe.
 		ROUGHNESS = mix(max(.37,mix(.71,relief.z,COLOR.a)-exposure*.075),.369,cornea);
@@ -193,7 +207,10 @@ void fragment() {
 		vec3 relief=texture(fibres,UV).rgb;
 		// The canvas has a physical seam and its own charts. The narrow
 		// bands in the old sheet now supply dye, never a whole pocket.
-		if (pattern.w>7.75) {
+		float metal=.0;
+		if(pattern.w>15.5) {
+			headwear(floor(pattern.w+.5),UV,pattern.xyz,cloth,relief,matte,nap,metal);
+		} else if (pattern.w>7.75) {
 			float tag=floor(pattern.w+.5);
 			float trim=tag==8. ? 0. : (tag==10. ? 5. : 1.);
 			vec3 ink=textureLod(print_map,vec2((1747.+40.*trim)/2048.,.716),2.).rgb;
@@ -284,7 +301,7 @@ void fragment() {
 		NORMAL_MAP_DEPTH = (1.+nap*.14)*(1.-glass*.96);
 		ROUGHNESS = mix(clamp(matte-exposure*.18-.166*soaked,.218,.98),.154,glass);
 		SPECULAR = mix(.286+exposure*.11+soaked*.082,.51,glass);
-		METALLIC = .18*glass;
+		METALLIC = max(.18*glass,metal);
 		// Short cotton fibres scatter at a grazing angle. Less on smooth
 		// fittings, and less when rain lays the nap against the cloth.
 		RIM = (.034+.142*nap)*(1.-glass)*(1.-.56*exposure)*(1.-.81*soaked);

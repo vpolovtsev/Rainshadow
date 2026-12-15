@@ -59,7 +59,7 @@ const PAGES = [
 		["Camera motion", "Still turns off drift and motion blur. Press O in a match or model study to cycle lenses. Fast keeps your choices."],
 	],
 	[
-		["F4   /   Model studies", "At deployment press F4. On foot use M for pace, C for a portrait, G for the pack and R for the next person."],
+		["F4   /   Model studies", "On foot use M for pace, C for a portrait, G for a pack and R to switch. Right-drag to pan or right-click to centre."],
 		["Tab   /   1–4", "Tab cycles subjects. 1–4 selects a force. On wheels try L for lights, W for glass or W then C for a driver. R turns."],
 		["Drag   /   Wheel", "Drag to orbit and scroll to zoom. T opens terrain. Try Single then Soil for the rim or Trees then Break for the stump."],
 		["D   /   Damage", "D steps through cuts, wear or collapse. It changes the subject in Cover, Tracks and Pools, and the pace in Boots."],

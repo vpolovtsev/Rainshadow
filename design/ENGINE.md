@@ -91,6 +91,19 @@ The controlled sample places a colored test card completely outside the field of
 
 ## Frame times
 
+### Crew detail · releases 70a and 71
+
+[FICTIONAL] These repeat the same two native High paths on the RTX 5090. The populated run uses 60 added formations for 600 frames. Each rainy City view uses 96 frames. The sampler and ray settings stayed in place. The comparison includes the new fitted models, hair fields, surface shading and microphone motion.
+
+| 3840 × 2160 | 70a average FPS | 71 average FPS | 70a p95 ms | 71 p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| 64 formations | 111.4 | 113.4 | 10.93 | 10.59 |
+| City command | 159.5 | 160.4 | 6.45 | 6.41 |
+| City on foot | 80.7 | 80.4 | 12.58 | 12.64 |
+| City column | 85.8 | 85.9 | 11.71 | 12.08 |
+
+The results are close on this machine. Small differences in a single pair of runs can come from other GPU activity or the number of visible props. The column view had 931 ray instances at the end of the first sample and 903 in the second. Both populated samples ended at 1,912. The logs are in `captures/before71-crowd`, `captures/after71-crowd` and the matching `native-city` runs.
+
 ### Lower background load, native 3840 × 2160
 
 Each cell reports **average FPS / p95 frame interval in milliseconds** on the RTX 5090. These are consecutive Windows player inspections, with 6–21% GPU use just before each launch. All use real-time updates and uncapped presentation. There are 96 intervals per camera. Use these short runs to check for regressions. Longer matches and different machines still need testing.

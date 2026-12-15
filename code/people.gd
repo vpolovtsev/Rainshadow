@@ -47,6 +47,10 @@ func cloth(faction: int, shade: int) -> ShaderMaterial:
 		m.set_shader_parameter("twill",Weave.pattern("twill"))
 		m.set_shader_parameter("canvas",Weave.pattern("canvas"))
 		m.set_shader_parameter("tissue_field",Weave.pattern("tissue"))
+		# Adjacent members step by four portraits. Cycle through tapers
+		# within that row too, so one group can show all four cuts.
+		m.set_shader_parameter("taper",float((shade+floori(shade*.25))%4))
+		m.set_shader_parameter("hairline",Weave.linear_field(DIRECTORY+"nape.bin",2048,3584,Image.FORMAT_R8))
 		m.set_shader_parameter("irides",Weave.linear_field(DIRECTORY+"irides.bin",1920,2304,Image.FORMAT_RG8))
 		m.set_shader_parameter("follicles",Weave.linear_field(DIRECTORY+"follicles.bin",4480,3072,Image.FORMAT_R8))
 		m.set_shader_parameter("print_map", load(DIRECTORY+"cloth_%d.png" % faction))

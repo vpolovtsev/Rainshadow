@@ -203,6 +203,22 @@ def object_data(name,pose=None):
                 uv[canvas,1]=.716
                 uv[cut]=printed
                 color[canvas]*=.79
+                # [FICTIONAL] At portrait scale the side straps are a few pixels
+                # wide. Keep their woven swatch and the metal catches distinct.
+                # The crown (16) already uses its radial patch on the print.
+                for patch,slot,scale in [(18,2,.81),(19,1,.72),(20,1,.61),
+                                         (22,1,.69),(28,4,1.),(29,1,.78)]:
+                    chosen=tag==patch
+                    uv[chosen]=[(1747.+40.*slot)/2048.,.716]
+                    color[chosen]*=scale
+                for patch,dye,matte in [(17,[.038,.032,.026],.81),(21,[.021,.019,.016],.54),
+                                         (23,[.027,.025,.021],.57),(24,[.083,.076,.058],.36),
+                                         (25,[.41,.36,.259],.36),(26,[.045,.041,.035],.87),
+                                         (27,[.029,.026,.021],.42)]:
+                    chosen=tag==patch
+                    if chosen.any():
+                        ids[chosen[faces[:,0]]]=material('',matte)
+                        color[chosen]*=dye
                 clasp=tag==6
                 if np.any(clasp):
                     ids[clasp[faces[:,0]]]=material('',.53)

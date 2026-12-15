@@ -2,33 +2,7 @@
 # [FICTIONAL] Carried dressing follows the game rig.
 from math import pi, sin, cos
 import numpy as np
-from mathutils import Vector
-from mathutils.bvhtree import BVHTree
 from drape import sleeve_shell
-
-
-def cap(c,vertices,faces,n):
-    # Trace the existing compound curve, not a circular band floating off the
-    # shell. Snug binding, two curved darts and a tucked end on only one side.
-    bvh=BVHTree.FromPolygons(vertices.tolist(),faces.tolist(),all_triangles=True)
-    origin=Vector((-.002,1.896,.003))
-
-    def surface(direction,lift):
-        d=Vector(direction).normalized()
-        p=bvh.ray_cast(origin+d*.23,-d,.24)[0]
-        return np.array(p+d*lift)
-
-    h=[.22,.32,.26,.18][n]
-    points=[surface((sin(a),h+.026*sin(3*a+.7),cos(a)),.0038) for a in np.linspace(-pi,pi,49)]
-    c.tape(points,[.019,.029,.014,.021][n],'Head',[0,1,5,2][n],axis=(0,1,0))
-    for sign in (-1,1):
-        path=[surface((sign*.34,sin(a),cos(a)),.0017) for a in np.linspace(.31,2.88,23)]
-        c.tape(path,.008,'Head',5,.89)
-    s=1 if n in (1,3) else -1
-    p=points[24+s*6]
-    c.pouch(p,(.025,.016,.005),'Head',0,angle=s*.93,tilt=s*.07)
-    tab=np.array(p)+[.005*s,0,.006]
-    c.tape([tab+[-.012,.001,s*.014],tab,tab+[.012,-.001,-s*.014]],.012,'Head',4,.88,(0,1,0))
 
 
 def sleeve(c,n,side,s):

@@ -26,7 +26,7 @@ func _face(key):
 	var count=0
 	for k in p.size():
 		var kind=mark[k*4+3]
-		if kind<11.8: continue
+		if kind<11.8 or kind>14.9: continue
 		delta[k]=Vector3(mark[k*4],mark[k*4+1],mark[k*4+2])*(-.000915)
 		var side=int(uv[k].x>.5)
 		if kind<13.8:
@@ -53,7 +53,8 @@ func _face(key):
 		var j=idx[i]
 		var k=idx[i+1]
 		var l=idx[i+2]
-		if maxf(mark[4*j+3],maxf(mark[4*k+3],mark[4*l+3]))<13.8: continue
+		var kind=maxf(mark[4*j+3],maxf(mark[4*k+3],mark[4*l+3]))
+		if kind<13.8 or kind>14.9: continue
 		triangles+=1
 		var ab=(p[k]-p[j])*1000.
 		var ac=(p[l]-p[j])*1000.

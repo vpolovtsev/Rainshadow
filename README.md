@@ -10,6 +10,8 @@ At deployment, open **F4** and pick a foot unit. Use **M** to cycle Auto, Walk, 
 
 For a closer look, press **C** and scroll toward the eyes. Drag around to see the lashes from the side. [Compare the faces at 4K](design/atlas/faces.html), [watch a blink and a change of pace](design/atlas/faces/gaze.mp4) or see the [portrait studies](design/PORTRAITS.md).
 
+In either close view, **right-drag** to pan or **right-click** to centre. **R** keeps the crop as you change people. [Compare the fitted headsets and covers](design/atlas/fittings.html), [watch the change of pace](design/atlas/fittings/fit.mp4) or see the [wardrobe notes](design/HEADWEAR.md).
+
 For construction, choose **F4 → Structures → Motor pool**. Use **J** to watch the workbench, **B** to follow the carrier and **L** for the ladder and hoist. Press **H** in either ground study for the hands. **Space** holds the pose while you orbit. Press **R** to replay from your current camera. [Compare the hand poses at 4K](design/atlas/workwear.html).
 
 ## Build a fresh checkout

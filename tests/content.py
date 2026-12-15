@@ -201,6 +201,11 @@ def main():
     details+='brow look away open edge rise profile jaw cast14 cast20 cast34'.split()
     inspect_movie('faces',[],{'gaze':300},details,(1920,1080))
     print('PASS nine portrait comparisons, eleven additional views and four moving chapters')
+    paired='fitted left tip jaw band top nape wardrobe1 side2'.split()
+    details=[view+'-'+era for view in paired for era in ('old','new')]
+    details+='right wire plug foam clip hem crown3 rim crown1 glasses wardrobe3'.split()
+    inspect_movie('fittings',[],{'fit':315},details,(1920,1080))
+    print('PASS nine headwear comparisons, eleven additional views and four moving chapters')
     import wave
     import struct
     sound=set()
@@ -317,6 +322,19 @@ def main():
         assert 'commons.wikimedia.org/wiki/File:' in attribution
         assert 'creativecommons.org/' in attribution or 'public domain' in attribution
     print('PASS fifteen facial detail photos and three movement clips')
+    gear=ROOT/'reference/headwear'
+    record=(gear/'SOURCES.txt').read_text(encoding='utf-8')
+    for name in ('aviation ear flight muffs phones micro foam cover cloth row cup fast loop adjust clip padding '
+                 'short layer neck crop 881456 474056').split():
+        filename=name+('.mp4' if name.isdigit() else '.png' if name=='flight' else '.jpg')
+        attribution=record.split('\n'+filename+'\n',1)[1].split('\n\n')[0]
+        assert hashlib.sha256((gear/filename).read_bytes()).hexdigest() in attribution
+        if name.isdigit():
+            assert 'dvidshub.net/video/'+name in attribution
+        else:
+            assert 'commons.wikimedia.org/wiki/File:' in attribution
+            assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
+    print('PASS twenty close views of covers, headsets and hairlines and two movement studies')
     masonry=ROOT/'reference/masonry'
     record=(masonry/'SOURCES.txt').read_text(encoding='utf-8')
     for name in ('rebar.jpg','aggregate.jpg','timber.jpg','wire.jpg'):
