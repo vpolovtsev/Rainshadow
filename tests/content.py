@@ -33,9 +33,9 @@ def main():
             for line in lines:
                 if 'fictional' not in line.lower() or line.startswith(marker):
                     continue
-                # The ray shaders are GLSL blocks embedded in GDScript. Their
+                # These compute shaders are GLSL blocks embedded in GDScript. Their
                 # comments go to the GPU compiler and never to a UI string.
-                if path==ROOT/'code/rays/transport.gd' and line.startswith('// '+TAG):
+                if path in (ROOT/'code/rays/transport.gd',ROOT/'code/cloudshade.gd') and line.startswith('// '+TAG):
                     continue
                 # Only the sidecar metadata writer and parser use this as a string.
                 assert (path.name in ('book.gd','balance_editor.gd') and TAG in line and
@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','VERGES','JOINERY'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','VERGES','JOINERY','SKY'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -206,6 +206,11 @@ def main():
     details+='right wire plug foam clip hem crown3 rim crown1 glasses wardrobe3'.split()
     inspect_movie('fittings',[],{'fit':315},details,(1920,1080))
     print('PASS nine headwear comparisons, eleven additional views and four moving chapters')
+    paired='dawn mid late after clearing town dust peak rain'.split()
+    details=[view+'-'+era for view in paired for era in ('old','new')]
+    details+='blue first high west long last lunar dark forest bluehill street time canyon study-time ice snow squall sun'.split()
+    inspect_movie('skyline',[],{'day':363},details,(1920,1080))
+    print('PASS nine sky comparisons, eighteen separate hours and views, and three time-lapses')
     import wave
     import struct
     sound=set()
@@ -335,6 +340,21 @@ def main():
             assert 'commons.wikimedia.org/wiki/File:' in attribution
             assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
     print('PASS twenty close views of covers, headsets and hairlines and two movement studies')
+    weather=ROOT/'reference/sky'
+    record=(weather/'SOURCES.txt').read_text(encoding='utf-8')
+    sky_inputs=re.findall(r'^([\w.]+\.(?:jpg|webm|hdr))$',record,re.M)
+    assert len(set(sky_inputs))==31 and sum(n.endswith('.webm') for n in sky_inputs)==4
+    for filename in sky_inputs:
+        attribution=record.split('\n'+filename+'\n',1)[1].split('\n\n')[0]
+        assert hashlib.sha256((weather/filename).read_bytes()).hexdigest() in attribution,filename
+        if filename.endswith('.hdr'):
+            assert 'https://polyhaven.com/license' in attribution
+        elif filename=='lroc_color_2k.jpg':
+            assert 'https://svs.gsfc.nasa.gov/4720/' in attribution
+        else:
+            assert 'commons.wikimedia.org/wiki/File:' in attribution
+            assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
+    print('PASS nineteen valley photos, four weather clips, seven HDR captures and the lunar mosaic')
     masonry=ROOT/'reference/masonry'
     record=(masonry/'SOURCES.txt').read_text(encoding='utf-8')
     for name in ('rebar.jpg','aggregate.jpg','timber.jpg','wire.jpg'):

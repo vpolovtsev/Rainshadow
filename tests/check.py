@@ -23,6 +23,8 @@ SCRIPTS = ['shaders', 'sky_clock', 'textiles', 'eyes', 'headwear', 'luggage', 'l
            'desk', 'catalogue', 'land', 'campaign', 'ten']
 # Frame rates here advance the simulation clock only. Do not report them as GPU performance.
 REPLAYS = {
+    'skyline': ('--skyline --short', '1280x720', 30),
+    'skyline-film': ('--skyline --motion', '1920x1080', 30),
     'bays-720': ('--bays', '1280x720', 30),
     'scrap': ('--scrap', '1920x1080', 30),
     'corners-720': ('--corners', '1280x720', 30),

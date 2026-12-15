@@ -7,6 +7,10 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### The changing sky
+
+[FICTIONAL] In **F4** or **F8**, open **F9** to move the light while keeping the field still. The sun and stars follow the chosen hour. Cloud banks and drifting fog follow the scene clock. The same low cloud shapes cast shade over the roads. At the edge of the map the forest climbs the surrounding ridges, giving way to bare rock and snow. See [Over the ridge](SKY.md), the [4K comparison](atlas/skyline.html) and the [time-lapse](atlas/skyline/day.mp4).
+
 ### On foot
 
 [FICTIONAL] In the **F4** portrait and pack views, right-drag to pan and right-click to centre. **R** keeps the crop while switching people. The [fitted headgear](HEADWEAR.md) uses woven bindings, shaped cushions, a flexible microphone and a separate hairline around the neck. Compare the [nine 4K pairs](atlas/fittings.html) or [watch the changes in pace](atlas/fittings/fit.mp4).

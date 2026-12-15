@@ -48,6 +48,7 @@ var _next_preview = -1.
 var _return_mode = "brief"
 var _brief = true
 var studies
+var daybar
 var _preferences:String
 var _state = {}
 var _scripted = false
@@ -131,6 +132,12 @@ func _ready():
 		add_child(ui)
 	desk.layer = 3
 	menu.layer = 6
+	var instruments=CanvasLayer.new()
+	instruments.layer=8
+	add_child(instruments)
+	daybar=preload("res://code/desk/daybar.gd").new()
+	daybar.game=self
+	instruments.add_child(daybar)
 	await _load_field(true)
 	get_tree().auto_accept_quit = false
 	get_window().close_requested.connect(shutdown)
@@ -247,6 +254,7 @@ func _obstacles():
 
 func _load_field(brief:bool, sandbox:bool=false):
 	busy = true
+	daybar.reset()
 	_next_preview = -1.
 	_splash.visible = true
 	_caption.text = "  SURVEY   /   %s    ·    %d"%[Book.REGIONS[cfg.region].to_upper(),cfg.seed]
@@ -355,6 +363,21 @@ func reset_tool():
 	reticle.preview_yaw = 0.
 	refresh_due = 0.
 
+func refresh_sun():
+	# [FICTIONAL] Refresh even if both presentation clocks stand still.
+	lighting.last_update=-INF
+	lighting.last_sky=-INF
+	hamlet._last_sun=-INF
+	hamlet._last_eye=Vector3.INF
+	refresh_due=.0
+
+func set_hour(value:float):
+	if not daybar.active(): return
+	var clock=.0 if studies else sim.time
+	var delta=value-SkyClock.hour(sim.cfg,clock)
+	sim.cfg.hour_offset=fposmod(float(sim.cfg.get("hour_offset",.0))+delta,24.)
+	refresh_sun()
+
 func _sandbox_tool(key:String,value):
 	var lab=sim.sandbox
 	if not lab or mode!="play": return
@@ -386,12 +409,7 @@ func _sandbox_tool(key:String,value):
 			speed=clampi(value,0,lab.RATES.size()-1)
 			lab.hold(false)
 		"lab_hour":
-			sim.cfg.hour_offset=float(sim.cfg.get("hour_offset",.0))+value
-			# Time can stand still while the player adjusts the sun.
-			lighting.last_update=-INF
-			lighting.last_sky=-INF
-			hamlet._last_sun=-INF
-			hamlet._last_eye=Vector3.INF
+			set_hour(SkyClock.hour(sim.cfg,sim.time)+value)
 		"lab_hold":
 			var at=SkyClock.hour(sim.cfg,sim.time)
 			var cycle=cfg.get("day_minutes",SkyClock.DEFAULT)
@@ -438,6 +456,7 @@ func action(key:String,value=null):
 	match key:
 		"lab_tab","lab_force","lab_region","lab_place","lab_select","lab_step","lab_fire","lab_impact","lab_fold","lab_hour","lab_hold","lab_freeze","lab_frame","lab_rate":
 			_sandbox_tool(key,value)
+		"daybar": daybar.toggle()
 		"quit": shutdown()
 		"cfg":
 			cfg.merge(value,true)
@@ -469,6 +488,7 @@ func action(key:String,value=null):
 			controls.release()
 		"close":
 			if mode=="study":
+				daybar.restore_study()
 				mode = "brief"
 				studies.earth.release()
 				studies.queue_free()

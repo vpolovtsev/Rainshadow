@@ -10,6 +10,7 @@ layout(rgba16f,set=0,binding=0) uniform image2D scene;
 layout(set=0,binding=1) uniform sampler2D z_buffer;
 layout(set=0,binding=2) uniform sampler2D normal_buffer;
 layout(set=0,binding=3) uniform sampler2D cloudbank;
+layout(set=0,binding=4) uniform sampler2D softbank;
 layout(push_constant,std430) uniform P {
     vec4 right;
     vec4 up;
@@ -17,7 +18,38 @@ layout(push_constant,std430) uniform P {
     vec4 lens;
     vec4 sunlight;
     vec4 wind;
+    vec4 veil;
+    vec4 slant;
 } u;
+
+// [FICTIONAL] Above the local fog volume, take short samples through
+// broad rolling patches. Keep the phase tied to the valley when a lens
+// crosses the bank or stops to inspect a frozen cloud. No screen noise.
+float mist(vec3 eye,vec3 ray,float distance) {
+    float reach=min(3440.,distance)-131.;
+    if (reach<=0. || u.veil.w<=0. || (eye.y>248. && ray.y>-.035)) return 0.;
+    float count=10.;
+    float step_by=reach/count;
+    float fog=0.;
+    vec2 drift=u.slant.xy;
+    for (int i=0;i<10;i++) {
+        float run=131.+step_by*(.5+float(i));
+        vec3 p=eye+ray*run;
+        if(p.y>286.) continue;
+        vec2 wind=p.xz-drift;
+        vec2 bend=mat2(vec2(.8,-.6),vec2(.6,.8))*(wind+.71*drift);
+        float broad=textureLod(softbank,(wind+vec2(.29,-.42)*p.y)/1472.,.0).x;
+        float detail=textureLod(softbank,(bend+p.y*vec2(.46,.93))/771.+.028,.0).x;
+        float wet=clamp(.76*broad+.823*detail,0.,1.);
+        float shelf=16.+162.*broad+75.*detail;
+        float low=1.-smoothstep(-.19*shelf,1.07*shelf,p.y);
+        float lift=smoothstep(0.,.47,shelf*.004);
+        float top=1.-smoothstep(.14,.67,abs(p.y/shelf-.56));
+        float weight=(.15+1.26*wet)*low+lift*top*.72;
+        fog+=weight*smoothstep(120.,493.,run);
+    }
+    return clamp(1.-exp(-fog*step_by*u.veil.w),.0,.89);
+}
 void main() {
     ivec2 p=ivec2(gl_GlobalInvocationID.xy);
     ivec2 size=imageSize(scene);
@@ -27,21 +59,39 @@ void main() {
     // Forward+ reversed Z. Use the actual frame transform and the camera's
     // positive near/far planes, not the projection's backend-dependent signs.
     float z=u.lens.z/(depth*(1.-u.lens.w)+u.lens.w);
-    if (z>2670.) return;
     vec2 xy=((vec2(p)+.5)/vec2(size)*2.-1.)*u.lens.xy;
     mat3 basis=mat3(u.right.xyz,u.up.xyz,u.back.xyz);
-    vec3 world=vec3(u.right.w,u.up.w,u.back.w)+z*(basis*vec3(xy,-1.));
-    vec2 ground=world.xz-world.y*u.sunlight.xz/u.sunlight.y;
-    vec2 a=ground/1020.+u.wind.xy;
-    vec2 b=mat2(.8,-.6,.6,.8)*a*1.96+vec2(.482,.013);
-    float weight=min(1.,textureLod(cloudbank,a,0.).r*1.53+textureLod(cloudbank,b,0.).r*.73);
-    if (weight<.002) return;
-    vec3 normal=normalize(texelFetch(normal_buffer,p,0).rgb*2.-1.);
-    float direct=smoothstep(-.1,.55,dot(basis*normal,u.sunlight.xyz));
-    float air=1.-smoothstep(350.,2670.,z);
-    float shade=weight*u.sunlight.w*(.31+.69*direct)*air;
+    vec3 ray=basis*vec3(xy,-1.);
+    vec3 eye=vec3(u.right.w,u.up.w,u.back.w);
+    vec3 world=eye+z*ray;
+    float length_to=length(ray);
+    ray/=length_to;
+    float haze=mist(eye,ray,length_to*z);
+    float shade=0.;
+    if(z<2670. && u.sunlight.w>.002) {
+        // Project this point toward the sun on the same 1,530 m shelf the
+        // viewer sees. Compare dome() in banks.gdshaderinc. Blur across a
+        // larger patch at grazing angles. The high wisps keep their light.
+        float y=u.sunlight.y;
+        vec2 plane=u.sunlight.xz+(world.xz-u.wind.xy)*y/max(387.,1530.-world.y);
+        float a=atan(plane.y,plane.x+.0000001)*.15915494+u.wind.z;
+        float v=atan(y,length(plane)+.0000001)*.63661977;
+        vec2 chart=vec2(a,clamp(.945-.914*v,.004,.996));
+        float lod=4.61+1.06*(1.-y);
+        float cover=textureLod(cloudbank,chart,lod).r;
+        float penumbra=textureLod(cloudbank,chart,lod+1.4).r;
+        float weight=u.wind.w*smoothstep(.024,.952,.69*cover+.31*penumbra)*smoothstep(.0,.093,y);
+        vec3 normal=normalize(texelFetch(normal_buffer,p,0).rgb*2.-1.);
+        float direct=smoothstep(-.1,.55,dot(basis*normal,u.sunlight.xyz));
+        float air=1.-smoothstep(350.,2670.,z);
+        shade=weight*u.sunlight.w*(.31+.69*direct)*air;
+    }
+    if(haze<.0009 && shade<.002) return;
     vec4 color=imageLoad(scene,p);
     color.rgb*=vec3(1.)-vec3(.51,.465,.36)*shade;
+    float facing=pow(max(.0,dot(ray,u.sunlight.xyz)),8.);
+    vec3 lit=u.veil.rgb*(1.+facing*u.slant.z*.96);
+    color.rgb=mix(color.rgb,lit,haze);
     imageStore(scene,p,color);
 }
 """
@@ -52,6 +102,11 @@ var _pipeline: RID
 var _point: RID
 var _soft: RID
 var density: ImageTexture
+var shelves: ImageTexture
+var pattern=Vector4.ZERO
+var veil=Vector4.ZERO
+var glancing=.0
+var drifts=false
 var _slots: Array[RDUniform] = []
 var _bound: Array[RID] = []
 var _frame = PackedByteArray()
@@ -66,7 +121,8 @@ func _init():
 	if not _device: return
 	var raw = FileAccess.get_file_as_bytes("res://assets/terrain/transmission.bin")
 	density = ImageTexture.create_from_image(Image.create_from_data(1024,1024,false,Image.FORMAT_R8,raw))
-	_frame.resize(96)
+	shelves=preload("res://code/atmos/skyfield.gd").fetch("shelves")
+	_frame.resize(128)
 	RenderingServer.call_on_render_thread(_compile)
 
 func _compile():
@@ -84,21 +140,23 @@ func _compile():
 	state.repeat_v = state.repeat_u
 	state.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	state.mag_filter = state.min_filter
+	state.mip_filter=RenderingDevice.SAMPLER_FILTER_LINEAR
 	_soft = _device.sampler_create(state)
-	for i in 4:
+	for i in 5:
 		var slot = RDUniform.new()
 		slot.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE if i==0 else RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE
 		slot.binding = i
 		_slots.append(slot)
 		_bound.append(RID())
-	_bind(3,RenderingServer.texture_get_rd_texture(density.get_rid()))
+	_bind(3,RenderingServer.texture_get_rd_texture(shelves.get_rid()))
+	_bind(4,RenderingServer.texture_get_rd_texture(density.get_rid()))
 
 func _bind(id:int, texture:RID):
 	if _bound[id]==texture: return
 	_bound[id]=texture
 	var slot = _slots[id]
 	slot.clear_ids()
-	if id>0: slot.add_id(_soft if id==3 else _point)
+	if id>0: slot.add_id(_soft if id>=3 else _point)
 	slot.add_id(texture)
 
 func _vector(offset:int, v:Vector3, scalar:float):
@@ -107,17 +165,21 @@ func _vector(offset:int, v:Vector3, scalar:float):
 	_frame.encode_float(offset+8,v.z)
 	_frame.encode_float(offset+12,scalar)
 
-func _conditions(key:Vector4, clock:float, front:float, end:float):
+func _conditions(key:Vector4, clock:float, front:float, end:float, cover:Vector4, air:Vector4, scatter:float):
 	_frame.encode_float(56,front)
 	_frame.encode_float(60,front/end)
 	_vector(64,Vector3(key.x,key.y,key.z),key.w)
-	_frame.encode_float(80,.405-4.8*clock/1020.)
-	_frame.encode_float(84,.61-1.8*clock/1020.)
+	_frame.encode_float(80,387.*sin(.0124*clock))
+	_frame.encode_float(84,179.*sin(.00998*clock))
+	_frame.encode_float(88,cover.x+.447+clock*.000326)
+	_frame.encode_float(92,cover.y)
+	_vector(96,Vector3(air.x,air.y,air.z),air.w)
+	_vector(112,Vector3(.57*clock,-.23*clock,scatter),.0)
 
 func illuminate(key:Vector4, clock:float, camera:Camera3D, quality:int):
-	enabled = quality>0 and key.w>.012 and _device!=null
+	enabled = quality>0 and (key.w>.012 or drifts) and _device!=null
 	if enabled:
-		RenderingServer.call_on_render_thread(_conditions.bind(key,clock,camera.near,camera.far))
+		RenderingServer.call_on_render_thread(_conditions.bind(key,clock,camera.near,camera.far,pattern,veil if drifts else Vector4.ZERO,glancing))
 
 func _render_callback(_type:int, data:RenderData):
 	if not _pipeline.is_valid(): return
@@ -139,7 +201,7 @@ func _render_callback(_type:int, data:RenderData):
 	var list = _device.compute_list_begin()
 	_device.compute_list_bind_compute_pipeline(list,_pipeline)
 	_device.compute_list_bind_uniform_set(list,binding,0)
-	_device.compute_list_set_push_constant(list,_frame,96)
+	_device.compute_list_set_push_constant(list,_frame,128)
 	_device.compute_list_dispatch(list,(size.x+7)>>3,(size.y+7)>>3,1)
 	_device.compute_list_end()
 

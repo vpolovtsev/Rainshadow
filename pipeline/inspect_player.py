@@ -16,6 +16,10 @@ import win32gui as gui
 ROOT = Path(__file__).resolve().parents[1]
 # Name -> width, height, fixed simulation Hz (0 = real time), in-player switches.
 SCENES = {
+    'skyline': (1280, 720, 30, '--skyline --short'),
+    'skyline-1080': (1920, 1080, 30, '--skyline'),
+    'skyline-2160': (3840, 2160, 30, '--skyline'),
+    'skyline-film': (1920, 1080, 30, '--skyline --motion'),
     'parked': (1920, 1080, 30, '--parked'),
     'parked-film': (1920, 1080, 30, '--parked --motion'),
     'parked-2160': (3840, 2160, 30, '--parked'),
@@ -135,7 +139,7 @@ def replay(scene, name, source=False):
         if hz:
             command += ['--fixed-fps', str(hz)]
         command += ['--', '--inspect-field', '--set=' + name, *switches.split()]
-        deadline = time.monotonic() + (360 if '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
+        deadline = time.monotonic() + (360 if '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
         with (dest / 'console.out').open('wb') as log, subprocess.Popen(
                 command, cwd=ROOT if source else player, env=env, stdout=log, stderr=subprocess.STDOUT,
                 creationflags=subprocess.CREATE_NO_WINDOW) as child:

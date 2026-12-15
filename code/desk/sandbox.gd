@@ -60,7 +60,8 @@ func _ready():
 	fire = panel.key(Rect2(186,540,164,36),"Fire",_send.bind("lab_fire"),Plate.CHOICE,"F")
 	panel.rules.append(586)
 	panel.key(Rect2(18,597,64,35),"− 1 h",_send.bind("lab_hour",-1))
-	sunlight = panel.label(Rect2(82,597,88,35),"",16,Plate.PAPER,true,HORIZONTAL_ALIGNMENT_CENTER)
+	sunlight = panel.key(Rect2(85,597,82,35),"",_send.bind("daybar"),Plate.BASE,"F9")
+	sunlight.tooltip_text="Daylight   /   Drag the time or choose a minute"
 	panel.key(Rect2(170,597,64,35),"+ 1 h",_send.bind("lab_hour",1))
 	freeze = panel.key(Rect2(240,597,110,35),"Hold sun",_send.bind("lab_hold"),Plate.CHOICE)
 	panel.key(Rect2(18,640,140,36),"Hide tools",_send.bind("lab_fold"),Plate.BUTTON,"F8")
@@ -190,7 +191,7 @@ func refresh(state:Dictionary):
 		fortify.caption="Fortified" if complete else ("Work %d%%"%floori(100.*room.progress) if room.working else "Fortify")
 		fortify.hint="" if complete or room.working else "U"
 	panel.fit_line(guide,cue)
-	sunlight.text=SkyClock.stamp(state.hour)
+	sunlight.caption=SkyClock.stamp(state.hour)
 	var held = state.sim.cfg.get("day_minutes",SkyClock.DEFAULT)==0
 	freeze.caption="Run sun" if held else "Hold sun"
 	freeze.set_choice(held)

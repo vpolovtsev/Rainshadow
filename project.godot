@@ -40,6 +40,30 @@ mesh_lod/lod_change/threshold_pixels=1.25
 
 ; [FICTIONAL] Initial game clock and weather inputs for the field shaders.
 [shader_globals]
+valley_sun={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 12)
+}
+ridge_sun={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 1)
+}
+ridge_key={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 1)
+}
+ridge_air={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 1)
+}
+ridge_fill={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 1)
+}
+valley_lens={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 field_time={
 "type": "float",
 "value": 0.0

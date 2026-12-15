@@ -1,0 +1,269 @@
+RAINSHADOW / Skies, moon and distant hills
+Visual studies, unmodified, with per-file credits and observations. CC licenses include a disclaimer of warranties. The studies stay outside the Windows game and public checkout. The assets listed at the end are separate inputs to the sky renderer.
+
+ridges.jpg
+Hazy mountaintops at dusk (Unsplash)
+Fré Sonneveld / fresonneveld
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:Hazy_mountaintops_at_dusk_(Unsplash).jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Hazy_mountaintops_at_dusk_%28Unsplash%29.jpg/960px-Hazy_mountaintops_at_dusk_%28Unsplash%29.jpg
+SHA-256 c0f2d28274b22f2e6cef597448a22025ad23adb53128570aeec6f54581e2ab53
+Distant ridges change colour as the valleys below them fill with scattered light.
+
+woods.jpg
+Morning fog
+Alex Polezhaev
+CC BY 2.0 / https://creativecommons.org/licenses/by/2.0/
+https://commons.wikimedia.org/wiki/File:Morning_fog.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Morning_fog.jpg/960px-Morning_fog.jpg
+SHA-256 67ebe1674791ca09f0cf7114980319151bcf47c84fcf053d148b9864fba63250
+A grey shelf lies along one ridge and stops before the next one.
+
+trees.jpg
+Morning Fog Emerging From Trees
+A Guy Taking Pictures
+CC BY 2.0 / https://creativecommons.org/licenses/by/2.0/
+https://commons.wikimedia.org/wiki/File:Morning_Fog_Emerging_From_Trees.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Morning_Fog_Emerging_From_Trees.jpg/960px-Morning_Fog_Emerging_From_Trees.jpg
+SHA-256 b983f0c21319305c67021fa06d63c27fed1d72b05dece5ffd5552c55a1738525
+Branch silhouettes lose contrast quickly between the foreground and the first row of distant trees.
+
+between.jpg
+Between Fog and Sun
+John Morgan
+CC BY 2.0 / https://creativecommons.org/licenses/by/2.0/
+https://commons.wikimedia.org/wiki/File:Between_Fog_and_Sun.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Between_Fog_and_Sun.jpg/960px-Between_Fog_and_Sun.jpg
+SHA-256 86d4578eb3448e36ed38d2566ddd9c23f7006f125aecd091057cb24e7d507c73
+Soft white mist thins first along the upper, sunlit parts of each crown.
+
+fog.jpg
+Early morning fog
+Allan Zieser
+Public domain / See the designation on the file page.
+https://commons.wikimedia.org/wiki/File:Early_morning_fog.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Early_morning_fog.jpg/960px-Early_morning_fog.jpg
+SHA-256 88247e7c62d85e5ef07624926cfc325a8d33004be33302f7c2b731e69bb87a69
+The air above the hedges is pink. Ground fog keeps a blue cast in the same photograph.
+
+field.jpg
+Forest sunrise
+Peter Heeling
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:Forest_sunrise.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Forest_sunrise.jpg/960px-Forest_sunrise.jpg
+SHA-256 cccfb1bec24231d913dc76662e3a114c1ee6633440e21c48f91ff70368390460
+Several distinct bands of light reach the lower trunks in a small clearing.
+
+bank.jpg
+Осінні тумани
+Ryzhkov Oleksandr
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Осінні_тумани.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/%D0%9E%D1%81%D1%96%D0%BD%D0%BD%D1%96_%D1%82%D1%83%D0%BC%D0%B0%D0%BD%D0%B8.jpg/960px-%D0%9E%D1%81%D1%96%D0%BD%D0%BD%D1%96_%D1%82%D1%83%D0%BC%D0%B0%D0%BD%D0%B8.jpg
+SHA-256 e181fbe97621b9d16562699ecd37b88f7e26e682123e496b3b570e152186961e
+Low banks hug the valley. Higher clouds cross open sky above.
+
+shadows.jpg
+Morning light appears gray is it filters between fog and trees (abe9cc24-9966-4329-a70f-f3650ba6925f)
+National Park Service
+Public domain / See the designation on the file page.
+https://commons.wikimedia.org/wiki/File:Morning_light_appears_gray_is_it_filters_between_fog_and_trees_(abe9cc24-9966-4329-a70f-f3650ba6925f).JPG
+https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Morning_light_appears_gray_is_it_filters_between_fog_and_trees_%28abe9cc24-9966-4329-a70f-f3650ba6925f%29.JPG/960px-Morning_light_appears_gray_is_it_filters_between_fog_and_trees_%28abe9cc24-9966-4329-a70f-f3650ba6925f%29.JPG
+SHA-256 07fdcbf934e6d12675cf668c280c50c16b56f58c2c5ee20446e6515c163a151f
+Sun rays fade in behind the nearest dark row of trees.
+
+dawn.jpg
+Dramatic Sunset Over Majestic Mountain Ridge
+Mohanapriya Mariyamal
+CC BY 4.0 / https://creativecommons.org/licenses/by/4.0/
+https://commons.wikimedia.org/wiki/File:Dramatic_Sunset_Over_Majestic_Mountain_Ridge.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Dramatic_Sunset_Over_Majestic_Mountain_Ridge.jpg/960px-Dramatic_Sunset_Over_Majestic_Mountain_Ridge.jpg
+SHA-256 0d019ebc57c462396ffa26edfdc174d7817e874de437de566160b0ce4daaedc4
+The bright spot behind the ridge contributes a pocket of colour below the darker grey clouds.
+
+high.jpg
+Clouds above mountains
+Samia fatima
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Clouds_above_mountains.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Clouds_above_mountains.jpg/960px-Clouds_above_mountains.jpg
+SHA-256 7222ff636584fd2c49d7dc1f3eae85159e989af9440348f2f607ed236afb608a
+Clear high air gives a very different blue from the horizon. Patches of shade cling to the slope.
+
+purple.jpg
+Clouds in Queen Valley at sunset (50066228367)
+Joshua Tree National Park
+Public domain / See the designation on the file page.
+https://commons.wikimedia.org/wiki/File:Clouds_in_Queen_Valley_at_sunset_(50066228367).jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Clouds_in_Queen_Valley_at_sunset_%2850066228367%29.jpg/960px-Clouds_in_Queen_Valley_at_sunset_%2850066228367%29.jpg
+SHA-256 aa41fdd23840a8399e21b696c2e281352d014e2db946f311db13ec9d5d63e427
+Long pink edges light up below violet clouds at the end of the day.
+
+slopes.jpg
+Cloud shadows at the mountain
+Cihaticil
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Cloud_shadows_at_the_mountain.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Cloud_shadows_at_the_mountain.jpg/960px-Cloud_shadows_at_the_mountain.jpg
+SHA-256 dbf08eda077584175f730155f48c0c69be5cfa693da7acbae63852a748cd10e4
+Cloud shadows cross the wrinkles of a snowy slope. Light survives on its upper edge.
+
+storm.jpg
+Storm clouds - Flickr - The Hidden Hide with Ray
+The Hidden Hide with Ray
+CC BY 4.0 / https://creativecommons.org/licenses/by/4.0/
+https://commons.wikimedia.org/wiki/File:Storm_clouds_-_Flickr_-_The_Hidden_Hide_with_Ray.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Storm_clouds_-_Flickr_-_The_Hidden_Hide_with_Ray.jpg/960px-Storm_clouds_-_Flickr_-_The_Hidden_Hide_with_Ray.jpg
+SHA-256 e482ac078a8dffca6da9f3930e8e48b0b175fd2468daf14b53b2577ba4eb878d
+Lower clouds have deep blue bases. The breaks between them are much brighter.
+
+winter.jpg
+Winter mountains on a sunny and cloudy day
+Dreamy Pixel
+CC BY 4.0 / https://creativecommons.org/licenses/by/4.0/
+https://commons.wikimedia.org/wiki/File:Winter_mountains_on_a_sunny_and_cloudy_day.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Winter_mountains_on_a_sunny_and_cloudy_day.jpg/960px-Winter_mountains_on_a_sunny_and_cloudy_day.jpg
+SHA-256 961e09753bc505275f44b1826bc135b91f289471b3db7e915a4607638192a4d9
+A snow ridge stays bright against a dark sky. The lower slopes fall away into shade.
+
+rise.jpg
+Sunrise over cloudy mountain ridge
+Khoroshkov
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Sunrise_over_cloudy_mountain_ridge.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Sunrise_over_cloudy_mountain_ridge.jpg/960px-Sunrise_over_cloudy_mountain_ridge.jpg
+SHA-256 f8a1832499ddb701d5c716fd30699579bc846b03e5a87f26463dbdf7b6b1d1a6
+A bright veil pulls the sunward slopes toward peach. Darker ridges can stand above the bands of fog.
+
+base.jpg
+Storm clouds over a field
+Casimir Kromkowski
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:Storm_clouds_over_a_field.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Storm_clouds_over_a_field.jpg/960px-Storm_clouds_over_a_field.jpg
+SHA-256 35a486194242fe8a5c3bbbf459a0eb0f290a9772c9a2a80183442f841098857f
+There are many small lobes under a broad grey layer. The valley below retains colour.
+
+shadow.jpg
+Morning mountain shadow
+Mitch Barrie
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Morning_mountain_shadow.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/Morning_mountain_shadow.jpg/960px-Morning_mountain_shadow.jpg
+SHA-256 ab6436a2f9bae4967d99da0b4526ba8697f5f764008d83ddc3d74b7d1e1f2e39
+A narrow pink band sits over a cooler blue layer opposite the sun.
+
+blue.jpg
+Blue haze over wooded slopes (Unsplash)
+Greg Rakozy / grakozy
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:Blue_haze_over_wooded_slopes_(Unsplash).jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Blue_haze_over_wooded_slopes_%28Unsplash%29.jpg/960px-Blue_haze_over_wooded_slopes_%28Unsplash%29.jpg
+SHA-256 f5cb7a30ea4b480bf5f3fa8d10eaba7cd3784878c67c5911750ce8aed289e7e4
+Near ridges stay dark and green. Blue light fills the spaces between the next three ridges.
+
+dusk.jpg
+Sunset evening moon stars
+Jon Sullivan
+Public domain / See the designation on the file page.
+https://commons.wikimedia.org/wiki/File:Sunset_evening_moon_stars.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Sunset_evening_moon_stars.jpg/500px-Sunset_evening_moon_stars.jpg
+SHA-256 fea27d2f6b9b7aa59b3077ac922d70e9a31e7bf8be7317fe79b7f7c0cf17c27b
+The sky is brightest just above the horizon. Only a few stars remain visible near the moon.
+
+time.webm
+Clouds at sunset (time lapse)
+YouTube / Editor
+CC BY 3.0 / https://creativecommons.org/licenses/by/3.0/
+https://commons.wikimedia.org/wiki/File:Clouds_at_sunset_(time_lapse).webm
+https://upload.wikimedia.org/wikipedia/commons/transcoded/4/47/Clouds_at_sunset_%28time_lapse%29.webm/Clouds_at_sunset_%28time_lapse%29.webm.480p.vp9.webm
+SHA-256 507ea50742c6ef5b9895239fcc540d4aa0f65d61c4db80d48962d854545e12da
+At 1, 7 and 13 seconds the last bright threads disappear from the lower shelves while the high sky is still bright. Compare 19 and 25 seconds.
+
+moving.webm
+Fog covering mountain time lapse
+Athulvis
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Fog_covering_mountain_time_lapse.webm
+https://upload.wikimedia.org/wikipedia/commons/transcoded/0/06/Fog_covering_mountain_time_lapse.webm/Fog_covering_mountain_time_lapse.webm.480p.vp9.webm
+SHA-256 bf72a49138d3f1bea8638e4ae86e22dd9b8922bee81205eb9865aad98513793e
+At 3 to 12 seconds the fog is confined to one hillside. Between 21 and 39 seconds a broad bank moves across the near slope and hides the background.
+
+shift.webm
+Clouds transformation
+Igor da Bari
+CC BY 4.0 / https://creativecommons.org/licenses/by/4.0/
+https://commons.wikimedia.org/wiki/File:Clouds_transformation.webm
+https://upload.wikimedia.org/wikipedia/commons/transcoded/7/73/Clouds_transformation.webm/Clouds_transformation.webm.1080p.vp9.webm
+SHA-256 e81c34f3bb275bbd1c74e402e2ef387877fc3ae364ad4aa61e34c14e7b5f9b8c
+At 3.83, 7.26 and 10.69 seconds clouds break up the glow around the sun. The last warm strip persists at 14.12 seconds.
+
+valley.webm
+Sunset Near Hidden Valley timelapse (40734114682)
+Joshua Tree National Park
+Public domain / See the designation on the file page.
+https://commons.wikimedia.org/wiki/File:Sunset_Near_Hidden_Valley_timelapse_(40734114682).webm
+https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e9/Sunset_Near_Hidden_Valley_timelapse_%2840734114682%29.webm/Sunset_Near_Hidden_Valley_timelapse_%2840734114682%29.webm.480p.vp9.webm
+SHA-256 4d34c4abd4975fcb27250295d1b17600667ada0e8d65ff4f1407bf74f43a99d9
+From 0.08 to 9.41 seconds a pale warm edge to the upper clouds moves over dark rock and a sharply outlined tree.
+
+RENDERING SOURCES / Reference panoramas and the lunar surface
+
+kloppenheim_06_puresky_2k.hdr
+Greg Zaal / Jarod Guest (sky edits), Poly Haven
+CC0 1.0 / https://polyhaven.com/license / https://creativecommons.org/publicdomain/zero/1.0/
+https://polyhaven.com/a/kloppenheim_06_puresky
+https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloppenheim_06_puresky_2k.hdr
+SHA-256 99451201586489ef3288c97bfac2a2ac232a5491c51a1faf0ec8ea39f3ccd533
+
+kloppenheim_06_puresky_4k.hdr
+Greg Zaal / Jarod Guest (sky edits), Poly Haven
+CC0 1.0 / https://polyhaven.com/license / https://creativecommons.org/publicdomain/zero/1.0/
+https://polyhaven.com/a/kloppenheim_06_puresky
+https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloppenheim_06_puresky_4k.hdr
+SHA-256 1bebd7cbbfb5c48a642f03d93bffbabb2c42d0b109061f37a72259d1cbdb3053
+
+qwantani_dawn_puresky_2k.hdr
+Greg Zaal / Jarod Guest (processing), Poly Haven
+CC0 1.0 / https://polyhaven.com/license / https://creativecommons.org/publicdomain/zero/1.0/
+https://polyhaven.com/a/qwantani_dawn_puresky
+https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_dawn_puresky_2k.hdr
+SHA-256 4058e43a7c38d74ff2c85a440ac7171cf807c92c90a1dd248b83753ebe383726
+
+qwantani_sunrise_puresky_2k.hdr
+Greg Zaal / Jarod Guest (processing), Poly Haven
+CC0 1.0 / https://polyhaven.com/license / https://creativecommons.org/publicdomain/zero/1.0/
+https://polyhaven.com/a/qwantani_sunrise_puresky
+https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_sunrise_puresky_2k.hdr
+SHA-256 25dd4ac46b584706a6777b9fe69325eecdb9edb541a0ad2dcc18486349474c93
+
+rocky_ridge_puresky_2k.hdr
+Greg Zaal / Jarod Guest (sky edits), Poly Haven
+CC0 1.0 / https://polyhaven.com/license / https://creativecommons.org/publicdomain/zero/1.0/
+https://polyhaven.com/a/rocky_ridge_puresky
+https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/rocky_ridge_puresky_2k.hdr
+SHA-256 2d63359faefb2b20db02b8f03bd9642194dc777fa481ce12e8fd26cd41bb7b40
+
+rocky_ridge_puresky_4k.hdr
+Greg Zaal / Jarod Guest (sky edits), Poly Haven
+CC0 1.0 / https://polyhaven.com/license / https://creativecommons.org/publicdomain/zero/1.0/
+https://polyhaven.com/a/rocky_ridge_puresky
+https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/rocky_ridge_puresky_4k.hdr
+SHA-256 82efe60eea01151530c16f841270bfbdb5dd5eafdc3f285fb3cc368d8c0a7501
+
+wasteland_clouds_puresky_2k.hdr
+Sergej Majboroda / Jarod Guest (sky edits), Poly Haven
+CC0 1.0 / https://polyhaven.com/license / https://creativecommons.org/publicdomain/zero/1.0/
+https://polyhaven.com/a/wasteland_clouds_puresky
+https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/wasteland_clouds_puresky_2k.hdr
+SHA-256 c9be5b722797528f2deae5969d6af061e75fca912675bcb11d467de5eea427c6
+
+lroc_color_2k.jpg
+NASA's Scientific Visualization Studio / CGI Moon Kit, Ernie Wright. Lunar Reconnaissance Orbiter Camera, Arizona State University.
+Public domain / https://svs.gsfc.nasa.gov/help/
+https://svs.gsfc.nasa.gov/4720/
+https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_2k.jpg
+SHA-256 f7130a1822681fa7512d7dcfd40db8c10b9ba4f06777910348698260ed7a2170
+
+The base daylight and overcast captures are credited in reference/SOURCES.txt. Terrain survey credits are in reference/terrain/SOURCES.txt. No endorsement is implied.

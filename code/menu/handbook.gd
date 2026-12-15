@@ -74,6 +74,6 @@ const PAGES = [
 		["V   /   Select", "Click to select. Right-click to move. Space follows. Select a vehicle before firing to see a streak from that model."],
 		["F   /   Fire", "Choose Light, Heavy or Ruin. Click a unit, house, tree, wall or open ground. Ctrl-click reaches terrain below an object."],
 		["K   /   Period", "K freezes or plays. Period steps one frame. Shift-click in Fire freezes at impact. J and L change speed."],
-		["Light   /   Reset", "Hold sun stops daylight. Change the hour even when frozen. P pauses to reset or leave. Right-click cancels a tool."],
+		["Light   /   Reset", "F9 opens daylight. Drag to set the sun or step a minute with [ ]. P pauses to reset or leave. Right-click cancels a tool."],
 	],
 ]

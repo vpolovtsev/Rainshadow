@@ -466,7 +466,7 @@ const {pathToFileURL}=require('node:url')
    await page.waitForFunction(()=>document.querySelector('#crew').paused)
    console.log('PASS four 4K workwear comparisons, eight close angles, native detail and all three reel chapters')
   }
-  for(const folder of ['streets','corners','packs','faces','fittings']){
+  for(const folder of ['streets','corners','packs','faces','fittings','skyline']){
    await page.setViewportSize({width:1366,height:850})
    await page.locator(`footer a[href="${folder}.html"]`).click()
    await page.waitForURL(`**/${folder}.html`,{waitUntil:'load'})
@@ -474,7 +474,18 @@ const {pathToFileURL}=require('node:url')
    const foot=folder==='packs'
    const faces=folder==='faces'
    const fittings=folder==='fittings'
-   const scenes=fittings?[
+   const skyline=folder==='skyline'
+   const scenes=skyline?[
+    ['dawn-old','dawn-new','blue','first'],
+    ['mid-old','mid-new','high','west'],
+    ['late-old','late-new','long','last'],
+    ['after-old','after-new','lunar','dark'],
+    ['clearing-old','clearing-new','forest','bluehill'],
+    ['town-old','town-new','street','time'],
+    ['dust-old','dust-new','canyon','study-time'],
+    ['peak-old','peak-new','ice','snow'],
+    ['rain-old','rain-new','squall','sun']
+   ]:fittings?[
     ['fitted-old','fitted-new','right','wire'],
     ['left-old','left-new','plug'],
     ['tip-old','tip-new','foam'],
@@ -508,7 +519,7 @@ const {pathToFileURL}=require('node:url')
     ['chips-old','chips-new','lip','binder'],['joint-old','joint-new','slab'],
     ['twice-old','twice-new'],['cut-old','cut-new'],['along-new','wet']
    ]
-   const chapters=fittings?[0,3.5,5.9,8.6]:faces?[0,3.6,6,7.8]:foot?[0,3.4,5.8,7.8]:streets?[0,3.9,8.53333]:[0,1,3.966667]
+   const chapters=skyline?[0,4.6,8.8]:fittings?[0,3.5,5.9,8.6]:faces?[0,3.6,6,7.8]:foot?[0,3.4,5.8,7.8]:streets?[0,3.9,8.53333]:[0,1,3.966667]
    assert.equal(await page.locator('#scenes button').count(),scenes.length)
    const picture=async(id,key,link)=>{
     const image=page.locator('#'+id)
@@ -544,8 +555,8 @@ const {pathToFileURL}=require('node:url')
    }
    for(const [width,height] of [[360,812],[820,1100],[1366,850],[3840,2160]]){
     await page.setViewportSize({width,height})
-    const detailIndex=foot||faces||fittings?0:streets?1:10
-    for(const i of foot||faces||fittings?[4,0,8]:streets?[0,1,7]:[0,10,14]){
+    const detailIndex=foot||faces||fittings||skyline?0:streets?1:10
+    for(const i of foot||faces||fittings||skyline?[4,0,8]:streets?[0,1,7]:[0,10,14]){
      await page.locator('#scenes button').nth(i).click()
      if(i===detailIndex){
       await nav.nth(streets?6:4).click()
@@ -559,7 +570,7 @@ const {pathToFileURL}=require('node:url')
    await page.locator('#reel summary').click()
    const movie=page.locator('#release')
    await page.waitForFunction(()=>document.querySelector('#release').readyState>=1)
-   assert.deepEqual(await movie.evaluate(el=>[el.videoWidth,el.videoHeight,Math.round(30*el.duration)]),[1920,1080,fittings?315:faces?300:foot?324:streets?379:254])
+   assert.deepEqual(await movie.evaluate(el=>[el.videoWidth,el.videoHeight,Math.round(30*el.duration)]),[1920,1080,skyline?363:fittings?315:faces?300:foot?324:streets?379:254])
    for(const [i,time] of chapters.entries()){
     await page.locator('#clips button').nth(i).click()
     await page.waitForFunction(t=>{

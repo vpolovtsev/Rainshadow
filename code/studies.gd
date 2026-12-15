@@ -129,7 +129,7 @@ func _controls():
 	earth=EarthStudy.new()
 	add_child(earth)
 	earth.controls(self)
-	panel.heading(545,"Playback","SPACE")
+	panel.heading(545,"Playback","F9 DAYLIGHT   SPACE")
 	modes = panel.strip(Rect2(18,567,332,31),["Freeze","Half speed","Live"],_rate)
 	help=panel.label(Rect2(18,600,332,26),"",12,Plate.SECONDARY,true)
 	portrait_key=panel.key(Rect2(18,601,81,26),"Portrait",_focus,Plate.BUTTON,"C")
@@ -890,6 +890,9 @@ func _pan(relative:Vector2):
 func _unhandled_input(event):
 	if game.mode!="study": return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if game.daybar.handle(event):
+			get_viewport().set_input_as_handled()
+			return
 		match event.keycode:
 			KEY_F4,KEY_ESCAPE: _back()
 			KEY_O: _lens()

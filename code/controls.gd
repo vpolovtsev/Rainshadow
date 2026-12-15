@@ -153,6 +153,7 @@ func _key(event:InputEventKey) -> bool:
 	if event.alt_pressed: return false
 	var editing = get_viewport().gui_get_focus_owner()
 	if editing is LineEdit and code not in [KEY_ESCAPE,KEY_F5,KEY_F1]: return false
+	if app.daybar.handle(event): return true
 	match code:
 		KEY_F1: app.action("close" if app.mode=="manual" else "manual")
 		KEY_F4:

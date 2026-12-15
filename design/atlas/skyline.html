@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" class="roadside">
+<!-- [FICTIONAL] Game skies and relief under changing light. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Over the ridge</title>
+<link rel="stylesheet" href="comparison.css">
+<link rel="stylesheet" href="reel.css">
+<link rel="stylesheet" href="native.css">
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Over the ridge</h1></div><span class="meta">High &nbsp; · &nbsp; Seed 17091 &nbsp; · &nbsp; 3840 × 2160</span></header>
+<main>
+<section>
+<nav aria-label="View mode"></nav>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<img id="macro" alt="">
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Current</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+<div class="help">
+<button id="zoom" aria-pressed="false">See detail</button>
+<div id="map" hidden role="group" tabindex="0" aria-label="Image navigator. Drag or use the arrow keys to move the crop."><img alt="" draggable="false"><span id="bounds"></span></div>
+<p id="hint">Drag the divider to compare. Double-click an area to inspect it at one image pixel per CSS pixel.</p>
+</div>
+<details id="reel">
+<summary>Watch the time-lapse &nbsp; · &nbsp; 12.1 s, silent</summary>
+<div id="clips"><button data-time="0">Dawn &nbsp; 0:00</button><button data-time="4.6">Dusk &nbsp; 0:05</button><button data-time="8.8">City &nbsp; 0:09</button></div>
+<video id="release" controls preload="metadata" playsinline aria-label="Time-lapse from a frozen Sandbox. Sunrise over a village, sunset from the west road, then lights coming on across the city." src="skyline/day.mp4"></video>
+</details>
+</section>
+<aside>
+<div id="scenes" aria-label="Five landscapes at different times of day"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit"><strong>In the game</strong> &nbsp; Open F4 or F8, then press F9. Drag the colour strip or use [ and ] to step by a minute. Hold Shift for 15 minutes. F3 hides the controls.</p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener"></a> &nbsp; <a id="rightFile" target="_blank" rel="noopener"></a> &nbsp; <a id="photoFile" target="_blank" rel="noopener" hidden></a></p>
+</aside>
+</main>
+<footer><p>1–9 View &nbsp; · &nbsp; Hold B for the first image &nbsp; · &nbsp; Z Detail</p><a href="fittings.html">A closer fit</a><a href="streets.html">Street lights</a><a href="index.html">Landscapes</a><a href="../SKY.md">Sources and field notes</a></footer>
+<script>
+const folder='skyline',files=[0,1],modes=['Split','Earlier','Current','Detail','Detail']
+const views=[
+ ["dawn","Dawn","06:42 · The east ridge","Look just above the small radio mast. Daylight catches the higher clouds while the low bank is still in shade.",0.526,0.306],
+ ["mid","Noon","13:12 · Tree line","On the left, small groups of trees follow the folds in the hillside up to the skyline. Gaps between the groups expose the flanks of the ridge.",0.246,0.283],
+ ["late","Dusk","18:15 · Last light","The west-facing view holds the same houses in frame. Above them, the lower clouds lose colour first as the sun drops.",0.47,0.251],
+ ["after","Moon","19:02 · Blue hour","Compare the bright strip along the old skyline with the tempered light behind the ridge. The moon is emerging between clouds on the left.",0.164,0.218],
+ ["clearing","Woods","06:42 · Morning in the forest","Scattered light pools between the stands while the upper branches catch the first colour along the hill.",0.441,0.354],
+ ["town","City","18:15 · Above the rooftops","Notice how the colour of the clouds changes from the open side of the sky to the taller bank on the right.",0.665,0.238],
+ ["dust","Desert","17:36 · Into the light","A thinner layer of low clouds lets the late sun through. The distant rock is visible through the warm colour of the valley air.",0.727,0.211],
+ ["peak","Snow","14:21 · Through the snow line","Darker fingers of exposed rock interrupt the snow. Look below them for the last scattered stands of conifers.",0.318,0.221],
+ ["rain","Rain","15:42 · Cloud base","A low ceiling obscures part of the distant skyline. The brighter breaks overhead show up again in wet patches below.",0.523,0.224]
+]
+const pairs=views.map(([key])=>[key+'-old',key+'-new','Earlier','Current'])
+const angles={
+ 0:[["blue","05:48","Before first light","The first band of colour appears above the trees. Lights in the houses are still visible from the fields.",0.58,0.302],
+    ["first","06:23","A gap above the ridge","The opening turns pink before the sun clears the hills. Follow the edge of the glowing bank behind the trees.",0.54,0.297]],
+ 1:[["high","Overhead","10:18 · High above the fields","Cloud shade crosses several plots at a time. The road network, yards and trees stay readable from the command camera.",0.556,0.478],
+    ["west","West","15:42 · The opposite slope","The ridge on the far right partly obscures a second line of hills. The afternoon sun softens the contrast toward that shoulder.",0.776,0.264]],
+ 2:[["long","17:38","Long shadows","The tower throws a shadow along the verge. The light has a warmer tint on the pale roofs.",0.722,0.563],
+    ["last","18:37","Lights in the village","As the light in the sky fades, individual windows and street lights pick out the edges of the roads.",0.428,0.587]],
+ 3:[["lunar","20:21","The face of the moon","The clouds soften a bright disc with darker and lighter patches taken from a lunar mosaic. These stars stay with the sky as the camera moves.",0.619,0.167],
+    ["dark","22:30","Beyond the street lamps","The open fields are still visible in low light. Automatic night vision is switched off for these comparisons.",0.481,0.394]],
+ 4:[["forest","Canopy","16:49 · Above the trees","A more distant view shows the forest continuing beyond the edge of the field, with occasional breaks on steep slopes.",0.455,0.321],
+    ["bluehill","East","18:07 · Looking back","The view turns away from the sunset. A faint pink band hangs over the cooler face of the mountain.",0.628,0.256]],
+ 5:[["street","Night","22:30 · The city at night","A low view across the rooftops shows small pools of light in the streets and windows lit on separate floors.",0.497,0.584],
+    ["time","F9","Daylight control","In the Sandbox, set the hour with the strip at the top right. The clock above it stays frozen while the light moves.",0.803,0.207]],
+ 6:[["canyon","Canyon","14:45 · Bare rock","The dry landscape leaves much of the slope bare. The shape of a spur determines which side catches the light.",0.29,0.336],
+    ["study-time","Study","Changing the light on a model","Open Model Studies with F4 and use F9 to change the light. The game restores the deployment time when you leave.",0.786,0.11]],
+ 7:[["ice","Dawn","06:50 · Cold ground","Compare the blue shadows in the snow with the colour of the first light on the high cloud.",0.381,0.614],
+    ["snow","Flurry","15:24 · Snowfall","Snow softens the distant slopes. The outline of the closest trees stays visible against the brighter ground.",0.486,0.438]],
+ 8:[["squall","Squall","07:00 · Haze over the city","Water catches the light on the road while the distant buildings merge into the damp air.",0.483,0.532],
+    ["sun","Dry","08:43 · A clear morning","Return to the village on a clear day to see the shape of the cloud banks against a blue sky.",0.472,0.173]]
+}
+const section=i=>['Village · Dawn','Village · Day','Village · Dusk','Village · Night','Forest · Clear','City · Clear','Desert · Clear','Tundra · Clear','City · Rain'][i]
+const dividers=[54,41,47,44,53,38,49,36,50]
+</script>
+<script src="pairs.js"></script>
+<script src="comparison.js"></script>
+<script src="native.js"></script>
+<script src="reel.js"></script>
+</html>

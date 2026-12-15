@@ -4,6 +4,9 @@ extends SceneTree
 var failures=0
 var count=0
 const NEEDED={
+	"code/terrain/uplands.gdshader":["groves","lime","alder","fir","spruce","height_gain","region","snow"],
+	"art/foothills.gdshader":["valley","height_gain","mosaic","bank","north"],
+	"art/weather.gdshader":["air","luna","stars","shelves","wisps","cloud","pattern","weather_layer","exposure_key"],
 	"code/atmos/fragments.gdshader":["soil","stone","turf","bed","born","powder","heights","deposits","surface_map"],
 	"code/atmos/spray.gdshader":["fall_rate"],
 	"code/terrain/casting.gdshader":["pigment","relief","granules","winter","deposits","fracture","broken"],

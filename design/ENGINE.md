@@ -8,6 +8,21 @@ Open the [reflection comparison](atlas/lighting.html) from a local checkout. Mov
 
 [Compare the camera profiles](atlas/optics.html). [Lens settings and measurements](OPTICS.md) cover the native camera and the same six views through four treatments.
 
+## [FICTIONAL] Light over the valley
+
+[Over the ridge](SKY.md) explains the sky and far terrain layers. [Compare the results](atlas/skyline.html) or [watch the time-lapse](atlas/skyline/day.mp4). The cloud and air effects use the normal graphics pipeline and a compute pass. Nearby shadows, diffuse lighting and hybrid reflections keep their existing ray paths.
+
+The following High runs used the same RTX 5090, native 3840 × 2160, two samples per pixel, seed 17091, Balanced diffuse light, Screen reflections, sun rays and an uncapped Windows player. Timing was measured outside the video and image capture runs. The 64-formation sequence contains 600 measured frames with 1,912 ray instances. Each City view contains 96 measured frames. The camera and scene continue moving, so individual runs vary.
+
+| Camera | Release 71 FPS | Release 72 FPS | 72 median ms | 72 p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| 64 formations | 113.4 | 113.4 | 8.456 | 10.627 |
+| City overhead | 160.4 | 157.0 | 6.367 | 6.531 |
+| City on foot | 80.4 | 77.4 | 12.849 | 12.977 |
+| City vehicle | 85.9 | 83.1 | 12.038 | 12.156 |
+
+The three City views cost roughly 0.15 to 0.43 ms more at the median in this sample. These are short runs on one high-end adapter. Longer play, different settings, other GPUs and a migration to another engine remain unmeasured by this comparison. Local reports are in `captures/after71-crowd`, `captures/after71-native-city`, `captures/after72-crowd` and `captures/after72-native-city`.
+
 ## [FICTIONAL] Live ground edits
 
 The player still runs in Godot 4.8. Windows builds with the x64 Visual Studio C++ tools use a small [GDExtension](https://docs.godotengine.org/en/4.8/engine_details/engine_api/gdextension/what_is_gdextension.html) for terrain contacts. A fresh checkout without those tools keeps the script implementation. The native path reads the same contours, roads, crossings, depression profiles and grit. It has its own copy of the height changes for each field, including the F4 study. The shaders draw the same triangles, with the same material maps and detail levels. No fragments are skipped or deferred.

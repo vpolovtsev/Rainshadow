@@ -12,6 +12,10 @@ Choose a landscape, seed, sky and time of day at deployment. Choose **Sandbox** 
 4. Use **period** or **+1 frame** to move forward one simulation tick. Move the camera around the result. Try **Ctrl+Shift-click** underneath the subject to cut the ground. The counter restarts at zero for the new impact.
 5. **K** plays or freezes. **J / L** step through playback rates from 0.25× to 4× and start playback. Click a rate to play at that speed. **P** opens the pause menu where you can reset the field or leave it.
 
+## Change the light on the same frame
+
+[FICTIONAL] Press **K** to freeze the field, then open **F9** or click the time between the hour buttons. Drag the strip from midnight to late evening. Choose a preset or press **[** or **]** for a single minute. Hold **Shift** to step by 15 minutes. The wheel over the strip moves five minutes. **F3** hides the controls. **Run sun** resumes the selected day length once the field moves. A **Fixed** start uses 48 minutes when you explicitly choose to run the sun. [See the clock](atlas/skyline/time.webp) and [compare the skies](atlas/skyline.html).
+
 ## Break a crossing
 
 [FICTIONAL] In City, find a yellow sidewalk ramp. Choose **Heavy** and **Ctrl+Shift-click** the kerb by a drain. Use **period** to step through the release, then **K** to play. Move in close to see where the grate came to rest. Cut across one side of the rim again and compare the surviving asphalt. [View both cuts](atlas/corners/crossing.mp4) or [compare the stills](atlas/corners.html).
