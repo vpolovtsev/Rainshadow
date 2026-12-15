@@ -45,6 +45,13 @@ void fragment() {
     float y = p.y-road;
     float receiver = 1.-smoothstep(.057,.188,max(y,-y*.48));
 
+    // Keep the contact on the road, below the bulging sidewall.
+    if (!tracked) {
+        vec3 face=cross(dFdx(offset),dFdy(offset));
+        float up=abs(dot(face,up_axis))/max(.000001,length(face));
+        receiver*=mix(.118,1.,smoothstep(.22,.61,up));
+    }
+
     float across = abs(p.x)-stance.x;
     float beyond = max(max(stance.z-p.z,p.z-stance.w),0.);
     float along = tracked ? beyond : min(abs(p.z-stations.z),min(abs(p.z-stance.z),abs(p.z-stance.w)));

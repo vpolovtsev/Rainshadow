@@ -1,5 +1,7 @@
 Rainshadow · light and camera
 
+Twenty-seven photographs and three clips are credited in reference/tyres/SOURCES.txt. The wheel, separated rubber, lining, broken cord and tyre shaders use original game artwork.
+
 Forty-five photographs and seven clips are credited in reference/yards/SOURCES.txt. The beds, stacks, slatted frames, sheds and yard materials use original geometry and generated fields alongside the credited surface scans. The photographs and clips stay in the local study collection.
 
 Twenty photographs and two DVIDS clips are credited in reference/headwear/SOURCES.txt. Four fitted cloth covers, the headsets, webbing and tapered hair charts are original work.

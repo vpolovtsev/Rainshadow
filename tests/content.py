@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','VERGES','JOINERY','SKY'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','VERGES','JOINERY','SKY','YARDS','TYRES'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -216,6 +216,11 @@ def main():
     details+='leaf parishes hay wrap rind reel stalls selection parking-flight parking-after bins stack shade vine trellis-flight trellis-after rack sheds'.split()
     inspect_movie('yards',[],{'release':402},details,(1920,1080))
     print('PASS nine garden pairs, eighteen details and four impacts')
+    paired='axle-first axle-low axle-bounce axle-strip wheel-first wheel-bounce wheel-strip van-bounce van-late'.split()
+    details=[view+'-'+era for view in paired for era in ('old','new')]
+    details+='study-deck study-roll study-nick study-flat axle-wide axle-cut axle-lift axle-rim axle-late wheel-low wheel-lift dish wheel-rim wheel-late study-fall study-rest van-first van-cut van-lift van-rim van-strip'.split()
+    inspect_movie('tyres',[],{'roll':567},details,(1920,1080))
+    print('PASS nine wheel comparisons, twenty-one details and three releases plus a follow shot')
     import wave
     import struct
     sound=set()
@@ -373,6 +378,17 @@ def main():
         assert 'commons.wikimedia.org/wiki/File:' in attribution
         assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
     print('PASS forty-five yard photos and seven movement studies')
+    rubber=ROOT/'reference/tyres'
+    record=(rubber/'SOURCES.txt').read_text(encoding='utf-8')
+    inputs=[block.split('\n',1) for block in record.strip().split('\n\n')[1:]]
+    names={name for name,_ in inputs}
+    assert len(names)==len(inputs)==30 and sum(n.endswith('.webm') for n in names)==3
+    for filename,attribution in inputs:
+        assert re.fullmatch(r'[\w.]+\.(?:jpe?g|png|webm)',filename)
+        assert hashlib.sha256((rubber/filename).read_bytes()).hexdigest() in attribution,filename
+        assert 'commons.wikimedia.org/wiki/File:' in attribution
+        assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
+    print('PASS twenty-seven tyre photographs and three rolling studies')
     masonry=ROOT/'reference/masonry'
     record=(masonry/'SOURCES.txt').read_text(encoding='utf-8')
     for name in ('rebar.jpg','aggregate.jpg','timber.jpg','wire.jpg'):

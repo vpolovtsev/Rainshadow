@@ -37,8 +37,9 @@ func _dish(tyre):
 			var i=tri[k+j]
 			if not remap.has(i):
 				remap[i]=xyz.size()
-				xyz.append(points[i]*Vector3(1.04,1.397,1.397))
-				normal.append((input[Mesh.ARRAY_NORMAL][i]*Vector3(1.34,1.,1.)).normalized())
+				# Cancel the crushed casing scale on the metal dish.
+				xyz.append(points[i]/Vector3(.83,.72,.72))
+				normal.append((input[Mesh.ARRAY_NORMAL][i]*Vector3(.83,.72,.72)).normalized())
 				pigment.append(input[Mesh.ARRAY_COLOR][i])
 			indices.append(remap[i])
 

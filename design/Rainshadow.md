@@ -7,6 +7,10 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### Off the rim
+
+[FICTIONAL] All sixteen wheeled subjects have individually rotating wheels with raised tread blocks, open metalwork and a deformable contact patch. In **F4 → Tyres**, watch the hub descend as the casing spreads. On the fourth damage step the camera follows the wheel past the body, across the changing surface and into its resting pose. In the Sandbox a click on the hub can scrape the paint without flattening the rubber. [Compare nine views](atlas/tyres.html), [watch the motion](atlas/tyres/roll.mp4) or [see how the wheel and strip are made](TYRES.md).
+
 ### Behind the houses
 
 [FICTIONAL] A house faces the street. What happens behind it depends on the neighbourhood. Village gardens follow the planks of the raised beds. Timber stacks sit in clearings in Forest. City parking rows and deliveries share the edges of blocks. Desert courtyards turn away from the street. In Tundra, split logs sit under cover near the sheds. [Compare the five landscapes](atlas/yards.html).
@@ -210,7 +214,8 @@ In F4 choose Structures, select one of the first four facilities and press **K**
 | Terrain → Boots | D alternates walking and jogging. C cycles Orbit, Rim and Plan. R repeats the pass. Watch the counter as each sole touches down. Press Space before switching pace to inspect the completed trail. |
 | Wheeled units → Driver | W then C follows the driver in a fresh cab. R cycles the front, a second exterior angle and the passenger seat. C goes back to the glass. |
 | Wheeled units → Lights | L follows the lamps or restores the exterior. R changes ends and D damages the selected end. Zoom for a single lens. |
-| Wheeled units → Windscreen | W follows the glass or restores the exterior. R changes sides in this view. D adds wear. Choose Rain in deployment for the moving water. |
+| Wheeled units → Tyres | Y follows one tyre. R selects the next wheel. D adds wear. After release, R starts the replay and D replaces the vehicle. Space holds the view in motion. |
+| Wheeled units → Glass | W follows the glass or restores the exterior. R changes sides in this view. D adds wear. Choose Rain in deployment for the moving water. |
 | Terrain → Trees | D cycles through lime, fir, oak, alder, spruce, hedge and stone. R replays the movement. C switches between Orbit, Break, Plan and Crown. For rocks and hedges try Near and Follow. |
 | Terrain → Pools | Available in any weather. D cycles through Filling, Overlap, Wading, Wheels and Tracks. The readout measures depth at the center. Try C for a low view. Press Space before selecting a case to inspect the settled result. Resume and press R to see it in motion. |
 | Close detail | Use half speed to review the board transfer between the rack, worker and bench or the arrival of new bags. Pause to inspect a pose. The Studies page of F1 lists the controls. |

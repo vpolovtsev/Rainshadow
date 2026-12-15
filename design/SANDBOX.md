@@ -16,6 +16,12 @@ Choose a landscape, seed, sky and time of day at deployment. Choose **Sandbox** 
 
 [FICTIONAL] Press **K** to freeze the field, then open **F9** or click the time between the hour buttons. Drag the strip from midnight to late evening. Choose a preset or press **[** or **]** for a single minute. Hold **Shift** to step by 15 minutes. The wheel over the strip moves five minutes. **F3** hides the controls. **Run sun** resumes the selected day length once the field moves. A **Fixed** start uses 48 minutes when you explicitly choose to run the sun. [See the clock](atlas/skyline/time.webp) and [compare the skies](atlas/skyline.html).
 
+## Follow one wheel
+
+[FICTIONAL] Put a wheeled unit on a street. Look across the wheel face and press **F**. Use **Light** on the centre cap to mark the paint. **Heavy** on the sidewall buckles the rubber. Watch the hub sink toward the road while the other tyres stay round. Use **Ruin** and **Shift-click** the wheel you want to follow. Move the camera, step through the first few frames and release with **K**. The ring rolls away, a neighbouring tread opens and the vehicle settles. A second cut beneath the loose parts changes their resting heights.
+
+For a camera that follows the wheel automatically, return to deployment and open **F4**. Choose a wheeled unit, press **Y** and use **R** to step around the axles. With playback running, press **D** four times. **R** then replays the fall. [Watch three street edits and the F4 camera](atlas/tyres/roll.mp4) or [see the close views and limits](TYRES.md).
+
 ## Empty a yard
 
 [FICTIONAL] Choose **Yards** for twelve new cards. The selection stays put when you switch pages. Click **Hay bales**, press **R**, then place the stack on a slope. Select **Light** and **Shift-click** the outer roll. Press **period** a few times. The upper course can fall away with the lower one. **Heavy** clears the rest. Try a second cut near a loose roll after it stops.

@@ -26,6 +26,14 @@ var perimeter = 0.0
 var axle_center = 0.0
 var first = true
 var wrecked = false
+var tyres:MultiMeshInstance3D
+var wheel_loss=.0
+var chips=PackedVector4Array()
+var last_tyre=-1
+var punctures=PackedFloat32Array()
+var tears=PackedFloat32Array()
+var wounds=PackedFloat32Array()
+var softening=false
 var salvage:ArrayMesh
 var sheet:ArrayMesh
 var panels:RefCounted
@@ -259,6 +267,11 @@ func fit(profile, id: int):
 			var ends = s[4]
 			hubs.append(Vector4(side*half_width,ends[2],ends[0],ends[3]))
 			hubs.append(Vector4(side*half_width,ends[2],ends[1],ends[3]))
+	if not profile.tracked:
+		chips.resize(hubs.size())
+		punctures.resize(hubs.size())
+		tears.resize(hubs.size())
+		wounds.resize(hubs.size())
 	var rims = _batch(wheels,profile.wheel,profile.rim,hubs.size())
 	for i in hubs.size():
 		rims.set_instance_custom_data(i,Color(0,1. if hubs[i].x>0. else 0.,wheel_tint(i)))
@@ -368,8 +381,10 @@ func _ground(terrain, center: Vector2, right: Vector2, back: Vector2, distance: 
 	var y = total.dot(Vector4.ONE)*.25
 	var dx = (r-l).dot(Vector4.ONE)*.125
 	var dz = total.dot(Vector4(-.45,-.15,.15,.45))
-	carriage.position = Vector3(0.,y-position.y-dz*axle_center/reach,0.)
-	carriage.rotation = Vector3(-atan(dz/reach),0.0,atan(dx/half_width))
+	# Build a fresh rigid pose. Reassigning Euler angles after an
+	# interpolated bounce would carry the rounded scale into the next cut.
+	var grade=Basis.from_euler(Vector3(-atan(dz/reach),0.0,atan(dx/half_width)))
+	carriage.transform=Transform3D(grade,Vector3(0.,y-position.y-dz*axle_center/reach,0.))
 	var gradient = Vector4(-dz,-dz/3.0,dz/3.0,dz)
 	var coarse_l=(l-gradient-Vector4.ONE*(y-dx)).clampf(-.26,.26)
 	var coarse_r=(r-gradient-Vector4.ONE*(y+dx)).clampf(-.26,.26)
@@ -443,19 +458,57 @@ func _suspend(dt, vel: Vector2, right: Vector2, back: Vector2, turn: float):
 		var bend = atan2(turn*wheelbase,dt*maxf(1.8,absf(vel.dot(back))))
 		steer = lerpf(steer,clampf(bend,-.514,.514),1.0-exp(-12.0*dt))
 
+# [FICTIONAL] A nick stays in the rotating rubber. Deflection grows
+# toward the road and the opposite wheels keep their own pressures.
+# This state is cosmetic and belongs solely to the presentation rig.
+func _sidewall(i:int):
+	var left=hubs[i].x<.0
+	wheels.multimesh.set_instance_custom_data(i,Color(tears[i],.0 if left else 1.,wheel_tint(i),1.-punctures[i]))
+	wheels.multimesh.set_instance_transform(i,_hub_transform(hubs[i]))
+
+# [FICTIONAL] A separate mark on the dish. Store in wheel space, so
+# it turns with the rim and survives the switch to the stripped mesh.
+func chip_wheel(i:int,p:Vector3,size:float):
+	if belts or wrecked or i<0 or i>=chips.size() or not p.is_finite(): return
+	chips[i]=Vector4(p.x,p.y,p.z,size)
+	wheels.set_instance_shader_parameter("chip%d"%i,chips[i])
+
+func scuff_tyre(i:int,phase:float,depth:float):
+	if belts or wrecked or i<0 or i>=hubs.size() or depth<=.0: return
+	last_tyre=i
+	tears[i]=fposmod(phase,1.)
+	wounds[i]=minf(1.,wounds[i]+depth)
+	punctures[i]=lerpf(punctures[i],wounds[i],.29)
+	_sidewall(i)
+	softening=true
+
+func _compress(dt:float):
+	if not softening or dt<=.0: return
+	softening=false
+	for i in punctures.size():
+		var difference=wounds[i]-punctures[i]
+		if difference<=.0: continue
+		punctures[i]=wounds[i]-difference*exp(-dt*7.8) if difference>.003 else wounds[i]
+		_sidewall(i)
+		softening=softening or wounds[i]>punctures[i]
+
 func _hub_transform(hub: Vector4) -> Transform3D:
 	var left = hub.x<0
 	var offset=_height_at(hub.z,left)
 	if belts:
 		offset *= 1.0-smoothstep(.42,1.05,hub.y)
 	var rotation_angle = (path.x if left else -path.y)/hub.w
-	if wrecked and not belts: rotation_angle+=fposmod(hub.z*3.94+hub.x*1.43+unit_id*.817,TAU)
+	if not belts: rotation_angle+=fposmod(hub.z*3.94+hub.x*1.43+unit_id*.817,TAU)
 	var swivel = steer if not belts and hub.z==hubs[0].z else 0.0
 	var orientation = Basis(Vector3.UP,swivel+(PI if left else 0.0))*Basis(Vector3.RIGHT,rotation_angle)
 	var shape = orientation.scaled_local(Vector3(tyre_width,hub.w,hub.w))
 	if wrecked and not belts:
 		shape=shape.scaled_local(Vector3(.83,.72,.72))
-		offset-=.06
+		var t=tyres.drop if tyres else 1.
+		offset-=.06*t
+		if t<1. and last_tyre>=0: offset-=hub.w*.227*punctures[hubs.find(hub)]*(1.-t)
+	elif not belts and last_tyre>=0:
+		offset-=hub.w*.227*punctures[hubs.find(hub)]
 	return Transform3D(shape,Vector3(hub.x,hub.y+offset,hub.z))
 
 # [FICTIONAL] All old material slots stay live, including stripped slots
@@ -483,8 +536,12 @@ func empty_seat():
 
 # Freeze the same CPU pose used by live vehicles, including steering and
 # the ground grade. Do not read transforms back from the renderer.
-func retire():
+func retire(prior=null):
 	if wrecked: return
+	if not belts:
+		tyres=preload("res://code/column/tyres.gd").new()
+		add_child(tyres)
+		tyres.capture(self,body.transform if prior==null else prior)
 	wrecked=true
 	empty_seat()
 	if wipers: wipers.hide()
@@ -496,6 +553,10 @@ func retire():
 		if _swap_shell(body.get_meta(&"rest_mesh")): body.remove_meta(&"rest_mesh")
 	if not belts:
 		wheels.multimesh.mesh=casing
+		wheels.set_instance_shader_parameter(&"stripped",true)
+		for i in hubs.size():
+			if punctures[i]>.0:
+				wheels.multimesh.set_instance_custom_data(i,Color(.0,1. if hubs[i].x>0. else .0,wheel_tint(i)))
 		_rollers()
 	scatter=preload("res://code/column/wreckage.gd").new()
 	add_child(scatter)
@@ -503,6 +564,11 @@ func retire():
 
 func fall(delta:float):
 	if scatter and not scatter.finished: scatter.advance(delta)
+	if tyres and not tyres.settled: tyres.advance(delta)
+
+func replay(terrain):
+	if scatter: scatter.replay(terrain)
+	if tyres: tyres.replay()
 
 # [FICTIONAL] A wreck has no moving suspension. Fit its carriage to the
 # current wheel contacts without advancing travel or accumulating a lean.
@@ -522,6 +588,7 @@ func rest_on(terrain):
 	if belts: _apply_grade(belts)
 	_rollers()
 	if scatter: scatter.settle(terrain)
+	if tyres: tyres.settle(terrain)
 
 func _apply_grade(node: GeometryInstance3D):
 	node.set_instance_shader_parameter("left_ride",left_ride)
@@ -541,6 +608,7 @@ func _rollers():
 func place(e, terrain, dt: float, distance: float):
 	if dt<=0.0 and not first:
 		return
+	if softening: _compress(dt)
 	var center = Vector2(position.x,position.z)
 	var yaw = rotation.y
 	var right = Vector2(cos(yaw),-sin(yaw))

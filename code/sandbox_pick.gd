@@ -46,6 +46,48 @@ static func _painted(out:Dictionary,root,id:int,damage) -> bool:
 	out.pos=Vector2(out.contact.x,out.contact.z)
 	return true
 
+# [FICTIONAL] The axle transform includes steering, grade, travel and
+# lowering. Share the moulded tyre triangles across all the paint tools.
+# The small rubber displacements in the material stay in the renderer.
+static var rubber:TriangleMesh
+
+static func prepare_rubber():
+	if not rubber:
+		rubber=TriangleMesh.new()
+		rubber.create_from_faces(preload("res://assets/units/column/salvage/tread.res").get_meta(&"tyre_data")[0])
+
+static func _wheel(out:Dictionary,root,id:int) -> bool:
+	if root.belts: return false
+	var origin:Vector3=root.global_position-out.eye
+	var along:float=origin.dot(out.dir)
+	if along< -5. or along>sqrt(out.nearest)+5. or (origin-out.dir*along).length_squared()>25.: return false
+	var found=false
+	for i in root.hubs.size():
+		var wheel:Transform3D=root.carriage.global_transform*root._hub_transform(root.hubs[i])
+		var offset=wheel.origin-out.eye
+		if (offset-out.dir*offset.dot(out.dir)).length_squared()>.64: continue
+		prepare_rubber()
+		var inverse=wheel.affine_inverse()
+		var start=inverse*out.eye
+		var end=start+inverse.basis*out.dir*sqrt(out.nearest)
+		var hit=rubber.intersect_segment(start,end)
+		if hit.is_empty(): continue
+		var point=wheel*hit.position
+		var d=out.eye.distance_squared_to(point)
+		if d>=out.nearest: continue
+		found=true
+		out.nearest=d
+		out.contact=point
+		out.id=id
+		out.lot=0
+		out.skin=root.body.to_local(point)
+		out.pos=Vector2(point.x,point.z)
+		out.tyre=i
+		out.dish=hit.position if Vector2(hit.position.y,hit.position.z).length_squared()<=.574*.574 else Vector3.INF
+		out.wheel_root=id
+		out.azimuth=fposmod(atan2(hit.position.z,hit.position.y)/TAU,1.)
+	return found
+
 static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 	var cam=app.camera
 	var eye:Vector3=cam.project_ray_origin(screen)
@@ -70,7 +112,9 @@ static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 			_check(out,AABB(Vector3(box.position.x,root.global_position.y-.25,box.position.y),
 				Vector3(box.size.x,HEIGHT[e.kind]+.25,box.size.y)),Transform3D.IDENTITY,id)
 		else:
-			if not e.air and _painted(out,root,id,app.company.damage): continue
+			if not e.air:
+				var paint=_painted(out,root,id,app.company.damage)
+				if _wheel(out,root,id) or paint: continue
 			var box=_bounds(SPAN[e.kind])
 			if e.air: box.position.y-=box.size.y*.5
 			_check(out,box,root.global_transform,id)
@@ -111,4 +155,9 @@ static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 			out.id=raycast
 			out.pos=app.sim.entities[raycast].pos
 			out.contact=at+Vector3.UP*.8
+	if out.get("wheel_root",-1)!=out.id:
+		out.erase("tyre")
+		out.erase("dish")
+		out.erase("azimuth")
+	out.erase("wheel_root")
 	return out

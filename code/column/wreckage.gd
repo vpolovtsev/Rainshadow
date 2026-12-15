@@ -3,6 +3,7 @@ extends Node3D
 # and resting angles are for presentation. They never affect match results.
 signal landed(at:Vector2,slide:Vector2,size:float,soft:bool,offset:float)
 var attached:Array=[]
+var paint={}
 var last_veil=INF
 const OMIT=preload("res://code/column/stripped.gdshader")
 const AXES=[Vector3.RIGHT,Vector3.UP,Vector3.BACK]
@@ -59,10 +60,9 @@ func _part(target,source,unit,pivot:Vector3,loose:bool):
 		soft=soft or mat.get_shader_parameter(&"textile")==true
 	target.add_child(node)
 	node.set_instance_shader_parameter(&"loss",1.)
-	for key in [&"cab_axis",&"fire_seed",&"strike0",&"strike1",&"strike2",&"strike3",&"patina",&"arches",&"pickup"]:
+	for key in paint:
 		if slots.is_empty() and key in [&"patina",&"arches",&"pickup"]: continue
-		var param=unit.body.get_instance_shader_parameter(key)
-		if param!=null: node.set_instance_shader_parameter(key,param)
+		node.set_instance_shader_parameter(key,paint[key])
 	if loose:
 		node.set_instance_shader_parameter(&"loose",Vector4(pivot.x,pivot.y,pivot.z,1.))
 		node.visibility_range_end=155.
@@ -79,15 +79,27 @@ func _destination(item:Loose,rng:RandomNumberGenerator):
 	var front=p.y< -length_front+.49
 	var wide=smoothstep(.27,.97,item.radius)
 	var score=-INF
-	for i in 18:
+	var tread=get_parent().tyres
+	for i in (36 if tread else 18):
 		var run=item.radius+rng.randf_range(.18,lerpf(1.97,1.12,wide))
 		var cross=rng.randf_range(-1.82,1.82)
+		# On a crowded shoulder the panel can slide beyond the other
+		# debris or pass the nearer end of the chassis.
+		if i>=18:
+			run+=rng.randf_range(1.24,2.33)
+			cross*=1.54
 		var next:Vector2
 		if (front or rear) and i%3!=1 and not item.torn:
 			next=Vector2(p.x+cross,length_rear+run if rear else -length_front-run)
 		else:
 			next=Vector2((width+run)*side,p.y+cross)
 		var clearance=1.2
+		if tread:
+			if next.length()>7.84: continue
+			clearance=minf(clearance,tread.clearance(next,item.radius))
+			# The outermost run must clear the parked band even if
+			# the remaining panels leave no gap in the first row.
+			if clearance<.0: continue
 		for neighbor in pieces:
 			clearance=minf(clearance,next.distance_to(neighbor.end)-item.radius-neighbor.radius)
 		var value=clearance-.097*next.distance_to(p)
@@ -95,6 +107,11 @@ func _destination(item:Loose,rng:RandomNumberGenerator):
 			score=value
 			item.end=next
 		if clearance>.24: break
+	if score==-INF:
+		var offset=width+item.radius
+		for zone in tread.lanes:
+			offset=maxf(offset,absf(zone.x)+zone.z+item.radius*1.22+.238)
+		item.end=Vector2(offset*side,p.y)
 	var delta=item.end-p
 	var skid=rng.randf_range(.15,.39) if item.soft else rng.randf_range(.33,.59)
 	item.first_hit=item.end-delta.normalized()*minf(delta.length()*.19,skid)
@@ -132,6 +149,9 @@ func open(unit,pack:ArrayMesh,id:int):
 	if not empty:
 		empty=ShaderMaterial.new()
 		empty.shader=OMIT
+	for key in [&"cab_axis",&"fire_seed",&"strike0",&"strike1",&"strike2",&"strike3",&"patina",&"arches",&"pickup"]:
+		var param=unit.body.get_instance_shader_parameter(key)
+		if param!=null: paint[key]=param
 	var frame=_part(unit.body,pack,unit,Vector3.ZERO,false)
 	frame.name="RemainingTrim"
 	attached=[unit.body,frame]
@@ -174,6 +194,7 @@ func open(unit,pack:ArrayMesh,id:int):
 		pieces.append(item)
 	for slot in pack.get_meta(&"stripped"):
 		unit.body.set_surface_override_material(slot,empty)
+	paint.clear()
 	unit.set_meta(&"changed_geometry",true)
 
 func _height(ground,p:Vector2) -> float:

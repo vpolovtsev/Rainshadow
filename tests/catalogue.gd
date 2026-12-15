@@ -49,17 +49,17 @@ func face_buttons(s):
 			verify(text.x+hotkey.x+12*k.unit<=k.size.x,"finish button "+k.caption)
 		for other in [s.next_wall,s.wall_help]:
 			verify(not s.steps[8].get_rect().intersects(other.get_rect()),"finish clears alternative hint")
-	verify(s.windscreen_key.visible==glass and s.action_key.visible==glass and s.lamp_key.visible==glass,"windscreen control visibility")
+	verify(s.tyre_key.visible==glass and s.windscreen_key.visible==glass and s.action_key.visible==glass and s.lamp_key.visible==glass,"windscreen control visibility")
 	if glass:
-		for button in [s.windscreen_key,s.lamp_key,s.action_key]:
+		for button in [s.windscreen_key,s.lamp_key,s.tyre_key,s.action_key]:
 			verify(Rect2(Vector2.ZERO,s.panel.size).encloses(button.get_rect()),"glass control in panel")
 			verify(button.position.y>=s.modes[0].get_rect().end.y,"glass clears playback")
-			for title in ([button.caption,"Whole"] if button!=s.action_key else ["Damage","Pane","Front","Rear","Angle","Inside"]):
+			for title in (["Lights","Whole","Replay","Next"] if button==s.lamp_key else ([button.caption,"Whole"] if button!=s.action_key else ["Damage","Pane","Front","Rear","Angle","Inside","Reset"])):
 				var size=Plate.SANS.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(16*button.unit))
 				var hint=Plate.MONO.get_string_size(button.hint,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(12*button.unit))
 				verify(size.x+hint.x+12*button.unit<=button.size.x,"glass button "+title)
 				captions+=1
-		verify(s.windscreen_key.get_rect().end.x<=s.lamp_key.position.x and s.lamp_key.get_rect().end.x<=s.action_key.position.x,"glass and lamp buttons clear")
+		verify(s.windscreen_key.get_rect().end.x<=s.lamp_key.position.x and s.lamp_key.get_rect().end.x<=s.tyre_key.position.x and s.tyre_key.get_rect().end.x<=s.action_key.position.x,"glass and lamp buttons clear")
 	if not active: return
 	var box=Rect2(Vector2.ZERO,s.panel.size)
 	var last

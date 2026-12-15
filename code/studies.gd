@@ -38,6 +38,8 @@ var member_index=-1
 var crop=Vector2.ZERO
 var shifting=false
 var shift_travel=.0
+var tyre_key
+var tyre_view=-1
 var windscreen_key
 var lamp_key
 var lamp_view=0
@@ -137,9 +139,11 @@ func _controls():
 	member_key=panel.key(Rect2(171,601,83,26),"Next",_restart,Plate.BUTTON,"R")
 	stride_key=panel.key(Rect2(257,601,93,26),"Pace Auto",_stride,Plate.BUTTON,"M")
 	stride_key.tooltip_text="Cycle automatic pace, walk, run and rest. Space freezes playback."
-	windscreen_key=panel.key(Rect2(18,601,118,26),"Windscreen",_windscreen,Plate.BUTTON,"W")
-	lamp_key=panel.key(Rect2(140,601,99,26),"Lights",_lamp_view,Plate.BUTTON,"L")
-	action_key=panel.key(Rect2(243,601,107,26),"Damage",_glass_action,Plate.BUTTON,"D")
+	windscreen_key=panel.key(Rect2(18,601,74,26),"Glass",_front_action,Plate.BUTTON,"W")
+	lamp_key=panel.key(Rect2(96,601,80,26),"Lights",_lamp_action,Plate.BUTTON,"L")
+	tyre_key=panel.key(Rect2(180,601,74,26),"Tyres",_wheel_view,Plate.BUTTON,"Y")
+	tyre_key.tooltip_text="Follow a wheel. Press R for the next one or D to see damage."
+	action_key=panel.key(Rect2(258,601,92,26),"Damage",_glass_action,Plate.BUTTON,"D")
 	panel.rules.append(629)
 	lens_key=panel.key(Rect2(18,639,150,36),"Lens",_lens,Plate.BUTTON,"O")
 	_lens_caption()
@@ -251,6 +255,11 @@ func _restart():
 	if earth_mode: earth.replay()
 	elif not site_mode and shell<2:
 		_member((member_index+1)%model.members.size(),pack_mode)
+	elif tyre_view>=0 and not wrecked:
+		tyre_view=(tyre_view+1)%model.hubs.size()
+		game.camera.cut()
+		_wheel_text()
+		_reframe=true
 	elif lamp_view:
 		lamp_view=3-lamp_view
 		lamp_side=0
@@ -283,7 +292,7 @@ func _restart():
 		zoom=pose.y
 		game.camera.elevation=pose.z
 	elif wrecked:
-		model.scatter.replay(game.terrain)
+		model.replay(game.terrain)
 		game.atmos.wreck_preview(model,true)
 		_reframe=true
 
@@ -330,24 +339,93 @@ func _member(value:int,back=false):
 # [FICTIONAL] Each lens follows the cab on its moving carriage, including
 # when freeze is selected. Swapping panes never changes the unit or time.
 func _glass_controls():
-	var front=not (site_mode or earth_mode or wrecked) and Book.CHASSIS[role]==9
+	var front=not (site_mode or earth_mode) and Book.CHASSIS[role]==9
 	windscreen_key.visible=front
 	lamp_key.visible=front
 	action_key.visible=front
-	windscreen_key.caption="Whole" if windscreen else "Windscreen"
-	lamp_key.caption="Whole" if lamp_view else "Lights"
+	tyre_key.visible=front
+	tyre_key.caption="Whole" if tyre_view>=0 else "Tyres"
+	windscreen_key.caption=("Out" if cabin else "Cab") if wrecked else ("Whole" if windscreen else "Glass")
+	windscreen_key.hint="C" if wrecked else "W"
+	lamp_key.caption="Replay" if wrecked else ("Next" if tyre_view>=0 else ("Whole" if lamp_view else "Lights"))
+	lamp_key.hint="R" if wrecked or tyre_view>=0 else "L"
 	action_key.caption=["Pane" if windscreen else "Damage","Rear","Front"][lamp_view]
+	if wrecked: action_key.caption="Reset"
 	if driver_view: action_key.caption=["Angle","Inside","Front"][driver_view-1]
 	action_key.hint="R" if (windscreen or lamp_view) else "D"
+	for button in [windscreen_key,lamp_key,tyre_key,action_key]:
+		button.accessibility_name=button.caption
 	help.visible=not (front or portrait_key.visible)
 
 func _glass_action():
 	if windscreen or lamp_view: _restart()
 	else: _wear()
 
+# [FICTIONAL] A travelling camera with a per-wheel detail view. The
+# exterior pose survives switching stations, freezing and replaying.
+func _wheel_view():
+	if site_mode or earth_mode or shell!=9: return
+	if panel_index>=0: _panel_view(-1)
+	if windscreen: _windscreen()
+	if lamp_view: _lamp_view()
+	if cabin: _focus()
+	var cam=game.camera
+	if tyre_view<0:
+		exterior=Vector3(theta,zoom,cam.elevation)
+		glass_hint=pace_line.text
+		tyre_view=model.tyres.wheel if wrecked else 0
+		theta=0.
+		zoom=1.
+		cam.elevation=.169
+		cam.follow_min=.833
+		_wheel_text()
+	else:
+		tyre_view=-1
+		theta=exterior.x
+		zoom=exterior.y
+		cam.elevation=exterior.z
+		cam.follow_min=1.66
+		if wrecked: _wreck_keys()
+		elif preview_wear>0: _condition_line()
+		else: panel.fit_line(pace_line,glass_hint)
+	cam.cut()
+	_glass_controls()
+	_reframe=true
+
+func _wheel_text():
+	var row=model.hubs.size()/2
+	var nameplate_text="RIGHT" if tyre_view>=row else "LEFT"
+	var hint="R  REPLAY    D  RESET" if wrecked else "R  NEXT    D  DAMAGE"
+	panel.fit_line(pace_line,"%s   %d/%d    %s"%[nameplate_text,tyre_view%row+1,row,hint])
+
+func _tyre_mark() -> Vector3:
+	if wrecked:
+		return model.tyres.to_global(model.tyres.hoop.centre)
+	var hub=model.hubs[tyre_view]
+	var frame=model.carriage.global_transform*model._hub_transform(hub)
+	return frame*Vector3(.28,.0,.0)
+
+func _wheel_wear():
+	var hub=model.hubs[tyre_view]
+	var frame=model.carriage.global_transform*model._hub_transform(hub)
+	var phi=.446+.39*preview_wear
+	var mark=frame*Vector3(.469,.806*cos(phi),.806*sin(phi))
+	var p=model.body.to_local(mark)
+	game.company.damage.apply(model,actor,false,Vector4(p.x,p.y,p.z,.256))
+	model.scuff_tyre(tyre_view,phi/TAU,.46)
+
+func _front_action():
+	if wrecked: _focus()
+	else: _windscreen()
+
+func _lamp_action():
+	if wrecked or tyre_view>=0: _restart()
+	else: _lamp_view()
+
 # [FICTIONAL] A separate circuit for light inspection. Both ends use
 # the sprung body, including when the user changes magnification on pause.
 func _lamp_view():
+	if tyre_view>=0 and not wrecked: _wheel_view()
 	if site_mode or earth_mode or wrecked or shell!=9: return
 	if panel_index>=0: _panel_view(-1)
 	if windscreen: _windscreen()
@@ -406,6 +484,7 @@ static func _lamp_pace(t:float,speed:float) -> float:
 	return speed*roll-minf(2.31,speed*.53)*reverse
 
 func _windscreen():
+	if tyre_view>=0 and not wrecked: _wheel_view()
 	if site_mode or earth_mode or wrecked or shell!=9: return
 	if panel_index>=0: _panel_view(-1)
 	if lamp_view: _lamp_view()
@@ -489,6 +568,7 @@ func _focus():
 	if not site_mode and shell<2:
 		_member(member_index if pack_mode else (0 if member_index<0 else -1))
 		return
+	if tyre_view>=0: _wheel_view()
 	if windscreen and (driver_view or preview_wear==0):
 		_driver_lens()
 		return
@@ -509,6 +589,7 @@ func _focus():
 			zoom=exterior.y
 			game.camera.elevation=exterior.z
 		_wreck_keys()
+		_glass_controls()
 		_reframe=true
 		return
 	if not site or not site.can_focus(): return
@@ -586,9 +667,14 @@ func _wear():
 	if lamp_view and preview_wear==3: _lamp_view()
 	preview_wear+=1
 	if preview_wear>(3 if actor.air else 4):
+		var station=tyre_view
 		var angle=exterior.x if cabin else theta
 		var scale_before=exterior.y if cabin else zoom
 		_change()
+		if station>=0:
+			_wheel_view()
+			tyre_view=station
+			_wheel_text()
 		theta=angle
 		zoom=scale_before
 		return
@@ -597,16 +683,20 @@ func _wear():
 	wrecked=preview_wear==4
 	if wrecked:
 		if panel_index>=0: _panel_view(-1)
+		if tyre_view>=0: model.last_tyre=tyre_view
 		game.company.damage.wreck(model,actor)
 		model.rest_on(game.terrain)
 		if playback==0: model.fall(10.)
 		game.atmos.wreck_preview(model,playback!=0)
 		actor.vel=Vector2.ZERO
+	elif tyre_view>=0: _wheel_wear()
 	elif lamp_view: game.company.damage.apply(model,actor,false,_lamp_strike())
 	else: game.company.damage.apply(model,actor)
 	if wrecked:
 		_glass_controls()
-		_wreck_keys()
+		if tyre_view>=0: _wheel_text()
+		else: _wreck_keys()
+	elif tyre_view>=0: _wheel_text()
 	elif windscreen: _glass_text()
 	elif lamp_view: _lamp_text()
 	elif panel_index>=0: _panel_view(preview_wear-1)
@@ -647,6 +737,7 @@ func _change():
 	portrait_key.tooltip_text="Follow this person’s face."
 	member_key.caption="Next"
 	wrecked=false
+	tyre_view=-1
 	windscreen=false
 	driver_view=0
 	lamp_view=0
@@ -755,6 +846,7 @@ func _site_view(dt,real_dt):
 	cam.view(real_dt,false,motion,false,game.gfx.quality,false,guide)
 
 func _framing_range():
+	if tyre_view>=0: return 3.74
 	if driver_view: return 2.263
 	if windscreen: return 2.043
 	if lamp_view: return 5.02
@@ -863,6 +955,10 @@ func update_view(real_dt:float):
 		mark=model.body.to_global(Vector3(v.x,v.y,v.z))
 		var panel_side=1. if v.x>=0. else -1.
 		cam.bearing=actor.yaw+panel_side*(PI*.5-.19*clampf(v.z,-1.5,1.5))+theta
+	elif tyre_view>=0:
+		mark=_tyre_mark()
+		var hub=model.hubs[tyre_view]
+		cam.bearing=actor.yaw+signf(hub.x)*(PI*.5-.154*hub.z)+theta
 	elif lamp_view:
 		mark=_lamp_mark()
 		var bias=.217 if lamp_side==0 else -.217
@@ -916,6 +1012,7 @@ func _unhandled_input(event):
 			KEY_B: _phase(SiteStudy.CARRY)
 			KEY_N: _wall_cycle()
 			KEY_W: _windscreen()
+			KEY_Y: _wheel_view()
 			KEY_M: _stride()
 			KEY_D: _wear()
 			KEY_R: _restart()

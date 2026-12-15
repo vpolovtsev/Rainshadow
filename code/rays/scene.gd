@@ -38,6 +38,7 @@ var _ranged = []
 var _street_eye = Vector3.INF
 var _bound = false
 var _eye: Vector3
+var _tread_key = 0
 var _body_key = 0
 var _joints = PackedInt32Array()
 var _shapes: Array[Transform3D] = []
@@ -222,6 +223,10 @@ func _surface(mesh: Mesh, surface: int = 0) -> int:
 		var source = mesh
 		if mesh is ArrayMesh and mesh.shadow_mesh and mesh.shadow_mesh.get_surface_count() == mesh.get_surface_count():
 			source = mesh.shadow_mesh
+		if source.has_meta(&"ray_surfaces"):
+			var ready=source.get_meta(&"ray_surfaces")[surface]
+			keys[surface]=_publish(ready[0],ready[1])
+			return keys[surface]
 		# Reuse the exact CPU positions of newly draped paths and blocks.
 		# The graphics thread may still be uploading these same triangles.
 		if surface==0 and source.has_meta(&"street_surface"):
@@ -331,6 +336,19 @@ func _rigid(root: Node3D) -> void:
 				instances.append({key=part.key, pose=pose * batch.get_instance_transform(i), tint=part.tint, category=HARD})
 		else:
 			instances.append({key=part.key, pose=pose, tint=part.tint, category=HARD})
+
+	var tread=root.get_node_or_null(^"LooseTreads")
+	if not tread or not tread.is_visible_in_tree() or not tread.ready_pose: return
+	var distance=_eye.distance_squared_to(root.global_position)
+	if distance>108.*108.: return
+	if not _tread_key:
+		var box=BoxMesh.new()
+		box.size=Vector3.ONE
+		var data=box.get_mesh_arrays()
+		_tread_key=_publish(data[Mesh.ARRAY_VERTEX],data[Mesh.ARRAY_INDEX])
+	var pose=tread.global_transform
+	for frame in tread.chords(distance>34.*34.):
+		instances.append({key=_tread_key,pose=pose*frame,tint=Color(.029,.024,.021),category=HARD})
 
 func _actor(root, sample) -> void:
 	if sample.kind >= 2:

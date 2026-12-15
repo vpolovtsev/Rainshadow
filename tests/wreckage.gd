@@ -180,7 +180,6 @@ func exercise():
 			if unit.body.has_node("Cabin"):
 				if _skin(unit,source): panels+=1
 				if not skins.has(unit.sheet): skins[unit.sheet]=_limits(unit.sheet)
-				if _casing(unit): contacts+=1
 				glass+=1
 				var interior=unit.body.get_node("Cabin").mesh
 				windows+=interior.get_meta("windows")
@@ -258,6 +257,7 @@ func exercise():
 			unit.rest_on(self)
 			unit.fall(15.)
 			settled=settled and cluster.finished and end==_pose(unit)
+			if not unit.belts and _casing(unit): contacts+=1
 			var clone=_spawn(fleet,e)
 			damage.wreck(clone,e)
 			clone.rest_on(self)
@@ -281,7 +281,7 @@ func exercise():
 			cut=false
 			unit.rest_on(self)
 			reset=reset and _pose(unit)==end
-			cluster.replay(self)
+			unit.replay(self)
 			continuous=continuous and _pose(unit)==release
 			for item in cluster.pieces:
 				continuous=continuous and not item.node.has_meta(&"rest_mesh")

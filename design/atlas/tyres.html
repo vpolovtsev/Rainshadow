@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" class="roadside">
+<!-- [FICTIONAL] Original game vehicles, materials and motion. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Off the rim</title>
+<link rel="stylesheet" href="comparison.css">
+<link rel="stylesheet" href="reel.css">
+<link rel="stylesheet" href="native.css">
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Off the rim</h1></div><span class="meta">High &nbsp; · &nbsp; Seed 17091 &nbsp; · &nbsp; 3840 × 2160</span></header>
+<main>
+<section>
+<nav aria-label="View mode"></nav>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<img id="macro" alt="">
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Current</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+<div class="help">
+<button id="zoom" aria-pressed="false">See detail</button>
+<div id="map" hidden role="group" tabindex="0" aria-label="Image navigator. Drag or use the arrow keys to move the crop."><img alt="" draggable="false"><span id="bounds"></span></div>
+<p id="hint">Drag the divider to compare. Double-click an area to inspect it at one image pixel per CSS pixel.</p>
+</div>
+<details id="reel">
+<summary>Watch four wheel studies &nbsp; · &nbsp; 18.9 s, silent</summary>
+<div id="clips"><button data-time="0">Truck &nbsp; 0:00</button><button data-time="5.3">Crossing &nbsp; 0:05</button><button data-time="9.6">Van &nbsp; 0:09</button><button data-time="13.9">Follow &nbsp; 0:13</button></div>
+<video id="release" controls preload="metadata" playsinline aria-label="Three wheels lose pressure and break free on city streets. The final shot follows a rolling tyre from the viewer." src="tyres/roll.mp4"></video>
+</details>
+</section>
+<aside>
+<div id="scenes" aria-label="Wheels before, during and after release"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit"><strong>In the game</strong> &nbsp; Open F4, choose a wheeled unit and press Y. R selects another wheel. D adds damage. After release, R replays the motion and D replaces the vehicle.</p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener"></a> &nbsp; <a id="rightFile" target="_blank" rel="noopener"></a> &nbsp; <a id="photoFile" target="_blank" rel="noopener" hidden></a></p>
+</aside>
+</main>
+<footer><p>1–9 View &nbsp; · &nbsp; Hold B for the first image &nbsp; · &nbsp; Z Detail</p><a href="salvage.html">Loose panels</a><a href="yards.html">Yards</a><a href="index.html">Landscapes</a><a href="../TYRES.md">Sources and field notes</a></footer>
+<script>
+const folder='tyres',files=[0,1],modes=['Split','Earlier','Current','Detail','Detail','Detail']
+const views=[
+ ["axle-first","Rim","Inside the wheel","The bolt heads sit on separate washers. The holes go through the dish. Look for a narrow stem near the inner lip and shallow letters around the sidewall.",0.488,0.58],
+ ["axle-low","Flat","A shorter sidewall","The rear hub has dropped and the lower shoulder has spread across the road. The wheel to its right still has a round shoulder.",0.493,0.779],
+ ["axle-bounce","Drop","Two wheels let go","The rear wheel has tipped onto one shoulder. The tread beside it has opened along one seam. Cloth falls clear of the bed.",0.377,0.722],
+ ["axle-strip","Strip","A fold beside the rim","The loose strip can turn underneath itself. Look at the folds in the raised blocks, then at the dark interior of the complete wheel to the left.",0.577,0.694],
+ ["wheel-first","Front","A different profile","The same tread fits a shorter vehicle. Look along the top shoulder for three interlocking rows and the rounded outer edges of the blocks.",0.446,0.476],
+ ["wheel-bounce","Lean","An oblique landing","The shoulder touches first. The wheel leans and turns on the uneven road while the broken body sinks behind it.",0.403,0.698],
+ ["wheel-strip","Fold","Doubled over","The split tread has folded back on itself beside the crossing. Follow the outside row of blocks into the bottom of the cut.",0.532,0.617],
+ ["van-bounce","Van","Rolling past the drain","The rear tyre rolls toward the kerb as the bag, cover and sheet metal come down. The strip by the front wheel has unfolded across the broken ground.",0.287,0.759],
+ ["van-late","After","On a broken surface","The ring, rolled bag and loose tread meet different parts of the slope. The van leans on the rims that stayed behind.",0.516,0.804]
+]
+const pairs=views.map(([key])=>[key+'-old',key+'-new','Earlier','Current'])
+const angles={
+ 0:[["study-deck","Viewer","Move in close","Use Tyres to frame one wheel. The readout identifies the side and station. The wheel button returns to the whole model.",0.129,0.821],
+    ["study-roll","Motion","Against the road","Look for the different angles of the lettering, the fasteners and the openings. The lowest tread blocks meet the road.",0.495,0.595]],
+ 1:[["study-nick","First","The first mark","One section of the tyre creases while the wheel turns. The cab keeps moving.",0.502,0.583],
+    ["study-flat","Second","Under load","A second edit on the same wheel brings the hub closer to the contact patch. The upper arc is still round.",0.498,0.775]],
+ 2:[["axle-wide","Before","Along the axle","The first edit has left the last wheel low. Compare the clearance between the arches and the tyre shoulders.",0.379,0.596],
+    ["axle-cut","Held","The first instant","The surface below the truck has given way. The hub still has its original paint. The cab, cloth and wheels have yet to fall.",0.411,0.653],
+    ["axle-lift","Lift","Above the rear axle","Follow the back wheel out from under the bed. The tread beside it opens along one seam. The sides of the canvas have risen above the rails.",0.428,0.733]],
+ 3:[["axle-rim","Rear","An open centre","The tyre has rolled off the metal dish. The hole through the centre shows the hollow inner shoulder.",0.503,0.763],
+    ["axle-late","Wide","At rest in the cut","Two bands have come to rest beneath the truck. The remaining wheels sit lower. The torn canvas has landed beyond the cab.",0.424,0.807]],
+ 4:[["wheel-low","Load","Sitting low","The front rim on the near side has gone down. Part of the tread now lies flat against the road.",0.478,0.75],
+    ["wheel-lift","Fall","Clear of the arch","The loose wheel is upright for a few frames. The sheet above it has turned into the light.",0.361,0.683],
+    ["dish","Hub","Only the paint","A fourth subject shows a scrape in the centre of the metal cap. This mark turns with the wheel and leaves the shoulder round.",0.505,0.556]],
+ 5:[["wheel-rim","Bead","A bare rim","The tilt of the metal follows the new road. The tread in front lies on its side with the moulded face turned upward.",0.475,0.549],
+    ["wheel-late","Rest","After the wobble","The opening of the tyre is now visible from above. The neighbouring strip remains caught against the rise in the road.",0.495,0.758]],
+ 6:[["study-fall","Follow","The wheel in motion","The viewer stays on the same wheel when it comes loose. The vehicle appears to slide away behind it.",0.498,0.583],
+    ["study-rest","Rest","Beside the road","The camera follows the last movement as the wheel settles. Press R in the viewer to watch it again.",0.52,0.58]],
+ 7:[["van-first","Rear","Inside the arch","The rear wheel and the covered box catch the sun. A dark curved gap separates the tread from the edge of the body.",0.519,0.432],
+    ["van-cut","Held","An edited road","Freeze on the cut. The rigid sheet still covers the load and both near wheels retain the earlier paint.",0.451,0.649],
+    ["van-lift","Lift","Look below the cargo","The rear tyre comes loose as a ring, the front as an open strip. The rigid panels, bag and loose rubber begin at different heights.",0.481,0.661]],
+ 8:[["van-rim","Metal","What stays attached","Each opening still goes through the rim. A dark fringe lies around the lip where the tyre has come away.",0.488,0.592],
+    ["van-strip","Liner","At the cut end","The outer blocks lie against the broken road. Follow the line of the inner layer to the loose strands at the left end.",0.394,0.721]]
+}
+const section=i=>["Truck · Rear wheel","Truck · Rubber","Truck · Release","Truck · Loose tread","Crossing · Shoulder","Crossing · Motion","Crossing · In the cut","Van · Side panels","Van · Ground"][i]
+const dividers=[48,48,33,54,46,37,48,34,45]
+</script>
+<script src="pairs.js"></script>
+<script src="comparison.js"></script>
+<script src="native.js"></script>
+<script src="reel.js"></script>
+</html>

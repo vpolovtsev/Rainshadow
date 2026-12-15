@@ -177,8 +177,30 @@ func apply(root,e,dead=false,study_mark=Vector4.ZERO):
 				var value=shell.get_instance_shader_parameter(key)
 				if value!=null: root.wipers.set_instance_shader_parameter(key,value)
 		var burnout=smoothstep(.47,1.,loss)
+		if not root.belts and not dead:
+			burnout*=.71
+			root.wheel_loss=burnout
+			# A low scuff from regular play can catch one wheel. The viewer
+			# and Sandbox use their own exact model-space contacts.
+			if paint.is_empty() and study_mark.w==.0 and strikes>0 and state.get("scuffed",-1)!=strikes:
+				state.scuffed=strikes
+				_rubber(root,state.local,loss)
 		root.wheels.set_instance_shader_parameter("burnout",burnout)
 		if root.belts: root.belts.set_instance_shader_parameter("burnout",burnout)
+
+static func _rubber(root,point:Vector3,loss:float):
+	var local=root.body.transform*point
+	var closest=.0
+	var chosen=-1
+	var phase=.0
+	for i in root.hubs.size():
+		var q=root._hub_transform(root.hubs[i]).affine_inverse()*local
+		var d=absf(Vector2(q.y,q.z).length()-.89)+.34*absf(q.x-.37)
+		if d<.72 and (chosen<0 or d<closest):
+			chosen=i
+			closest=d
+			phase=atan2(q.z,q.y)/TAU
+	if chosen>=0: root.scuff_tyre(chosen,phase,.19+.57*loss)
 
 static func contact(root) -> Vector3:
 	if root.has_meta("surface_wear"):
@@ -190,9 +212,10 @@ func wreck(root,e):
 	apply(root,e,true)
 	if not e.air:
 		# Leave the carriage free to follow the ground under each axle.
+		var prior=root.body.transform
 		root.body.rotation=Vector3(.04*sin(e.id*3.18),.086*sin(e.id*5.37),.095*cos(e.id*1.6))
 		root.body.position.y=-.087
-		root.retire()
+		root.retire(prior)
 	else:
 		if e.kind == 8:
 			root.main.hide()

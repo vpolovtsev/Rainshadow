@@ -91,47 +91,39 @@ class Detail:
 
 
 def wheel(rubber):
+    if rubber:
+        from tyre import build
+        build()
+        return
     art = Detail()
     tire = rgb('353331')
     rim = rgb('827861')
     steel = rgb('696962')
     dark = rgb('292822')
     # Unit radius and unit width; both sets share the positive-X outer face convention.
-    side = .54 if rubber else .72
+    side = .72
     # The dark inner return bridges the daylight crack to the sprung body. Leave
     # some shadow in the deep dish, and run two fine raised beads around the rubber.
-    back = -1.76 if rubber else -.86
+    back = -.86
     layers = [(back,0,dark),(back,.17,dark),(-.60,.19,dark),(-.46,.28,dark),
               (-.46,.57,dark),(-.45,side,tire),(-.5,side+.09,tire),
-              (-.49,.90,tire),(-.40,.949 if rubber else 1.,tire),(.4,.949 if rubber else 1.,tire),
+              (-.49,.90,tire),(-.40,1.,tire),(.4,1.,tire),
               (.497,.91,tire),(.506,.89,tire*1.29),(.5,.875,dark),(.508,.857,tire*1.1),
               (.501,side+.105,tire),(.488,side+.09,dark),(.49,side+.067,tire),
               (.45,side+.02,tire),(.46,side+.015,dark),(.498,side,rim),(.498,side-.029,steel),
               (.437,side-.05,rim),(.297,side-.13,rim*.62),(.296,.305,rim*.44),(.44,.235,rim),
               (.445,.21,rim*1.04),(.464,.18,dark),(.52,.17,rim),(.565,.155,rim),(.565,0,rim)]
-    art.turned((0,0,0),layers,48 if rubber else 30)
-    for i in range(10 if rubber else 8):
-        angle = i*tau/(10 if rubber else 8)
+    art.turned((0,0,0),layers,30)
+    for i in range(8):
+        angle = i*tau/8
         y,z = cos(angle),sin(angle)
         art.rod((.437,y*.21,z*.21),(.478,y*.21,z*.21),.024,steel*1.24,6)
-        rad = .35 if rubber else .46
-        art.rod((.295,y*rad,z*rad),(.337,y*rad,z*rad),.047 if rubber else .083,dark,9)
-    if rubber:
-        for i in range(32):
-            for row in (-1,0,1):
-                angle = (i+.28*row+.059*sin(i*2.61))*tau/32
-                orient = Rotation.from_euler('yx',[.318*row if row else -.29,angle]).as_matrix()
-                y,z = cos(angle),sin(angle)
-                xyz = (row*.308,.956*y,.956*z)
-                art.case(xyz,(.297,.083,.136),tire*(.95+.088*sin(2.81*i+row)),.023,orient)
-            if i%8<5:
-                art.case((.509,.741*y,.741*z),(.012,.066,.083),tire*1.24,.005,
-                         Rotation.from_euler('x',angle).as_matrix())
-    else:
-        for i in range(8):
-            theta = (i+.5)*tau/8
-            art.rod((.331,.45*cos(theta),.45*sin(theta)),(.391,.45*cos(theta),.45*sin(theta)),.033,steel,6)
-    out = Exhibit('tyre' if rubber else 'roller')
+        rad = .46
+        art.rod((.295,y*rad,z*rad),(.337,y*rad,z*rad),.083,dark,9)
+    for i in range(8):
+        theta = (i+.5)*tau/8
+        art.rod((.331,.45*cos(theta),.45*sin(theta)),(.391,.45*cos(theta),.45*sin(theta)),.033,steel,6)
+    out = Exhibit('roller')
     art.surface(out,'wheel',False)
     out.write()
 

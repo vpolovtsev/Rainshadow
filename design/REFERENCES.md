@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Tyres and axles.** [Twenty-seven photographs and three videos](../reference/tyres/SOURCES.txt) cover the tyre contact area, torn belts, exposed wire, rolling, wobble and residue from wet ground. [Look at the same streets](atlas/tyres.html), [watch the wheels settle](atlas/tyres/roll.mp4) or [review the animation and source times](TYRES.md).
+
 **[FICTIONAL] Gardens and service yards.** [Forty-five photographs and seven clips](../reference/yards/SOURCES.txt) cover storage behind buildings, stacked timber, the end of a roll, a plant bed, parking paint, cloth in motion and snow around a shed. [Compare the streets](atlas/yards.html), [watch four cuts](atlas/yards/release.mp4) or [see the reference times and model notes](YARDS.md).
 
 **[FICTIONAL] Sky and valley.** [Nineteen photographs, four clips, seven HDR skies and a lunar map](../reference/sky/SOURCES.txt) show where bands of mist end, how light changes on low clouds and how a treeline breaks up a crest. [Over the ridge](SKY.md) links the source times, the [paired game frames](atlas/skyline.html) and the [three time-lapses](atlas/skyline/day.mp4). The Windows build includes the rendered fields and the credit list. The observational footage stays in the local study collection.

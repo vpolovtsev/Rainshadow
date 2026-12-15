@@ -16,6 +16,11 @@ import win32gui as gui
 ROOT = Path(__file__).resolve().parents[1]
 # Name -> width, height, fixed simulation Hz (0 = real time), in-player switches.
 SCENES = {
+    'native-tyres': (3840, 2160, 0, '--tyres --time-tyres'),
+    'tyres': (1280, 720, 30, '--tyres --short'),
+    'tyres-1080': (1920, 1080, 30, '--tyres'),
+    'tyres-2160': (3840, 2160, 30, '--tyres'),
+    'tyres-film': (1920, 1080, 30, '--tyres --motion'),
     'yards': (1280, 720, 30, '--yards --short'),
     'yards-1080': (1920, 1080, 30, '--yards'),
     'yards-2160': (3840, 2160, 30, '--yards'),
@@ -144,7 +149,7 @@ def replay(scene, name, source=False):
         if hz:
             command += ['--fixed-fps', str(hz)]
         command += ['--', '--inspect-field', '--set=' + name, *switches.split()]
-        deadline = time.monotonic() + (360 if '--yards' in switches or '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
+        deadline = time.monotonic() + (360 if '--tyres' in switches or '--yards' in switches or '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
         with (dest / 'console.out').open('wb') as log, subprocess.Popen(
                 command, cwd=ROOT if source else player, env=env, stdout=log, stderr=subprocess.STDOUT,
                 creationflags=subprocess.CREATE_NO_WINDOW) as child:

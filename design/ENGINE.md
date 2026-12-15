@@ -8,6 +8,26 @@ Open the [reflection comparison](atlas/lighting.html) from a local checkout. Mov
 
 [Compare the camera profiles](atlas/optics.html). [Lens settings and measurements](OPTICS.md) cover the native camera and the same six views through four treatments.
 
+## [FICTIONAL] Wheel impacts
+
+[Compare the same street views](atlas/tyres.html) and see [how loose rubber and metal are animated](TYRES.md). Two new processes ran the exported Windows player on the RTX 5090 at native 3840 × 2160, High, 2× MSAA, Balanced indirect light, Screen reflections, seed 17091. The uncapped Sandbox test uses the normal camera and a single Ruin edit on a fresh subject at each stop. The first vehicle in each process pays for any resources still missing after load. Each pair lists the first and second run in that order.
+
+| Subject | Median before, 28 frames (ms) | Peak from click, 18 frames (ms) | Following median, 140 frames (ms) | Following p95 (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Truck | 9.19 / 10.07 | 24.25 / 23.25 | 10.58 / 10.59 | 11.48 / 11.35 |
+| Crossing | 10.51 / 10.53 | 16.00 / 14.06 | 12.47 / 12.52 | 13.33 / 13.35 |
+| Van | 9.38 / 9.20 | 12.49 / 14.94 | 10.23 / 10.35 | 11.43 / 11.07 |
+
+The truck still exceeded a 16.67 ms frame in both runs. No frame in the subsequent 140-frame windows exceeded 15 ms. These are short local measurements. Hardware, background load, camera and scene density matter. Open `captures/release74-native-tyres/run.txt` and `captures/repeat74-native-tyres/run.txt` for the individual intervals and engine counters. Reproduce with `python -B pipeline/inspect_player.py native-tyres --name verify-wheel-time`.
+
+### Development measurements
+
+A source run with temporary timers reached 166.20 ms on the first truck. Of that, 85.46 ms passed in the retirement call and 29.32 ms in lighting preparation. The game now draws a single model behind the opaque startup screen for one frame and builds the wheel picking triangles there. The model never enters the match. The lighting pass reads a compressed copy of 428 rigid surfaces with 747,414 positions instead of requesting those arrays from the renderer during impact. A source check compares each point and index to the visible mesh. The loose band uses short moving segments around its centreline.
+
+In a later instrumented run, retirement took 2.36 ms and lighting preparation took 8.80 ms. First-impact surface compilations fell from 48 to 24. These timers were removed for the release. Their individual values include waits on other work and cannot predict the player frame time.
+
+For a source-to-source comparison, the same replay drove the release 73 art and the final release 74 tree from the portable editor. The first truck peaked at 114.62 and 89.22 ms with the earlier art, then at 27.60 and 23.66 ms with the new art. The crossing peaked at 31.39 / 30.50 ms earlier and 15.68 / 14.74 ms later. The van peaked at 24.16 / 27.20 ms earlier and 18.37 / 13.47 ms later. The earlier van also had one 121.66 ms frame in the following window. Before the truck, median frame intervals were 12.46 / 13.78 ms earlier and 9.16 / 9.39 ms later. The different baseline speeds mean this comparison cannot isolate the contribution of the loading changes. The local capture prefixes are `prior74`, `warm74`, `after74` and `steady74`, all with the suffix `-native-tyres`.
+
 ## [FICTIONAL] Yard impacts
 
 [Compare the five landscapes](atlas/yards.html) or read the [garden and service yard notes](YARDS.md). The same Windows PC ran the two packaged players consecutively on High, native 3840 × 2160, RTX 5090, 2× MSAA, Balanced indirect light and Screen reflections. Both runs used seed 17091 and no frame cap. The populated run sampled 600 frames. The other views sampled 96 apiece. The camera moves during measurement.

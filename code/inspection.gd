@@ -165,6 +165,7 @@ func run(app):
 		await _sandbox()
 	if "--frames" in args: await _freeze_test()
 	if "--bays" in args: await preload("res://code/inspection/bays.gd").new().run(self)
+	if "--tyres" in args: await preload("res://code/inspection/tyres.gd").new().run(self)
 	if "--scrap" in args: await preload("res://code/inspection/scrap.gd").new().run(self)
 	if "--yards" in args: await preload("res://code/inspection/yards.gd").new().run(self)
 	if "--skyline" in args: await preload("res://code/inspection/skyline.gd").new().run(self)
@@ -202,7 +203,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--yards" in args or "--skyline" in args or "--corners" in args or "--streets" in args or "--tailoring" in args or "--lenses" in args or "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
+		elif "--tyres" in args or "--yards" in args or "--skyline" in args or "--corners" in args or "--streets" in args or "--tailoring" in args or "--lenses" in args or "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:
@@ -1164,7 +1165,7 @@ func _glass_controls(s):
 	await key(KEY_L)
 	check(s.lamp_view==1 and s.preview_wear==3 and not s.windscreen,"inspect damaged lamps")
 	await key(KEY_D)
-	check(s.wrecked and not s.lamp_view and not s.windscreen and not s.windscreen_key.visible and not s.lamp_key.visible and not truck.lamps.visible and not truck.wipers.visible and not truck.driver and s.help.visible,"wreck retires lamps and glass lens")
+	check(s.wrecked and not s.lamp_view and not s.windscreen and s.windscreen_key.caption=="Cab" and s.lamp_key.caption=="Replay" and s.tyre_key.visible and s.action_key.caption=="Reset" and not truck.lamps.visible and not truck.wipers.visible and not truck.driver,"wreck retires lamps and glass and opens the replay controls")
 	await key(KEY_D)
 	check(not s.wrecked and s.windscreen_key.visible and s.model.wipers.visible,"replacing the wreck restores fittings")
 	await key(KEY_L)

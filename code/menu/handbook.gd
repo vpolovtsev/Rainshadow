@@ -60,7 +60,7 @@ const PAGES = [
 	],
 	[
 		["F4   /   Model studies", "On foot use M for pace, C for a portrait, G for a pack and R to switch. Right-drag to pan or right-click to centre."],
-		["Tab   /   1–4", "Tab cycles subjects. 1–4 selects a force. On wheels try L for lights, W for glass or W then C for a driver. R turns."],
+		["Tab   /   1–4", "Tab cycles subjects. 1–4 picks a force. On wheels use L for lights, W for glass, W then C for a driver or Y for tyres. R cycles."],
 		["Drag   /   Wheel", "Drag to orbit and scroll to zoom. T opens terrain. Try Single then Soil for the rim or Trees then Break for the stump."],
 		["D   /   Damage", "D steps through cuts, wear or collapse. It changes the subject in Cover, Tracks and Pools, and the pace in Boots."],
 		["Build   /   Fortify", "L follows a lift. Entry follows a group. Fortify adds cover. K shows wall damage. N changes walls."],

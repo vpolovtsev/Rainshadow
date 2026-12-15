@@ -2,6 +2,7 @@ extends RefCounted
 # [FICTIONAL] Presentation rig, movement and surface response use game values.
 
 const Surface = preload("res://code/terrain/ruts.gd")
+const Metal=preload("res://code/column/metal.gd")
 const Ride = preload("res://code/column/ride.gd")
 const FINISH = preload("res://code/column/finish.gdshader")
 const Cab=preload("res://code/column/driver.gd")
@@ -117,9 +118,13 @@ func _seating(profile,key:int,donor:int):
 		return Cab.Trim.plan(donor,key%10,i,pane,far_glass)
 	return {}
 
+static var mould:ImageTexture
+
 func _rolling(coat: Array) -> ShaderMaterial:
 	var mat = ShaderMaterial.new()
 	mat.shader = ROLLING
+	if not mould: mould=ImageTexture.create_from_image(preload("res://assets/units/column/salvage/mould.res"))
+	mat.set_shader_parameter(&"mould",mould)
 	mat.set_shader_parameter(&"sediment",Surface.grain())
 	mat.set_shader_parameter("grain", ENAMEL)
 	mat.set_shader_parameter("enamel", Color(coat[0]))
@@ -144,11 +149,11 @@ func _profile(key: int) -> Dictionary:
 				profile.springs=profile.finishes[j]
 				break
 	profile.panels=preload("res://code/column/panels.gd").new(key)
-	profile.salvage=load(ART+"salvage/body%d.res"%key)
+	profile.salvage=Metal.load_part("body%d"%key)
 	if not tracked:
 		profile.seat=_seating(profile,key,donor)
-		profile.sheet=load(ART+"salvage/sheet%d.res"%donor)
-		profile.casing=load(ART+"salvage/rim.res")
+		profile.sheet=Metal.load_part("sheet%d"%donor)
+		profile.casing=Metal.load_part("rim")
 	profile.rim.set_shader_parameter("pneumatic", not tracked)
 	if tracked:
 		profile.shoe = _mesh("shoe")
@@ -156,6 +161,20 @@ func _profile(key: int) -> Dictionary:
 		Ride.make_contour(profile)
 	profile.contact = Ride.contact_map(profile)
 	return profile
+
+# [FICTIONAL] Trigger the shared loose trim and tyre pipelines once
+# under the loading sheet. Never add this body to the simulation.
+class LevelFloor:
+	func height(_pos:Vector2) -> float: return .0
+
+func prepare_wreck(parent:Node):
+	var hidden=spawn({design=9,faction=2,id=0})
+	hidden.position.z=-9.
+	parent.add_child(hidden)
+	hidden.retire()
+	hidden.rest_on(LevelFloor.new())
+	await RenderingServer.frame_post_draw
+	hidden.queue_free()
 
 func spawn(e: Dictionary) -> Node3D:
 	var key = e.design * 10 + e.faction
