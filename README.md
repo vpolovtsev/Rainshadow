@@ -6,6 +6,8 @@ Choose **Sandbox** or press **F8** at deployment for an open test field. Use Uni
 
 Use **C** after a Sandbox edit to inspect the point you clicked. Press it again to see the surroundings and once more to return. **K** holds a column of smoke still while you orbit. **F9** moves the sun and **F7** switches automatic night vision. [Watch the fire rise](design/atlas/plumes/lift.mp4), [compare the 4K views](design/atlas/plumes.html) or [read the notes](design/PLUMES.md).
 
+To inspect a recorded animation, open [Under the smoke](design/atlas/plumes.html) from a local checkout and expand **Watch the smoke rise**. The bar under the film lets you step in either direction or play at quarter, half or full speed. With the film or its controls focused, use **comma** and **period** to step. The highlighted chapter follows the shot as you scrub.
+
 To follow a tyre, open **F4**, pick a wheeled unit and press **Y**. **R** selects the next wheel. **D** adds damage. After the wheel comes loose, **R** replays the fall and **D** resets the model. In **F8**, try Light on a metal hub, Heavy on the rubber and Ruin on that wheel. [Watch the sequence](design/atlas/tyres/roll.mp4), [compare the 4K views](design/atlas/tyres.html) or [read about the wheel models](design/TYRES.md).
 
 Open **F4** or **F8** and press **F9** for the daylight strip. Use **[** and **]** to move one minute or hold **Shift** to move 15. In the Sandbox, **Run sun** resumes the selected cycle. [Compare five landscapes at 4K](design/atlas/skyline.html), [watch sunrise and sunset](design/atlas/skyline/day.mp4) or [read about the sky and mountains](design/SKY.md).

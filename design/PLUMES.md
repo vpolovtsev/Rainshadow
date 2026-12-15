@@ -4,6 +4,8 @@
 
 [![A dark column above a truck at a city crossing](atlas/plumes/column-new.webp)](atlas/plumes.html)
 
+In the local viewer, open **Watch the smoke rise** and choose **Lift**. At **0.25×** you can follow a bright fold until the upper smoke cuts it off. Use **−1 frame** or **+1 frame** to pause and step. The count is one-based and covers the full film. **Comma** and **period** work inside the playback controls.
+
 ## Follow one edit
 
 [FICTIONAL] Open **Sandbox** with **F8**. Place a truck on a road, press **F** and choose **Ruin**. Shift-click the truck. Keep the first frame or press **period** to step forward. Play a few seconds with **K**, then freeze again.

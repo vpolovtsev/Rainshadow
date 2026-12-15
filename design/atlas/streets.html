@@ -5,27 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rainshadow · Street lights and wires</title>
 <link rel="stylesheet" href="comparison.css">
-<style>
-.photo #images,figure:not(.photo) #macro{visibility:hidden}
-nav button{font-size:15px;padding:.67em .93em}
-nav button:nth-child(4){margin-left:7px}
-aside img{aspect-ratio:2.4}
-aside span{padding:4px 7px}
-#old,#new{max-width:46%}
-#macro{visibility:hidden}
-.photo #macro{visibility:visible}
-@media(min-width:1280px){aside div{grid-template-columns:repeat(3,1fr)}aside img{aspect-ratio:1.42}}
-@media(max-width:570px){#old,#new{font-size:10px}}
-nav button:nth-child(n+4){border-bottom-color:var(--rust)}
-.credit strong{color:#e5e9df}
-details{margin-top:16px;border-top:1px solid var(--rule);padding-top:12px}
-summary{cursor:pointer;color:var(--mint);font-size:18px}
-summary:focus-visible{outline:2px solid var(--rust)}
-#clips{margin:12px 0;display:flex;gap:4px;flex-wrap:wrap}
-#clips button{font-size:15px;flex:auto}
-video{display:block;aspect-ratio:16/9;width:100%;background:#071012}
-@media(max-width:570px){nav button{flex-grow:1}nav button:nth-child(4){margin-left:0}}
-</style>
+<link rel="stylesheet" href="reel.css">
+<style>@media(min-width:1280px){aside img{aspect-ratio:1.42}}</style>
 <link rel="stylesheet" href="native.css">
 <header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Street lights and wires</h1></div><span class="meta">High &nbsp; · &nbsp; Seed 17091 &nbsp; · &nbsp; 3840 × 2160</span></header>
 <main>
@@ -125,22 +106,5 @@ function focusPoint(){
 </script>
 <script src="comparison.js"></script>
 <script src="native.js"></script>
-<script>
-const reel=get('reel'),clip=get('release')
-reel.addEventListener('toggle',()=>{if(!reel.open)clip.pause()})
-for(const chapter of get('clips').children)chapter.onclick=()=>{
- clip.currentTime=Number(chapter.dataset.time)
- clip.play().catch(()=>clip.focus())
-}
-function guide(){
- if(detail)get('hint').textContent='Drag in the small view or focus it and use the arrow keys to move.'
- else if(frame.classList.contains('split'))get('hint').textContent='Drag the divider to compare. Double-click to see the original pixels.'
- else get('hint').textContent='Double-click an area to inspect it at full resolution. Hold B to see the first view.'
-}
-frame.addEventListener('viewchange',guide)
-zoom.addEventListener('click',guide)
-frame.addEventListener('dblclick',guide)
-document.addEventListener('keydown',guide)
-guide()
-</script>
+<script src="reel.js"></script>
 </html>
