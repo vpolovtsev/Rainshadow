@@ -2,10 +2,11 @@ extends Node3D
 # [FICTIONAL] RTS world clock, event timing and visual effects use game assumptions.
 
 const Book = preload("res://code/book.gd")
+const Optics=preload("res://code/optics.gd")
 const SkyClock=preload("res://code/sky_clock.gd")
 const STEP = 1./30.
 const DEFAULTS = {quality=1,bounce=1,sun_rays=true,reflections=1,mist=true,
-	night_vision=true,vsync=false,fullscreen=false,fps=false,limit=120,volume=.72,bank=0,motion=true}
+	night_vision=true,vsync=false,fullscreen=false,fps=false,limit=120,volume=.72,bank=0,motion=true,optics=Optics.FIELD}
 const MODULES = ["terrain","hamlet","growth","people","column","flight","drones","atmos","port","daylight","survey","menu","desk","reticle","company","match","controls","camera"]
 var cfg = {faction=0,region=0,weather=1,light=1,day_minutes=SkyClock.DEFAULT,seed=17091,players=2,ffa=false}
 var gfx = DEFAULTS.duplicate()
@@ -93,6 +94,7 @@ func _ready():
 		for k in gfx: gfx[k] = saved.get_value("display",k,gfx[k])
 		# On older installations false/true means Off/Screen.
 		gfx.reflections = reflection_mode(gfx.reflections)
+		gfx.optics = Optics.saved(gfx.optics)
 	_window()
 	_opening()
 	# The script compiler recursively resolves dependent scenes. Requesting
@@ -110,6 +112,8 @@ func _ready():
 	camera = _attach("camera",self)
 	lighting = _attach("daylight",self)
 	lighting.quality(gfx)
+	camera.profile=gfx.optics
+	lighting.shutter.profile=gfx.optics
 	var people = _libraries.people.new()
 	var column = _libraries.column.new()
 	var flight = _libraries.flight.new()
@@ -217,6 +221,11 @@ func _window():
 
 func _settings(patch):
 	gfx.merge(patch,true)
+	if patch.has("optics") or patch.has("quality"):
+		gfx.optics=Optics.saved(gfx.optics)
+		camera.profile=gfx.optics
+		lighting.shutter.profile=gfx.optics
+		camera.refresh_lens(gfx.quality)
 	if "fullscreen" in patch or "vsync" in patch or "limit" in patch: _window()
 	if "quality" in patch or "bounce" in patch or "sun_rays" in patch or "reflections" in patch or "mist" in patch:
 		lighting.quality(gfx)
@@ -472,6 +481,10 @@ func action(key:String,value=null):
 			elif mode=="pause": mode = "play"
 			elif mode=="end": _load_field(true)
 		"resume": mode = "play"
+		"cycle_optics":
+			if gfx.quality>0: _settings({optics=(gfx.optics+1)%Optics.NAMES.size()})
+			if mode=="play":
+				_message("Lens   /   "+Optics.NAMES[gfx.optics] if gfx.quality>0 else "Lens   /   Clear in Fast",1.35)
 		"gfx": _settings(value)
 		"reset_gfx": _settings(DEFAULTS)
 		"speed": speed = value
@@ -631,7 +644,7 @@ func _process(raw_delta:float):
 	# Only the moving inspection lens pays for a velocity pass. A pause,
 	# clean still, or normal command overview must remain tack sharp.
 	var tracing = studies.playback > 0 if studies else playing and camera.follows and not held
-	var expose_motion = gfx.motion and gfx.quality > 0 and tracing and camera.span < 74.
+	var expose_motion = gfx.motion and gfx.quality > 0 and tracing and camera.can_expose()
 	if lighting.shutter.enabled != expose_motion:
 		lighting.shutter.enabled = expose_motion
 		lighting.develop.enabled = expose_motion

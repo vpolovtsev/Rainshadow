@@ -51,12 +51,12 @@ const PAGES = [
 	],
 	[
 		["F5   /   Graphics", "Fast uses FXAA, High uses 2× MSAA and Cinematic uses 4× MSAA. All three render at native resolution."],
-		["Lighting", "Fast skips all four effects without clearing your choices. High and Cinematic share the same lighting settings."],
+		["O   /   Lens", "Clear keeps every distance sharp. Field uses short exposures. Cinema softens backgrounds. Fast always uses Clear."],
 		["Hardware tracing", "Ray tracing powers indirect light, sun shadows and Hybrid reflections. Unavailable choices are dimmed."],
 		["Indirect light", "Light picks up color as it bounces off surfaces. Try Balanced before Full to save GPU time."],
 		["Sun shadows", "Trace the path of sunlight to cast shadows. Switch this off to use standard shadows instead."],
 		["Reflections & fog", "Screen reflects visible surfaces. Hybrid adds nearby objects outside the view. Fog scatters light in the air."],
-		["Compare settings", "Turn on the FPS counter and compare the same view. V-sync and a frame limit can hide differences in frame rate."],
+		["Camera motion", "Still turns off drift and motion blur. Press O in a match or model study to cycle lenses. Fast keeps your choices."],
 	],
 	[
 		["F4   /   Model studies", "At deployment press F4. On foot use M for pace, C for a portrait or the group, and R for the next person."],

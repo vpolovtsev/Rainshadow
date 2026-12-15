@@ -4,6 +4,8 @@ Rainshadow is an offline Windows RTS built with Godot 4.8 and Vulkan. Choose a f
 
 Choose **Sandbox** or press **F8** at deployment for an open test field. Use Units, Structures or Scenery to place a formation, build a facility or lay out a street. **R** turns the preview. With infantry selected, **G** enters a house and **U** fortifies it. Press **F** to fire. Choose Light, Heavy or Ruin and click anywhere on the field. Ctrl-click reaches the ground. **Shift-click** freezes the first impact. **Period** advances one 30 Hz step, **K** resumes or freezes the field and **J / L** change playback speed. The camera stays live. **P** pauses, resets or changes setup. See the [Sandbox controls](design/SANDBOX.md). A day lasts 48 match minutes by default. Choose Fixed for a steady light or use the sandbox clock. F7 toggles automatic night vision.
 
+**F5 → Camera lens** sets the look. Press **O** during play or a study to cycle Clear, Field and Cinema. Field is the default. Clear keeps the full scene sharp. [Compare the lenses at 4K](design/atlas/optics.html).
+
 At deployment, open **F4** and pick a foot unit. Use **M** to cycle Auto, Walk, Run and Rest. **C** isolates a person and **R** steps through the group. **Space** freezes the pose. [See the 4K frame](design/atlas/stride.webp).
 
 For construction, choose **F4 → Structures → Motor pool**. Use **J** to watch the workbench, **B** to follow the carrier and **L** for the ladder and hoist. Press **R** to replay from your current camera.

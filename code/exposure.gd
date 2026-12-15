@@ -12,14 +12,19 @@ layout(rgba16f, set=0, binding=0) uniform image2D scene;
 layout(rgba16f, set=0, binding=1) uniform image2D film;
 layout(set=0, binding=2) uniform sampler2D motion;
 layout(set=0, binding=3) uniform sampler2D depth;
-layout(push_constant, std430) uniform Params { int resolve; } params;
+layout(push_constant, std430) uniform Params {
+    float resolve;
+    float exposure;
+    float limit;
+    float padding;
+} params;
 void main() {
     ivec2 p = ivec2(gl_GlobalInvocationID.xy);
     ivec2 size = imageSize(scene);
     if (any(greaterThanEqual(p, size))) return;
     vec4 color = imageLoad(scene,p);
     float y = dot(color.rgb,vec3(0.2126,0.7152,0.0722));
-    if (params.resolve != 0) {
+    if (params.resolve != 0.0) {
         vec4 correction = imageLoad(film,p);
         float delta = abs(y-correction.a)/max(0.06,y);
         color.rgb += correction.rgb*(1.-smoothstep(0.002,0.03,delta));
@@ -29,26 +34,32 @@ void main() {
     vec2 v = texelFetch(motion,p,0).xy * vec2(size);
     float speed = length(v);
     // Ignore sub-pixel travel, camera cuts and newly spawned surfaces.
-    if (!(speed>2.0 && speed<float(size.y)*0.18)) {
+    float span = min(params.exposure*speed, float(size.y)*params.limit);
+    if (!(span>0.82 && speed<float(size.y)*0.18)) {
         imageStore(film,p,vec4(0.0));
         return;
     }
-    float span = min(0.46*speed, float(size.y)*0.010);
     vec2 along = v * (span/speed);
     float z = texelFetch(depth,p,0).r;
     vec3 sum = color.rgb;
     float count = 1.0;
-    int pairs = clamp(int(ceil(span*0.5)),1,6);
+    int pairs = clamp(int(ceil(span*0.5)),1,9);
     for (int i=-pairs; i<=pairs; i++) {
         if (i==0) continue;
         vec2 offset = along * (0.5*float(i)/float(pairs));
         ivec2 q = clamp(p+ivec2(round(offset)),ivec2(0),size-1);
         float edge = abs(z-texelFetch(depth,q,0).r)/max(z,0.00001);
-        float w = (1.0-smoothstep(0.04,0.19,edge)) * (1.0-0.19*abs(float(i))/float(pairs));
+        // A hand may be at almost the same depth as the sleeve behind it.
+        // Reject a different trajectory even when both have the same depth.
+        vec2 next = texelFetch(motion,q,0).xy * vec2(size);
+        float disagreement = length(next-v)/(speed+2.0);
+        float w = (1.0-smoothstep(0.009,0.043,edge)) * (1.0-smoothstep(0.11,0.44,disagreement));
+        if (!(w>0.0)) continue;
+        w *= 1.0-0.30*abs(float(i))/float(pairs);
         sum += imageLoad(scene,q).rgb*w;
         count += w;
     }
-    imageStore(film,p,vec4(sum/count-color.rgb,y));
+    imageStore(film,p,vec4((sum/count-color.rgb)*smoothstep(0.82,2.5,span),y));
 }
 """
 
@@ -62,8 +73,10 @@ class Resolve extends CompositorEffect:
 	func _render_callback(_type: int, data: RenderData):
 		lens.dispatch(data.get_render_scene_buffers(),true)
 
-var _measure = PackedByteArray([0,0,0,0])
-var _resolve = PackedByteArray([1,0,0,0])
+const Optics=preload("res://code/optics.gd")
+var profile=Optics.FIELD
+var _measure = [Optics.parameters(Optics.CLEAR),Optics.parameters(Optics.FIELD),Optics.parameters(Optics.CINEMA)]
+var _resolve = PackedFloat32Array([1.,0.,0.,0.]).to_byte_array()
 var device: RenderingDevice
 var program: RID
 var pipeline: RID
@@ -130,6 +143,6 @@ func dispatch(buffers: RenderSceneBuffersRD, resolve: bool):
 	var list = device.compute_list_begin()
 	device.compute_list_bind_compute_pipeline(list,pipeline)
 	device.compute_list_bind_uniform_set(list,sets,0)
-	device.compute_list_set_push_constant(list,_resolve if resolve else _measure,4)
+	device.compute_list_set_push_constant(list,_resolve if resolve else _measure[profile],16)
 	device.compute_list_dispatch(list,(size.x+7)>>3,(size.y+7)>>3,1)
 	device.compute_list_end()

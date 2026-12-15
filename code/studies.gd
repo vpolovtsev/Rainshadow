@@ -14,6 +14,7 @@ var game
 var model
 var stage
 var actor
+var lens_key
 var panel = Plate.new("FIELD  /  MODEL STUDIES",688)
 var forces = []
 var roles = []
@@ -133,10 +134,22 @@ func _controls():
 	lamp_key=panel.key(Rect2(140,601,99,26),"Lights",_lamp_view,Plate.BUTTON,"L")
 	action_key=panel.key(Rect2(243,601,107,26),"Damage",_glass_action,Plate.BUTTON,"D")
 	panel.rules.append(629)
-	panel.key(Rect2(18,639,332,36),"Deployment",_back,Plate.PRIMARY,"F4")
+	lens_key=panel.key(Rect2(18,639,150,36),"Lens",_lens,Plate.BUTTON,"O")
+	_lens_caption()
+	panel.key(Rect2(174,639,176,36),"Deployment",_back,Plate.PRIMARY,"F4")
 	for k in panel.get_children(): k.focus_mode = Control.FOCUS_NONE
 	get_viewport().size_changed.connect(_resize)
 	_resize()
+
+func _lens_caption():
+	var fast=game.gfx.quality==0
+	lens_key.caption="Lens  "+("Clear" if fast else game.Optics.NAMES[game.gfx.optics])
+	lens_key.disabled=fast
+	lens_key.tooltip_text="Fast keeps the lens clear." if fast else "Cycle Clear, Field and Cinema. Also available in F5 options."
+
+func _lens():
+	game.action("cycle_optics")
+	_lens_caption()
 
 func _choices():
 	earth.display(earth_mode)
@@ -815,6 +828,7 @@ func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_F4,KEY_ESCAPE: _back()
+			KEY_O: _lens()
 			KEY_F7: game.action("gfx",{night_vision=not game.gfx.night_vision})
 			KEY_F3:
 				clean = not clean

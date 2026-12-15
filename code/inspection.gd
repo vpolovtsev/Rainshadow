@@ -157,6 +157,7 @@ func run(app):
 	if "--stride" in args: await _stride()
 	if "--gloss" in args: await _gloss()
 	if "--districts" in args: await _districts()
+	if "--lenses" in args: await preload("res://code/inspection/lenses.gd").new().run(self)
 	if "--joiners" in args: await preload("res://code/inspection/joiners.gd").new().run(self)
 	if "--meadow" in args: await preload("res://code/inspection/meadow.gd").new().run(self)
 	if "--sandbox" in args:
@@ -196,7 +197,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
+		elif "--lenses" in args or "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:

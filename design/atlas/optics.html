@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<!-- [FICTIONAL] A still comparison of the player's three camera settings. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Camera lenses</title>
+<link rel="stylesheet" href="comparison.css">
+<style>
+.tools,.pairs,.tools label,.help{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tools{justify-content:space-between;margin-bottom:12px}
+.tools nav{margin:0}
+.tools label{color:var(--mint);font:12px Plex,monospace;text-transform:uppercase}
+select{border:1px solid var(--rule);border-radius:0;color:#e5e9df;background:#182a2e;font:16px Barlow,sans-serif;padding:8px;cursor:pointer}
+select:focus-visible{outline:2px solid var(--rust)}
+figure{overflow:hidden}
+.native figure img{object-fit:none;object-position:var(--ox) var(--oy)}
+.help{margin:14px 0 0}
+#map{position:relative;width:164px;aspect-ratio:16/9;touch-action:none;cursor:crosshair}
+#map img{display:block;width:100%;height:100%}
+#bounds{position:absolute;pointer-events:none;border:1px solid white;box-shadow:0 0 0 1px #132b2b}
+#map[hidden]{display:none}
+.help p{flex:1;min-width:130px;font-size:15px}
+#zoom{border-color:var(--rule)}
+@media(max-width:480px){.tools{font-size:14px;gap:6px}.tools label{font-size:11px}.pairs{gap:11px}select{font-size:14px;padding:6px}.help{gap:6px}.help p{min-width:100%}}
+</style>
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Camera lenses</h1></div><span class="meta">High &nbsp; · &nbsp; Seed 17091 &nbsp; · &nbsp; 3840 × 2160</span></header>
+<main>
+<section>
+<div class="tools">
+<nav aria-label="Comparison"></nav>
+<div class="pairs">
+<label>Left <select id="a"></select></label>
+<label>Right <select id="b"></select></label>
+</div>
+</div>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Field</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+<div class="help">
+<button id="zoom" aria-pressed="false">See detail</button>
+<div id="map" hidden role="group" tabindex="0" aria-label="Image navigator. Drag or use the arrow keys to move the crop."><img alt="" draggable="false"><span id="bounds"></span></div>
+<p id="hint">Drag the divider to compare. Double-click an area to inspect it at one image pixel per CSS pixel.</p>
+</div>
+</section>
+<aside>
+<div id="scenes" aria-label="Views"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit">In the game press O to cycle Clear, Field and Cinema. Clear removes camera blur. Field keeps more of the scene in focus. Cinema gives the strongest separation.</p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener">Earlier ↗</a> &nbsp; <a id="rightFile" target="_blank" rel="noopener">Field ↗</a></p>
+</aside>
+</main>
+<footer><p>1–6 View &nbsp; · &nbsp; Hold B for left &nbsp; · &nbsp; Z Detail &nbsp; · &nbsp; O Next right lens</p><a href="joinery.html">Work crews</a><a href="verges.html">Road verges</a><a href="index.html">Landscapes</a><a href="../OPTICS.md">Camera and capture notes</a></footer>
+<script>
+const folder='optics',files=['old','field'],modes=['Split','Earlier','Field']
+const views=[
+ ['road','Avenue','Across the junction','Look at the nearest windows, the far wall at the end of the street and the grass on the left. The aim point is on the verge, 10.6 metres away.',.38,.155],
+ ['flowers','Verge','Depth in the grass','The first stalks sit just in front of the focus plane. Follow the orange flowers back into the longer grass.',.49,.26],
+ ['seat','Contact','Where the hammer lands','Compare the outline of the glove against the jacket and the head against the bright strip. The plank stays in focus.',.455,.65],
+ ['stroke','Lift','At the top of the swing','Compare the profile of the raised tool with the scaffold behind the moving sleeve.',.44,.452],
+ ['walk','Carry','A moving frame','The camera follows the board. Compare the edges of the timber, the nearest worker and the rack behind the carrier.',.58,.528],
+ ['place','Transfer','On opposite sides of the plank','Look from one face to the other, then follow the edge of the workpiece into the background.',.49,.438]
+]
+const section=i=>(i<2?'City':'Motor pool')+' · 4K'
+const fileFor=(id,key)=>key==='old'&&!['road','flowers'].includes(id)?'joinery/'+id+'.webp':folder+'/'+id+'-'+key+'.webp'
+</script>
+<script src="comparison.js"></script>
+<script>
+const a=get('a'),b=get('b'),mapBox=get('map'),bounds=get('bounds'),zoom=get('zoom')
+const options={old:'Earlier',clear:'Clear',field:'Field',cinema:'Cinema'}
+let lastScene=-1,at=[.5,.5],detail=false
+for(const select of [a,b])for(const [key,title] of Object.entries(options))select.add(new Option(title,key))
+function choose(side){
+ const other=1-side,selects=[a,b],next=selects[side].value
+ if(next===files[other])files[other]=files[side]
+ files[side]=next
+ for(let i=0;i<2;i++){
+  selects[i].value=files[i]
+  const name=options[files[i]]
+  modes[i+1]=name
+  nav.children[i+1].textContent=name
+  get(['old','new'][i]).textContent=name
+  get(['leftFile','rightFile'][i]).textContent=name+' ↗'
+ }
+ mode=0
+ peek=false
+ show(active)
+}
+a.onchange=()=>choose(0)
+b.onchange=()=>choose(1)
+function place(){
+ const dims=[3840,2160],area=[frame.clientWidth,frame.clientHeight]
+ for(let i=0;i<2;i++){
+  const from=Math.round(Math.max(0,Math.min(dims[i]-area[i],dims[i]*at[i]-area[i]/2)))
+  frame.style.setProperty(i?'--oy':'--ox',-from+'px')
+  bounds.style[i?'top':'left']=from*100/dims[i]+'%'
+  bounds.style[i?'height':'width']=area[i]*100/dims[i]+'%'
+ }
+}
+function crop(state){
+ detail=state
+ document.documentElement.classList.toggle('native',detail)
+ mapBox.hidden=!detail
+ zoom.setAttribute('aria-pressed',detail)
+ zoom.textContent=detail?'Full frame':'See detail'
+ get('hint').textContent=detail?'Drag inside the small view or focus it and use the arrow keys. Both frames move together.':'Drag the divider to compare. Double-click an area to inspect it at one image pixel per CSS pixel.'
+ place()
+}
+function centre(e){
+ const r=e.currentTarget.getBoundingClientRect()
+ at=[(e.clientX-r.x)/r.width,(e.clientY-r.y)/r.height].map(x=>Math.max(0,Math.min(1,x)))
+ place()
+}
+mapBox.onpointerdown=e=>{mapBox.setPointerCapture(e.pointerId);centre(e)}
+mapBox.onpointermove=e=>{if(mapBox.hasPointerCapture(e.pointerId))centre(e)}
+mapBox.onkeydown=e=>{
+ const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
+ if(d){e.preventDefault();at=at.map((x,i)=>Math.max(0,Math.min(1,x+d[i]*.064)));place()}
+}
+frame.ondblclick=e=>{if(!detail)centre(e);crop(!detail)}
+zoom.onclick=()=>crop(!detail)
+frame.addEventListener('scenechange',()=>{
+ if(active!==lastScene){at=views[active].slice(-2);lastScene=active}
+ mapBox.firstElementChild.src=hybrid.src
+ place()
+})
+new ResizeObserver(place).observe(frame)
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='SELECT'||e.repeat)return
+ if(e.code==='KeyZ')crop(!detail)
+ if(e.code==='KeyO'){b.selectedIndex=(b.selectedIndex+1)%b.length;choose(1)}
+})
+a.value=files[0]
+b.value=files[1]
+show(0)
+</script>
+</html>

@@ -6,6 +6,8 @@ Open the [reflection comparison](atlas/lighting.html) from a local checkout. Mov
 
 [![Wet street, approaching vehicle](atlas/light/arrival-hybrid.webp)](atlas/light/arrival-hybrid.webp)
 
+[Compare the camera profiles](atlas/optics.html). [Lens settings and measurements](OPTICS.md) cover the native camera and the same six views through four treatments.
+
 ## In the player
 
 **F5 → Reflections** controls the effect. **Screen** is the default on High. **Hybrid** combines screen-space reflections and a local hardware ray query. The change is easiest to see in rain near a building or a vehicle. **Off** removes both local techniques. Sky lighting remains. Old saved On and Off values map to Screen and Off. A device without ray queries falls back to Screen for a saved Hybrid choice. Fast bypasses the optional passes without erasing the preferences.

@@ -210,16 +210,18 @@ func _options():
 	volume.drag_ended.connect(_finish_fade)
 	volume.value_changed.connect(_gain)
 
-	plate.label(Rect2(RIGHT, 13, 160, 32), "Lighting", 24)
+	plate.label(Rect2(RIGHT, 13, 186, 32), "Lighting & lens", 24)
 	labels.bypass = plate.label(Rect2(RIGHT + 160, 16, W - 160, 26), "OFF IN FAST", 13, Plate.AMBER, true, HORIZONTAL_ALIGNMENT_RIGHT)
 	labels.lighting = plate.label(Rect2(RIGHT, 46, W, 22), "", 15, Plate.SECONDARY)
-	labels.rays = _lighting_group(96, "Hardware ray tracing")
-	_effect("bounce", 132, "Indirect light", "Full uses more GPU time than Balanced.", ["Off", "Balanced", "Full"], [])
-	_effect("sun_rays", 236, "Sun shadows", "Off keeps standard sun shadows.")
-	plate.dividers.append(Rect2(RIGHT, 334, W, 1))
-	_lighting_group(347, "Environment")
-	_effect("reflections", 383, "Reflections", "Hybrid adds rays for objects outside the view.", ["Off","Screen","Hybrid"], [])
-	_effect("mist", 487, "Volumetric fog", "Scatters light through mist and haze.")
+	labels.rays = _lighting_group(94, "Hardware ray tracing")
+	_effect("bounce", 118, "Indirect light", "Full uses more GPU time than Balanced.", ["Off", "Balanced", "Full"], [])
+	_effect("sun_rays", 206, "Sun shadows", "Off keeps standard sun shadows.")
+	plate.dividers.append(Rect2(RIGHT, 295, W, 1))
+	_effect("reflections", 300, "Reflections", "Hybrid adds rays for objects outside the view.", ["Off","Screen","Hybrid"], [])
+	_effect("mist", 394, "Volumetric fog", "Scatters light through mist and haze.")
+	_effect("optics", 488, "Camera lens", "", preload("res://code/optics.gd").NAMES, [])
+	plate.label(Rect2(RIGHT+180,488,W-180,20),"KEY O",13,Plate.SECONDARY,true,HORIZONTAL_ALIGNMENT_RIGHT)
+	labels.lens=plate.label(Rect2(RIGHT, 551, W, 22), "", 15, Plate.SECONDARY)
 
 	plate.rules.append(587)
 	plate.key(Rect2(LEFT, 602, 165, 44), "Restore defaults", _ask.bind("reset_gfx"))
@@ -235,7 +237,7 @@ func _effect(field: String, y: int, title: String, note: String, captions: Array
 	_choice(field, y + 24, captions, values, RIGHT)
 	for button in strips[field].buttons:
 		button.accessibility_name = title + ": " + button.caption
-	plate.label(Rect2(RIGHT, y + 63, W, 22), note, 15, Plate.SECONDARY)
+	if not note.is_empty(): plate.label(Rect2(RIGHT, y + 63, W, 22), note, 15, Plate.SECONDARY)
 
 func _finish_fade(changed: bool):
 	adjusting = false
@@ -265,7 +267,7 @@ func _sync():
 		var inactive = false
 		match field:
 			"bounce", "sun_rays": inactive = fast or not model.ray_capable
-			"reflections", "mist": inactive = fast
+			"reflections", "mist", "optics": inactive = fast
 		# Show the effective Off position without overwriting the saved choice.
 		var current = 0
 		if not inactive:
@@ -278,7 +280,7 @@ func _sync():
 		prior_ray_capable = model.ray_capable
 		labels.sampling.text = SAMPLING[settings.quality]
 		labels.bypass.visible = fast
-		labels.lighting.text = "Use High or Cinematic to edit effects." if fast else "Fast bypasses all four effects."
+		labels.lighting.text = "Use High or Cinematic to edit effects." if fast else "Fast skips these effects and keeps your choices."
 		var tracing = model.ray_capable and not fast and (settings.bounce > 0 or settings.sun_rays or settings.reflections==2)
 		var color = Plate.MINT if tracing else Plate.SECONDARY
 		labels.rays.text = "AVAILABLE / ON" if tracing else "AVAILABLE / OFF"
@@ -286,7 +288,13 @@ func _sync():
 			labels.rays.text = "UNAVAILABLE"
 			color = Plate.AMBER
 		labels.rays.add_theme_color_override(&"font_color", color)
-		strips.motion.buttons[1].tooltip_text = "Camera drift" if fast else "Camera drift and shutter blur"
+		var profile=0 if fast else settings.optics
+		var hints=["No depth of field or motion blur.","Deeper focus and a short exposure.","Soft backgrounds and longer exposure."]
+		labels.lens.text=hints[profile]
+		if not settings.motion and profile>0: labels.lens.text="Still keeps focus and disables motion blur."
+		for i in hints.size(): strips.optics.buttons[i].tooltip_text=hints[i]
+		strips.motion.buttons[0].tooltip_text="Disable camera drift and motion blur."
+		strips.motion.buttons[1].tooltip_text = "Camera drift" if profile==0 else "Camera drift and shutter blur"
 		if not adjusting:
 			volume.set_value_no_signal(settings.volume * 100.0)
 			labels.gain.text = "%d%%" % volume.value

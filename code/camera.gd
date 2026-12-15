@@ -22,6 +22,10 @@ var _aim = Vector3.ZERO
 var _boot = true
 var _stamp = 0.0
 var _overview = false
+const Optics=preload("res://code/optics.gd")
+var profile=Optics.FIELD
+var _mounted=false
+var _cut_frame=-1
 var _focus_lens = CameraAttributesPractical.new()
 var _anchor_pixel = Vector2.ZERO
 var _anchor_world = Vector2.ZERO
@@ -165,8 +169,9 @@ func mounted(frame:Transform3D,eye:Vector3,mark:Vector3,width:float):
 	span=width
 	near=.024
 	fov=rad_to_deg(2.*atan(.5*width/(range_m*get_viewport().get_visible_rect().size.aspect())))
-	_focus_lens.dof_blur_near_enabled=false
-	_focus_lens.dof_blur_far_enabled=false
+	if not _mounted: _cut_frame=Engine.get_process_frames()
+	_mounted=true
+	Optics.apply(_focus_lens,.0,range_m)
 	# A subsequent exterior view must begin at the new exterior pose.
 	cut()
 
@@ -232,6 +237,8 @@ func view(dt:float, brief:bool, motion:bool, enable_keys:bool, quality:int,hold_
 	# Damp lens changes, never integrate lag behind a moving subject. At
 	# 4x a compact aircraft can outpace its whole portrait in one frame.
 	_aim = here if follows or _anchor_active else _aim.lerp(here,b)
+	if _boot: _cut_frame=Engine.get_process_frames()
+	_mounted=false
 	_boot = false
 	near = clampf(_actual_range*.0035,.065,2.3)
 	fov = lerpf(24.0,44.0,smoothstep(18.,106.,_actual_range))
@@ -288,14 +295,16 @@ func view(dt:float, brief:bool, motion:bool, enable_keys:bool, quality:int,hold_
 			look_at_from_position(eye,optical_axis,Vector3.UP)
 			if absf(_recovery-previous_lift)<.001: break
 	span = 2.*_actual_range*tan(deg_to_rad(fov*.5))*get_viewport().get_visible_rect().size.aspect()
-	var shallow = quality > 0 and _actual_range < 50.0 and _actual_pitch < .51
-	_focus_lens.dof_blur_far_enabled = shallow
-	_focus_lens.dof_blur_near_enabled = shallow
-	if shallow:
-		var plane = eye.distance_to(optical_axis)
-		_focus_lens.dof_blur_near_distance = maxf(.65,plane*.57)
-		_focus_lens.dof_blur_near_transition = maxf(.41,plane*.53)
-		_focus_lens.dof_blur_far_distance = plane*1.29
-		_focus_lens.dof_blur_far_transition = plane*1.84
-		var aperture = lerpf(.098,.044,smoothstep(1.7,19.,plane))
-		_focus_lens.dof_blur_amount = aperture*(1.-smoothstep(28.,50.,plane))*(1.-smoothstep(.34,.51,_actual_pitch))
+	refresh_lens(quality)
+
+# The lens can change while a study is frozen. Never re-pose a figure or
+# move the camera just to update its focus.
+func refresh_lens(quality:int):
+	if _mounted: return
+	var plane=global_position.distance_to(optical_axis)
+	var height=get_viewport().get_visible_rect().size.y
+	var r=Optics.radius(profile,quality,height,fov,plane,_actual_pitch)
+	Optics.apply(_focus_lens,r,plane)
+
+func can_expose() -> bool:
+	return profile!=Optics.CLEAR and span<74. and _cut_frame!=Engine.get_process_frames()

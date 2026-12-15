@@ -44,6 +44,8 @@ SCENES = {
     'frames-2160': (3840, 2160, 30, '--frames'),
     'sandbox': (1280, 720, 30, '--sandbox'),
     'sandbox-2160': (3840, 2160, 30, '--sandbox'),
+    'lenses': (1920, 1080, 30, '--lenses'),
+    'lenses-2160': (3840, 2160, 30, '--lenses'),
     'joiners': (1920, 1080, 30, '--joiners'),
     'joiners-2160': (3840, 2160, 30, '--joiners'),
     'joiners-film': (1920, 1080, 30, '--joiners --motion'),

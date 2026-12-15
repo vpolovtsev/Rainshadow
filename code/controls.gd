@@ -179,6 +179,9 @@ func _key(event:InputEventKey) -> bool:
 			else: app.action("pause")
 		_:
 			if app.mode!="play": return false
+			if code==KEY_O:
+				app.action("cycle_optics")
+				return true
 			if app.sim.sandbox:
 				match code:
 					KEY_K: app.action("lab_freeze"); return true

@@ -1,6 +1,7 @@
 extends SceneTree
 # [FICTIONAL] Fit the live preview, handbook and editable rating text.
 const Book = preload("res://code/book.gd")
+const Game = preload("res://code/rainshadow.gd")
 const Study = preload("res://code/studies.gd")
 const Menu = preload("res://code/menu.gd")
 const Plate = preload("res://code/menu/plate.gd")
@@ -94,7 +95,10 @@ func buttons(s):
 
 func exercise():
 	Book.configure()
+	# Supply a real settings model without opening a world for caption tests.
+	var settings=Game.new()
 	var s=Study.new()
+	s.game=settings
 	root.add_child(s)
 	s._controls()
 	var guide=Menu.new()
@@ -104,6 +108,18 @@ func exercise():
 		if extreme.has(param): extreme[param]=Book.LIMITS[param][1]
 	for screen in SIZES:
 		s.panel.reflow(screen)
+		for profile in Game.Optics.NAMES.size():
+			for quality in 3:
+				settings.gfx.optics=profile
+				settings.gfx.quality=quality
+				s._lens_caption()
+				var key=s.lens_key
+				var name=Game.Optics.NAMES[0 if quality==0 else profile]
+				verify(key.caption=="Lens  "+name and key.disabled==(quality==0) and settings.gfx.optics==profile,"lens choice and Fast bypass")
+				var label=Plate.SANS.get_string_size(key.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(16*key.unit))
+				var hint=Plate.MONO.get_string_size(key.hint,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(12*key.unit))
+				verify(label.x+hint.x+12*key.unit<=key.size.x and Rect2(Vector2.ZERO,s.panel.size).encloses(key.get_rect()),"lens button "+name)
+				captions+=1
 		for f in 4:
 			s.site_mode=false
 			s.faction=f
@@ -166,6 +182,7 @@ func exercise():
 			p.free()
 		if not failures: print("PASS catalogue and manual at ",screen)
 	s.free()
+	settings.free()
 	guide.free()
 	print("Catalogue portraits %d, fitted lines %d, guide pages %d. Failures %d"%[subjects,captions,Menu.Handbook.PAGES.size()*SIZES.size(),failures])
 	quit(int(failures>0))

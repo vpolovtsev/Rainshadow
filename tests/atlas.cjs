@@ -357,6 +357,56 @@ const {pathToFileURL}=require('node:url')
    if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','joinery-'+width+'.png'),fullPage:true})
   }
   console.log('PASS 738 paired worksite frames, variable movie lengths, nine native pairs and nine Foley samples')
+  await page.setViewportSize({width:1366,height:850})
+  await page.locator('footer a[href="optics.html"]').click()
+  {
+   const first=page.locator('#a'),second=page.locator('#b'),lensMap=page.locator('#map')
+   const names=['road','flowers','seat','stroke','walk','place']
+   for(const [i,name] of names.entries()){
+    await page.locator('#scenes button').nth(i).click()
+    for(const setting of ['field','cinema','clear']){
+     await second.selectOption(setting)
+     for(const [id,tag,link] of [['screen','old','leftFile'],['hybrid',setting,'rightFile']]){
+      const art=page.locator('#'+id)
+      await art.evaluate(async el=>await el.decode())
+      const src=tag==='old'&&i>1?'joinery/'+name+'.webp':'optics/'+name+'-'+tag+'.webp'
+      assert.deepEqual(await art.evaluate(el=>[el.naturalWidth,el.naturalHeight,el.getAttribute('src')]),[3840,2160,src])
+      assert.equal(await page.locator('#'+link).getAttribute('href'),src)
+     }
+    }
+   }
+   await first.selectOption('clear')
+   assert.equal(await second.inputValue(),'old')
+   await first.selectOption('old')
+   await second.selectOption('field')
+   await page.locator('#scenes button').first().click()
+   await page.locator('#zoom').click()
+   assert.equal(await lensMap.isVisible(),true)
+   const offset=async()=>page.locator('#frame img').evaluateAll(els=>els.map(el=>getComputedStyle(el).objectPosition))
+   const before=await offset()
+   assert.equal(before[0],before[1])
+   await lensMap.click({position:{x:128,y:66}})
+   const after=await offset()
+   assert.equal(after[0],after[1])
+   assert.notEqual(after[0],before[0])
+   await lensMap.press('ArrowLeft')
+   assert.notEqual((await offset())[0],after[0])
+   await page.keyboard.press('o')
+   assert.equal(await second.inputValue(),'cinema')
+   await page.keyboard.press('z')
+   assert.equal(await lensMap.isVisible(),false)
+   await second.selectOption('field')
+   await page.locator('#scenes button').first().click()
+   for(const [width,height] of [[360,812],[820,1100],[1366,850],[3840,2160]]){
+    await page.setViewportSize({width,height})
+    for(const detail of [false,true]){
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+     if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','optics-'+width+(detail?'-detail':'')+'.png'),fullPage:true})
+     await page.locator('#zoom').click()
+    }
+   }
+   console.log('PASS 24 lens frames at 4K, native navigation, lens switching and scene links')
+  }
   assert.deepEqual(errors,[])
   console.log('PASS 30 landscape, 12 lighting, 18 street, 12 earth, 18 salvage and 38 room frames, comparison controls, frame links, narrow to 4K')
  }finally{await browser.close()}

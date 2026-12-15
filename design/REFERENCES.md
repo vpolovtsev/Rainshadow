@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+[Camera lenses](OPTICS.md) connects the six interactive still comparisons to photographic depth of field, exposure and the Godot 4.8 blur implementation. The moving workbench and building references are recorded separately below.
+
 See [Five landscapes](REGIONS.md) for the street and building sources, material credits, five camera comparisons and the [offline field atlas](atlas/index.html). Hold **B** at Road plan to compare the two generators on the same map seed.
 
 **[FICTIONAL] Walking and running.** [Open the 4K game frame](atlas/stride.webp) or the [local nine-second reel](../captures/release55-stride/stride.mp4). In [this DVIDS walking sequence](https://www.dvidshub.net/video/498994/us-soldiers-conduct-foot-patrol), look at the bottom of a pack relative to the hips near 0:33, then the sideways weight shift and shoulder line around 1:56–1:58. The [hiking photograph](https://unsplash.com/photos/selective-photo-of-person-walking-and-carrying-hiking-backpack-during-daytime-RjWz3c4pq_E) is another reference for pack shape. The character tracks draw on [CMU walking and jogging recordings](https://mocap.cs.cmu.edu/). See the [trial and artist credits](../reference/people/SOURCES.txt). The extra pack motion, hand poses and moving cloth are authored here. The references supply no gameplay ratings.

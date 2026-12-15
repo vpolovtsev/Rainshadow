@@ -13,9 +13,9 @@ function compare(){
 function show(i){
  active=i
  const [id,short,name,note]=views[i]
- const url=folder+'/'+id
- get('leftFile').href=screenShot.src=url+'-'+files[0]+'.webp'
- get('rightFile').href=hybrid.src=url+'-'+files[1]+'.webp'
+ const url=key=>typeof fileFor==='function'?fileFor(id,key):folder+'/'+id+'-'+key+'.webp'
+ get('leftFile').href=screenShot.src=url(files[0])
+ get('rightFile').href=hybrid.src=url(files[1])
  screenShot.alt=name+' · '+modes[1]
  hybrid.alt=name+' · '+modes[2]
  get('title').textContent=name
