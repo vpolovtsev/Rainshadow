@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en" class="roadside">
+<!-- [FICTIONAL] A city crossing at different hours and stages of damage. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Broken pavement</title>
+<link rel="stylesheet" href="comparison.css">
+<style>
+.photo #images,figure:not(.photo) #macro{visibility:hidden}
+nav button{font-size:15px;padding:.67em .93em}
+nav button:nth-child(4){margin-left:7px}
+aside img{aspect-ratio:2.4}
+aside span{padding:4px 7px}
+#old,#new{max-width:46%}
+#macro{visibility:hidden}
+.photo #macro{visibility:visible}
+@media(min-width:1280px){aside div{grid-template-columns:repeat(3,1fr)}aside img{aspect-ratio:2.08}}
+@media(max-width:570px){#old,#new{font-size:10px}}
+nav button:nth-child(n+4){border-bottom-color:var(--rust)}
+.credit strong{color:#e5e9df}
+details{margin-top:16px;border-top:1px solid var(--rule);padding-top:12px}
+summary{cursor:pointer;color:var(--mint);font-size:18px}
+summary:focus-visible{outline:2px solid var(--rust)}
+#clips{margin:12px 0;display:flex;gap:4px;flex-wrap:wrap}
+#clips button{font-size:15px;flex:auto}
+video{display:block;aspect-ratio:16/9;width:100%;background:#071012}
+@media(max-width:570px){nav button{flex-grow:1}nav button:nth-child(4){margin-left:0}}
+.roadside aside img{aspect-ratio:2.28}
+.roadside aside span{font-size:14px;padding:3px 5px}
+@media(max-width:570px){nav button{font-size:13px;padding:.68em .52em}}
+</style>
+<link rel="stylesheet" href="native.css">
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Broken pavement</h1></div><span class="meta">High &nbsp; · &nbsp; Seed 17091 &nbsp; · &nbsp; 3840 × 2160</span></header>
+<main>
+<section>
+<nav aria-label="View mode"></nav>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<img id="macro" alt="">
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Current</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+<div class="help">
+<button id="zoom" aria-pressed="false">See detail</button>
+<div id="map" hidden role="group" tabindex="0" aria-label="Image navigator. Drag or use the arrow keys to move the crop."><img alt="" draggable="false"><span id="bounds"></span></div>
+<p id="hint">Drag the divider to compare. Double-click an area to inspect it at one image pixel per CSS pixel.</p>
+</div>
+<details id="reel">
+<summary>Watch both impacts &nbsp; · &nbsp; 8.5 s, silent</summary>
+<div id="clips"><button data-time="0">Corner &nbsp; 0:00</button><button data-time="1">First cut &nbsp; 0:01</button><button data-time="3.966667">Second cut &nbsp; 0:04</button></div>
+<video id="release" controls preload="metadata" playsinline aria-label="Two overlapping cuts tear open a curb and expose the layers of the road." src="corners/crossing.mp4"></video>
+</details>
+</section>
+<aside>
+<div id="scenes" aria-label="Crossing, weather and road damage"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit"><strong>In the game</strong> &nbsp; Choose City → Sandbox. Press K to hold the scene, choose Heavy and Ctrl-click the kerb. Press the period key to advance one frame. Press K again to watch it settle.</p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener"></a> &nbsp; <a id="rightFile" target="_blank" rel="noopener"></a> &nbsp; <a id="photoFile" target="_blank" rel="noopener" hidden></a></p>
+</aside>
+</main>
+<footer><p>1–9 View &nbsp; · &nbsp; Hold B for the first image &nbsp; · &nbsp; Z Detail</p><a href="streets.html">Street lights</a><a href="earth.html">Broken ground</a><a href="index.html">Landscapes</a><a href="../CORNERS.md">Sources and field notes</a></footer>
+<script>
+const folder='corners',files=[0,1],modes=['Split','Earlier','Current','Detail','Detail']
+const views=[
+ ['square','Crossing','Four paths across the street','Look down each street for the end of the centre line. Pedestrian stripes now join the lowered sections of the two sidewalks on each side.',.532,.489],
+ ['along','Avenue','Look past the first corner','The white stop marks and the pale grey joint at the kerb separate the road from the sidewalk. Select Rain for the same view at dusk.',.487,.565],
+ ['ramp','Ramp','A clear way down','The lamp used to stand on the approach. Follow the yellow panels through the bend in the lowered kerb.',.625,.439],
+ ['zebra','Paint','Worn white stripes','Zoom in on the missing flecks of paint. The joints and the grain run through the stripes.',.469,.56],
+ ['kerb','Kerb','One stone at a time','Small gaps break the bright strip along the edge of the road. The thin bands on the top and the traffic face catch different light.',.421,.523],
+ ['inlet','Drain','In the gutter','The slots open onto a dark recess beside the kerb. Compare the narrow sunlit ribs with their reflections at a wet dusk.',.489,.513],
+ ['cover','Cover','An iron lid in the road','Follow the dark patch around the rim. The shallow diamond faces catch the light along with the bolts and lifting slots.',.506,.545],
+ ['before','Corner','Before either cut','Use the wall at the left to line up the views. The road fittings and the concrete on this side of the crossing will move on the first impact.',.511,.594],
+ ['impact','Impact','Across the first crater','Drag between the intact sidewalk and the opened ground in the current build. Look for the rectangular grate near the bottom.',.565,.487],
+ ['after','Debris','Where the pieces land','These two views show debris three seconds into the same edit. The grate travels into the cut and the lid stays high on the opposite bank.',.634,.507],
+ ['chips','Asphalt','Look into the cut','The curb has split on both sides. Beyond the loose grate a line of concrete climbs back up to the crossing. See the lip and aggregate from below.',.589,.371],
+ ['joint','Paving','The far edge','Slabs break across an irregular line through the old joints. The chipped edges reveal the depth of the concrete.',.246,.428],
+ ['twice','Second hit','Two overlapping cuts','The second impact deepens the centre and moves the pieces that came to rest in the first hole. Part of the earlier rim survives.',.529,.421],
+ ['cut','Reverse','From the ramp','Look for the circle of iron across the crater. A short length of kerb and some pieces of paving remain by the yellow panel in the foreground.',.482,.612],
+ ['rain','Rain','Along the wet street','At dusk the light reflected from the road runs through the crossing. Compare the short bright streaks beside the raised iron.',.493,.618]
+]
+const pairs=views.map(([key])=>[key+'-old',key+'-new','Earlier','Current'])
+pairs[5]=['inlet','drain','Dry','Wet']
+pairs[6]=['cover','iron','Dry','Wet']
+pairs[8]=['before-new','after-new','Intact','Broken']
+pairs[14]=['along-new','wet','Dry','Wet']
+const angles={
+ 1:[['wet','Rain','Evening rain','The reflected sky breaks up along the tyre paths. The sidewalk reflects much less.',.479,.608]],
+ 4:[['channel','Rain','Wet gutter','The height change is easiest to see along the faint highlight on each top edge.',.439,.563]],
+ 8:[['lift','In flight','The first half second','Freeze the action where the concrete is lifting above the flash and the dust is still close to the ground.',.69,.447]],
+ 10:[['lip','Lip','Above the asphalt','The heavy round cover has come out of the road. Its bolt heads and worn pattern are still visible.',.571,.307],
+    ['binder','Aggregate','Under the upper course','The torn edge extends beyond the soil. Individual stones interrupt the dark band beneath the top layer.',.721,.46]],
+ 11:[['slab','Slabs','Fresh edges','Look at the short vertical faces and the exposed gravel, then follow the dark gaps under the cement.',.49,.398]]
+}
+const section=i=>[5,6,14].includes(i)?'City · Weather':i===8?'City · First cut':'City · Earlier and current'
+const fileFor=(id,key)=>folder+'/'+pairs[views.findIndex(v=>v[0]===id)][key]+'.webp'
+function prepareModes(i){
+ const [, ,first,last]=pairs[i]
+ mode=0
+ split.value=[46,53,37,63,44,39,54,56,45,48,44,64,46,58,51][i]
+ peek=false
+ modes.splice(1,6,first,last,...(angles[i]||[]).map(a=>a[1]))
+ for(const [k,b] of [...nav.children].entries()){
+  b.hidden=k>=modes.length
+  b.textContent=modes[k]||''
+ }
+ get('leftFile').textContent=first+' ↗'
+ get('rightFile').textContent=last+' ↗'
+ get('old').textContent=first
+ get('new').textContent=last
+}
+function closeView(i){
+ const photo=i>=3,link=get('photoFile')
+ const [, ,title,note]=photo?angles[active][i-3]:views[active]
+ link.hidden=!photo
+ if(photo){
+  link.href=get('macro').src=folder+'/'+angles[active][i-3][0]+'.webp'
+  get('macro').alt=title
+  link.textContent=modes[i]+' ↗'
+ }
+ get('title').textContent=title
+ get('note').textContent=note
+ return photo
+}
+</script>
+<script src="comparison.js"></script>
+<script src="native.js"></script>
+<script>
+const reel=get('reel'),clip=get('release')
+reel.addEventListener('toggle',()=>{if(!reel.open)clip.pause()})
+for(const chapter of get('clips').children)chapter.onclick=()=>{
+ clip.currentTime=Number(chapter.dataset.time)
+ clip.play().catch(()=>clip.focus())
+}
+function guide(){
+ if(detail)get('hint').textContent='Drag in the small view or focus it and use the arrow keys to move.'
+ else if(frame.classList.contains('split'))get('hint').textContent='Drag the divider to compare. Double-click to see the original pixels.'
+ else get('hint').textContent='Double-click an area to inspect it at full resolution. Hold B to see the first view.'
+}
+frame.addEventListener('viewchange',guide)
+zoom.addEventListener('click',guide)
+frame.addEventListener('dblclick',guide)
+document.addEventListener('keydown',guide)
+guide()
+</script>
+</html>

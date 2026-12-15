@@ -154,9 +154,36 @@ float rs_roadbed(float edge) {
 	return crown + (rs_region == 2 ? 0.115 * curb : -0.36 * ditch) + 0.115 * berm;
 }
 
+// [FICTIONAL] See city_plan.gd for road widths and open-arm flags.
+vec4 rs_junction(vec2 p) {
+	ivec2 cell = ivec2(floor(p*.25)) + 64;
+	if (any(lessThan(cell,ivec2(0))) || any(greaterThanEqual(cell,ivec2(128)))) return vec4(0.);
+	return texelFetch(rs_network,rs_texel(4096+cell.y*128+cell.x),0);
+}
+
+vec2 rs_arms(vec4 at,vec2 delta) {
+	ivec2 flags=ivec2(at.zw*.25);
+	ivec2 bits=ivec2(delta.x<.0?1:2,delta.y<.0?1:2);
+	return step(vec2(.5),vec2(flags&bits));
+}
+
+float rs_crossing_ramp(vec2 p) {
+	vec4 at=rs_junction(p);
+	if (at.z==.0) return .0;
+	vec2 d=p-at.xy;
+	vec2 edge=abs(d)-mod(at.zw,4.);
+	vec2 ramp=rs_arms(at,d)*(1.-smoothstep(vec2(.965),vec2(1.763),abs(edge-2.02)))*
+		(1.-smoothstep(vec2(.51),vec2(1.689),abs(edge.yx)));
+	return max(ramp.x,ramp.y);
+}
+
 float rs_level(vec2 p, vec3 yard, float edge) {
 	float contour = textureLod(rs_elevation, rs_map(p), 0.0).r * rs_grade;
-	return mix(contour + rs_roadbed(edge), yard.x, yard.y);
+	float grade = rs_roadbed(edge);
+	if(rs_region==2 && edge>.05 && edge<2.42) {
+		grade-=.103*rs_crossing_ramp(p)*smoothstep(.05,.37,edge)*(1.-smoothstep(1.85,2.42,edge));
+	}
+	return mix(contour + grade, yard.x, yard.y);
 }
 
 float relief(vec2 p) {

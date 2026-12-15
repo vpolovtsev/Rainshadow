@@ -44,6 +44,8 @@ var _models = {}
 var _terrain
 var _sim
 var furniture=Furniture.new()
+var aprons=preload("res://code/hamlet/aprons.gd").new()
+var kerb=preload("res://code/terrain/kerb.gd").new()
 var _lamps = PackedVector3Array()
 var _lights: Array[OmniLight3D] = []
 var _last_sun = -INF
@@ -80,6 +82,7 @@ func setup(sim, terrain):
 		footing.prime("station%d"%i)
 	panels.material.set_shader_parameter("district_id",sim.cfg.region)
 	Streets.new().layout(self, sim, terrain)
+	if sim.cfg.region==2: kerb.setup(self)
 	windows.prepare(_material,_lots.size())
 	chips.prepare(_material)
 	# Flush pavers stay after demolition. Service drops belong only to the
@@ -284,6 +287,8 @@ func _fall(node, whole:bool, quiet:bool, breached=false, completion=1., opening=
 # Show only edits released to this observer. Rules, cover and paths already
 # changed in the same tick as the impact, even for a distant unobserved lot.
 func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
+	aprons.impact(self,p,radius)
+	kerb.impact(p,radius,-1. if quiet else clock)
 	furniture.impact(self,p,radius,quiet)
 	toppled.resettle(_terrain,p,radius)
 	parking.settle(p,radius,clock,quiet)
@@ -367,7 +372,10 @@ func spawn(e,preview=false) -> Node3D:
 		_excavated[e.id] = true
 		var axis = Vector2(cos(e.yaw),-sin(e.yaw))
 		for j in range(-4,5):
-			_terrain.stamp(e.pos + axis*(j*size.x*.106), 1.37, .456)
+			var point=e.pos+axis*(j*size.x*.106)
+			_terrain.stamp(point,1.37,.456)
+			kerb.impact(point,1.37,-1.)
+		aprons.impact(self,e.pos,1.46+.334*size.x)
 	pose(node, e, 0.0)
 	return node
 
@@ -462,6 +470,7 @@ func update_view(camera, _dt: float):
 	glazing.update(clock)
 	chips.update(clock)
 	windows.publish()
+	kerb.update(clock)
 	furniture.update(clock)
 	toppled.update(clock)
 	footing.update(clock)

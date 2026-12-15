@@ -5,6 +5,7 @@ extends RefCounted
 const Land=preload("res://code/terrain.gd")
 const Surface=preload("res://code/terrain/pavement.gdshader")
 static var shared:ArrayMesh
+var seal=preload("res://code/terrain/seal.gd").new()
 var finish=ShaderMaterial.new()
 var rng=RandomNumberGenerator.new()
 
@@ -50,8 +51,12 @@ func bind(field,winter:bool):
 	finish.shader=Surface
 	finish.set_shader_parameter(&"powder",winter)
 	finish.set_shader_parameter(&"deposits",field._surface.get_shader_parameter(&"photos"))
+	finish.set_shader_parameter(&"gravel",preload("res://assets/structures/chips/mortar.dds"))
+	finish.set_shader_parameter(&"scree",preload("res://assets/structures/chips/grit.dds"))
+	finish.set_shader_parameter(&"detail",field._surface.get_shader_parameter(&"detail"))
 	finish.set_shader_parameter(&"heights",field._surface.get_shader_parameter(&"spoil_slope"))
 	mesh()
+	seal.mesh()
 
 static func _seat(field,origin:Vector3,piece):
 	var point=piece.at
@@ -80,6 +85,7 @@ static func _seat(field,origin:Vector3,piece):
 
 func anchor(field,batch,radius:float,born:float,tier:int):
 	if tier<1 or radius<.58: return
+	seal.anchor(field,batch,radius,born,tier,finish)
 	var center=batch.center
 	var rolls=clampi(roundi(radius*(14. if tier==1 else 21.)),11,91)
 	var phase=Land._variant(Vector4(center.x,center.y,.0,.0))

@@ -162,6 +162,8 @@ func paving(field):
 	expect(field.soft_ground(center)<.01,"center of the shared paved ring")
 	field.stamp(center,3.2,.51)
 	var counts=[]
+	var lips=[]
+	var seated=true
 	var safe=true
 	var stable=true
 	var first=Time.get_ticks_usec()
@@ -169,11 +171,24 @@ func paving(field):
 		chips.scatter(center,3.2,"metal",13.,tier,tier==2)
 		var patch=chips.patches.back()
 		if not tier:
-			safe=safe and not patch.has("paving")
+			safe=safe and not patch.has("paving") and not patch.has("seal")
 			continue
 		if not patch.has("paving"):
 			safe=false
 			continue
+		if patch.has("seal"):
+			var lip=patch.seal
+			var n=lip.spots.size()
+			lips.append(n)
+			seated=seated and lip.layer.multimesh.instance_count==n and lip.layer.get_parent()==patch.node
+			seated=seated and lip.layer.multimesh.mesh.surface_get_array_len(0)>3000
+			for slab in lip.spots:
+				var basis=chips.asphalt.seal.seat(field,patch.node.position,slab)
+				var nose=(basis*Vector3(.0,.0,.377))+patch.node.position
+				var heel=(basis*Vector3(.0,-.14,-.211))+patch.node.position
+				seated=seated and basis.is_finite() and basis.basis.determinant()>.01
+				seated=seated and nose.y>field.height(Vector2(nose.x,nose.z))-.08 and heel.y<field.height(Vector2(heel.x,heel.z))+.03
+				seated=seated and lip.layer.custom_aabb.has_point(basis.origin) and field.soft_ground(slab.at)<.19
 		var layer=patch.paving.layer
 		var spots=patch.paving.spots
 		counts.append(spots.size())
@@ -191,6 +206,7 @@ func paving(field):
 	var last=chips.patches.back()
 	print("Vehicle and road scatter in all tiers took ",Time.get_ticks_usec()-first," us")
 	expect(safe and counts.size()==2 and counts[1]>counts[0] and counts[0]>73,"sealed road carries closed, tilted cap pieces on both higher tiers "+str(counts))
+	expect(seated and lips.size()==2 and lips.min()>1,"A broken course projects past the road edge on High and Cinematic "+str(lips))
 	if last.has("paving"):
 		var spots=last.paving.spots
 		var here=spots[0].at
@@ -205,6 +221,13 @@ func paving(field):
 		for pair in far:
 			stable=stable and pair[0].active and chips.asphalt._seat(field,last.node.position,pair[0])==pair[1]
 		expect(not spots[0].active and sunk>1 and stable and far.size()>19,"later cut retires %d unsupported pieces and preserves %d remote poses"%[sunk,far.size()])
+	if last.has("seal"):
+		var old=last.seal.spots
+		var slab=old.back()
+		field.stamp(slab.at,1.45,.81)
+		chips.resettle(slab.at,1.45)
+		var live=old.filter(func(s): return s.active)
+		expect(not slab.active and live.size()<old.size() and not live.is_empty(),"Only the surviving lip stays seated after a repeat cut")
 	var meadow=Vector2.INF
 	for x in 53:
 		var spot=Vector2(184.+x*1.81,161.)
@@ -218,7 +241,7 @@ func paving(field):
 	if meadow.is_finite():
 		field.stamp(meadow,2.,.5)
 		chips.scatter(meadow,2.,"earth",23.,2,true)
-	expect(meadow.is_finite() and not chips.patches.back().has("paving"),"rural soil has no asphalt cap")
+	expect(meadow.is_finite() and not chips.patches.back().has("paving") and not chips.patches.back().has("seal"),"rural soil has no asphalt cap")
 	chips.free()
 
 func lookup(t):

@@ -435,7 +435,7 @@ func _neighborhood(hamlet) -> void:
 		if not node.is_visible_in_tree() or node.is_queued_for_deletion() or node.get_parent().is_queued_for_deletion(): continue
 		if node.has_meta("loose_panels") or node.has_meta("collapsing") or node.has_meta("downed_edge"): continue
 		if node.has_meta(&"downed_post") and hamlet.furniture.falling.has(node.get_meta(&"street_fitting")): continue
-		# One street mesh uses absolute coordinates and spans the entire valley.
+		# Street and path batches can have off-centre world-space vertices.
 		var bounds = node.global_transform * node.mesh.get_aabb()
 		var closest = _eye.clamp(bounds.position, bounds.end)
 		var limit = node.visibility_range_end

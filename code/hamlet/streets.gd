@@ -55,7 +55,10 @@ func layout(hamlet, simulation, terrain):
 
 func _finish():
 	var mesh=_take_mesh()
-	return _village.street_mesh(mesh) if mesh else null
+	if not mesh: return null
+	var node=_village.street_mesh(mesh)
+	_village.aprons.track(node)
+	return node
 
 func _take_mesh():
 	if not _idx.is_empty():
@@ -127,6 +130,7 @@ func _street(a: Vector2, b: Vector2, main: bool):
 			var lane = Geometry2D.get_closest_point_to_segment(gate,a,b)
 			_drive(door,front,gate,lane,3.5 if main else 2.7,half_width,floor_y)
 			_surround(center,front,across,size,half_width,key=="works")
+			if _points.size()>1600: _finish()
 			if _region in [0,1] and _rng.randf() < .4 and size.x>9 and key!="works":
 				var site = door+front*2.92
 				var h = _land.height(site)

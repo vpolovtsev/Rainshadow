@@ -19,12 +19,14 @@ ENGINE = ROOT / 'runtime/Godot_v4.8-stable_win64_console.exe'
 PLAYER = ROOT / 'player'
 DUMMY = ['--headless', '--accessibility-driver', 'dummy']
 BAD = re.compile(r'(?:^|\s)(?:ERROR:|WARNING:|FAIL |SCRIPT ERROR:|Parse Error:)|END failures=[1-9]', re.M)
-SCRIPTS = ['shaders', 'sky_clock', 'textiles', 'lens', 'coatings', 'carriage', 'sandbox', 'scenery', 'utilities', 'roofline', 'preview', 'networks', 'audio', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'sift', 'ruts', 'understory', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'parking', 'destruction', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'bodywork', 'wear', 'paint', 'wreckage', 'sites', 'passages', 'interiors', 'delivery', 'joinery', 'loading', 'actors', 'portraits', 'gestures',
+SCRIPTS = ['shaders', 'sky_clock', 'textiles', 'lens', 'coatings', 'carriage', 'sandbox', 'scenery', 'utilities', 'curb', 'roofline', 'preview', 'networks', 'audio', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'sift', 'ruts', 'understory', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'parking', 'destruction', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'bodywork', 'wear', 'paint', 'wreckage', 'sites', 'passages', 'interiors', 'delivery', 'joinery', 'loading', 'actors', 'portraits', 'gestures',
            'desk', 'catalogue', 'land', 'campaign', 'ten']
 # Frame rates here advance the simulation clock only. Do not report them as GPU performance.
 REPLAYS = {
     'bays-720': ('--bays', '1280x720', 30),
     'scrap': ('--scrap', '1920x1080', 30),
+    'corners-720': ('--corners', '1280x720', 30),
+    'corners-2160': ('--corners', '3840x2160', 30),
     'streets-720': ('--streets', '1280x720', 30),
     'streets-2160': ('--streets', '3840x2160', 30),
     'scenery-720': ('--scenery', '1280x720', 30),

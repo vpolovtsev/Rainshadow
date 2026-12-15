@@ -42,6 +42,12 @@ func _station(roadway,s:float):
 
 func _space(street,point:Vector2,half:Vector2) -> bool:
 	var box=Rect2(point-half,half*2.)
+	if street._region==2 and street._land.city:
+		var plan=street._land.city
+		if plan.ramp(point)>.012: return false
+		if half.x>.57 or half.y>.57:
+			for q in [point+half,point-half,point+Vector2(half.x,-half.y),point+Vector2(-half.x,half.y)]:
+				if plan.ramp(q)>.012: return false
 	if not street._free(box) or street._land.verge(point)<.52: return false
 	for used in _used:
 		if box.intersects(used): return false

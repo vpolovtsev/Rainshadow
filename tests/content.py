@@ -186,6 +186,11 @@ def main():
     roads+=[view+'-'+region for view in ('street','marker') for region in ('Village','Forest','City','Desert','Tundra')]
     inspect_movie('streets',[],{'release':379},roads,(1920,1080))
     print('PASS twenty-six 4K roadside views and the 379 frame reel')
+    paired='square along ramp zebra kerb before after chips joint twice cut'.split()
+    details=[view+'-'+era for view in paired for era in ('old','new')]
+    details+='inlet cover lift lip binder slab wet channel drain iron'.split()
+    inspect_movie('corners',[],{'crossing':254},details,(1920,1080))
+    print('PASS 11 street comparisons, 10 detail frames and both impacts')
     import wave
     import struct
     sound=set()
@@ -267,6 +272,18 @@ def main():
         assert hashlib.sha256((posts/clip).read_bytes()).hexdigest() in attribution
         assert 'dvidshub.net/video/'+clip[:-4] in attribution
     print('PASS twenty-five roadside photographs and two storm recovery videos')
+    paving=ROOT/'reference/paving'
+    record=(paving/'SOURCES.txt').read_text(encoding='utf-8')
+    for name in ('paving lower tactile zebra tape drain round panel studs joint concrete kerbed '
+                 'root slabs hole broken wet 644506 124695').split():
+        filename=name+('.mp4' if name.isdigit() else '.jpg')
+        attribution=record.split('\n'+filename+'\n',1)[1].split('\n\n')[0]
+        assert hashlib.sha256((paving/filename).read_bytes()).hexdigest() in attribution
+        if name.isdigit():
+            assert 'dvidshub.net/video/'+name in attribution
+        else:
+            assert 'commons.wikimedia.org/wiki/File:' in attribution and 'creativecommons.org/' in attribution
+    print('PASS seventeen paving studies and two aerial road surveys')
     masonry=ROOT/'reference/masonry'
     record=(masonry/'SOURCES.txt').read_text(encoding='utf-8')
     for name in ('rebar.jpg','aggregate.jpg','timber.jpg','wire.jpg'):

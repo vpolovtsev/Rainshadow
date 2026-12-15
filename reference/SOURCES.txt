@@ -1,5 +1,7 @@
 Rainshadow · light and camera
 
+Seventeen photographs and two DVIDS road surveys are credited in reference/paving/SOURCES.txt. The road surfaces reuse the scans in reference/terrain and the concrete and gravel sources in reference/hamlet.
+
 Twenty-five photographs and two DVIDS storm recovery videos are credited in reference/roadside/SOURCES.txt. The five landscapes use original models of light fittings, utility poles and street markers.
 
 Thirteen cloth, glove and cut wood photographs are credited in reference/workwear/SOURCES.txt. They guide the shape and shading of the original surfaces. The base timber scan is credited in reference/hamlet/SOURCES.txt.

@@ -182,6 +182,8 @@ float line(float distance_to_axis, float radius, float antialias) {
 	return 1.0 - smoothstep(radius - antialias, radius + antialias, distance_to_axis);
 }
 
+#include "res://code/terrain/city.gdshaderinc"
+
 Layer field(vec2 p, vec4 crop, vec4 ortho, float breakup, float close, float verge_band, float shade) {
 	// Contour cultivation, wheelings and an unplanted headland. A rotation is
 	// constant within each parcel, never across a whole survey district.
@@ -373,8 +375,11 @@ Layer macadam(vec2 p, vec4 route, float close, float breakup, float aa, vec4 cru
 		tar.color=mix(tar.color,vec3(.124,.112,.085)*(.45+.89*crust.a),.56*fines);
 		paint*=.31*step(.2,center);
 	} else if (rs_region==2) {
-		float edge_strip=line(abs(route.x-2.9),.036,aa);
-		paint=max(paint,edge_strip*crossing*flake*.32*min(1.,.106/aa));
+		white=line(abs(route.x-2.961),.061,aa);
+		paint=min(1.,(white+center)*crossing*flake*.69)*min(1.,.145/aa);
+		float edge_strip=line(abs(route.x-2.811),.032,aa);
+		float clear=smoothstep(7.24,7.69,route.w)*smoothstep(6.27,6.86,route.y);
+		paint=max(paint,edge_strip*crossing*flake*.32*min(1.,.106/aa))*clear;
 		stripe=vec3(.72,.68,.61);
 	} else if (rs_region==3) {
 		float sand=smoothstep(.54,3.9,route.x+1.8*(breakup-.5)+.82*seal.r);
@@ -589,13 +594,11 @@ void fragment() {
 		// City lanes are sealed; precast paving and a rolled lip flank both
 		// road classes. Long slab joints run independently of the traffic.
 		Layer slab = stratum(7.0, domain / 3.9, breakup);
-		vec2 seams = abs(mod(p * vec2(1.0, 0.5), 0.92) - 0.46);
-		float gap = line(min(seams.x, seams.y * 2.0), 0.008, aa) * min(1.0, 0.028 / aa);
 		float kerb = line(abs(edge - 0.29), 0.12, aa);
 		float walk = smoothstep(0.04, 0.20, edge);
 		slab.color *= mix(vec3(0.95, 1.0, 1.06), vec3(1.74, 1.80, 1.87), walk);
-		slab.color *= (1. + .36*kerb - .54*gap*walk)*(1.-.51*crust.b)*(.86+.28*crust.a);
-		slab.grain -= .26*gap + .34*crust.b;
+		slab.color *= (1. + .36*kerb)*(1.-.51*crust.b)*(.86+.28*crust.a);
+		slab.grain -= .34*crust.b;
 		mat = blend(mat, slab, (1.0 - forecourt) * (1.0 - smoothstep(1.93, 2.27, edge + grit * 0.12)));
 	}
 	float wear = 0.;
@@ -605,6 +608,9 @@ void fragment() {
 		Layer top = macadam(domain,route,close,breakup,aa,crust,twin,wear);
 		if (pavement == 1.) mat = top;
 		else mat = blend(mat,top,pavement);
+	}
+	if(rs_region==2 && edge<2.42 && forecourt<1.) {
+		mat=paving_detail(mat,p,route,edge,grit,aa,crust,wear,close,terrain_dx,terrain_dz);
 	}
 	// Broken needles, dry leaves and soil under the dripline and in drifts
 	// along the road. Only resolve this layer where the debris is exposed.

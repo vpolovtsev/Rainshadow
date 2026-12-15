@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Crossings and road damage.** [Seventeen street photographs and two aerial surveys](../reference/paving/SOURCES.txt) cover the sloping sidewalk, road paint, iron fittings, tilted slabs and projecting asphalt. [Compare the frames](atlas/corners.html) and [see the footage times and material notes](CORNERS.md).
+
 **[FICTIONAL] Lights, cables and street edges.** [Twenty-five photographs and two storm recovery videos](../reference/roadside/SOURCES.txt) cover the fittings, hanging lines, broken shades and edge markers. [Compare the five landscapes](atlas/streets.html) or [look up the times and details](STREETS.md).
 
 **[FICTIONAL] Cloth, gloves and timber.** [Thirteen credited studies](../reference/workwear/SOURCES.txt) cover fabric structure, the two sides of a glove, stitching and the direction of cut fibres. [Compare the hand poses and materials](atlas/workwear.html) or [see the checks and sources](JOINERY.md).

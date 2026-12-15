@@ -78,6 +78,7 @@ func resettle(p:Vector2,radius:float):
 	for batch in patches:
 		if p.distance_squared_to(batch.center)>pow(batch.reach+radius*1.54,2): continue
 		if batch.has("shelves"): ledges.update(land,batch,p,radius)
+		if batch.has("seal"): asphalt.seal.update(land,batch,p,radius)
 		if batch.has("paving"): asphalt.update(land,batch,p,radius)
 		var mm = batch.node.multimesh
 		for i in mm.instance_count:

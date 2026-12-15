@@ -7,6 +7,10 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### Broken pavement
+
+[FICTIONAL] The City layout gives each full or three-way crossing its own lowered approaches. Look down the road for worn bars of paint and along the sidewalk for joint lines, inset grates and access covers. A cut can separate the concrete, dislodge the iron and expose a ragged sheet of asphalt across the lip. A second impact can remove that support. Paths and garden edges follow the disturbed terrain in all five landscapes. [Compare the crossing](atlas/corners.html), [watch two impacts](atlas/corners/crossing.mp4) or [read the implementation notes](CORNERS.md).
+
 ### Street lights and overhead lines
 
 [FICTIONAL] The five landscapes carry different combinations of lights, hanging wires and markers. The first blow can darken a post or set one end of a span in motion. A later terrain edit changes how the pieces rest. **F8 → Streets** provides twelve pictures. The fixtures leave movement, territory and income unchanged. [Watch the sequence](atlas/streets/release.mp4) and [see the references](STREETS.md).

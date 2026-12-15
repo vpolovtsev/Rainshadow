@@ -37,6 +37,7 @@ var _stones: MultiMeshInstance3D
 var _contour: Image
 var _parcels: Image
 var _network: ImageTexture
+var city
 var _elevation: ImageTexture
 var _cover: ImageTexture
 var _work_map: ImageTexture
@@ -215,10 +216,17 @@ func _index_network(spokes: PackedVector4Array, course:Dictionary) -> void:
 	for yard in _yards:
 		_bin(yard, _bench, yard.w + 32.0, true)
 	var entries = CELLS
+	if _region==2:
+		city=preload("res://code/terrain/city_plan.gd").new()
+		city.prepare(spokes,lanes)
+		entries+=city.CELLS
 	for i in CELLS:
 		entries += 2*_paving[i].size() + _gravel[i].size() + _bench[i].size()
 	var data = _table(Image.FORMAT_RGBAF, entries)
 	var offset = CELLS
+	if city:
+		city.write(data,offset)
+		offset+=city.CELLS
 	for i in CELLS:
 		var b = offset + 2*_paving[i].size()
 		var c = b + _gravel[i].size()
@@ -340,11 +348,18 @@ func height(p: Vector2) -> float:
 		if edge < 8.3:
 			ground += 0.11 * (1.0 - smoothstep(-3.4, 0.85, edge))
 			if _region == 2:
-				ground += 0.115 * smoothstep(0.05, 0.37, edge) * (1.0 - smoothstep(1.85, 2.42, edge))
+				if edge>.05 and edge<2.42:
+					var dip=city.ramp(p) if city else .0
+					ground += (.115-.103*dip) * smoothstep(0.05, 0.37, edge) * (1.0 - smoothstep(1.85, 2.42, edge))
 			else:
 				ground -= 0.36 * (1.0 - smoothstep(0.0, 1.75, absf(edge - 2.4)))
 			ground += 0.115 * (1.0 - smoothstep(0.0, 2.7, absf(edge - 5.6)))
 		y = lerpf(bench, ground, smoothstep(0.0, 30.0, yard_edge))
+	return y+cut_depth(p,cell) if _work.has(cell) else y
+
+# Return signed displacement alone for objects that inherit the old grade.
+func cut_depth(p:Vector2,cell:int=-1) -> float:
+	if cell<0: cell=_cell(p)
 	var excavation = 0.
 	var rough = 0.
 	if _work.has(cell):
@@ -362,7 +377,7 @@ func height(p: Vector2) -> float:
 			excavation+=profile.r*change.w
 	if rough > 0.: excavation += rough*.163*_clods(p)
 	# Repeated impacts break down the lip without digging an infinite shaft.
-	return y + clampf(excavation,-1.85,.58)
+	return clampf(excavation,-1.85,.58)
 
 
 # [FICTIONAL] Shallow pressure affects feet and running gear only. Keep
