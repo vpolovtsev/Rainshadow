@@ -1,7 +1,8 @@
 """[FICTIONAL] Offline building break-up for the game.
 
-Run pieces.gd headlessly, this script, then pieces.gd -- pack. Each original
-polygon belongs to exactly one side of the existing breach plane. Cutting in
+Run pieces.gd headlessly, this script, then pieces.gd -- pack. Each retained
+polygon belongs to exactly one side of the existing breach plane. The
+unexposed packing cases give way to fitted interiors in the open models. Cutting in
 oblique planes preserves the painted surface area, UVs and construction flags.
 The same sampled turns and offsets drive the field shader and the studio check.
 """

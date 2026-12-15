@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -143,6 +143,17 @@ def main():
             pair_hashes.add(hashlib.sha256(data).digest())
     assert len(pair_hashes)==18
     print('PASS nine distinct matched pairs of vehicle damage frames')
+    study_names=['estate', 'flats', 'town', 'shop', 'works', 'lime', 'chapel', 'byre', 'stone', 'birch', 'pine', 'timber', 'sand', 'adobe', 'plaza', 'lodge', 'tin', 'balanced', 'full']
+    matched=set()
+    for key in study_names:
+        for era in ('old','new'):
+            file=atlas_dir/'rooms'/f'{key}-{era}.webp'
+            data=file.read_bytes()
+            assert data[8:16]==b'WEBPVP8 ' and data[:4]==b'RIFF',file
+            assert tuple(int.from_bytes(data[i:i+2],'little') for i in (26,28))==(1920,1080),file
+            matched.add(hashlib.sha256(data).digest())
+    assert len(matched)==38
+    print('PASS seventeen room pairs and two diffuse light comparisons')
     for name in ('stride','playback'):
         file=atlas_dir/(name+'.webp')
         data=file.read_bytes()[:30]
@@ -158,6 +169,14 @@ def main():
         assert atlas[:8]==b'\x89PNG\r\n\x1a\n' and atlas[16:24]==b'\x00\x00\x07\xd0\x00\x00\x04\x00'
         print('PASS checkout assets without local archive')
         return
+    bays=ROOT/'reference/bays'
+    record=(bays/'SOURCES.txt').read_text(encoding='utf-8')
+    for name in ['stripped.jpg', 'derelict.jpg', 'sitting.jpg', 'kitchen.jpg', 'joinery.jpg', 'bench.jpg', 'logs.jpg', 'moose.jpg', 'missing.jpg', 'lath.jpg', 'leak.jpg']:
+        attribution=record.split('\n'+name+'\n',1)[1].split('\n\n')[0]
+        assert hashlib.sha256((bays/name).read_bytes()).hexdigest() in attribution
+        assert 'commons.wikimedia.org/wiki/File:' in attribution
+        assert 'creativecommons.org/' in attribution or 'Public domain' in attribution
+    print('PASS eleven room and plaster reference records')
     reclaimed=ROOT/'reference/reclamation'
     record=(reclaimed/'SOURCES.txt').read_text(encoding='utf-8')
     for filename in ('loose','stack','crumpled','fold','tarp','opening','surface'):

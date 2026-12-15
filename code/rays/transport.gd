@@ -18,7 +18,7 @@ layout(push_constant,std430) uniform Camera {
     vec4 sun;   // world direction, angular radius (negative when disabled)
     vec4 beam;  // direct irradiance / pi, view fade
     vec4 sky;   // diffuse ambient estimate, samples per pixel
-    vec4 finish; // landscape, rain, night, reserved
+    vec4 finish; // landscape, rain, night, filter stride
 } u;
 float linear_z(float d) { return u.lens.z/(d*(1.-u.lens.w)+u.lens.w); }
 vec3 unit_normal(vec3 rgb) { return normalize(rgb*2.-1.); }
@@ -142,9 +142,54 @@ void main() {
 }
 """
 
-const RESOLVE = HEADER + """
-layout(rgba16f,set=0,binding=2) uniform image2D scene;
+# [FICTIONAL] A multi-scale, geometry-guided spatial estimate for the
+# diffuse term. Input and output are linear lighting changes, never colour.
+const NEIGHBOURS = """
 layout(rgba16f,set=0,binding=3) uniform readonly image2D light;
+vec4 field_filter(ivec2 p, ivec2 size, float z, vec3 n, int stride) {
+    vec4 centre=imageLoad(light,p);
+    vec2 angle=2.*u.lens.xy/vec2(size);
+    vec2 xy=(vec2(p)+.5)*angle-u.lens.xy;
+    // The depth derivative of a tilted surface is not a silhouette. Compare
+    // the displacement relative to the receiver plane in camera space.
+    float dot_view=dot(n,vec3(xy,-1.));
+    float scale=1./(.00058+abs(angle.y)*(.91+.32*float(stride)));
+    vec4 total=centre;
+    float normalization=1.;
+    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+        if(x==0 && y==0) continue;
+        ivec2 k=clamp(p+ivec2(x,y)*stride,ivec2(0),size-1);
+        float depth=linear_z(texelFetch(depth_map,k,0).r)/z;
+        vec3 other=unit_normal(texelFetch(normal_map,k,0).rgb);
+        float dz=abs((depth-1.)*dot_view+depth*dot(n.xy,angle*vec2(k-p)));
+        float edge=max(0.,1.-dz*scale)*max(0.,1.-abs(depth-1.)*11.);
+        float w=edge*clamp((dot(n,other)-.66)*3.34,0.,1.);
+        w*=x*y==0 ? .927 : .853;
+        total+=imageLoad(light,k)*w;
+        normalization+=w;
+    }
+    vec4 change=total/normalization;
+    // A diffuse patch can span a room. Contact shadows keep the tighter
+    // footprint of the first pass to retain sill and chair silhouettes.
+    if(stride>1) change.a=centre.a;
+    return change;
+}
+"""
+
+const FILTER = HEADER + NEIGHBOURS + """
+layout(rgba16f,set=0,binding=9) uniform writeonly image2D filtered;
+void main(){
+    ivec2 p=ivec2(gl_GlobalInvocationID.xy), size=imageSize(light);
+    if(any(greaterThanEqual(p,size))) return;
+    float z=linear_z(texelFetch(depth_map,p,0).r);
+    if(z>=145.) { imageStore(filtered,p,vec4(0.)); return; }
+    vec3 n=unit_normal(texelFetch(normal_map,p,0).rgb);
+    imageStore(filtered,p,field_filter(p,size,z,n,int(u.finish.w)));
+}
+"""
+
+const RESOLVE = HEADER + NEIGHBOURS + """
+layout(rgba16f,set=0,binding=2) uniform image2D scene;
 void main() {
     ivec2 p=ivec2(gl_GlobalInvocationID.xy), size=imageSize(scene);
     if(any(greaterThanEqual(p,size))) return;
@@ -153,21 +198,7 @@ void main() {
     vec4 material=texelFetch(normal_map,p,0);
     vec3 n=unit_normal(material.rgb);
     float rough=min(material.a,1.-material.a)*(255./127.);
-    // Cross-bilateral integration of incident light only. Never blur surface
-    // colour, specular highlights, silhouettes or any previous frame.
-    vec4 sum=imageLoad(light,p);
-    float weight=1.;
-    for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++) {
-        int r2=x*x+y*y;
-        if(r2==0 || r2>5) continue;
-        ivec2 k=clamp(p+ivec2(x,y),ivec2(0),size-1);
-        float dz=abs(d-texelFetch(depth_map,k,0).r)/d;
-        float alignment=dot(n,unit_normal(texelFetch(normal_map,k,0).rgb));
-        float w=max(0.,1.-dz*95.)*clamp(2.8*alignment-1.77,0.,1.)*(1.-.082*float(r2));
-        sum+=w*imageLoad(light,k);
-        weight+=w;
-    }
-    vec4 change=sum/weight;
+    vec4 change=field_filter(p,size,z,n,u.sky.w>0. ? 8 : 1);
     vec3 normal=mat3(u.right.xyz,u.up.xyz,u.back.xyz)*n;
     float cos_sun=clamp(dot(normal,u.sun.xyz),0.,1.);
     vec3 direct=cos_sun*u.beam.rgb;
@@ -226,6 +257,11 @@ vec3 building(Surface s,uint tri,vec2 bary,vec2 centre,float dist,float rough) {
     int slot=district_slot(face,layer,age);
     float lod=clamp(log2(1.+dist*(1.8+43.*rough*rough)),2.,9.);
     vec3 base;
+    if(face>=27 && face<=31) {
+        vec3 surface=textureLod(coats,vec3(uv,layer),lod).rgb;
+        float footprint=exp2(lod)/float(textureSize(coats,0).x);
+        return bay_finish(face,layer,uv,vec2(footprint),paint,surface)*.803;
+    }
     if(slot>=0) {
         float reach=slot==1 ? 1.54 : (slot==6 ? 1.19 : .95);
         vec3 skin=textureLod(siding,vec3((uv+vec2(phase.x,0.))*reach,float(slot)),lod).rgb;

@@ -12,6 +12,10 @@ Choose a landscape, seed, sky and time of day at deployment. Choose **Sandbox** 
 4. Use **period** or **+1 frame** to move forward one simulation tick. Move the camera around the result. Try **Ctrl+Shift-click** underneath the subject to cut the ground. The counter restarts at zero for the new impact.
 5. **K** plays or freezes. **J / L** step through playback rates from 0.25× to 4× and start playback. Click a rate to play at that speed. **P** opens the pause menu where you can reset the field or leave it.
 
+## Open a building
+
+**[FICTIONAL]** In **Scenery**, pick **City → Housing block** or **Tundra → Lodge**. Turn the front toward the camera with **R** before placing it. Press **F** and use **Heavy** once on the building. Allow the dust to thin, then press **K** and lower the camera for a look inside. Use **Heavy** on the remaining half and **period** to step its descent. [Compare 17 buildings](atlas/rooms.html) or [open the notes and individual frames](INTERIORS.md).
+
 ## Watch the surface change
 
 On City streets, try a covered vehicle. Click two different places on its side. Choose Ruin and hold Shift on the next click, then use **period** to see how the top separates and how its edges gather on the road. Press **F3** for a clear frame. [Compare the two versions](atlas/salvage.html) or [review the test and sources](SCATTER.md).

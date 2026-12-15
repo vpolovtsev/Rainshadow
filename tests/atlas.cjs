@@ -172,7 +172,43 @@ const {pathToFileURL}=require('node:url')
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
    if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','salvage-'+width+'.png'),fullPage:true})
   }
+  await page.locator('footer a[href="rooms.html"]').click()
+  await page.waitForURL('**/rooms.html',{waitUntil:'load'})
+  await page.locator('#topics button[aria-pressed=true]').waitFor()
+  const regions=[["City",["estate","flats","town","shop","works"]],["Village",["lime","chapel","byre","stone"]],["Forest",["birch","pine","timber"]],["Desert",["sand","adobe","plaza"]],["Tundra",["lodge","tin"]],["Light",["balanced","full"]]]
+  for(const [i,[region,keys]] of regions.entries()){
+   const selected=page.locator('#topics button').nth(i)
+   await selected.click()
+   assert.equal(await selected.textContent(),region)
+   assert.equal(await selected.getAttribute('aria-pressed'),'true')
+   assert.equal(await page.locator('#scenes button:visible').count(),keys.length)
+   for(const [j,key] of keys.entries()){
+    await page.keyboard.press(String(j+1))
+    for(const [id,era] of [['screen','old'],['hybrid','new']]){
+     const picture=page.locator('#'+id)
+     await picture.evaluate(async img=>await img.decode())
+     assert.deepEqual(await picture.evaluate(img=>[img.src.split('/').pop(),img.naturalWidth,img.naturalHeight]),[key+'-'+era+'.webp',1920,1080])
+     assert.equal(await picture.evaluate(img=>img.src),await page.locator(era==='old'?'#leftFile':'#rightFile').evaluate(a=>a.href))
+    }
+   }
+   await page.keyboard.press('ArrowRight')
+   assert.equal(await page.locator('#screen').evaluate(img=>img.src.split('/').pop()),keys[0]+'-old.webp')
+  }
+  await page.keyboard.press('ArrowDown')
+  assert.equal(await page.locator('#topics button[aria-pressed=true]').textContent(),'City')
+  await page.keyboard.down('b')
+  assert.equal(await frame.getAttribute('class'),'screen')
+  await page.keyboard.up('b')
+  assert.equal(await frame.getAttribute('class'),'split')
+  await page.evaluate(()=>{location.hash='lodge'})
+  await page.waitForFunction(()=>document.querySelector('#screen').src.endsWith('/lodge-old.webp'))
+  assert.equal(await page.locator('#topics button[aria-pressed=true]').textContent(),'Tundra')
+  for(const [width,height] of [[360,812],[1280,720],[3840,2160]]){
+   await page.setViewportSize({width,height})
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+   if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','rooms-'+width+'.png'),fullPage:true})
+  }
   assert.deepEqual(errors,[])
-  console.log('PASS 30 landscape, 12 lighting, 18 street, 12 earth and 18 salvage frames, comparison controls, frame links, narrow to 4K')
+  console.log('PASS 30 landscape, 12 lighting, 18 street, 12 earth, 18 salvage and 38 room frames, comparison controls, frame links, narrow to 4K')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -5,6 +5,7 @@ const Field = preload("res://code/rays/scene.gd")
 const Structure = preload("res://code/rays/structure.gd")
 const Transport = preload("res://code/rays/transport.gd")
 const KERB_PALETTE=preload("res://code/hamlet/parked_palette.gdshaderinc")
+const ROOM_PALETTE = preload("res://code/hamlet/furnish.gdshaderinc")
 const DISTRICT_PALETTE = preload("res://code/hamlet/district_palette.gdshaderinc")
 const SIDING = preload("res://assets/structures/district.dds")
 const STONE = preload("res://assets/structures/stone.dds")
@@ -37,6 +38,10 @@ var _point:RID
 var _paint:RID
 var _slots:Array[RDUniform] = []
 var _inputs:Array[RDUniform] = []
+var _first:Array[RDUniform]=[]
+var _second:Array[RDUniform]=[]
+var _incident:RID
+var _filtered:RID
 var _gloss_inputs:Array[RDUniform] = []
 var _bound:Array[RID] = []
 var _params = PackedByteArray()
@@ -44,6 +49,7 @@ var _samples = 0
 var _shadows = false
 var _hybrid = false
 var _shade_frame = false
+var _bounce_frame = false
 var _gloss_frame = false
 var glossy_frames = 0
 
@@ -69,8 +75,8 @@ func _restore():
 	unavailable.emit()
 
 func _compile():
-	var gloss=Transport.GLOSS.replace("// MATERIAL_PALETTE",DISTRICT_PALETTE.get_code()+"\n"+KERB_PALETTE.get_code())
-	for stage in [Transport.TRACE,Transport.RESOLVE,gloss]:
+	var gloss=Transport.GLOSS.replace("// MATERIAL_PALETTE",DISTRICT_PALETTE.get_code()+"\n"+KERB_PALETTE.get_code()+"\n"+ROOM_PALETTE.get_code())
+	for stage in [Transport.TRACE,Transport.RESOLVE,gloss,Transport.FILTER]:
 		var source = RDShaderSource.new()
 		source.source_compute = stage
 		var code = _rd.shader_compile_spirv_from_source(source)
@@ -78,7 +84,7 @@ func _compile():
 			push_error(code.compile_error_compute)
 			_failed()
 			return
-		var shader = _rd.shader_create_from_spirv(code,"Rainshadow / "+["transport","irradiance","off-screen gloss"][_shader.size()])
+		var shader = _rd.shader_create_from_spirv(code,"Rainshadow / "+["transport","irradiance","off-screen gloss","irradiance filter"][_shader.size()])
 		_shader.append(shader)
 		var pipeline = _rd.compute_pipeline_create(shader)
 		if not pipeline.is_valid():
@@ -163,7 +169,8 @@ func _prepare(additions:Array, retired:Array, instances:Array, front:float, rati
 		_failed()
 		return
 	active_count = instances.size()
-	_shade_frame = samples>0 or radius>=0.
+	_bounce_frame = samples>0
+	_shade_frame = _bounce_frame or radius>=0.
 	_gloss_frame = hybrid
 	_params.encode_float(56,front)
 	_params.encode_float(60,ratio)
@@ -203,6 +210,34 @@ func _render_callback(_type:int, data:RenderData):
 			RenderingDevice.TEXTURE_USAGE_STORAGE_BIT,RenderingDevice.TEXTURE_SAMPLES_1,size,1,1,true,false)
 		_bind(3,light)
 		_dispatch(0,_slots,size)
+		if _bounce_frame: _denoise(buffers,size)
+
+func _light_slots(input:RID, output:RID) -> Array[RDUniform]:
+	var slots:Array[RDUniform]=[_slots[0],_slots[1]]
+	for index in [3,9]:
+		var slot=RDUniform.new()
+		slot.binding=index
+		slot.uniform_type=RenderingDevice.UNIFORM_TYPE_IMAGE
+		slot.add_id(input if index==3 else output)
+		slots.append(slot)
+	return slots
+
+func _denoise(buffers:RenderSceneBuffersRD,size:Vector2i):
+	# Two spatial passes swap places. The last neighbourhood is evaluated
+	# in the resolve. Nothing carries over when the camera or time changes.
+	var light=_bound[3]
+	var scratch=buffers.create_texture(&"transport",&"scatter",RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT,
+		RenderingDevice.TEXTURE_USAGE_STORAGE_BIT,RenderingDevice.TEXTURE_SAMPLES_1,size,1,1,true,false)
+	if _filtered!=scratch or _incident!=light:
+		_filtered=scratch
+		_incident=light
+		_first=_light_slots(light,scratch)
+		_second=_light_slots(scratch,light)
+	_params.encode_float(124,1.)
+	_dispatch(3,_first,size)
+	_params.encode_float(124,3.)
+	_dispatch(3,_second,size)
+	_params.encode_float(124,0.)
 
 func resolve(buffers:RenderSceneBuffersRD):
 	if active_count==0: return

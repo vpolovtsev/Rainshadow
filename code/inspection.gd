@@ -160,6 +160,7 @@ func run(app):
 	if "--sandbox" in args:
 		await _sandbox()
 	if "--frames" in args: await _freeze_test()
+	if "--bays" in args: await preload("res://code/inspection/bays.gd").new().run(self)
 	if "--scrap" in args: await preload("res://code/inspection/scrap.gd").new().run(self)
 	if "--scenery" in args: await preload("res://code/inspection/scenery.gd").new().run(self)
 	if "--scenery-art" in args:
@@ -193,7 +194,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
+		elif "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:
@@ -1932,7 +1933,7 @@ func _clip(tag:String,n:int):
 		check(absf(elapsed-n/60.)<.035,tag+" follows half speed")
 	if "--bankfall" in args:
 		check(absf(elapsed-n*([0.,.5,1.][game.studies.playback]/30.))<.002,tag+" follows the viewer clock")
-	if "--stride" in args or "--parked" in args:
+	if "--bays" in args or "--stride" in args or "--parked" in args:
 		check(absf(elapsed-n/30.)<(.002 if game.studies else .035),tag+" has a complete 30 Hz timeline")
 
 func _overflight():

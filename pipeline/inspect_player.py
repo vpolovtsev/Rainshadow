@@ -24,6 +24,10 @@ SCENES = {
     'stride-film': (1920, 1080, 30, '--stride --motion'),
     'districts': (1920, 1080, 30, '--districts'),
     'districts-2160': (3840, 2160, 30, '--districts'),
+    'bays': (1920, 1080, 30, '--bays'),
+    'bays-2160': (3840, 2160, 30, '--bays'),
+    'bays-light': (1920, 1080, 30, '--bays --bays-light'),
+    'bays-film': (1920, 1080, 30, '--bays --motion'),
     'scrap': (1920, 1080, 30, '--scrap'),
     'scrap-2160': (3840, 2160, 30, '--scrap'),
     'scrap-film': (1920, 1080, 30, '--scrap --motion'),
@@ -102,7 +106,7 @@ def replay(scene, name, source=False):
         if hz:
             command += ['--fixed-fps', str(hz)]
         command += ['--', '--inspect-field', '--set=' + name, *switches.split()]
-        deadline = time.monotonic() + (360 if '--motion' in switches or '--scenery-art' in switches else 150)
+        deadline = time.monotonic() + (360 if '--motion' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
         with (dest / 'console.out').open('wb') as log, subprocess.Popen(
                 command, cwd=ROOT if source else player, env=env, stdout=log, stderr=subprocess.STDOUT,
                 creationflags=subprocess.CREATE_NO_WINDOW) as child:

@@ -5,6 +5,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 #include "res://code/hamlet/glass.gdshaderinc"
 #include "res://code/hamlet/district.gdshaderinc"
+#include "res://code/hamlet/furnish.gdshaderinc"
 global uniform float field_time;
 global uniform float wetness;
 uniform sampler2DArray pigments : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -69,7 +70,8 @@ void fragment(){
 	vec2 phase=fract(MODEL_MATRIX[3].xz*vec2(.3177,.7381));
 	float choice=fract(phase.x+phase.y*1.893);
 	int district=district_slot(group,layer,choice);
-	vec3 base=texture(pigments,vec3(UV,layer)).rgb*finish;
+	vec3 stock=texture(pigments,vec3(UV,layer)).rgb;
+	vec3 base=stock*finish;
 	if (district>=0) {
 		float repeat_rate=district==1 ? 1.54 : (district==6 ? 1.19 : .95);
 		vec2 st=(UV+vec2(phase.x,0.))*repeat_rate;
@@ -78,6 +80,9 @@ void fragment(){
 	}
 	bool pane=group==1||group==6||group==10||group==15||group==16;
 	vec2 du=dFdx(UV), dv=dFdy(UV);
+	if(group>=27 && group<=31){
+		base=bay_finish(group,layer,UV,abs(du)+abs(dv),finish,stock);
+	}
 	if(pane) {
 		base=vec3(.073,.107,.138);
 		if(sash.x>.5 && layer==12.) {

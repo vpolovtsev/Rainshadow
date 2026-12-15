@@ -5,6 +5,7 @@
 #include "res://code/hamlet/scars.gdshaderinc"
 #endif
 #include "res://code/hamlet/district.gdshaderinc"
+#include "res://code/hamlet/furnish.gdshaderinc"
 uniform sampler2DArray district_detail : filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform float field_time;
 global uniform float wetness;
@@ -283,6 +284,48 @@ void fragment() {
 			float pool = .49+.51*smoothstep(.014,.48,q.y);
 			EMISSION += dusk*lamp*(.027+room_color*(.78+.76*seed.z))*through*pool*(1.-.62*loss.x);
 		}
+	} else if (group>=27 && group<=31) {
+		// The cut is open to daylight but still under a ceiling. Maintain
+		// the signed tangent on adjoining faces and shelter textiles from
+		// the full exterior wetness and snow. No interior light source.
+		vec2 pixel=abs(du)+abs(dv);
+		vec3 lookup=vec3(UV,layer);
+		vec3 stock=textureGrad(pigments,lookup,du,dv).rgb;
+		vec3 detail=textureGrad(relief,lookup,du,dv).rgb;
+		vec2 slope=detail.rg*2.-1.;
+		float strength=group==31 ? .49 : (group==30 ? .109 : .241);
+		NORMAL=normalize(plane+strength*(t*slope.x+v*slope.y));
+		base=bay_finish(group,layer,UV,pixel,paint,stock);
+		float rim=1.-smoothstep(.48,1.93,local.z);
+		float scorch=charred*(.25+rim*.44);
+		float dust=clamp((weather.b*.51+stain*.29+.42*streak-.411)*(.51+.47*exposed),.0,.46);
+		base=mix(base,vec3(.298,.237,.169),dust*.55);
+		base*=patina*(.877+.195*stain)*(1.-scorch)*(1.-rim*rain*.26);
+		gloss=group==29 ? .93 : .516+detail.b*.24;
+		if (group==30 && (layer==8. || layer==3.)) {
+			gloss=layer==8. ? .157 : .338+.18*stain;
+			metal=layer==8. ? .02 : .39;
+		}
+		// Retain dirt along the back of the bay and broken ceiling. A
+		// second, stretched lookup follows the vertical water tracks.
+		if(group==27 && layer==4.){
+			float season=fract(dot(paint,vec3(7.158,11.012,.616))+floor(local.y/2.98)*.368);
+			vec2 stripe=vec2(UV.x*1.463,UV.y*.442)+phase+vec2(.671,1.141)*season;
+			vec4 trail=textureGrad(finishes,vec3(stripe,0.),du*vec2(1.463,.442),dv*vec2(1.463,.442));
+			float salt=smoothstep(.638,.92,.48*weather.a+.328*trail.g+.471*trail.b);
+			float drop=smoothstep(.377,1.06,.642*UV.y+.231*trail.g+.156*streak);
+			float seepage=drop*smoothstep(.38,.827,trail.g+.15*trail.a);
+			vec3 calx=mix(vec3(.448,.397,.311),vec3(.193,.126,.091),salt);
+			base=mix(base,calx,salt*.343);
+			base*=1.-(.179+.173*season)*seepage-.126*drop;
+			cavity*=.82+.18*trail.b;
+			gloss=.845;
+		} else {
+			float dirt=.377*weather.b+.54*stain+.312*weather.a;
+			float shell=smoothstep(1.14,4.791,local.z);
+			base*=1.-.236*shell-.318*smoothstep(.769,1.086,dirt);
+		}
+		soot*=rim;
 	} else {
 		// Stagger repeats along real horizontal mortar or slate seams. Keep
 		// pre-offset gradients for correct mips across those discontinuities.

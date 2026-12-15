@@ -23,6 +23,7 @@ SCRIPTS = ['shaders', 'sky_clock', 'coatings', 'carriage', 'sandbox', 'scenery',
            'desk', 'catalogue', 'land', 'campaign', 'ten']
 # Frame rates here advance the simulation clock only. Do not report them as GPU performance.
 REPLAYS = {
+    'bays-720': ('--bays', '1280x720', 30),
     'scrap': ('--scrap', '1920x1080', 30),
     'scenery-720': ('--scenery', '1280x720', 30),
     'scenery-2160': ('--scenery', '3840x2160', 30),
@@ -125,7 +126,7 @@ def main():
             trace = (ROOT if source else out)/'captures'/label/'run.txt'
             # A workshop may drain thousands of idle frames while a mesh is
             # streaming. Its load and the runner have wall-time deadlines.
-            guard = [] if name.startswith(('workshops','scrap')) else ['--quit-after','5000']
+            guard = [] if name.startswith(('workshops','scrap','bays')) else ['--quit-after','5000']
             cmd = [exe,*DUMMY,'--resolution',size,'--fixed-fps',str(fps),*guard,
                    *(['--path',ROOT] if source else []),'--log-file',engine,'--','--inspect-field','--logic-size='+size,
                    '--set='+label,*flags.split()]

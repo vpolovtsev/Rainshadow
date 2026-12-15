@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" class="roadside rooms">
+<!-- [FICTIONAL] Sandbox room and bounce light comparisons. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Rooms behind the wall</title>
+<link rel="stylesheet" href="comparison.css">
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Rooms behind the wall</h1></div><span class="meta">City &nbsp; · &nbsp; 17091 &nbsp; · &nbsp; High &nbsp; / &nbsp; 1920 × 1080</span></header>
+<main>
+<section>
+<nav aria-label="Comparison"></nav>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Revised</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+</section>
+<aside>
+<div id="topics" role="group" aria-label="Building collections"></div>
+<div id="scenes" aria-label="Scenes"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit" id="caption"></p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener">Earlier image</a> &nbsp; · &nbsp; <a id="rightFile" target="_blank" rel="noopener">Revised image</a></p>
+</aside>
+</main>
+<footer><p>Drag to compare. ← → Building &nbsp; ↑ ↓ Collection &nbsp; Hold B for the earlier frame.</p><a href="salvage.html">Loose panels</a><a href="earth.html">Broken ground</a><a href="parked.html">Street vehicles</a><a href="index.html">Landscapes</a><a href="lighting.html">Reflections</a><a href="../INTERIORS.md">Details and sources</a></footer>
+<script>
+const folder='rooms',files=['old','new'],modes=['Split','Earlier','Revised']
+const views=[
+ ["estate","Block","Four floors, twelve rooms","Look for the reading lamp, the loose blanket and the red kitchen below it. On the floors above, different combinations of doors, beds and shelves replace identical cabinets.","City"],
+ ["flats","Walk-up","Three households","Follow the pale refrigerator from one side of the cut to the other. Narrow rooms on the middle axis have their own furnishings and flooring.","City"],
+ ["town","Town house","A narrow street frontage","Behind the tree, a small counter opens onto the ground floor. The upstairs room includes a sewing table and a strip of fabric over the edge.","City"],
+ ["shop","Shop","Stock at street level","A till, a crate of produce and two shelves of stock sit beneath a dining room and a workroom. Check the floor edges below the stock and the small plaster fragments in front.","City"],
+ ["works","Workshop","Between the loading racks","Stock, drawers and a workbench line the open space between the original racks. The steel frame, yellow support and overhead trusses still belong to the original shed.","City"],
+ ["lime","Limewash","Two storeys above the road","A timber floor follows the ragged break beneath the upper rooms. Look for the desk and shelves on one side and a bed on the other.","Village"],
+ ["chapel","Chapel","Seats facing a lectern","Two pairs of wooden pews flank a central platform. The upper landing separates the bookcase from the study.","Village"],
+ ["byre","Byre","Store, bench and joinery","Low storage crates, boards and rows of painted drawers fill separate bays. Diagonal fragments on the edge break the long lines of the benches.","Village"],
+ ["stone","Stone house","A single inhabited floor","A stove pipe separates the kitchen from the sewing table. The small objects follow the room width even where the roof cuts sharply down.","Village"],
+ ["birch","Birch","A warm corner","The downstairs stove sits between a low dining table and the tools of a woodworker. The upper berth has its own bedding and a short ladder.","Forest"],
+ ["pine","Cabin","One small room at a time","A bench and stove face the opening. Follow the pipe up to the remaining ceiling, then look at the end of the work surface for the vice.","Forest"],
+ ["timber","Timber","Two levels of bunks","A double bunk occupies the shallow end of the room. The ladder and blankets fit into the remaining strip behind the break.","Forest"],
+ ["sand","Sand house","Cloth and clay","Several fired pots, cushions and a low table furnish the bottom rooms. A slatted screen and a small sewing table sit upstairs.","Desert"],
+ ["adobe","Courtyard","The tiled floor","A low divan and a group of open vessels sit on opposite sides of a painted door. The tiles stop at the broken edge.","Desert"],
+ ["plaza","Plaza","A shop with living space","Check the register and stock below the sitting room. Upstairs, slatted screens partially conceal the doorway between the dining table and divan.","Desert"],
+ ["lodge","Lodge","Rooms around a stove","An upper bunk overlooks the opening. On the ground floor check the stack of wood by the stove and the tablecloth hanging over a corner.","Tundra"],
+ ["tin","Tin shed","Lockers and drawers","Look for the ajar locker, a drawer left open and the folded sacks on the centre stack. The short floor constrains how far those items can project.","Tundra"],
+ ["balanced","Balanced","One bounce sample","Compare the plaster behind the shelf on the upper left. A spatial filter smooths the indirect light while the pots, brackets and leaves keep their outlines.","Light"],
+ ["full","Full","Three bounce samples","Compare the same stationary shelf with three directions sampled per pixel. The filter follows depth and face orientation. It keeps no frame history.","Light"]
+]
+const section=i=>views[i][4]
+</script>
+<script src="comparison.js"></script>
+<script src="rooms.js"></script>
+</html>

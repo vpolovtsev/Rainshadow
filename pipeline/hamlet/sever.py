@@ -6,6 +6,8 @@ is a plane, so both sides of every intersection use identical points and
 texture coordinates. Only the breach variant gets exposed core geometry.
 """
 from pathlib import Path
+from bays import assemble, PLAN, SHEDS
+import json
 from struct import pack
 import numpy as np
 
@@ -110,73 +112,6 @@ class Core:
             end=anchor+axis*self.rng.uniform(.11,.29)-up*self.rng.uniform(.005,.084)
             self.facet([anchor,anchor+(hi[j+1]-anchor)*.48,end],layer,shade*1.47,True)
 
-    def block(self,p,size,material,tint,angle=0.):
-        mid=np.array(p)
-        c,s=np.cos(angle),np.sin(angle)
-        axes=np.array([[c,s,0.],[-s,c,0.],[0.,0.,1.]])*np.asarray(size)[:,None]*.5
-        for i in range(3):
-            u=axes[(i+1)%3]
-            for d in (-1.,1.):
-                at=mid+axes[i]*d
-                side=axes[(i+2)%3]*d
-                face=[at-u-side,at+u-side,at+u+side,at-u+side]
-                self.facet(face,material,tint*(.86 if i==1 and d<0. else 1.))
-
-    def cable(self,start,stop,slack,tint):
-        a=start
-        for j in range(1,12):
-            t=j/11.
-            p=start+t*(stop-start)-[0.,slack*4.*t*(1.-t),0.]
-            u=np.cross([0.,0.,1.],p-a)
-            u=u*.009/max(.001,np.linalg.norm(u))
-            self.facet([a+u,p+u,p-u,a-u],RUST,tint,True)
-            a=p
-
-    def cabinet(self,center):
-        # The shallow cases in houses.py survive as complete objects. Open
-        # drawers and shelf frames read through the cut even at command height.
-        x,y,z=center
-        ground=y-.53
-        front=z-.275
-        wall=z*(.43/.19)-.042
-        rng=self.rng
-        pale=np.array([.88,.813,.692])
-        oak=np.array([.729,.56,.401])
-        iron=np.array([.179,.154,.119])
-        if front<1.2:
-            self.block([x,ground-.033,z+.24],[1.659,.058,1.13],MORTAR,pale*.62)
-        for j in range(3):
-            left=x-.48+j*.48
-            pushed=rng.choice([.043,.037,.038,.127,.205])
-            self.block([left,y-.026,front-.022],[.455,.897,.055],WOOD,oak*rng.uniform(.37,.64))
-            self.block([left,y+.248,front-pushed*.5-.044],[.425,.184,pushed],WOOD,oak*.69)
-            self.block([left,y+.252,front-pushed-.087],[.123,.039,.041],RUST,iron)
-        # Shelves sit just in front of the remaining wall plane.
-        y0=ground+1.56
-        self.block([x,y0+.382,wall-.024],[1.279,.787,.043],WOOD,oak*.314)
-        for sign in [-1.,1.]:
-            self.block([x+.618*sign,y0+.398,wall-.113],[.057,.82,.245],WOOD,oak)
-        for j in range(3):
-            step=y0+j*.385
-            self.block([x,step,wall-.118],[1.28,.054,.234],WOOD,pale)
-            if j<2:
-                for k in range(rng.integers(1,5)):
-                    h=rng.uniform(.141,.27)
-                    self.block([x-.434+k*.214,step+.023+h*.5,wall-.152],[.179,h,.165],
-                               MORTAR,pale*rng.uniform(.31,.85),rng.uniform(-.074,.072))
-        for _ in range(8):
-            r=rng.uniform(.054,.183)
-            self.block([x+rng.uniform(-.61,.61),y+.6+rng.uniform(.0,.029),z+rng.uniform(-.181,.154)],
-                       [r,.054,r*.672],MORTAR,pale*rng.uniform(.4,1.12),rng.uniform(-.17,.17))
-        if rng.random()<.76:
-            sign=np.sign(x)
-            self.timber(np.array([x-.53*sign,y+.612,z]),np.array([x+.49*sign,y0+.49,wall-.179]),
-                        .124,.066,WOOD,pale)
-        if rng.random()<.83:
-            self.cable(np.array([x-.61,y0+.39,wall-.163]),np.array([x+.592,y0+.752,wall-.133]),
-                       rng.uniform(.398,1.019),iron)
-        self.cases+=1
-
     def _course(self,a,b,axis,dark,layer,lo):
         rng=self.rng
         center=.5*(a+b)
@@ -276,7 +211,7 @@ def reduce_shell(key,v,tri,folder):
         layer,kind=poly[0,8:10]
         near=poly[:,2].min()
         far=poly[:,2].max()
-        # Keep a full case and its shallow top together. Match the complete
+        # Only the intact shell retains these two proxies. Match the complete
         # footprint from houses.py so no unrelated door or table is captured.
         if layer==WOOD and kind==0 and count==2 and start+48<=len(v):
             face=np.ptp(poly[:,:3],axis=0)
@@ -286,8 +221,9 @@ def reduce_shell(key,v,tri,folder):
                 if (np.allclose(np.ptp(case,axis=0),[1.5,1.04,.55],atol=.0001)
                         and np.allclose(np.ptp(top,axis=0),[1.59,.09,.62],atol=.0001)):
                     cabinets.update(range(start,start+48,4))
-                    skin.cabinet((case.min(0)+case.max(0))*.5)
-        if start in cabinets or layer>=16 or kind in [7,12] or near>=MAX_CUT:
+                    skin.cases+=1
+        if start in cabinets: continue
+        if layer>=16 or kind in [7,12] or near>=MAX_CUT:
             pieces.push(poly)
             continue
         if far<.14:
@@ -334,12 +270,33 @@ def reduce_shell(key,v,tri,folder):
                     pieces.push(rear)
                     skin.expose(seam,kind,layer,p[0,3:6])
     skin.finish()
+    # Verify the complete partition before adding room surfaces. The 24
+    # original triangles per proxy are the only geometry replaced outright.
+    assert skin.cases==(0 if key in SHEDS else 2*len(PLAN[key])),(key,skin.cases)
+    proxy=np.isin(tri[:,0],list(cabinets))
+    assert proxy.sum()==24*skin.cases and len(cabinets)==12*skin.cases
+    data,faces=pieces.arrays()
+    source_area=area(v,tri[~proxy])
+    partitioned=area(data,faces[data[faces[:,0],9]!=EDGE])
+    assert np.isclose(source_area,partitioned,rtol=.000003),(key,source_area,partitioned)
+    def contour(x,y):
+        k=x*stride[0]+y*stride[1]
+        return np.interp(k,table,z)+.037
+    def knots(y):
+        return (table-y*stride[1])/stride[0]
+    first=pieces.count
+    plan=assemble(key,pieces,v,contour,knots,seed)
     data,faces=pieces.arrays()
     edge=data[:,9]==EDGE
-    assert np.isfinite(data).all()
-    source_area=area(v,tri)
-    partitioned=area(data,faces[~edge[faces[:,0]]])
-    assert np.isclose(source_area,partitioned,rtol=.000003),(key,source_area,partitioned)
+    fit=data[first:]
+    assert np.isfinite(data).all() and np.all((fit[:,9]>=27)&(fit[:,9]<=31))
+    assert sum(room['vertices'] for room in plan)==len(fit)
+    new=faces[faces[:,0]>=first]
+    a,b,c=data[new,:3].transpose(1,0,2)
+    winding=(np.cross(c-a,b-a)*data[new[:,0],3:6]).sum(1)
+    assert winding.min()>-1.e-6,(key,'backwards room surface',winding.min())
+    meta=dict(_notice='[FICTIONAL] Exposed room geometry',rooms=plan,vertices=len(fit))
+    (Path(folder)/(key+'.bays')).write_text(json.dumps(meta,indent=2)+'\n',encoding='utf8')
     retained=(data[:,8]<16.)&(data[:,9]!=12)
     rear=faces[retained[faces[:,0]]]
     assert np.all(retained[rear]) and data[retained,2].min()>=-1.e-5,(key,data[retained,2].min())
@@ -354,5 +311,5 @@ def reduce_shell(key,v,tri,folder):
         for chunk in (subset[:,:3],subset[:,3:6],subset[:,6:8],subset[:,8:10],subset[:,10:14]):
             file.write(chunk.astype('<f4').tobytes())
         file.write(map_to.astype('<i4').tobytes())
-    print('Torn',key,len(used),'vertices',skin.sheets,'roof',skin.walls,'wall',skin.ribs,'ribs',skin.cases,'cases',flush=True)
+    print('Torn',key,len(used),'vertices',skin.sheets,'roof',skin.walls,'wall',skin.ribs,'ribs',len(plan),'rooms',flush=True)
     return data,faces

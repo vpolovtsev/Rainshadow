@@ -51,3 +51,7 @@ aside .credit{padding:12px 0;border-top:1px solid var(--rule);font-size:15px}
 .roadside aside img{aspect-ratio:1.45}
 @media(min-width:931px){.roadside main{grid-template-columns:minmax(0,1fr) minmax(271px,22%)}}
 @media(max-width:540px){.roadside aside img{aspect-ratio:2}}
+.rooms #topics{margin-bottom:10px}
+.rooms #topics button{text-align:center;padding:7px 1px;font-size:15px}
+.rooms #scenes img{aspect-ratio:1.68}
+.rooms #scenes [hidden]{display:none}

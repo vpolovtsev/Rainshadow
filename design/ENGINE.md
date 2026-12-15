@@ -29,6 +29,23 @@ The game requests native scale with temporal antialiasing, frame generation and 
 - For visible reflections, the forward renderer already has detailed on-screen color. Hybrid checks secondary hit position and depth. At the screen edge or behind intervening geometry it evaluates local shading with a sun visibility test. It uses the original triangles, [shared regional finish](../code/hamlet/district_palette.gdshaderinc), filtered material arrays and authored paint on supported buildings. [Godot’s texture bridge](https://docs.godotengine.org/en/4.8/classes/class_renderingserver.html) exposes the existing sRGB arrays. The pass reads only its own resolved color pixel and needs no extra full-resolution history.
 - This is a hybrid raster renderer. It does not provide complete path tracing. The gloss ray fades with camera and hit distance, excludes rough materials and replaces a bounded estimate of reflected sky. Some small or distant objects, fully transparent layers and foliage are missing from the query scene. Figures use simplified moving shapes. Seats, lit rooms and second reflections have approximations. Expect differences at thin geometry, occlusion boundaries and under transparent smoke. Built-in screen reflections remain part of Hybrid.
 
+## Interior light and 4K cost
+
+**[FICTIONAL]** Release 61 adds a geometry-aware three-step filter for indirect light. [Two pairs of held frames](atlas/rooms.html#balanced) isolate it on a shelf with very little background texture. The [room study](INTERIORS.md) explains the metric and [shader](../code/rays/transport.gd). The original linear lighting buffer alternates with a second RGBA16F buffer. At native 4K that scratch surface occupies about 63 MiB. The lighting integration is entirely spatial. It preserves the current-frame image without carrying a history across camera moves.
+
+On the same RTX 5090, 96 intervals per lens, seed 17091, native 3840 × 2160. The baseline was the release 60 packaged player. The comparison ran the development build with the revised filter. The timings include the whole game and minor differences in the number of visible instances. They give a rough estimate of the cost. The later packed player has a separate verification run.
+
+| Preset and lens | Earlier p95 ms | Revised p95 ms | Revised average FPS |
+| --- | ---: | ---: | ---: |
+| High, command | 5.627 | 5.887 | 174.5 |
+| High, person | 10.822 | 11.196 | 91.5 |
+| High, column | 10.149 | 10.549 | 98.8 |
+| Cinematic, command | 7.568 | 7.807 | 132.9 |
+| Cinematic, person | 13.286 | 13.912 | 75.1 |
+| Cinematic, column | 12.402 | 12.641 | 81.9 |
+
+High used Balanced indirect light and Screen reflections. Cinematic used Full and Hybrid. Source and earlier player logs are under `captures/timing61-{new,old}-native-{rt,cinema}`. These short camera tests cover a specific scene and device. Measure a moving battle separately, especially for worst-case frame times. A spatial filter can still leave a soft blotch in a deep recess or spill light between nearly coplanar faces.
+
 ## What was checked
 
 The Windows release 54 inspection used a GeForce RTX 5090 at 1920 × 1080, seed 17091, High, rain and fixed daylight. Five scenes were paused for a Screen → Hybrid → Screen comparison. The two Screen captures match across every RGB pixel in each scene. The native test also examined a grid of 32,400 pixels per image. It counted a change when any channel moved more than 0.025 on a scale of zero to one.

@@ -80,6 +80,18 @@ func _opening(key,source):
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	for tag in [&"plot",&"hinge"]:
 		if source.has_meta(tag): mesh.set_meta(tag,source.get_meta(tag))
+	var record=JSON.parse_string(FileAccess.get_file_as_string(CACHE+key+".bays"))
+	if not record is Dictionary or not record.get("rooms") is Array or not record.get("_notice","").begins_with("[FICTIONAL]"):
+		return ERR_FILE_CORRUPT
+	var plan=PackedStringArray()
+	var fitted=0
+	for room in record.rooms:
+		if int(room.floor)*3+int(room.slot)!=plan.size() or room.role.is_empty(): return ERR_FILE_CORRUPT
+		plan.append(room.role)
+		fitted+=int(room.vertices)
+	if plan.is_empty() or fitted!=int(record.vertices) or fitted>=n: return ERR_FILE_CORRUPT
+	mesh.set_meta(&"rooms",plan)
+	mesh.set_meta(&"room_vertices",fitted)
 	mesh.set_meta(&"edge_vertices",count)
 	mesh.set_meta(&"edge_beams",ribs)
 	mesh.set_meta(&"edge_walls",walls)
