@@ -101,13 +101,7 @@ def belt_loops(c):
     c.tape([(-.044,1.044,.184),(.021,1.045,.184),(.093,1.036,.167)],.033,'Hips',1,axis=(0,1,0))
 
 
-def rear(c,n,w,h,d,origin,size):
-    for j in range(2):
-        y=origin-.086-j*.037
-        c.tape([(-.079,y,-.246-d),(.02,y+.002,-.257-d),(.113,y+.006,-.245-d)],.024,'Load',2,.95,(0,1,0))
-    # Top grab loop; compress the shell where the loop is sewn down.
-    y=origin+.45*h
-    c.tape([(-.084,y-.055,-.31),(-.063,y+.008,-.323),(-.046,y+.025,-.329),(.04,y+.031,-.333),(.068,y+.007,-.326),(.083,y-.04,-.31)],.028,'Load',0,axis=(0,0,1))
+def shoulder(c, n, size):
     # The pack's front keeper differs by carriage. Follow the same Chest joint
     # as the strap under it, not the moving bedroll behind the shoulder.
     s=1 if n in (1,2) else -1
@@ -122,9 +116,3 @@ def rear(c,n,w,h,d,origin,size):
         p=np.array([-s*.121,1.606,.153])
         c.pouch(p,(.031,.039,.015),'Chest',0,tilt=-s*.1)
         c.tape([p+[-.024,.006,.014],p+[0,.007,.018],p+[.024,.008,.014]],.014,'Chest',7,axis=(0,1,0))
-    # One soft folded outer pouch with a contrasting bound flap, biased to a
-    # different side of the rucksack in each cut. No rigid boxes on both hips.
-    x=s*w*.477
-    c.pouch((x,origin-.083,-.329),(.049,.101,.073),'Load',1,tilt=s*.12)
-    c.pouch((x,origin-.021,-.335),(.057,.041,.075),'Load',5,tilt=s*.08)
-    c.tape([(x,origin+.002,-.411),(x,origin-.059,-.412),(x,origin-.12,-.397)],.023,'Load',2)

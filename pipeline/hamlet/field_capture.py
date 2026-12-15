@@ -21,11 +21,11 @@ def source(build, study, film=False, *, packaged=True):
     return path
 
 
-def movie(tool, input_dir, out, *, lead, parts, keyframes):
+def movie(tool, input_dir, out, *, lead, parts, keyframes, crf=21):
     if any(k < 0 or k >= 30+sum(parts.values()) for k in keyframes):
         raise ValueError('Chapter outside the replay')
     times = ','.join(f'{k / 30:.6f}' for k in keyframes)
-    # Hold the unedited pre-contact game frame for one second before the flash.
+    # Start with a single unedited game frame held for one second.
     cmd = [tool, '-nostdin', '-loglevel', 'error', '-framerate', '30', '-i', str(input_dir / (lead+'.png'))]
     for part, n in parts.items():
         frames = sorted(p.name for p in (input_dir / part).glob('*.jpg'))
@@ -36,7 +36,7 @@ def movie(tool, input_dir, out, *, lead, parts, keyframes):
     cmd += ['-filter_complex', '[0:v]format=yuv420p,tpad=stop_mode=clone:stop=29[still];'
             f'[still]{streams}concat=n={len(parts)+1}:v=1:a=0[film]',
             '-map', '[film]', '-an', '-pix_fmt', 'yuv420p', '-threads', '5',
-            '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-g', '30',
+            '-c:v', 'libx264', '-preset', 'slow', '-crf', str(crf), '-g', '30',
             '-force_key_frames', times, '-movflags', '+faststart', str(out)]
     subprocess.run(cmd, check=True)
     audit = subprocess.run([tool, '-nostdin', '-loglevel', 'error', '-xerror', '-threads', '3',

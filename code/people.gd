@@ -45,6 +45,7 @@ func cloth(faction: int, shade: int) -> ShaderMaterial:
 		m.shader = preload("res://code/people/cloth.gdshader")
 		m.set_shader_parameter("gloves",Weave.pattern("gloves"))
 		m.set_shader_parameter("twill",Weave.pattern("twill"))
+		m.set_shader_parameter("canvas",Weave.pattern("canvas"))
 		m.set_shader_parameter("print_map", load(DIRECTORY+"cloth_%d.png" % faction))
 		m.set_shader_parameter("fibres", preload("res://assets/units/people/fibre.png"))
 		m.set_shader_parameter("finish", preload("res://assets/units/people/finish.png"))

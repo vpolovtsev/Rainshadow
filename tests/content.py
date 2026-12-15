@@ -191,6 +191,11 @@ def main():
     details+='inlet cover lift lip binder slab wet channel drain iron'.split()
     inspect_movie('corners',[],{'crossing':254},details,(1920,1080))
     print('PASS 11 street comparisons, 10 detail frames and both impacts')
+    paired='day haul roll run long0 long1 long2 long3 group'.split()
+    details=[view+'-'+era for view in paired for era in ('old','new')]
+    details+='stitch pocket return rest slider lash straps piping face'.split()
+    inspect_movie('packs',[],{'load':324},details,(1920,1080))
+    print('PASS nine pack comparisons, nine alternate angles and all four paces and views')
     import wave
     import struct
     sound=set()
@@ -284,6 +289,19 @@ def main():
         else:
             assert 'commons.wikimedia.org/wiki/File:' in attribution and 'creativecommons.org/' in attribution
     print('PASS seventeen paving studies and two aerial road surveys')
+    packs=ROOT/'reference/luggage'
+    record=(packs/'SOURCES.txt').read_text(encoding='utf-8')
+    for name in ('tail face canvas body bag frame loaded ditty hooks strap roll '
+                 'sleeping rust blue hike plate pull zip coil 930489').split():
+        filename=name+('.mp4' if name.isdigit() else '.jpg')
+        attribution=record.split('\n'+filename+'\n',1)[1].split('\n\n')[0]
+        assert hashlib.sha256((packs/filename).read_bytes()).hexdigest() in attribution
+        if name.isdigit():
+            assert 'dvidshub.net/video/'+name in attribution
+        else:
+            assert 'commons.wikimedia.org/wiki/File:' in attribution
+            assert ('creativecommons.org/' in attribution or 'public domain' in attribution)
+    print('PASS nineteen cloth and fastener photos and a walking clip')
     masonry=ROOT/'reference/masonry'
     record=(masonry/'SOURCES.txt').read_text(encoding='utf-8')
     for name in ('rebar.jpg','aggregate.jpg','timber.jpg','wire.jpg'):

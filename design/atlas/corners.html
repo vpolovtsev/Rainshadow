@@ -5,30 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rainshadow · Broken pavement</title>
 <link rel="stylesheet" href="comparison.css">
-<style>
-.photo #images,figure:not(.photo) #macro{visibility:hidden}
-nav button{font-size:15px;padding:.67em .93em}
-nav button:nth-child(4){margin-left:7px}
-aside img{aspect-ratio:2.4}
-aside span{padding:4px 7px}
-#old,#new{max-width:46%}
-#macro{visibility:hidden}
-.photo #macro{visibility:visible}
-@media(min-width:1280px){aside div{grid-template-columns:repeat(3,1fr)}aside img{aspect-ratio:2.08}}
-@media(max-width:570px){#old,#new{font-size:10px}}
-nav button:nth-child(n+4){border-bottom-color:var(--rust)}
-.credit strong{color:#e5e9df}
-details{margin-top:16px;border-top:1px solid var(--rule);padding-top:12px}
-summary{cursor:pointer;color:var(--mint);font-size:18px}
-summary:focus-visible{outline:2px solid var(--rust)}
-#clips{margin:12px 0;display:flex;gap:4px;flex-wrap:wrap}
-#clips button{font-size:15px;flex:auto}
-video{display:block;aspect-ratio:16/9;width:100%;background:#071012}
-@media(max-width:570px){nav button{flex-grow:1}nav button:nth-child(4){margin-left:0}}
-.roadside aside img{aspect-ratio:2.28}
-.roadside aside span{font-size:14px;padding:3px 5px}
-@media(max-width:570px){nav button{font-size:13px;padding:.68em .52em}}
-</style>
+<link rel="stylesheet" href="reel.css">
 <link rel="stylesheet" href="native.css">
 <header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Broken pavement</h1></div><span class="meta">High &nbsp; · &nbsp; Seed 17091 &nbsp; · &nbsp; 3840 × 2160</span></header>
 <main>
@@ -61,7 +38,7 @@ video{display:block;aspect-ratio:16/9;width:100%;background:#071012}
 <p class="credit"><a id="leftFile" target="_blank" rel="noopener"></a> &nbsp; <a id="rightFile" target="_blank" rel="noopener"></a> &nbsp; <a id="photoFile" target="_blank" rel="noopener" hidden></a></p>
 </aside>
 </main>
-<footer><p>1–9 View &nbsp; · &nbsp; Hold B for the first image &nbsp; · &nbsp; Z Detail</p><a href="streets.html">Street lights</a><a href="earth.html">Broken ground</a><a href="index.html">Landscapes</a><a href="../CORNERS.md">Sources and field notes</a></footer>
+<footer><p>1–9 View &nbsp; · &nbsp; Hold B for the first image &nbsp; · &nbsp; Z Detail</p><a href="packs.html">On foot</a><a href="streets.html">Street lights</a><a href="earth.html">Broken ground</a><a href="index.html">Landscapes</a><a href="../CORNERS.md">Sources and field notes</a></footer>
 <script>
 const folder='corners',files=[0,1],modes=['Split','Earlier','Current','Detail','Detail']
 const views=[
@@ -95,54 +72,10 @@ const angles={
  11:[['slab','Slabs','Fresh edges','Look at the short vertical faces and the exposed gravel, then follow the dark gaps under the cement.',.49,.398]]
 }
 const section=i=>[5,6,14].includes(i)?'City · Weather':i===8?'City · First cut':'City · Earlier and current'
-const fileFor=(id,key)=>folder+'/'+pairs[views.findIndex(v=>v[0]===id)][key]+'.webp'
-function prepareModes(i){
- const [, ,first,last]=pairs[i]
- mode=0
- split.value=[46,53,37,63,44,39,54,56,45,48,44,64,46,58,51][i]
- peek=false
- modes.splice(1,6,first,last,...(angles[i]||[]).map(a=>a[1]))
- for(const [k,b] of [...nav.children].entries()){
-  b.hidden=k>=modes.length
-  b.textContent=modes[k]||''
- }
- get('leftFile').textContent=first+' ↗'
- get('rightFile').textContent=last+' ↗'
- get('old').textContent=first
- get('new').textContent=last
-}
-function closeView(i){
- const photo=i>=3,link=get('photoFile')
- const [, ,title,note]=photo?angles[active][i-3]:views[active]
- link.hidden=!photo
- if(photo){
-  link.href=get('macro').src=folder+'/'+angles[active][i-3][0]+'.webp'
-  get('macro').alt=title
-  link.textContent=modes[i]+' ↗'
- }
- get('title').textContent=title
- get('note').textContent=note
- return photo
-}
+const dividers=[46,53,37,63,44,39,54,56,45,48,44,64,46,58,51]
 </script>
+<script src="pairs.js"></script>
 <script src="comparison.js"></script>
 <script src="native.js"></script>
-<script>
-const reel=get('reel'),clip=get('release')
-reel.addEventListener('toggle',()=>{if(!reel.open)clip.pause()})
-for(const chapter of get('clips').children)chapter.onclick=()=>{
- clip.currentTime=Number(chapter.dataset.time)
- clip.play().catch(()=>clip.focus())
-}
-function guide(){
- if(detail)get('hint').textContent='Drag in the small view or focus it and use the arrow keys to move.'
- else if(frame.classList.contains('split'))get('hint').textContent='Drag the divider to compare. Double-click to see the original pixels.'
- else get('hint').textContent='Double-click an area to inspect it at full resolution. Hold B to see the first view.'
-}
-frame.addEventListener('viewchange',guide)
-zoom.addEventListener('click',guide)
-frame.addEventListener('dblclick',guide)
-document.addEventListener('keydown',guide)
-guide()
-</script>
+<script src="reel.js"></script>
 </html>

@@ -466,12 +466,19 @@ const {pathToFileURL}=require('node:url')
    await page.waitForFunction(()=>document.querySelector('#crew').paused)
    console.log('PASS four 4K workwear comparisons, eight close angles, native detail and all three reel chapters')
   }
-  for(const folder of ['streets','corners']){
+  for(const folder of ['streets','corners','packs']){
    await page.setViewportSize({width:1366,height:850})
    await page.locator(`footer a[href="${folder}.html"]`).click()
    await page.waitForURL(`**/${folder}.html`,{waitUntil:'load'})
    const streets=folder==='streets'
-   const scenes=streets?[
+   const foot=folder==='packs'
+   const scenes=foot?[
+    ['day-old','day-new','stitch','pocket'],['haul-old','haul-new'],
+    ['roll-old','roll-new','return'],['run-old','run-new','rest'],
+    ['long0-old','long0-new','slider'],['long1-old','long1-new','lash'],
+    ['long2-old','long2-new','straps'],['long3-old','long3-new','piping'],
+    ['group-old','group-new','face']
+   ]:streets?[
     ['standing','down','falling','arm','rest','both'],
     ['lit','dark','bow','pair','shattered','daylight'],
     ['glass','light','span','palette'],
@@ -483,7 +490,7 @@ const {pathToFileURL}=require('node:url')
     ['chips-old','chips-new','lip','binder'],['joint-old','joint-new','slab'],
     ['twice-old','twice-new'],['cut-old','cut-new'],['along-new','wet']
    ]
-   const chapters=streets?[0,3.9,8.53333]:[0,1,3.966667]
+   const chapters=foot?[0,3.4,5.8,7.8]:streets?[0,3.9,8.53333]:[0,1,3.966667]
    assert.equal(await page.locator('#scenes button').count(),scenes.length)
    const picture=async(id,key,link)=>{
     const image=page.locator('#'+id)
@@ -519,21 +526,22 @@ const {pathToFileURL}=require('node:url')
    }
    for(const [width,height] of [[360,812],[820,1100],[1366,850],[3840,2160]]){
     await page.setViewportSize({width,height})
-    for(const i of streets?[0,1,7]:[0,10,14]){
+    const detailIndex=foot?0:streets?1:10
+    for(const i of foot?[4,0,8]:streets?[0,1,7]:[0,10,14]){
      await page.locator('#scenes button').nth(i).click()
-     if(i===(streets?1:10)){
+     if(i===detailIndex){
       await nav.nth(streets?6:4).click()
       await page.locator('#zoom').click()
      }
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
      if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work',folder+'-'+width+'-'+i+'.png'),fullPage:true})
-     if(i===(streets?1:10))await page.locator('#zoom').click()
+     if(i===detailIndex)await page.locator('#zoom').click()
     }
    }
    await page.locator('#reel summary').click()
    const movie=page.locator('#release')
    await page.waitForFunction(()=>document.querySelector('#release').readyState>=1)
-   assert.deepEqual(await movie.evaluate(el=>[el.videoWidth,el.videoHeight,Math.round(30*el.duration)]),[1920,1080,streets?379:254])
+   assert.deepEqual(await movie.evaluate(el=>[el.videoWidth,el.videoHeight,Math.round(30*el.duration)]),[1920,1080,foot?324:streets?379:254])
    for(const [i,time] of chapters.entries()){
     await page.locator('#clips button').nth(i).click()
     await page.waitForFunction(t=>{
@@ -543,7 +551,7 @@ const {pathToFileURL}=require('node:url')
    }
    await page.locator('#reel summary').click()
    await page.waitForFunction(()=>document.querySelector('#release').paused)
-   console.log('PASS',folder,scenes.length,'views, all angles and three reel chapters')
+   console.log('PASS',folder,scenes.length,'views, all angles and',chapters.length,'reel chapters')
   }
   assert.deepEqual(errors,[])
   console.log('PASS 30 landscape, 12 lighting, 18 street, 12 earth, 18 salvage and 38 room frames, comparison controls, frame links, narrow to 4K')

@@ -10,9 +10,10 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, str(Path(__file__).parent))
 from rig import BIND, PARENT, OUT, WORK, point, smooth
 from panels import head_panel, hand_panels
-from trimmings import cap, front, rear, sleeve, belt_loops
+from trimmings import cap, front, sleeve, belt_loops
 from drape import collar, overshirt, sleeve_shell
 import footwear
+import luggage
 import cradle
 
 SOURCE = np.load(WORK/'source.npz')
@@ -91,6 +92,9 @@ class Cut:
         self.crop=None
         self.gloves=None
         self.joiner=False
+        self.finish_tags=[]
+        self.is_pack=False
+        self.free=[]
 
     def add(self,v,t,f,group=None,dye=1.):
         offset=len(self.v)
@@ -127,6 +131,9 @@ class Cut:
             self.w[-len(v):]=[section for section in sections for _ in range(w+1)]
 
     def pouch(self,center,extent,group,mat=1,angle=0.,tilt=0.,dye=1.):
+        if not self.joiner and max(extent)>.046 and mat in (-1,0,1,5):
+            luggage.bag(self,center,extent,group,mat,angle,tilt,dye)
+            return
         # Soft corners, an asymmetric belly and a tightly turned top hem.
         rings=[]
         for y,scale in [(-1,.80),(-.85,.98),(-.34,1.02),(.55,1.),(.91,.975),(1,.81)]:
@@ -182,15 +189,24 @@ class Cut:
             # and the same tangent projection one tile across in UV0.
             if self.domes is not None: t[self.domes,0]+=1.
             uv2.data.foreach_set('uv',t2[loops].ravel())
+        if self.is_pack:
+            backing=m.uv_layers.new(name='Portrait',do_init=False)
+            t2=np.zeros((len(vertices),2),dtype='f')
+            t2[:,1]=.047
+            backing.data.foreach_set('uv',t2[loops].ravel())
+        if self.face is not None or self.is_pack:
             # [FICTIONAL] An extra pair of UV channels enters Godot as
             # CUSTOM0. Keep real lengths across uneven pattern islands and
             # a second, open-hand projection under every curled fingertip.
             pattern=np.empty((len(vertices),4),dtype='f')
             pattern[:,:3]=point(self.v)
             pattern[:,3]=3.
-            ids,flat=self.gloves
-            pattern[ids,:3]=flat
-            pattern[ids,3]=5.
+            if self.gloves:
+                ids,flat=self.gloves
+                pattern[ids,:3]=flat
+                pattern[ids,3]=5.
+            for first,last,kind in self.finish_tags:
+                pattern[first:last,3]=kind
             pattern[:,1::2]=1.-pattern[:,1::2]
             for name_uv,start in [('Warp',0),('Weft',2)]:
                 layer=m.uv_layers.new(name=name_uv,do_init=False)
@@ -236,6 +252,8 @@ class Cut:
             bounce=np.array([.29,.21,.18])+orbit[:,None]*[.28,.31,.33]
             rgb[ids_head,:3]+=bounce*(1.-rgb[ids_head,:3])
             if self.crop is not None: rgb[ids_head,:3]*=self.crop
+        for first,last,amount in self.free:
+            rgb[first:last,3]=amount
         color.data.foreach_set('color',rgb.ravel())
         ob=bpy.data.objects.new(name,m)
         bpy.context.collection.objects.link(ob)
@@ -597,41 +615,9 @@ def goggles():
 
 
 def pack(n,size):
-    c=Cut();v,t,f=raw(4)
-    w,h,d=[(.39,.48,.211),(.448,.565,.264),(.467,.639,.279)][size]
-    origin=1.373+size*.024
-    pos=np.stack([v[:,0]*w/8.62,(v[:,2]-.897)*h/9.78+origin,(v[:,1]-1.76)*d/6.03-.22],axis=1)
-    c.add(pos,.5+.3437*t,f,'Load',.92)
-    for s in [-1,1]:
-        c.tape([(s*w*x,origin+y*h,-.22-z*d) for x,y,z in [(.26,-.4,.15),(.23,-.43,.72),(.214,-.34,.875),(.23,-.1,1.006),(.23,.08,.927),(.235,.2,.799),(.23,.39,.795),(.24,.435,.51),(.213,.37,.16)]],.026,'Load',5)
-        c.pouch((s*w*.22,origin+.181*h,-.219-d*.817),(.017,.023,.008),'Load',3)
-    c.pouch((.016,origin-.042,-.208-d),(.105,.106,.042),'Load',1,dye=.89)
-    c.pouch((.016,origin+.024,-.243-d),(.104,.034,.018),'Load',-1)
-    c.pouch((.014,origin-.002,-.263-d),(.029,.014,.008),'Load',5)
-    rear(c,n,w,h,d,origin,size)
-    if size:
-        # Sewn sleeping roll and two compression loops, carried across or down.
-        vertical=size==2 and n!=3
-        def roll(r,steps,mat):
-            rings=[]
-            for t,scale in steps:
-                ring=[]
-                for j in range(20):
-                    a=j*2*pi/20
-                    rad=r*scale*(1.+.04*cos(5*a+t*12))
-                    if vertical:
-                        p=(w*.49+rad*cos(a),origin+t*1.13,-.339+rad*sin(a))
-                    else:
-                        p=(t,origin+h*.447+rad*cos(a),-.386+rad*sin(a))
-                    ring.append(p)
-                rings.append(ring)
-            c.loft(rings,'Load',mat)
-        roll(.081,[(-.26,.83),(-.25,1.),(-.195,1.04),(-.138,.9),(-.08,.988),(.009,1.03),(.149,.91),(.214,1.04),(.251,1.),(.258,.79)],-1)
-        for t in (-.138,.149):
-            roll(.083,[(t-.018,1.),(t+.018,1.)],5)
-        if size==2:
-            c.pouch((-.178,origin-.073,-.416),(.06,.143,.048),'Load',5,tilt=.05)
-            c.pouch((-.181,origin+.021,-.436),(.067,.042,.037),'Load',1)
+    c=Cut()
+    c.is_pack=True
+    luggage.tailor(c,n,size)
     return c
 
 

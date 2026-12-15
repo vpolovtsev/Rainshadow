@@ -1,5 +1,7 @@
 Rainshadow · light and camera
 
+Nineteen photographs and one walking clip are credited in reference/luggage/SOURCES.txt. The pack geometry, canvas field, cloth shading and secondary motion are original work.
+
 Seventeen photographs and two DVIDS road surveys are credited in reference/paving/SOURCES.txt. The road surfaces reuse the scans in reference/terrain and the concrete and gravel sources in reference/hamlet.
 
 Twenty-five photographs and two DVIDS storm recovery videos are credited in reference/roadside/SOURCES.txt. The five landscapes use original models of light fittings, utility poles and street markers.

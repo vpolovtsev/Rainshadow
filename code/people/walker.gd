@@ -15,6 +15,10 @@ var walk: PackedVector4Array
 var attention: PackedVector4Array = Takes.get_meta(&"attention")
 var rig: Skeleton3D
 var body: MeshInstance3D
+var rucksack: MeshInstance3D
+var load_size=-1
+var swing=Vector4.ZERO
+var swing_speed=Vector4.ZERO
 # [FICTIONAL] Apply skin motion in the same head frame as the lid margins.
 const EYE_LINE=Vector3(.00274,1.70849,-.13975)
 var rest_head:Transform3D
@@ -75,6 +79,9 @@ func fit(model: Node3D, material: Material, slot: Vector2, load_index: int, shad
 		if mesh.name == &"Walker" or mesh.name == pack or (shades and mesh.name == &"Shades"):
 			mesh.material_override = material
 			if mesh.name == &"Walker": body = mesh
+			if mesh.name==pack:
+				rucksack=mesh
+				load_size=load_index
 			if mesh.name == &"Shades": mesh.set_instance_shader_parameter(&"tint_glass",1.)
 			mesh.extra_cull_margin = 0.7
 		else:
@@ -311,6 +318,46 @@ func _lag(index:int,step:Vector3,rate:float,dt:float,reset:bool) -> Vector3:
 	momentum[index]=(momentum[index]-slope*rate*dt)*decay
 	return (travel[index]-step).limit_length(.087)
 
+# [FICTIONAL] Two short webbing tails have independent underdamped
+# responses. Integrate a constant forcing term over the actual interval.
+static func _flutter(a:Vector2,v:Vector2,wanted:Vector2,rate:float,dt:float) -> Vector4:
+	var decay=rate*.341
+	var hz=sqrt(rate*rate-decay*decay)
+	var phase=hz*dt
+	var speed=exp(-decay*dt)
+	var error=a-wanted
+	var c=cos(phase)
+	var s=sin(phase)/hz
+	var target=wanted+speed*(error*c+(v+error*decay)*s)
+	var end=speed*(v*c-(error*rate*rate+v*decay)*s)
+	target=target.limit_length(.953)
+	return Vector4(target.x,target.y,end.x,end.y)
+
+func _tabs(dt:float,first:bool):
+	if first or dt>.19:
+		swing=Vector4.ZERO
+		swing_speed=Vector4.ZERO
+	elif dt<=.0: return
+	else:
+		# The load bone already follows the chest. Give the loose ends
+		# the residual of that movement. Keep both upper seams pinned.
+		var force=Vector2(pack_lag.x*10.3+pack_lag.z*1.9,absf(pack_lag.z*5.72)+pack_lag.y*4.2)
+		# Foot plants kick the bag. Weight shifts and small posture changes
+		# at rest move the cloth with the wearer and leave less free travel.
+		force=force.limit_length(.684)*(.297+.703*smoothstep(.04,.88,gait))
+		var left=_flutter(Vector2(swing.x,swing.y),Vector2(swing_speed.x,swing_speed.y),
+			force*Vector2(1.16,.817),16.38-.67*load_size,dt)
+		var right=_flutter(Vector2(swing.z,swing.w),Vector2(swing_speed.z,swing_speed.w),
+			force*Vector2(.819,1.18),12.12+.37*load_size,dt)
+		swing=Vector4(left.x,left.y,right.x,right.y)
+		swing_speed=Vector4(left.z,left.w,right.z,right.w)
+	rucksack.set_instance_shader_parameter(&"strap_swing",swing)
+
+func pack_focus() -> Vector3:
+	if not rucksack: return global_position+Vector3.UP*1.27
+	var joint=rig.get_bone_global_pose(bones[5])
+	return rig.global_transform*(joint*Vector3(.0,-.148+.012*load_size,.218+.027*load_size))
+
 func _inertia(root:Vector3,load_pose:Quaternion,first:bool,dt:float):
 	var step=root+Vector3(.25*sway+.048*look_ahead,.072*absf(push),-.48*push)
 	carry_lag=_lag(0,step,28.6-4.7*burden+carriage*.57,dt,first)
@@ -321,6 +368,7 @@ func _inertia(root:Vector3,load_pose:Quaternion,first:bool,dt:float):
 	rock*=Quaternion(Vector3.BACK,clampf(pack_lag.x*1.31,-.097,.097))
 	rig.set_bone_pose_position(bones[5],load_rest+slip)
 	rig.set_bone_pose_rotation(bones[5],load_pose*rock)
+	if rucksack: _tabs(dt,first)
 
 func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	if gait < 1. or not stepping:

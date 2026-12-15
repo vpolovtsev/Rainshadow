@@ -43,6 +43,7 @@ func _bind(mesh,node,idx,pose,category,texture="",tone=Color.WHITE,face=0):
 		if a[Mesh.ARRAY_TEX_UV]!=null: data.uv=_add(a[Mesh.ARRAY_TEX_UV])
 		if a[Mesh.ARRAY_TEX_UV2]!=null: data.uv2=_add(a[Mesh.ARRAY_TEX_UV2])
 		if a[Mesh.ARRAY_COLOR]!=null: data.c=_add(a[Mesh.ARRAY_COLOR])
+		if category=="cloth" and a[Mesh.ARRAY_CUSTOM0]!=null: data.pattern=_add(a[Mesh.ARRAY_CUSTOM0])
 		if node and node is MeshInstance3D and node.skin and a[Mesh.ARRAY_BONES]!=null:
 			data.bones=_add(a[Mesh.ARRAY_BONES])
 			data.weights=_add(a[Mesh.ARRAY_WEIGHTS])

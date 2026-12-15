@@ -190,6 +190,25 @@ def object_data(name,pose=None):
             ids[service==5]=material('@canvas',.88)
             ids[service==8]=material('.work/rooms43/stationery.png',.77)
         elif mode=='cloth':
+            if 'pattern' in part:
+                # [FICTIONAL] The packs now have full-panel weave coordinates.
+                # Use the same cloth dye and pocket cut as in the field.
+                kind=arr('pattern',4)[:,3]
+                tag=np.rint(kind).astype(int)
+                canvas=kind>7.75
+                cut=tag==11
+                printed=(np.array([1032.,1745.])+uv[cut,::-1]*[333.,292.])/2048.
+                trim=np.where(tag==8,0,np.where(tag==10,5,1))
+                uv[canvas,0]=(1747.+40.*trim[canvas])/2048.
+                uv[canvas,1]=.716
+                uv[cut]=printed
+                color[canvas]*=.79
+                clasp=tag==6
+                if np.any(clasp):
+                    ids[clasp[faces[:,0]]]=material('',.53)
+                    color[clasp]*=[.028,.027,.023]
+                    color[clasp & (kind>6.24)]*=[2.71,2.37,1.78]
+                color[(tag==4) | (tag==7)]*=.524
             face=uv2[:,0]>.04
             if 'soaked' in part:
                 # [FICTIONAL] Follow the same leg, garment height and clock

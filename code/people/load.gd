@@ -61,9 +61,6 @@ func fit(actor,design:int,faction:int):
 		kit = "folio"
 		reader = rig.find_child("Walker",true,false)
 	elif design==1:
-		var roll = Props.attach(_mount(rig,&"Load"),"roll",135.)
-		roll.position = Vector3(0.,.072,.269)
-		accessories.append(roll)
 		kit = "case" if style==0 else "carry%d"%faction
 	elif design==12: kit = "aid"
 	elif design==11 and style<2: kit = "toolbox"

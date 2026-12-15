@@ -6,7 +6,7 @@ Choose **Sandbox** or press **F8** at deployment for an open test field. Use Uni
 
 **F5 → Camera lens** sets the look. Press **O** during play or a study to cycle Clear, Field and Cinema. Field is the default. Clear keeps the full scene sharp. [Compare the lenses at 4K](design/atlas/optics.html).
 
-At deployment, open **F4** and pick a foot unit. Use **M** to cycle Auto, Walk, Run and Rest. **C** isolates a person and **R** steps through the group. **Space** freezes the pose. [See the 4K frame](design/atlas/stride.webp).
+At deployment, open **F4** and pick a foot unit. Use **M** to cycle Auto, Walk, Run and Rest. **G** follows a pack, **C** switches to the same person’s face and **R** steps through the group. Repeat the active close view to return. **Space** freezes the pose. [Compare the packs at 4K](design/atlas/packs.html), [watch the walk and stop](design/atlas/packs/load.mp4) or see the [field notes](design/PACKS.md).
 
 For construction, choose **F4 → Structures → Motor pool**. Use **J** to watch the workbench, **B** to follow the carrier and **L** for the ladder and hoist. Press **H** in either ground study for the hands. **Space** holds the pose while you orbit. Press **R** to replay from your current camera. [Compare the hand poses at 4K](design/atlas/workwear.html).
 

@@ -1,6 +1,6 @@
 extends SceneTree
 # [FICTIONAL] Check the skinned workwear projection, pose isolation,
-# turned handle, folded seam paths and both generated surface fields.
+# turned handle, folded seam paths and all three generated fabric fields.
 const Props=preload("res://code/fieldwork.gd")
 const Weave=preload("res://code/people/weave.gd")
 var failures=0
@@ -41,7 +41,8 @@ func _costume(key:String,builder:bool):
 			counts[int(p.x>0.)]+=1
 			bound=bound.expand(uvw)
 		else:
-			valid=valid and absf(kind-3.)<.001
+			var pocket=not builder and kind>=7.99 and kind<=11.001 and absf(kind-roundf(kind))<.001
+			valid=valid and (pocket or absf(kind-3.)<.001)
 			error=maxf(error,p.distance_to(uvw))
 		valid=valid and uvw.is_finite() and p.is_finite()
 		if index<0: continue
@@ -82,8 +83,8 @@ func _props():
 	expect(stitches>1100 and ends>18 and longest>.48 and longest<2.,"Seams %d vertices, %d starts, longest %.3f m"%[stitches,ends,longest])
 
 func _initialize():
-	for key in ["gloves","twill"]:
-		var width=1024 if key=="gloves" else 512
+	for key in ["gloves","twill","canvas"]:
+		var width=512 if key=="twill" else 1024
 		var bytes=FileAccess.get_file_as_bytes("res://assets/units/people/"+key+".bin")
 		var pattern=Weave.pattern(key)
 		expect(bytes.size()==4*width*width and pattern.get_width()==width and pattern.get_height()==width and pattern==Weave.pattern(key),key+" shared full resolution field")

@@ -37,7 +37,7 @@ const NEEDED={
 	"code/hamlet/chipped.gdshader":["loss0","loss1","loss2","cut_mask","viewed_frame","window_marks","window_row","fractures","entry","hinge","pigments","distress","built","demolish","fall_time","powder"],
 	"code/hamlet/mortar.gdshader":["mortar","grit","pigments","relief","landings","scale_y","grimed","released","flight_row"],
 	"code/hamlet/masonry.gdshader":["viewed_frame","window_marks","window_row","fractures","entry","hinge","pigments","distress","built","demolish","fall_time","powder"],
-	"code/people/cloth.gdshader":["page_focus","water_marks","twill","gloves"],
+	"code/people/cloth.gdshader":["page_focus","water_marks","twill","gloves","canvas","strap_swing"],
 	"code/fieldwork.gdshader":["work","seating","pigment","weave","thread","sawn","enamel","timber","rings","handoff","cloth_pivot","webbing"]
 }
 

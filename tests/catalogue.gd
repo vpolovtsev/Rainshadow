@@ -29,7 +29,7 @@ func face_buttons(s):
 	var glass=not (s.site_mode or s.earth_mode) and Book.CHASSIS[s.role]==9
 	var wall=s.site_mode and s.site_index<4
 	var workers=s.site_mode and s.site_index in [1,2,3,4]
-	verify(s.portrait_key.visible==active and s.member_key.visible==active and s.help.visible==(not (active or glass or wall or workers)),"portrait control visibility")
+	verify(s.portrait_key.visible==active and s.pack_key.visible==active and s.member_key.visible==active and s.stride_key.visible==active and s.help.visible==(not (active or glass or wall or workers)),"portrait control visibility")
 	verify(s.steps[8].visible==wall and s.next_wall.visible==(wall and s.phase==8) and s.wall_help.visible==(wall and not workers and s.phase!=8),"finish control visibility")
 	var earlier=s.steps[8]
 	for key in [s.steps[9],s.steps[10]]:
@@ -62,17 +62,22 @@ func face_buttons(s):
 		verify(s.windscreen_key.get_rect().end.x<=s.lamp_key.position.x and s.lamp_key.get_rect().end.x<=s.action_key.position.x,"glass and lamp buttons clear")
 	if not active: return
 	var box=Rect2(Vector2.ZERO,s.panel.size)
-	for k in [s.portrait_key,s.member_key]:
+	var last
+	var choices=[["Portrait","Group"],["Pack","Group"],["Next","Next 5/5"],["Pace Auto","Pace Walk","Pace Run","Pace Rest"]]
+	var index=0
+	for k in [s.portrait_key,s.pack_key,s.member_key,s.stride_key]:
+		if last: verify(last.get_rect().end.x<=k.position.x,"Adjacent group controls are clear")
+		last=k
 		verify(box.encloses(k.get_rect()),"portrait control in panel")
 		verify(k.position.y>=s.modes[0].get_rect().end.y,"portrait clears playback")
 		var unit=k.unit
 		var point=roundi(16*unit)
 		var hotkey=Plate.MONO.get_string_size(k.hint,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(12*unit))
-		for title in ([k.caption,"Whole group"] if k==s.portrait_key else [k.caption,"Next   5 / 5"]):
+		for title in choices[index]+[k.caption]:
 			var size=Plate.SANS.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,point)
 			verify(size.x+hotkey.x+12*unit<=k.size.x and size.y<=k.size.y,"portrait button "+title)
 			captions+=1
-	verify(not s.portrait_key.get_rect().intersects(s.member_key.get_rect()),"portrait buttons clear")
+		index+=1
 
 func buttons(s):
 	var cells=[]

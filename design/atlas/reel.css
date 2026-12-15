@@ -1,0 +1,23 @@
+/* [FICTIONAL] Shared full-resolution plates and chapter strip. */
+.photo #images,figure:not(.photo) #macro{visibility:hidden}
+nav button{font-size:15px;padding:.67em .93em}
+nav button:nth-child(4){margin-left:7px}
+aside img{aspect-ratio:2.4}
+aside span{padding:4px 7px}
+#old,#new{max-width:46%}
+#macro{visibility:hidden}
+.photo #macro{visibility:visible}
+@media(min-width:1280px){aside div{grid-template-columns:repeat(3,1fr)}aside img{aspect-ratio:2.08}}
+@media(max-width:570px){#old,#new{font-size:10px}}
+nav button:nth-child(n+4){border-bottom-color:var(--rust)}
+.credit strong{color:#e5e9df}
+details{margin-top:16px;border-top:1px solid var(--rule);padding-top:12px}
+summary{cursor:pointer;color:var(--mint);font-size:18px}
+summary:focus-visible{outline:2px solid var(--rust)}
+#clips{margin:12px 0;display:flex;gap:4px;flex-wrap:wrap}
+#clips button{font-size:15px;flex:auto}
+video{display:block;aspect-ratio:16/9;width:100%;background:#071012}
+@media(max-width:570px){nav button{flex-grow:1}nav button:nth-child(4){margin-left:0}}
+.roadside aside img{aspect-ratio:2.28}
+.roadside aside span{font-size:14px;padding:3px 5px}
+@media(max-width:570px){nav button{font-size:13px;padding:.68em .52em}}

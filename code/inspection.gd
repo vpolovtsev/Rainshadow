@@ -1668,6 +1668,9 @@ func _earth_study(s):
 # [FICTIONAL] Exercise the actual pace and orbit controls. These images show
 # the same formation that the player can inspect from deployment.
 func _stride():
+	if "--packs" in args:
+		await preload("res://code/inspection/luggage.gd").new().run(self)
+		return
 	await choose("Unit viewer")
 	await draw(10)
 	var s=game.studies

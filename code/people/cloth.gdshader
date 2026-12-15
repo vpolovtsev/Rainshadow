@@ -10,6 +10,10 @@ global uniform float field_time;
 // with the field so a paused comparison holds the same damp cloth.
 instance uniform vec4 water_marks = vec4(0.,0.,-100.,-100.);
 instance uniform float tint_glass = 0.0;
+// [FICTIONAL] Angle of the outside and inside tabs in shoulder space.
+// The sewing program records each tab's length and distance from its root.
+instance uniform vec4 strap_swing = vec4(0.);
+uniform sampler2D canvas : filter_linear_mipmap_anisotropic, repeat_enable;
 instance uniform float effort = .0;
 // [FICTIONAL] People inside a cab stay under the roof during rain.
 instance uniform float sheltered = .0;
@@ -97,8 +101,32 @@ vec3 lid_motion(vec2 p,float clock) {
 	return vec3(width,shift,protrude);
 }
 
+// [FICTIONAL] The free ends bend about a horizontal axis. Turn the cloth
+// frame through the same arc to keep the contact highlight on the fold.
+vec3 bent_frame(vec3 v,vec3 a,float bend,float back) {
+	vec3 across=cross(a,v);
+	return v+bend*across+back*cross(a,across);
+}
+
 void vertex() {
 	pattern=CUSTOM0;
+	if (pattern.w>7.015 && pattern.w<7.3) {
+		float length_m=(pattern.w-7.)*.915;
+		float t=COLOR.a;
+		vec2 angle=mix(strap_swing.xy,strap_swing.zw,step(.0,pattern.x));
+		// Integrate a circular bend. The slope at the sewn end stays
+		// fixed. Raising the tip as it swings keeps the length close.
+		angle.y=max(-.109,angle.y);
+		float arc=dot(angle,angle)*t*t;
+		vec3 axis=vec3(-angle.y,.0,angle.x)*t;
+		float bend=1.-arc*(.1666667-.0083333*arc);
+		float back=.5-arc*(.0416667-.00138889*arc);
+		NORMAL=bent_frame(NORMAL,axis,bend,back);
+		TANGENT=bent_frame(TANGENT,axis,bend,back);
+		BINORMAL=bent_frame(BINORMAL,axis,bend,back);
+		VERTEX.xz+=length_m*t*t*angle*(.5-arc*.0416667);
+		VERTEX.y+=length_m*t*arc*(.1666667-arc*.0083333);
+	}
 	orbit=UV2*256.-vec2(128.,77.);
 	globe=step(1.1,UV.x);
 	if (UV2.x > .04 && COLOR.a > .0) {
@@ -252,6 +280,48 @@ void fragment() {
 		float nap = smoothstep(.674,.837,matte);
 		float glass = tint_glass*float(UV.x>.959 && UV.x<.979);
 		vec3 relief=texture(fibres,UV).rgb;
+		// The canvas has a physical seam and its own charts. The narrow
+		// bands in the old sheet now supply dye, never a whole pocket.
+		if (pattern.w>7.75) {
+			float tag=floor(pattern.w+.5);
+			float trim=tag==8. ? 0. : (tag==10. ? 5. : 1.);
+			vec3 ink=textureLod(print_map,vec2((1747.+40.*trim)/2048.,.716),2.).rgb;
+			vec4 cotton=texture(canvas,UV);
+			if(tag==11.) {
+				vec2 cut=(vec2(1032.,1745.)+vec2(333.,292.)*UV.yx)/2048.;
+				ink=mix(ink,texture(print_map,cut).rgb,.53);
+			}
+			cloth=ink*dye*clamp(.79+1.87*(cotton.b-.5),.29,1.26);
+			relief=vec3(cotton.rg,1.);
+			matte=cotton.a;
+			nap=.88;
+		} else if(pattern.w>5.75 && pattern.w<6.45) {
+			vec4 seam=texture(canvas,UV);
+			float tooth=step(6.24,pattern.w);
+			cloth=mix(vec3(.028,.027,.023),vec3(.076,.064,.041),tooth)*(.53+1.04*seam.b);
+			relief=vec3(mix(vec2(.5),seam.rg,.29),1.);
+			matte=.527-.109*tooth+.24*(seam.a-.76);
+			nap=.0;
+		} else if ((pattern.w>3.65 && pattern.w<3.96) || (pattern.w>7.015 && pattern.w<7.3)) {
+			// Keep the original lengthwise yarn. Add a narrow running stitch
+			// and rub the dye out of the edge and shorter high spots.
+			vec2 band=UV*2048.-vec2(1730.,1036.);
+			float u=mod(band.x,40.)/34.;
+			float across=min(u,1.-u);
+			float width=max(.013,fwidth(u)*.537);
+			float border=1.-smoothstep(.01,.052+width,across);
+			float stitch=1.-smoothstep(.011,.026+width,abs(across-.095));
+			float repeat=band.y*.205;
+			float row=1.-smoothstep(.247,.383,abs(fract(repeat)-.5));
+			float thread=stitch*row*(1.-smoothstep(.19,.66,fwidth(repeat)))*(1.-smoothstep(.037,.26,width));
+			vec4 grain=texture(canvas,vec2(pattern.x*1.77+pattern.z*1.23,pattern.y*3.14));
+			vec3 ink=textureLod(print_map,vec2(1787./2048.,.716),2.).rgb*dye;
+			cloth=mix(cloth,ink,.461)*clamp(.591+1.23*(grain.b-.5),.24,.89);
+			cloth*=1.+.31*border+.518*thread;
+			relief.xy=clamp(relief.xy+.29*(grain.xy-.5),vec2(.079),vec2(.916));
+			matte=.728-.107*border;
+			nap=.77;
+		}
 		// A single bind-space field crosses each printed patch. Preserve
 		// the existing normal map under the smaller woven relief.
 		if (pattern.w>2.5) {
@@ -259,7 +329,7 @@ void fragment() {
 			vec3 py=dFdy(pattern.xyz);
 			vec3 dx=dFdx(VERTEX);
 			vec3 dy=dFdy(VERTEX);
-			if (pattern.w>4.) {
+			if (pattern.w>4. && pattern.w<5.5) {
 				// Fan, length and palm depth were measured before the hand
 				// curled around the timber. Two separate glove panels share a
 				// turned side seam so the back does not show through the palm.

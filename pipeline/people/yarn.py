@@ -136,11 +136,77 @@ def hide(rng, palm):
     return pack(height, tone, finish, 240. / 512., 272. / 1024.)
 
 
+def canvas(rng):
+    # [FICTIONAL] A 448 by 272 mm bag panel. The sides and ends each
+    # have their own chart. Keep both edges quiet for the return seam.
+    size = (1024, 1024)
+    j, i = np.indices(size, dtype='f')
+    x = (i+.5) * (448./1024.)
+    y = (j+.5) * (272./1024.)
+    warp = 276.*x/448. + .073*field(rng, size, 7.)
+    weft = 203.*y/272. + .057*field(rng, size, 8.)
+    crossing = smooth(-.48, .48, np.cos(np.pi*warp)*np.cos(np.pi*weft))
+    cloth = crossing*np.cos(2.*np.pi*warp) + (1.-crossing)*np.cos(2.*np.pi*weft)
+    slub = crossing*field(rng, size, (4., .47)) + (1.-crossing)*field(rng, size, (.58, 4.))
+    rubbed = field(rng, size, 3.8)
+    fine = field(rng, size, .45)
+    waviness = field(rng, size, 18.)
+    wide = field(rng, size, 47.)
+    faint = field(rng, size, (3., 39.))
+    down = field(rng, size, (37., 4.))
+    water = smooth(.43, 1.99, .56*wide+.51*waviness+.24*rubbed+.16*slub)
+    light = smooth(1.28, 2.51, .92*fine+.38*slub+.41*waviness)
+    fold = .77*waviness+.63*wide+.38*(faint+down)
+    edge = smooth(1.7, 11., np.minimum(np.minimum(x, 448.-x), np.minimum(y, 272.-y)))
+    # Fine diagonal puckers radiate from the compressed bottom corners.
+    for _ in range(31):
+        a = rng.uniform(2., 444.)
+        b = rng.choice([rng.uniform(13., 59.), rng.uniform(161., 258.)])
+        sign = 1. if b<108. else -1.
+        tilt = rng.uniform(-1., 1.)*.648+sign*np.sign(226.-a)*.48
+        span = rng.uniform(21., 53.)
+        width = rng.uniform(1.1, 3.7)
+        scale = rng.uniform(.62, 1.73)
+        dx = x - a
+        dy = y - b
+        u = dx*np.cos(tilt)+dy*np.sin(tilt)
+        v = (dy*np.cos(tilt)-dx*np.sin(tilt)+.00088*dx*dx+.365*waviness)/width
+        pinch = .84*np.exp(-((v-.82)/1.24)**2)-np.exp(-((v+.58)/.89)**2)
+        fold += scale*pinch*np.exp(-(u/span)**2)*edge
+
+    height = .079*cloth+.042*slub+.031*fine+.052*rubbed+.465*fold
+    tone = .52+.046*cloth+.037*slub+.023*fine+.013*rubbed+.058*light+.036*fold-.083*water
+    finish = .785+.061*slub+.045*fine+.034*waviness-.101*water
+
+    def seam(d, along, scale=1.):
+        nonlocal height, tone, finish
+        d = d + .167*rubbed+.078*waviness
+        bead = np.exp(-((d-1.87)/1.68)**2)
+        valley = np.exp(-(d/.72)**2)
+        nap = np.exp(-((d+1.66)/1.32)**2)
+        thread = np.exp(-((d-3.89)/.57)**2) + .77*np.exp(-((d-7.2)/.56)**2)
+        stitch = smooth(-.91, -.38, np.cos(along*1.422+.23*waviness))
+        rim = (.62*bead+.35*nap-.52*valley)*scale
+        height += edge*(rim+thread*(.267*stitch-.104)*scale)
+        tone += edge*(.131*rim-.12*valley*scale+thread*(.189*stitch-.086)*scale)
+        finish += edge*(.051*thread-.093*bead)*scale
+
+    seam(y-10., x)
+    seam(260.-y, x)
+    seam(x-88., y, .71)
+    seam(351.-x, y, .78)
+    # Slightly darker soil along the fold with the raised edge rubbed pale.
+    hem = (1.-smooth(9., 46., y+4.*waviness+1.86*rubbed))*edge
+    tone -= .069*hem
+    finish -= .056*hem
+    return pack(height, tone, finish, 448./1024., 272./1024.)
+
+
 def build(target):
     rng = np.random.default_rng(1709166)
     weave = cotton(rng)
     leather = np.concatenate([hide(rng, palm) for palm in (False, True)], axis=1)
-    for name, data in [('twill', weave), ('gloves', leather)]:
+    for name, data in [('twill', weave), ('gloves', leather), ('canvas', canvas(rng))]:
         print(name, data.shape, data.mean((0, 1)).round(2))
         (target / (name + '.bin')).write_bytes(data.tobytes())
 
