@@ -16,6 +16,9 @@ import win32gui as gui
 ROOT = Path(__file__).resolve().parents[1]
 # Name -> width, height, fixed simulation Hz (0 = real time), in-player switches.
 SCENES = {
+    'parked': (1920, 1080, 30, '--parked'),
+    'parked-film': (1920, 1080, 30, '--parked --motion'),
+    'parked-2160': (3840, 2160, 30, '--parked'),
     'stride': (1920, 1080, 30, '--stride'),
     'stride-2160': (3840, 2160, 30, '--stride'),
     'stride-film': (1920, 1080, 30, '--stride --motion'),

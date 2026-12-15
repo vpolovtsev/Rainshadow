@@ -232,6 +232,41 @@ func burst(parent,source,ground,clock:float,previous:float,damage:float,stage=1.
 	prepare()
 	if not frames.has(key): return 0
 	var batch=gather(source,ground,key,float(low)/STEPS,float(high)/STEPS,stage,eye,true,prior,next)
+	return _launch(parent,batch,clock)
+
+# [FICTIONAL] A road vehicle has independently authored curved panes.
+# Use the same facet threshold and local UV group as auto_glass.gdshader.
+# Chips start on the original surface, then fall into the edited terrain.
+func break_vehicle(parent,source,ground,clock:float,dent:Vector4):
+	if not source.is_inside_tree() or not source.is_visible_in_tree(): return 0
+	var camera=source.get_viewport().get_camera_3d()
+	var batch=Fragments.new()
+	if camera:
+		var delta=source.global_position-camera.global_position
+		if delta.length_squared()>DISTANCE*DISTANCE or delta.dot(camera.global_basis.z)>10.: return 0
+		batch.listener=camera.global_position
+	prepare()
+	var house=address(source.global_position)
+	for panel in source.mesh.get_meta(&"car_panes"):
+		var loc=panel.pose*Vector3(.5,.5,.0)
+		var offset=Vector2(loc.x-dent.x,(loc.z-dent.y)*.92)
+		var close=1.-smoothstep(.171,2.65,offset.length())
+		var id=house+int(37.*panel.tag)
+		var seed_id=pane_seed(id,1,0,0)
+		var stress=minf(1.,dent.w)*(.79+.49*close+.18*fposmod(id*.0961,1.))
+		var after=degree(seed_id,stress)
+		var pose=source.global_transform*panel.pose
+		var card=facets[sheet(seed_id)]
+		for j in range(seed_id%4,card.size(),4):
+			var art=card[j]
+			if art.release>after: continue
+			var delay=.016+.037*art.release+.041*(1.-close)
+			batch.add(ground,pose,Rect2(0.,0.,1.,1.),art,seed_id+131*j,delay,null)
+			if batch.count>=MAX_CHIPS: break
+		if batch.count>=MAX_CHIPS: break
+	return _launch(parent,batch,clock)
+
+func _launch(parent,batch,clock:float):
 	if not batch.count: return 0
 	update(clock)
 	while active.size()>=LIMIT:

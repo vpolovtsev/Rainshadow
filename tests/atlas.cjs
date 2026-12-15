@@ -98,7 +98,33 @@ const {pathToFileURL}=require('node:url')
    assert.ok(Math.abs(Number(await page.inputValue('#split'))-65)<=1)
    if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','gloss-'+width+'.png'),fullPage:true})
   }
+  await page.locator('footer a[href="parked.html"]').click()
+  let number=0
+  for(const body of ['saloon','wagon','van']){
+   for(const view of ['nose','rear','shell']){
+    await page.keyboard.press(String(++number))
+    for(const [panel,era] of [['screen','old'],['hybrid','new']]){
+     const picture=page.locator('#'+panel)
+     await picture.evaluate(async img=>await img.decode())
+     assert.deepEqual(await picture.evaluate(img=>[img.src.split('/').pop(),img.naturalWidth,img.naturalHeight]),[view+'-'+body+'-'+era+'.webp',1920,1080])
+    }
+    assert.equal(await page.locator('#scenes button[aria-pressed=true]').count(),1)
+    assert.equal(await page.locator('#new').textContent(),'Revised')
+   }
+  }
+  await page.locator('nav button').last().click()
+  await page.keyboard.down('b')
+  assert.equal(await frame.getAttribute('class'),'screen')
+  await page.keyboard.up('b')
+  assert.equal(await frame.getAttribute('class'),'hybrid')
+  await page.locator('nav button').first().click()
+  await page.locator('#scenes button').first().click()
+  for(const [width,height] of [[360,812],[1000,755],[1440,900],[3840,2160]]){
+   await page.setViewportSize({width,height})
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+   if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','street-'+width+'.png'),fullPage:true})
+  }
   assert.deepEqual(errors,[])
-  console.log('PASS 30 native images and 12 lighting frames, modes, divider, pointer release, keyboard, frame links, narrow to 4K')
+  console.log('PASS 30 landscape, 12 lighting and 18 street frames, comparison controls, frame links, narrow to 4K')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

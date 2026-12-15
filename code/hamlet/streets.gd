@@ -255,7 +255,6 @@ func _park(p: Vector2, front: Vector2, yaw: float):
 	if absf(rise)>.31:
 		return
 	var vehicle = _village.furnish(model,p,yaw,h,277.)
-	vehicle.rotation.x = atan(rise/2.78)
 	_village.register_lot(vehicle,rect,front,true)
 	_parcels.append(rect.grow(.28))
 

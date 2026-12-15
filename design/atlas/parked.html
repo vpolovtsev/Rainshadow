@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" class="roadside">
+<!-- [FICTIONAL] Compare two passes through a fixed street. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Street vehicles</title>
+<link rel="stylesheet" href="comparison.css">
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Vehicles at the kerb</h1></div><span class="meta">City &nbsp; · &nbsp; 17091 &nbsp; · &nbsp; High &nbsp; / &nbsp; 1920 × 1080</span></header>
+<main>
+<section>
+<nav aria-label="Comparison"></nav>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Revised</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+</section>
+<aside>
+<div id="scenes" aria-label="Scenes"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit">The same City seed, parking spaces and camera settings run in both builds. Small differences in the impact point can change the shape of the crater.</p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener">Earlier image</a> &nbsp; · &nbsp; <a id="rightFile" target="_blank" rel="noopener">Revised image</a></p>
+</aside>
+</main>
+<footer><p>Drag the divider, use 1–9 for a scene, or hold B for the earlier body.</p><a href="index.html">Landscape atlas</a><a href="lighting.html">Reflections</a><a href="../PARKED.md">Art and sources</a></footer>
+<script>
+const folder='street',files=['old','new'],modes=['Split','Earlier','Revised']
+const views=[
+ ['nose-saloon','Saloon','Short bonnet, curved screen','Look through the glass at the two rows of headrests. The lower edge of the visible door has a rubber strip and the wheel opening follows the wing.'],
+ ['rear-saloon','Rear','A separate trunk','The rear window stops short of the tail. A pair of low lamps wraps around the corners.'],
+ ['shell-saloon','Wreck','A buckled front corner','The open side window reveals the seat and dashboard. The torn finish near the mirror follows the folds in the body.'],
+ ['nose-wagon','Wagon','Long roof, raised rails','Compare the extra window behind the rear door and the short pillars supporting the rails. The older car used the same shape as the saloon.'],
+ ['rear-wagon','Rear','Upright rear glass','Look at the tall rear lamp, the quarter window, the angle of the rear wiper and the return inside each wheel opening.'],
+ ['shell-wagon','Wreck','A long roof under load','Look along the rail toward the corner nearest the impact. The four tires have settled at different heights on the crater.'],
+ ['nose-van','Van','A higher cab','The high windscreen meets a ribbed roof. An extra pane in the sliding door admits light into the cabin.'],
+ ['rear-van','Rear','Split doors','Compare the seam between the rear doors with the side track. Light comes through to the seats inside.'],
+ ['shell-van','Wreck','Folded cargo panels','The damaged pillar pulls the glass with it. The near side of the roof drops into the opening and the rear doors sit higher on the rim.']
+]
+const section=i=>['Saloon','Wagon','Van'][Math.floor(i/3)]+[' · Front',' · Rear',' · Aftermath'][i%3]
+</script>
+<script src="comparison.js"></script>
+</html>

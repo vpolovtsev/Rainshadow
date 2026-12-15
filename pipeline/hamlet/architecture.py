@@ -1,4 +1,4 @@
-"""Rebuild architecture.py and finishes.py, then pack.gd -- meshes finishes.
+"""Rebuild architecture.py and finishes.py, then pack.gd -- meshes finishes parked.
 RAINSHADOW_HAMLET can point to a private staging project instead of BuiltPlace/smoke.
 """
 # [FICTIONAL] Build stages and damage variants follow the game timeline.
@@ -64,9 +64,8 @@ def housing():
 
 
 def extras():
-    car(True,WHITE).save('van',(1.94,4.78))
-    car(False,STEEL).save('wagon',(1.73,4.57))
-    car(False,(.73,.69,.62)).save('saloon',(1.73,4.57))
+    import parked
+    parked.generate()
     gate().save('picket')
     lamp().save('light')
     utility().save('pole')

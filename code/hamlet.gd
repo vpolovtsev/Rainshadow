@@ -35,6 +35,7 @@ var glazing=preload("res://code/hamlet/glass.gd").new()
 var chips=preload("res://code/hamlet/wall_losses.gd").new()
 var windows=preload("res://code/hamlet/window_marks.gd").new()
 var footing=preload("res://code/hamlet/rubble.gd").new()
+var parking=preload("res://code/hamlet/parking.gd").new()
 var clock = 0.
 var rubble = []
 var _material = ShaderMaterial.new()
@@ -55,6 +56,7 @@ func setup(sim, terrain):
 	_sim = sim
 	glazing.prepare()
 	footing.setup(terrain,Book.weather(sim.cfg)==3)
+	parking.setup(sim,terrain)
 	_terrain = terrain
 	_material.shader = Masonry
 	_material.set_shader_parameter("fractures",preload("res://assets/structures/fractures.dds"))
@@ -195,7 +197,13 @@ func _fit_exterior(obj:MeshInstance3D):
 func register_lot(obj: MeshInstance3D, rect: Rect2, face: Vector2, car: bool):
 	# Indices stay paired through breach, obstruction removal and remeshing.
 	var contact: Decal
-	if not car:
+	if car:
+		parking.station(obj,_sim,_terrain)
+		contact=_contact(obj,obj.mesh.get_meta("plot"))
+		var dimensions:Vector2=obj.mesh.get_meta("plot")
+		contact.size=Vector3(dimensions.x+.63,1.32,dimensions.y+.41)
+		contact.position.y=-.128
+	else:
 		_fit_exterior(obj)
 		var size = obj.mesh.get_meta("plot")
 		contact = _contact(obj,size)
@@ -270,6 +278,7 @@ func _fall(node, whole:bool, quiet:bool, breached=false, completion=1., opening=
 # changed in the same tick as the impact, even for a distant unobserved lot.
 func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
 	toppled.resettle(_terrain,p,radius)
+	parking.settle(p,radius,clock,quiet)
 	for i in range(borders.size()-1,-1,-1):
 		if _break_border(borders[i],p,radius,quiet): borders.remove_at(i)
 	windows.nearby(self,p,radius,quiet,cuts)
@@ -288,7 +297,11 @@ func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
 		rubble.append({p=cut.center,radius=size.length()*.34,stone=not lot.car,car=lot.car})
 		var model=house.mesh.resource_path.get_file().get_basename()
 		if lot.car:
-			footing.car(self,house)
+			var wreck=parking.crush(self,house,p,radius,clock,quiet)
+			if not quiet:
+				glazing.break_vehicle(self,house,_terrain,clock,wreck.get_meta(&"fold"))
+			if lot.contact: lot.contact.reparent(wreck,false)
+			footing.pending.append(wreck)
 			house.queue_free()
 			_lots.remove_at(i)
 			obstacles.remove_at(i)
@@ -442,6 +455,7 @@ func update_view(camera, _dt: float):
 	windows.publish()
 	toppled.update(clock)
 	footing.update(clock)
+	parking.update(clock,_dark)
 	for i in range(falling.size()-1,-1,-1):
 		if clock>=falling[i].until:
 			falling[i].node.queue_free()

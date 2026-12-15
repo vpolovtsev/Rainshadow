@@ -1,6 +1,6 @@
 extends SceneTree
 # [FICTIONAL] Procedural world, surface response and animation use authored game values.
-# Private staging project: --script pack.gd -- plates courtyard meshes finishes
+# Private staging project: --script pack.gd -- plates courtyard meshes finishes parked
 # after plates.py, architecture.py and finishes.py. Publish assets/structures only.
 const OUT = "res://assets/structures/"
 
@@ -45,11 +45,17 @@ func _init():
 			quit(1)
 			return
 		print("Packed ",count," regional meshes")
+	if "parked" in args:
+		for key in ["saloon","wagon","van"]:
+			if not _pack_parked(key):
+				push_error("Could not bake street model "+key)
+				quit(1)
+				return
 	if "meshes" in args:
 		var total = 0
 		var tris = 0
 		for file in DirAccess.get_files_at("res://objects"):
-			if file.ends_with(".meshdata"):
+			if file.ends_with(".meshdata") and not file.get_basename() in ["saloon","wagon","van"]:
 				tris += _pack_mesh(file)
 				total += 1
 		print("Saved %d unique meshes / %d triangles" % [total, tris])
@@ -91,8 +97,7 @@ func _pack_dds(name: String, count: int = 16, size: int = 1024, dir: String = "r
 	assert(texture is Texture2DArray and texture.get_layers() == count and texture.get_width() == size)
 	print(path, " : ", texture.get_layers(), " layers, BC7 mips")
 
-func _pack_mesh(file: String,folder="res://objects/",subdir="") -> int:
-	var input = FileAccess.open(folder + file, FileAccess.READ)
+func _read_surface(input:FileAccess) -> Array:
 	var nv = input.get_32()
 	var ni = input.get_32()
 	var data = []
@@ -103,6 +108,69 @@ func _pack_mesh(file: String,folder="res://objects/",subdir="") -> int:
 	data[Mesh.ARRAY_TEX_UV2] = input.get_buffer(nv * 8).to_vector2_array()
 	data[Mesh.ARRAY_COLOR] = input.get_buffer(nv * 16).to_color_array()
 	data[Mesh.ARRAY_INDEX] = input.get_buffer(ni * 4).to_int32_array()
+	return data
+
+# [FICTIONAL] A local chart for each curved pane. Average opposite edges
+# for flying chips. The intact glass keeps its full curvature in the mesh.
+func _pane_frames(data:Array):
+	var tags=data[Mesh.ARRAY_TEX_UV2]
+	var uv=data[Mesh.ARRAY_TEX_UV]
+	var points=data[Mesh.ARRAY_VERTEX]
+	var normals=data[Mesh.ARRAY_NORMAL]
+	var panes={}
+	for i in points.size():
+		var id=tags[i].x
+		if not panes.has(id):
+			panes[id]={center=Vector3.ZERO,n=Vector3.ZERO,p=[],count=0}
+			panes[id].p.resize(4)
+		var patch=panes[id]
+		patch.center+=points[i]
+		patch.n+=normals[i]
+		patch.count+=1
+		if uv[i].x in [0.,1.] and uv[i].y in [0.,1.]:
+			patch.p[int(uv[i].x+uv[i].y*2.)]=points[i]
+	var frames=[]
+	for id in panes:
+		var patch=panes[id]
+		assert(null not in patch.p)
+		var x=(patch.p[1]+patch.p[3]-patch.p[0]-patch.p[2])*.5
+		var y=(patch.p[2]+patch.p[3]-patch.p[0]-patch.p[1])*.5
+		var origin=patch.center/patch.count-.5*(x+y)
+		var pose=Transform3D(Basis(x,y,patch.n.normalized()),origin)
+		assert(absf(pose.basis.determinant())>.01)
+		frames.append({tag=id,pose=pose})
+	return frames
+
+func _pack_parked(key:String) -> bool:
+	var input=FileAccess.open("res://.work/kerb/objects/"+key+".coach",FileAccess.READ)
+	if not input: return false
+	var span=Vector2(input.get_float(),input.get_float())
+	var source=ImporterMesh.new()
+	var panes=[]
+	for layer in ["Body","Glass"]:
+		var data=_read_surface(input)
+		if data[Mesh.ARRAY_INDEX].is_empty(): return false
+		if layer=="Glass": panes=_pane_frames(data)
+		source.add_surface(Mesh.PRIMITIVE_TRIANGLES,data,[],{},null,layer)
+	if input.get_position()!=input.get_length(): return false
+	source.generate_lods(36.,0.,[])
+	var n=source.get_surface_lod_count(0)
+	var mesh=source.get_mesh()
+	if n==0 or not mesh or mesh.get_surface_count()!=2: return false
+	var sizes=[]
+	for i in n:
+		sizes.append(source.get_surface_lod_indices(0,i).size()/3)
+	mesh.set_meta("plot",span)
+	mesh.set_meta("bodywork",true)
+	mesh.set_meta(&"car_panes",panes)
+	mesh.set_meta("levels",sizes)
+	print(key," opaque ",mesh.surface_get_array_index_len(0)/3," LODs ",sizes," glass ",mesh.surface_get_array_index_len(1)/3)
+	return ResourceSaver.save(mesh,OUT+key+".res",ResourceSaver.FLAG_COMPRESS)==OK
+
+func _pack_mesh(file: String,folder="res://objects/",subdir="") -> int:
+	var input = FileAccess.open(folder + file, FileAccess.READ)
+	var data=_read_surface(input)
+	var ni=data[Mesh.ARRAY_INDEX].size()
 	var mesh = ArrayMesh.new()
 	var plot = Vector2(input.get_float(), input.get_float())
 	if plot.x > 0:

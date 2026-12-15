@@ -216,6 +216,11 @@ vec3 building(Surface s,uint tri,vec2 bary,vec2 centre,float dist,float rough) {
     uint paint_start=count*3+4*a;
     vec3 paint=vec3(read_pair(src,paint_start),src.v[paint_start+2]);
     paint*=paint;
+    // Body mesh only. Rays through a window see seats or the far side.
+    if(face>=120) {
+        if(face==120) paint*=kerb_colour(centre,district_id);
+        return paint*(.93-.11*u.finish.y);
+    }
     vec2 phase=fract(centre*vec2(.3177,.7381));
     float age=fract(phase.x+phase.y*1.893);
     int slot=district_slot(face,layer,age);

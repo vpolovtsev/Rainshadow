@@ -53,19 +53,6 @@ func place(parent:Node3D,span:Vector2,split:bool,theme:String,when:float,preview
 	if not preview: pending.append(pile)
 	return pile
 
-func car(parent,original):
-	var shell=MeshInstance3D.new()
-	shell.mesh=original.mesh
-	shell.transform=original.transform
-	shell.extra_cull_margin=2.4
-	shell.material_override=finish
-	shell.set_instance_shader_parameter("parked",true)
-	shell.set_meta("partial",false)
-	shell.set_meta("foundation",true)
-	shell.set_meta("parked",true)
-	parent.add_child(shell)
-	pending.append(shell)
-
 func _cell(p:Vector2):
 	return Vector2i((p/CELL).floor())
 

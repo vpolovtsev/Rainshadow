@@ -152,6 +152,7 @@ func run(app):
 	await draw(22)
 	await shot("01-deployment")
 	record("Ray queries %s / scene instances %d / frames %d"%[game.lighting.rays.capable,game.lighting.rays.active_count,game.lighting.rays.dispatched])
+	if "--parked" in args: await _parked()
 	if "--stride" in args: await _stride()
 	if "--gloss" in args: await _gloss()
 	if "--districts" in args: await _districts()
@@ -184,7 +185,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--districts" in args or "--gloss" in args or "--stride" in args: pass
+		elif "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:
@@ -492,6 +493,89 @@ func _gloss():
 	await draw(27)
 	await _gloss_pair("road")
 	await _gloss_street()
+	game.cfg=original
+	await game._load_field(true)
+	await draw(5)
+
+# [FICTIONAL] Inspect occupied street plots through the same picker and
+# damage path as the field. Keep camera placement independent of the mesh.
+func _parked():
+	var original=game.cfg.duplicate()
+	game.cfg.region=2
+	game.cfg.weather=1
+	game.cfg.light=1
+	game.cfg.day_minutes=0
+	await game._load_field(false,true)
+	game.hidden=true
+	await draw(13)
+	var candidates={}
+	var sites=[]
+	for i in game.hamlet._lots.size():
+		var plot=game.hamlet._lots[i]
+		if not plot.car: continue
+		var kind=plot.node.mesh.resource_path.get_file().get_basename()
+		var p=Vector2(plot.node.position.x,plot.node.position.z)
+		var reach=8.4 if kind=="van" else 7.55
+		var bearing=plot.node.rotation.y
+		var best=-INF
+		for side in [-1.,1.]:
+			var score=-.005*absf(p.length()-144.)
+			for angle in [PI+.886*side,-.99*side]:
+				var eye=p+Vector2(sin(bearing+angle),cos(bearing+angle))*reach
+				for j in game.hamlet.obstacles.size():
+					if i==j: continue
+					var rect=game.hamlet.obstacles[j]
+					for fraction in [.32,.54,.76,1.]:
+						var at=p.lerp(eye,fraction)
+						score-=maxf(0.,2.1-at.distance_to(at.clamp(rect.position,rect.end)))
+			if score>best:
+				best=score
+				if not candidates.has(kind) or score>candidates[kind].score:
+					candidates[kind]={plot=plot,p=p,angle=bearing,side=side,score=score,reach=reach}
+		sites.append(kind)
+	record("Street vehicles "+str(sites.size())+" / "+str(candidates.keys()))
+	await key(KEY_F)
+	for kind in ["saloon","wagon","van"]:
+		check(candidates.has(kind),"Parked "+kind+" in the street plan")
+		if not candidates.has(kind): continue
+		var site=candidates[kind]
+		var plot=site.plot
+		var node=plot.node
+		check(is_instance_valid(node),"Independent "+kind+" plot")
+		if not is_instance_valid(node): continue
+		var center=site.p
+		var lens_height=.98 if kind=="van" else .743
+		record("Body %s at %s, side %s, score %s"%[kind,center,site.side,site.score])
+		for front in [false,true]:
+			var angle=site.angle+(PI+.886*site.side if front else -.99*site.side)
+			_district_view(center,lens_height,site.reach,angle,.121 if front else .153)
+			await draw(15)
+			await shot(("nose-" if front else "rear-")+kind)
+		var tap=game.camera.unproject_position(node.to_global(Vector3(-.35*site.side,.64,-1.58)))
+		var mark=preload("res://code/sandbox_pick.gd").mark(game,tap,game.camera.ground_at(tap),false)
+		record("%s from %s, lot %s / %s, reached %s"%[tap,mark.eye,mark.lot,plot.key,mark.contact])
+		check(mark.lot==plot.key,"Sandbox pick reaches "+kind)
+		if mark.lot!=plot.key: continue
+		var count=game.sim.sandbox.shots
+		if "--motion" in args:
+			await _clip("before-"+kind,22)
+			point(tap)
+			button(tap,MOUSE_BUTTON_LEFT,true)
+			button(tap,MOUSE_BUTTON_LEFT,false)
+			await _clip("after-"+kind,89)
+		else:
+			await click(tap)
+			await draw(6)
+			await shot("break-"+kind)
+			await draw(79)
+		check(game.sim.sandbox.shots==count+1 and not is_instance_valid(node),"Sandbox clears "+kind)
+		var remains=game.hamlet.parking.shells.values()
+		var found=false
+		for shell in remains:
+			if center.distance_to(Vector2(shell.position.x,shell.position.z))<.1:
+				found=shell.get_meta(&"fold").w>.61 and shell.get_surface_override_material(1)==game.hamlet.parking.windows
+		check(found,"Crumpled body and separate broken glass for "+kind)
+		await shot("shell-"+kind)
 	game.cfg=original
 	await game._load_field(true)
 	await draw(5)
@@ -1702,8 +1786,8 @@ func _clip(tag:String,n:int):
 			return
 	var elapsed=(game.studies.stream if game.studies else game.sim.time)-t
 	record("%s %d frames in %.3fs %s"%[tag,n,elapsed,"viewer" if game.studies else "simulation"])
-	if "--stride" in args:
-		check(absf(elapsed-n/30.)<.002,tag+" has a complete 30 Hz viewer timeline")
+	if "--stride" in args or "--parked" in args:
+		check(absf(elapsed-n/30.)<(.002 if game.studies else .035),tag+" has a complete 30 Hz timeline")
 
 func _overflight():
 	await key(KEY_P)

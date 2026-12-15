@@ -1,0 +1,32 @@
+RAINSHADOW / Parked street vehicles
+
+Unchanged Wikimedia Commons thumbnails for the local reference library. The rendered bodies use original geometry, colours and shaders. No image pixels are copied to the game.
+
+saloon.png
+2004 Toyota Corolla Saloon (Front).png
+DieselFordMondeo
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:2004_Toyota_Corolla_Saloon_(Front).png
+https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/2004_Toyota_Corolla_Saloon_%28Front%29.png/960px-2004_Toyota_Corolla_Saloon_%28Front%29.png
+SHA-256 0d32778afa448853a0f84d0554eeb13e1ed85696e312f90071f213a374be3aa5
+Rounded nose, rising side crease, dark glass border and short trunk.
+
+wagon.jpg
+Ford Focus II Kombi rear 20080313.jpg
+Rudolf Stricker
+CC BY-SA 3.0 / https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Ford_Focus_II_Kombi_rear_20080313.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Ford_Focus_II_Kombi_rear_20080313.jpg/960px-Ford_Focus_II_Kombi_rear_20080313.jpg
+SHA-256 805ca39065095674fd4638cc1e6caae8b0604fe797cbec3db279bb23f880e245
+Tall rear lights, upright quarter window and roof rails.
+
+van.jpg
+Ford Transit front 20080222.jpg
+Rudolf Stricker
+CC BY-SA 3.0 / https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Ford_Transit_front_20080222.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Ford_Transit_front_20080222.jpg/960px-Ford_Transit_front_20080222.jpg
+SHA-256 3abb331da8e7656a6823624f86d08e9a4e69f2f7de463554483d3ca6a55e86d8
+Deep windscreen, stamped high roof, sliding door and small steel wheels.
+
+See reference/panels/SOURCES.txt and reference/lamplight/SOURCES.txt for folds, bare edges, exposed window openings and fractured lenses.

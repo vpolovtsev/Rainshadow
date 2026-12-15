@@ -464,13 +464,20 @@ func _outdated(id:int):
 # mesh on a local best-fit slope without republishing it for every stamp.
 func _deposit(node:MeshInstance3D) -> void:
 	if node.is_queued_for_deletion() or not node.is_visible_in_tree(): return
-	var parked=node.has_meta("parked")
-	var grown=1.
-	if not parked:
-		grown=smoothstep(.22,.71,_clock-float(node.get_meta("deposited",-10.)))
-		if node.has_meta("buried"):
-			grown*=1.-smoothstep(.22,.71,_clock-float(node.get_meta("buried")))
-		if grown<.01: return
+	if node.has_meta("parked"):
+		# The node follows the four new wheel heights as the shell settles.
+		# Narrow the opaque ray proxy to its folded silhouette.
+		var shell=node.global_transform
+		var dent:Vector4=node.get_meta(&"fold")
+		var crush=dent.w*smoothstep(.0,.21,_clock-dent.z)
+		shell.basis.y*=1.-.217*crush
+		shell.basis.x*=1.-.057*crush
+		instances.append({key=_surface(node.mesh),pose=shell,tint=Color(.054,.047,.036),category=HARD})
+		return
+	var grown=smoothstep(.22,.71,_clock-float(node.get_meta("deposited",-10.)))
+	if node.has_meta("buried"):
+		grown*=1.-smoothstep(.22,.71,_clock-float(node.get_meta("buried")))
+	if grown<.01: return
 	var id=node.get_instance_id()
 	var level=_levels.get(id)
 	var revision=_terrain.earth_revision
@@ -480,15 +487,12 @@ func _deposit(node:MeshInstance3D) -> void:
 		var center=Vector2(fit.origin.x,fit.origin.z)
 		var offset=-1.96 if node.get_meta("partial",false) else 0.
 		var point=center+Vector2(fit.basis.z.x,fit.basis.z.z)*offset
-		var radius=1.05 if parked else 2.61
+		var radius=2.61
 		var dx=Vector2(fit.basis.x.x,fit.basis.x.z)*radius
 		var dz=Vector2(fit.basis.z.x,fit.basis.z.z)*radius*.69
 		fit.basis.x.y=(_terrain.height(point+dx)-_terrain.height(point-dx))/(2.*radius)
 		fit.basis.z.y=(_terrain.height(point+dz)-_terrain.height(point-dz))/(1.38*radius)
 		fit.origin.y=_terrain.height(point)-offset*fit.basis.z.y
-		if parked:
-			fit.origin.y-=.129
-			fit.basis.y*=.82
 		level={revision=revision,pose=fit}
 		_levels[id]=level
 	var pose:Transform3D=level.pose

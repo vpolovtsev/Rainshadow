@@ -4,6 +4,7 @@ extends CompositorEffect
 const Field = preload("res://code/rays/scene.gd")
 const Structure = preload("res://code/rays/structure.gd")
 const Transport = preload("res://code/rays/transport.gd")
+const KERB_PALETTE=preload("res://code/hamlet/parked_palette.gdshaderinc")
 const DISTRICT_PALETTE = preload("res://code/hamlet/district_palette.gdshaderinc")
 const SIDING = preload("res://assets/structures/district.dds")
 const STONE = preload("res://assets/structures/stone.dds")
@@ -68,7 +69,7 @@ func _restore():
 	unavailable.emit()
 
 func _compile():
-	var gloss=Transport.GLOSS.replace("// MATERIAL_PALETTE",DISTRICT_PALETTE.get_code())
+	var gloss=Transport.GLOSS.replace("// MATERIAL_PALETTE",DISTRICT_PALETTE.get_code()+"\n"+KERB_PALETTE.get_code())
 	for stage in [Transport.TRACE,Transport.RESOLVE,gloss]:
 		var source = RDShaderSource.new()
 		source.source_compute = stage

@@ -98,13 +98,31 @@ def main():
             assert header[:4]==b'RIFF' and header[8:16]==b'WEBPVP8L' and header[20]==47,frame
             size=int.from_bytes(header[21:25],'little')
             assert size&16383==1919 and (size>>14)&16383==1079,frame
-    print('PASS 30 native atlas images and 12 lossless lighting frames')
+    for model in ('saloon','wagon','van'):
+        for angle in ('nose','rear','shell'):
+            distinct=set()
+            for stage in ('old','new'):
+                frame=atlas_dir/'street'/f'{angle}-{model}-{stage}.webp'
+                data=frame.read_bytes()
+                assert data[:4]==b'RIFF' and data[8:16]==b'WEBPVP8 ',frame
+                assert int.from_bytes(data[26:28],'little')==1920 and int.from_bytes(data[28:30],'little')==1080,frame
+                distinct.add(hashlib.sha256(data).digest())
+            assert len(distinct)==2,(model,angle)
+    portrait=(atlas_dir/'stride.webp').read_bytes()[:30]
+    assert int.from_bytes(portrait[26:28],'little')==3840 and int.from_bytes(portrait[28:30],'little')==2160
+    print('PASS 30 landscape, 12 lighting and 18 street frames plus the 4K portrait')
     if source_only:
         assert (ROOT/'assets/terrain/rut_grain.bin').stat().st_size==1024*1024*4
         atlas=(ROOT/'assets/cards.bin').read_bytes()
         assert atlas[:8]==b'\x89PNG\r\n\x1a\n' and atlas[16:24]==b'\x00\x00\x07\xd0\x00\x00\x04\x00'
         print('PASS checkout assets without local archive')
         return
+    vehicles=ROOT/'reference/kerb'
+    record=(vehicles/'SOURCES.txt').read_text(encoding='utf-8')
+    for filename in ('saloon.png','wagon.jpg','van.jpg'):
+        digest=hashlib.sha256((vehicles/filename).read_bytes()).hexdigest()
+        assert filename in record and digest in record,filename
+    print('PASS parked vehicle credits and three archived street photos')
     viewer=ROOT/'design/Reference viewer.html'
     html=viewer.read_text(encoding='utf-8-sig')
     entries=json.JSONDecoder().raw_decode(html.split('const studies=',1)[1])[0]

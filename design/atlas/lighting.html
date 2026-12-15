@@ -4,55 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rainshadow · Reflections</title>
-<style>
-@font-face{font-family:Barlow;src:url(../../ui/sans.ttf)}
-@font-face{font-family:Plex;src:url(../../ui/mono.ttf)}
-*{box-sizing:border-box}
-:root{background:#0c1619;color:#e5e9df;font:17px Barlow,system-ui,sans-serif;--rule:#324447;--mint:#95dbca;--rust:#f7bc6d}
-body{margin:auto;max-width:1730px;padding:clamp(12px,2vw,38px)}
-h1,h2,p,figure{margin:0}
-h1{font-size:clamp(24px,2.3vw,36px)}h2{font-size:27px}
-p{line-height:1.46;color:#bfcdcb}
-header,nav,footer,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header{padding-bottom:18px;border-bottom:1px solid var(--rule)}header img{width:50px}
-header div{flex:1}
-small,em,.meta{font:12px Plex,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--mint)}
-.meta{color:#a5b7b6}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,21%);gap:22px;margin:18px 0}
-aside{max-width:100%;min-width:0}
-aside small{display:block;margin:13px 0 9px}
-aside h2{padding-bottom:8px}aside p{margin-bottom:16px}
-aside div{display:grid;gap:5px;grid-template-columns:1fr 1fr}
-nav{gap:4px;margin-bottom:11px}button,a{font:inherit;cursor:pointer;color:#c1d1ce}
-button{border:1px solid transparent;border-radius:0;background:#19292d;padding:.61em .89em}
-button:hover{background:#2a393b}
-button[aria-pressed=true]{border-color:#70c7b5;background:#23423e;color:#e3fff7}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--rust);outline-offset:3px}
-aside button{padding:0;min-width:0;overflow:hidden;text-align:left}
-aside img{width:100%;aspect-ratio:16/8;object-fit:cover;opacity:.69;display:block}
-aside button:hover img,aside button[aria-pressed=true] img{opacity:1}
-aside span{display:block;padding:6px 8px;font-size:15px}
-section{min-width:0}
-figure{position:relative;border:1px solid var(--rule);aspect-ratio:16/9;background:#18282c;touch-action:pan-y;user-select:none}
-figure.split{cursor:ew-resize}
-#images{isolation:isolate}
-figure img{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
-.split #hybrid{clip-path:inset(0 0 0 var(--edge,50%))}
-.screen #hybrid{visibility:hidden}
-.diff #hybrid{mix-blend-mode:difference}
-.diff #images{filter:brightness(4);position:absolute;inset:0}
-#divider{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:var(--edge,50%);box-shadow:0 0 2px #000}
-figure:not(.split) #divider,figure:not(.split) em{display:none}
-em{position:absolute;top:12px;padding:6px 9px;background:#121f22de;pointer-events:none}
-#old{left:12px;color:white}#new{right:12px}
-.line{margin-top:11px;justify-content:space-between;min-height:28px}
-input{min-width:50px;flex:1;accent-color:var(--mint)}
-output{font:13px Plex,monospace;color:var(--rust)}
-footer{border-top:1px solid var(--rule);padding-top:16px;justify-content:space-between}a{color:var(--mint)}
-aside .credit{padding:12px 0;border-top:1px solid var(--rule);font-size:15px}
-@media(max-width:930px){main{grid-template-columns:100%;gap:6px}aside div{grid-template-columns:repeat(3,minmax(0,1fr))}header img{width:39px}}
-@media(max-width:540px){body{font-size:15px}.meta{font-size:10px}nav button{font-size:14px;padding:8px}em{font-size:10px}aside span{font-size:14px}footer{gap:7px}}
-</style>
+<link rel="stylesheet" href="comparison.css">
 <header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Reflections in the rain</h1></div><span class="meta">City &nbsp; · &nbsp; 17091 &nbsp; · &nbsp; High &nbsp; / &nbsp; 1920 × 1080</span></header>
 <main>
 <section>
@@ -73,7 +25,7 @@ aside .credit{padding:12px 0;border-top:1px solid var(--rule);font-size:15px}
 <p class="credit"><a id="leftFile" target="_blank" rel="noopener">Screen image</a> &nbsp; · &nbsp; <a id="rightFile" target="_blank" rel="noopener">Hybrid image</a></p>
 </aside>
 </main>
-<footer><p>Drag the divider, use 1–6 for a scene, or hold B to see Screen.</p><a href="index.html">Landscape atlas</a><a href="../ENGINE.md">Capture notes</a></footer>
+<footer><p>Drag the divider, use 1–6 for a scene, or hold B to see Screen.</p><a href="index.html">Landscape atlas</a><a href="parked.html">Street vehicles</a><a href="../ENGINE.md">Capture notes</a></footer>
 <script>
 const views=[
  ['arrival','Arrival','A vehicle approaches','Follow the left edge of the vehicle and the broken patches of light on the road. The lamps are already active in both views.'],
@@ -84,61 +36,8 @@ const views=[
  ['sample','Test card','Off-camera check','This is a test fixture. A colored card above the camera’s view can appear only by reflection. Removing it returns the center of the tile to its original sky color.']
 ]
 const modes=['Split','Screen','Hybrid','Changes ×4']
-const get=id=>document.getElementById(id),buttons=get('scenes'),nav=document.querySelector('nav')
-const frame=get('frame'),split=get('split'),screenShot=get('screen'),hybrid=get('hybrid')
-let active=0,mode=0,peek=false
-function compare(){
- const i=peek?1:mode
- frame.className=['split','screen','hybrid','diff'][i]
- frame.style.setProperty('--edge',split.value+'%')
- split.hidden=i!==0
- get('readout').textContent=i===0?split.value+'%':i===3?'Absolute difference ×4':modes[i]
- for(const [index,b] of [...nav.children].entries())b.setAttribute('aria-pressed',index===i)
-}
-function show(i){
- active=i
- const [id,short,name,note]=views[i]
- const url='light/'+id
- get('leftFile').href=screenShot.src=url+'-screen.webp'
- get('rightFile').href=hybrid.src=url+'-hybrid.webp'
- screenShot.alt=name+' · Screen'
- hybrid.alt=name+' · Hybrid'
- get('title').textContent=name
- get('note').textContent=note
- get('place').textContent=(i===5?'Inspection tile':'Wet street')+'  /  0'+(i+1)
- for(const [index,b] of [...buttons.children].entries())b.setAttribute('aria-pressed',index===i)
- compare()
-}
-for(const [i,[file,title]] of views.entries()){
- const b=document.createElement('button')
- b.innerHTML='<img alt="" src="light/'+file+'-hybrid.webp"><span>'+title+'</span>'
- b.onclick=()=>show(i)
- buttons.append(b)
-}
-for(const [i,title] of modes.entries()){
- const b=document.createElement('button')
- b.textContent=title
- b.onclick=()=>{peek=false;mode=i;compare()}
- nav.append(b)
-}
-function drag(e){
- const bounds=frame.getBoundingClientRect()
- split.value=Math.round((e.clientX-bounds.left)/bounds.width*100)
- compare()
-}
-frame.onpointerdown=e=>{if(mode!==0||peek)return;frame.setPointerCapture(e.pointerId);drag(e)}
-frame.onpointermove=e=>{if(frame.hasPointerCapture(e.pointerId))drag(e)}
-split.oninput=compare
-window.onkeydown=e=>{
- if(e.ctrlKey||e.altKey||e.metaKey)return
- if(/^[1-6]$/.test(e.key))show(Number(e.key)-1)
- else if(e.code==='KeyB'){peek=true;compare()}
- else return
- e.preventDefault()
-}
-function release(){if(peek){peek=false;compare()}}
-window.onkeyup=e=>{if(e.code==='KeyB')release()}
-window.onblur=release
-show(0)
+const folder='light',files=['screen','hybrid']
+const section=i=>i===5?'Inspection tile':'Wet street'
 </script>
+<script src="comparison.js"></script>
 </html>

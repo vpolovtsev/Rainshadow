@@ -45,6 +45,29 @@ The controlled sample places a colored test card completely outside the field of
 
 ## Frame times
 
+### Lower background load, native 3840 × 2160
+
+Each cell reports **average FPS / p95 frame interval in milliseconds** on the RTX 5090. These are consecutive Windows player inspections, with 6–21% GPU use just before each launch. All use real-time updates and uncapped presentation. There are 96 intervals per camera. Use these short runs to check for regressions. Longer matches and different machines still need testing.
+
+| Windows release and settings | Command | On foot | Vehicle |
+| --- | ---: | ---: | ---: |
+| 52 · High · Screen | 162.8 / 7.68 | 83.5 / 13.31 | 91.0 / 12.11 |
+| 53 · High · Screen | 162.6 / 7.05 | 83.9 / 12.69 | 88.6 / 12.44 |
+| 55 · High · Screen | 163.6 / 6.96 | 83.2 / 13.20 | 87.8 / 12.53 |
+| 55 · High · Hybrid | 159.5 / 7.47 | 82.5 / 13.16 | 88.7 / 12.14 |
+| 55 · High · Screen · City rain | 149.1 / 7.71 | 76.3 / 14.29 | 81.5 / 13.31 |
+| 55 · High · Hybrid · City rain | 148.4 / 7.76 | 71.5 / 16.00 | 76.9 / 14.64 |
+| 55 · Cinematic · Full · Hybrid | 112.6 / 9.26 | 66.4 / 16.29 | 71.8 / 15.01 |
+| 56 · High · Screen | 162.9 / 7.11 | 83.3 / 13.14 | 88.6 / 12.42 |
+| 56 · High · Hybrid | 161.6 / 7.32 | 83.9 / 13.16 | 87.6 / 12.78 |
+| 56 · High · Screen · City rain | 146.7 / 7.98 | 77.4 / 13.89 | 81.2 / 13.45 |
+| 56 · High · Hybrid · City rain | 144.9 / 7.86 | 76.5 / 14.25 | 81.0 / 13.43 |
+| 56 · Cinematic · Full · Hybrid | 118.4 / 9.56 | 66.4 / 16.51 | 72.3 / 15.05 |
+
+The release 55 populated field with 64 moving formations delivered **100.4 FPS / 12.94 ms** over 600 frames. The closest High result to the 16.67 ms target was the City infantry camera in rain with Hybrid on. Screen remains the default. The old builds show how much variation comes from contention for the same device. See `captures/idle55-*`, the earlier packages’ runs under `.work/release-53/captures/idle55-old52` and `.work/release-54/captures/idle55-old53`, and `.work/release-54/load-idle55.txt`.
+
+Release 56 with the [new cars](PARKED.md) recorded **99.5 FPS / 12.90 ms** over 600 frames in the same populated test. See `captures/idle56-*` and `.work/release-54/load-idle56.txt`. There was no other Rainshadow test or build running during these performance samples. Changes of a few frames per second are inside the variation seen between short runs. The demanding Cinematic follow camera has little time left for a larger scene. Keep High as the initial profile.
+
 ### Shared GPU, native 3840 × 2160
 
 Each cell shows **average FPS / p95 frame interval in milliseconds**. These are four consecutive runs on one RTX 5090 with a background workload. Just before the launches, GPU utilization varied from 56% to 71%. The older packages use their original scenery. All runs use High with real-time updates and 96 measured intervals per view. The close views follow moving subjects. The simple mean FPS and p95 need not describe the same experience.
@@ -56,7 +79,7 @@ Each cell shows **average FPS / p95 frame interval in milliseconds**. These are 
 | 54, Screen | 77.5 / 16.71 | 41.4 / 28.41 | 42.1 / 29.97 |
 | 54, Hybrid | 72.9 / 21.80 | 36.1 / 30.16 | 40.3 / 28.74 |
 
-A separate release 53 stress run with 64 formations visible recorded 50.4 FPS over 600 frames with a p95 of 27.01 ms. The earlier builds also missed the 16.67 ms target under load. These short, shared runs cannot isolate the cost of Hybrid. Compare the same package and camera again on an idle GPU before changing defaults.
+A separate release 53 stress run with 64 formations visible recorded 50.4 FPS over 600 frames with a p95 of 27.01 ms. The earlier builds also missed the 16.67 ms target under load. These short, shared runs cannot isolate the cost of Hybrid. The lower-load results above compare the same camera sequence.
 
 Local records are under `.work/release-53/captures/shared54-old52`, `.work/release-54/captures/shared54-old53`, `captures/shared54-native-rt`, `captures/shared54-native-hybrid` and `captures/release53-crowd`. The pre-launch sampling log is `.work/release-54/load-shared54.txt`.
 
