@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','VERGES'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -179,6 +179,17 @@ def main():
     motion=ROOT/'assets/structures/loose/motion.bin'
     assert motion.stat().st_size==141*1024*8
     print('PASS twelve pairs of collapse views, three synchronized clips and the panel motion atlas')
+    verges=set()
+    for view in ('close','road','wide'):
+        for place in ('Village','Forest','City','Desert','Tundra'):
+            for era in ('old','new'):
+                file=atlas_dir/'verges'/f'{view}-{place}-{era}.webp'
+                data=file.read_bytes()
+                assert data[8:16]==b'WEBPVP8 ' and data[:4]==b'RIFF',file
+                assert tuple(int.from_bytes(data[i:i+2],'little') for i in (26,28))==(1920,1080),file
+                verges.add(hashlib.sha256(data).digest())
+    assert len(verges)==30
+    print('PASS five pairs per lens for three distances at the verge')
     for name in ('stride','playback'):
         file=atlas_dir/(name+'.webp')
         data=file.read_bytes()[:30]
@@ -194,6 +205,14 @@ def main():
         assert atlas[:8]==b'\x89PNG\r\n\x1a\n' and atlas[16:24]==b'\x00\x00\x07\xd0\x00\x00\x04\x00'
         print('PASS checkout assets without local archive')
         return
+    plants=ROOT/'reference/understory'
+    record=(plants/'SOURCES.txt').read_text(encoding='utf-8')
+    for name in ('verge','heads','moss','paving','kerb','gravel','slope','sedge','backlight'):
+        attribution=record.split('\n'+name+'.jpg\n',1)[1].split('\n\n')[0]
+        assert hashlib.sha256((plants/(name+'.jpg')).read_bytes()).hexdigest() in attribution
+        assert 'commons.wikimedia.org/wiki/File:' in attribution
+        assert 'creativecommons.org/' in attribution or 'Public domain' in attribution
+    print('PASS nine verge and field reference records')
     masonry=ROOT/'reference/masonry'
     record=(masonry/'SOURCES.txt').read_text(encoding='utf-8')
     for name in ('rebar.jpg','aggregate.jpg','timber.jpg','wire.jpg'):

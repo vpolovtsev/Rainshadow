@@ -1,5 +1,7 @@
 Rainshadow · light and camera
 
+Nine verge, leaf and grass studies are credited at reference/understory/SOURCES.txt. The plants in the game combine original procedural growth with the existing scans credited at reference/growth/SOURCES.txt.
+
 Four pile and joinery studies are credited at reference/masonry/SOURCES.txt. The settlement model uses authored geometry. The surface scans are credited at reference/hamlet/SOURCES.txt. The demolition footage is recorded at reference/aftermath/SOURCES.txt.
 
 Exposed rooms draw on eleven credited studies in reference/bays/SOURCES.txt. The local photographs cover worn interiors, furniture, timber lath, exposed masonry and ceiling damage. The game uses its own models, surfaces and room arrangements.

@@ -11,6 +11,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1] / 'captures'
 REELS = {
+    'joiners': (30, [('trestle', 246), ('bench', 126), ('scaffold', 366)]),
     'bays': (30, [(phase + '-' + model, count) for model in ('estate', 'shop', 'lodge')
                   for phase, count in (('standing', 21), ('exposed', 145), ('gone', 104))]),
     'scrap': (30, [(phase + '-' + model, count) for model in ('tracked', 'carrier', 'service')

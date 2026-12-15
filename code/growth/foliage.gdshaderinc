@@ -18,6 +18,12 @@ uniform int species;
 uniform bool ground_cover;
 uniform bool swathe;
 uniform bool blades;
+uniform bool wild;
+uniform bool sprays;
+uniform sampler2DArray ribbons : filter_linear_mipmap, repeat_disable;
+varying flat float group_index;
+uniform float transition = 1.;
+#include "res://code/growth/habitat.gdshaderinc"
 uniform float pitch;
 uniform float reach;
 uniform float recede;
@@ -72,6 +78,7 @@ void vertex() {
 	float wet = .5;
 	float flush = .5;
 	float parcel = .55;
+	float meadow = .5;
 	float canopy_cover = 0.;
 	float pressure = 0.;
 	bool grain = species < 2;
@@ -81,6 +88,7 @@ void vertex() {
 	bool tree = species >= 9 && !rock && !fallen;
 	bool culled = false;
 	coverage = 1.;
+	group_index=0.;
 	vec3 stem = VERTEX;
 	core_pos=VERTEX;
 	if (ground_cover) {
@@ -97,8 +105,11 @@ void vertex() {
 			// pop at a circular tile edge as the camera crosses the field.
 			vec3 seed = scatter(floor(p*369.));
 			phase = fract(phase+seed.y);
-			root = fract(root+seed.x);
+			// The sedge and dry grass form tight bunches. One common
+			// colony decision, separate surface heights at every foot.
+			if (!(wild && rs_region>=3)) root = fract(root+seed.x);
 			age = fract(age+seed.z);
+			group_index=floor(8.*age);
 		}
 		vec3 sight = base - MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
 		culled = dot(sight.xz,sight.xz) > reach*reach;
@@ -114,6 +125,7 @@ void vertex() {
 			// stays outside the lip; windblown litter reaches the seal.
 			float shoulder = (rs_region == 2 ? 2.38 : .52) + .54*phase;
 			shoulder += swathe ? .64 : (species == 0 ? -.17 : .26);
+			if (wild && rs_region==2) shoulder=2.06+.23*phase;
 			if (fallen) shoulder = -.67;
 			culled = edge < shoulder || opening < .43 || apron <= .0;
 			if (!culled) {
@@ -135,6 +147,28 @@ void vertex() {
 					if (species == 0) cover = abundance*(.68+.71*patch+.26*damp);
 					else cover *= (.37+1.01*patch+.37*damp)*(1.-.19*close_cut);
 					cover *= (1.-.76*canopy_cover)*smoothstep(.25,1.41,edge+.47*flush);
+					meadow=rs_meadow(p,flush,wet);
+					float clump=.64+.81*meadow;
+					if (rs_region==3) clump=.012+1.03*meadow*meadow;
+					if (rs_region==4) clump=.16+1.29*meadow;
+					if (wild) {
+						cover=abundance*(.16+.91*meadow);
+						if (rs_region==0) cover*=.57+.55*damp-.21*close_cut;
+						if (rs_region==1) cover*=.31+1.31*canopy_cover+.27*damp;
+						if (rs_region==2) cover*=.51+1.09*(1.-smoothstep(2.65,3.52,edge));
+						if (rs_region>=3) {
+							// Test bunches at their centre. Sample the soil and wheel
+							// marks separately at each blade for the actual fold.
+							float colony=rs_meadow(base.xz,textureLod(cloudlets,base.xz*.043+.74,0.).r,wet);
+							cover=abundance*(.19+.86*colony);
+							if (rs_region==3) cover*=.69+.36*(1.-wet);
+						}
+						if (rs_region==4) cover*=.62+.31*damp;
+					} else {
+						cover*=clump;
+						if (rs_region==3 && !swathe) cover*=.24;
+						if (rs_region==4 && !swathe) cover*=.53;
+					}
 				} else if (fallen) {
 					float windrow = 1.-smoothstep(.22,1.26,abs(edge-.14));
 					cover = abundance*(.028+.88*windrow+.93*canopy_cover+.21*damp);
@@ -173,7 +207,7 @@ void vertex() {
 					// lines. Hand them over to the scanned ground cover.
 					if (blades) fade = 1.-smoothstep(recede,reach,dist+(.5-phase)*1.41);
 					if (swathe) {
-						fade *= smoothstep(12.,34.,dist);
+						fade *= smoothstep(15.,34.,dist);
 						fade *= 1.-smoothstep(.26,.57,abs(sight.y)/max(.01,dist));
 					}
 					// Look down between individual blades at close range. The
@@ -181,12 +215,22 @@ void vertex() {
 					// their inclination does not make lines on the ground.
 					if (grain && UV2.x < 0. && !blades && !swathe) {
 						float slope = abs(sight.y)/max(.01,dist);
-						fade *= smoothstep(3.5,8.1,dist)*(1.-smoothstep(.23,.65,slope));
+						float view_distance=dist/max(.5,transition)+5.9*(phase-.5);
+						fade *= smoothstep(6.3,14.5,view_distance)*(1.-smoothstep(.12,.41,slope));
+					}
+					if (!grain && !rock && !fallen && UV2.x < 0.) {
+						// Broad cutouts flatten at the feet of close shrubs.
+						float threshold=dist/max(.5,transition)+1.12*(phase-.5);
+						fade*=smoothstep(3.47,7.93,threshold);
 					}
 					culled = fade <= 0. || earth.y >= 1.;
 					// Lower the skyline into the field before retiring these
 					// colonies; shrinking their footprint creates polka dots.
 					float vigor = grain || bloom ? .79+.64*patch+.21*damp+.23*phase : .46+.86*patch+.37*damp+.29*phase;
+					if (grain) {
+						vigor*=.78+.34*meadow;
+						if (wild) vigor=(.62+.48*patch+.32*phase+.11*damp)*(.77+.31*meadow);
+					}
 					if (fallen) {
 						UV = vec2(.347+.165*floor(phase*3.)+.157*UV.x,.012+.41*UV.y);
 						stem *= fade;
@@ -206,7 +250,9 @@ void vertex() {
 						if (species == 6) mow *= .58+.42*smoothstep(3.,9.,dist);
 						stem.y *= vigor*mow*(1.-.71*crop)*(.64+.36*apron);
 						if (!blades) stem.xz *= .89+.28*patch;
-						stem.y *= .35+.65*fade;
+						// A shrinking spray looks like a black line in an
+						// overflight. Thin its silhouette while it still stands.
+						stem.y *= grain && !blades && UV2.x<0. ? .76+.24*fade : .35+.65*fade;
 						coverage = fade;
 					} else {
 						stem *= fade;
@@ -232,10 +278,18 @@ void vertex() {
 		if (fallen) dry = .72;
 		straw = rock ? 0. : clamp(dry + .39*age + .72*(.5-wet) - .11,0.,1.);
 		exposure = rock ? .72+.28*smoothstep(.04,.69,h) : mix(.36,1.13,sqrt(h));
-		if (grain) exposure = .26 + .91*smoothstep(.0,.66,h);
+		if (grain) exposure = (blades ? .38 : .24) + (sprays ? .62 : .76)*smoothstep(.0,.74,h);
+		if (wild) {
+			exposure=.38+.71*smoothstep(.0,.8,h);
+			straw*=rs_region==4 ? .16 : (rs_region==3 ? .45 : .38);
+		} else if (blades && rs_region>=3) {
+			straw=max(straw,rs_region==3 ? .94 : .73);
+		}
 		grade = mix(vec3(.82,1.,.94),vec3(1.16,.99,.89),age);
 		grade *= (.81+.4*phase)*(.74+.52*flush)*(1.-.36*canopy_cover);
 		if (grain) grade *= mix(vec3(.61,.81,.61),vec3(1.1,.95,.76),smoothstep(.26,.82,flush+.26*age))*(1.-.28*pressure);
+		if (wild) grade=mix(grade,vec3(.91,.87,.83),.52);
+		if (sprays) grade*=mix(vec3(.70,.73,.65),vec3(1.),smoothstep(.31,.71,flush+.11*phase));
 		if (fallen) grade *= mix(vec3(.67,.53,.37),vec3(1.52,.81,.43),age);
 		if (tree || species == 8) {
 			float aspect = textureLod(cloudlets, (garden+stem.xz+stem.y*.48)*.026, 0.).r;
@@ -273,6 +327,7 @@ void vertex() {
 		if (!rock && !fallen) {
 			vec2 gust = wind_at(base.xz,world_offset,phase,tree);
 			float bend = tree ? .013*world_offset.y : (ground_cover ? .34*world_offset.y : .089);
+			if (wild) bend*=rs_region==1 ? .32 : .69;
 			vec2 sway = gust*h*h*bend;
 			sway += vec2(.112,.077)*pressure*h*h;
 			#ifdef TOPPLED
@@ -301,13 +356,14 @@ void vertex() {
 		// Inverse of the orthogonal, non-uniformly scaled instance basis.
 		vec3 offset = base - MODEL_MATRIX[3].xyz + world_offset;
 		VERTEX = (offset*m) / vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2]));
-		if (grain) NORMAL = normalize(NORMAL*.44 + vec3(0.,.92,0.));
+		if (grain) NORMAL = normalize(NORMAL*(blades ? .78 : .44) + vec3(0.,blades ? .47 : .92,0.));
 		upper = clamp((MODEL_NORMAL_MATRIX * NORMAL).y, 0., 1.);
 	}
 }
 
 void fragment() {
 	bool proxy = UV2.x < 0. && !blades;
+	bool bouquet=sprays || (wild && UV2.x < -3.5);
 	bool rock = species == 7 || species == 12;
 	bool grain = species < 2;
 	vec4 leaf;
@@ -323,7 +379,24 @@ void fragment() {
 #endif
 	if (blades) {
 		leaf = vec4(COLOR.rgb,1.);
-		rough = .72;
+		// Separate the sunlit vein and thin margins from the green
+		// lamina. Attenuate the relief before the blade is a pixel wide.
+		float flank=COLOR.a*2.-1.;
+		float size=1.-smoothstep(.18,.97,fwidth(flank));
+		float vein=1.-smoothstep(.02,.21,abs(flank));
+		float rim=smoothstep(.64,1.,abs(flank));
+		leaf.rgb*=1.+size*(.21*vein+.13*rim-.11*flank-.063);
+		NORMAL_MAP=vec3(.5+.31*flank,.5,1.);
+		NORMAL_MAP_DEPTH=.78*size;
+		rough = .69-.13*size*vein;
+		if (bouquet) {
+			vec2 axis=vec2(COLOR.a,UV2.y);
+			vec3 bunch=texture(ribbons,vec3(axis,group_index),-.26).rgb;
+			leaf.rgb*=.56+1.14*bunch.g;
+			leaf.a=bunch.r;
+			NORMAL_MAP=vec3(bunch.b,.5,1.);
+			NORMAL_MAP_DEPTH=.38;
+		}
 	} else if (proxy) {
 		leaf = texture(groves, UV, species >= 8 ? -.63 : -.32);
 	} else {
@@ -360,13 +433,15 @@ void fragment() {
 #else
 	if (species >= 8 && species < 15 && !rock) ALPHA *= smoothstep(.86,2.05,length(VERTEX));
 #endif
-	ALPHA_SCISSOR_THRESHOLD = proxy ? (grain ? .3 : .33) : .45;
+	ALPHA_SCISSOR_THRESHOLD = bouquet ? .29 : (proxy ? (grain ? .3 : .33) : .45);
 	ALPHA_ANTIALIASING_EDGE = .17;
 	ALPHA_TEXTURE_COORDINATE = UV * (proxy ? 4096. : (UV2.x < 14. ? 1024. : 512.));
+	if (bouquet) ALPHA_TEXTURE_COORDINATE=vec2(COLOR.a*128.,UV2.y*256.);
 	float luminance = dot(leaf.rgb, vec3(.21,.71,.08));
 	vec3 base = leaf.rgb;
 	if (proxy || blades || !grain || UV2.x >= 2.) base = mix(base,vec3(1.51,1.06,.6)*luminance,straw);
 	if (grain) base *= vec3(.87,1.12,1.01)*(swathe ? .8 : .91);
+	if (species==3 || species==4) base*=.74;
 	if (species >= 8 && !rock) base = mix(base,vec3(luminance),.19);
 	base *= grade*exposure;
 	float plant_light = exposure;
@@ -398,5 +473,5 @@ void fragment() {
 	ROUGHNESS = clamp(rough*.75+.19-.23*wetness,.32,.96);
 	SPECULAR = rock ? .32 : .17;
 	bool thin_leaf=(species==8 || (species>=9 && species<15 && (proxy || (UV2.x>=9.5 && UV2.x<21.5))));
-	BACKLIGHT = rock ? vec3(0.) : base*(thin_leaf ? .44 : (grain ? .27 : .09));
+	BACKLIGHT = rock ? vec3(0.) : base*(thin_leaf ? .44 : (blades ? .43 : (grain ? .27 : .09)));
 }

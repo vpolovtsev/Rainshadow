@@ -1,6 +1,8 @@
 extends RefCounted
 # [FICTIONAL] Procedural world, surface response and animation use authored game values.
 
+const Verges = preload("res://code/growth/verge.gd")
+
 # World scale XZ and Y, colonies per m², taper end, shadow, region abundance.
 # Windblown swathes bridge out to the field texture. A dense low nap and
 # isolated, genuinely curved blades and seed heads take over near the lens.
@@ -15,8 +17,8 @@ const LAYERS = [
 	[1,"spike",1.44,1.8,4.65,10.,false,[1.04,.7,.61,.28,.39]],
 	[2,"nettle_far",1.55,1.22,.96,32.,false,[.87,1.18,.62,.06,.19]],
 	[2,"nettle",1.41,1.22,.24,8.,false,[.87,1.18,.62,.06,.19]],
-	[3,"daisy_far",1.43,1.65,.47,33.,false,[.48,.26,.34,.48,.12]],
-	[3,"daisy",1.43,1.65,.22,10.,true,[.57,.24,.28,.45,.08]],
+	[3,"daisy_far",1.43,1.65,.47,33.,false,[.48,.26,.34,.13,.12]],
+	[3,"daisy",1.43,1.65,.22,10.,true,[.57,.24,.28,.16,.08]],
 	[4,"lion_far",1.4,1.77,.62,27.,false,[.73,.35,.67,.16,.23]],
 	[4,"lion",1.4,1.77,.067,8.,false,[.84,.5,.71,.16,.22]],
 	[5,"fern_far",1.08,1.15,.27,35.,false,[.34,1.32,.16,0.,.24]],
@@ -25,7 +27,7 @@ const LAYERS = [
 	[6,"scrub",1.1,1.04,.063,14.,true,[.26,.46,.14,1.29,.78]],
 	[7,"flint",1.06,.85,.46,16.,true,[.64,.69,.55,1.49,1.35]],
 	[1,"swathe",1.32,1.1,3.54,116.,false,[1.29,.93,.58,.13,.48]],
-	[0,"blades",1.04,1.11,12.8,9.,false,[1.28,1.19,.82,.14,.52]],
+	[0,"blades",1.04,1.11,12.8,9.6,true,[1.28,1.19,.87,.003,.14]],
 	[15,"litter",1.,1.,3.65,12.,false,[.88,1.23,.65,0.,.16]],
 ]
 
@@ -69,11 +71,20 @@ class Layer:
 		mat.set_shader_parameter("ground_cover",true)
 		mat.set_shader_parameter("abundance",spec[7][region])
 		mat.set_shader_parameter("swathe",spec[1] == "swathe")
-		mat.set_shader_parameter("blades",spec[1] == "blades")
+		var regional=spec[1] == "wild"
+		var bridge=spec[1] == "bridge"
+		mat.set_shader_parameter("blades",regional or bridge or spec[1] == "blades")
+		mat.set_shader_parameter("wild",regional)
+		mat.set_shader_parameter("sprays",bridge)
+		if bridge or regional: mat.set_shader_parameter("ribbons",Verges.leaves())
+		if regional or bridge: step=5.4
 		mm = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
-		mm.mesh = _leaf() if spec[1] == "litter" else host.specimen(spec[1])
+		if regional or bridge:
+			mm.mesh = Verges.mesh(region,Verges.LOCAL if regional else Verges.COMMON)
+		else:
+			mm.mesh = _leaf() if spec[1] == "litter" else host.specimen(spec[1])
 		mm.instance_count = ceili(step*step*spec[4])
 		mat.set_shader_parameter("pitch",1./sqrt(spec[4]))
 		var rise = 5. + step*.66
@@ -107,9 +118,12 @@ class Layer:
 	func quality(level: int):
 		extent = reach*[.71,1.,1.20][level]
 		mat.set_shader_parameter("reach",extent)
+		mat.set_shader_parameter("transition",[.71,1.,1.20][level])
 		mat.set_shader_parameter("recede",extent*.54)
 		mm.visible_instance_count = ceili(mm.instance_count*[.54,.88,1.][level])
+		var soft=mat.get_shader_parameter("sprays")
 		for node in grid.get_children():
+			if soft: node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if level==2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.visible = node.position.length() - 1.42*step <= extent
 
 	func follow(p: Vector2, y: float, height: float):
@@ -125,7 +139,14 @@ var layers: Array[Layer] = []
 func setup(host, sim):
 	var rng = RandomNumberGenerator.new()
 	rng.seed = sim.cfg.seed ^ 0x2a4fe6
-	for spec in LAYERS:
+	var shape=Verges.POPULATIONS[sim.cfg.region]
+	# The two new layers follow the old ones so their random streams
+	# stay independent of the scans, the short turf and fallen leaves.
+	var meadow=[
+		[0,"bridge",1.,1.,3.66,15.4,true,[1.31,1.07,.95,.045,.49]],
+		[0,"wild",shape[2],shape[3],shape[0],shape[1],true,[1.,1.39,1.34,1.22,1.24]]
+	]
+	for spec in LAYERS+meadow:
 		if spec[7][sim.cfg.region] == 0.: continue
 		var layer = Layer.new()
 		layer.setup(host,spec,sim.cfg.region,rng)

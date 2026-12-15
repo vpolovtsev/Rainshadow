@@ -1,14 +1,15 @@
-// [FICTIONAL] A regional index for the paired room captures.
+// [FICTIONAL] Group paired scenes by place or by lens.
 const pages=get('topics'),options=[...buttons.children]
 const regions=[...new Set(views.map(item=>item[4]))]
 function topic(id,index){
  const selected=regions[id]
  for(const [i,b] of [...pages.children].entries())b.setAttribute('aria-pressed',i===id)
  for(const [i,b] of options.entries())b.hidden=views[i][4]!==selected
- show(index??options.findIndex(b=>!b.hidden))
- get('caption').textContent=selected==='Light'
- ? 'Same room and time in both frames. These pairs isolate the new bounce filter during development, before the final plaster and debris pass.'
- : 'Same daytime City field, lens, wall loss and elapsed time. The tabs group the models by the region where they appear in Scenery.'
+ const group=views.filter(v=>v[4]===selected)
+ const previous=views.filter(v=>v[4]===views[active][4]).indexOf(views[active])
+ const column=byColumn?Math.min(previous,group.length-1):0
+ show(index??views.indexOf(group[column]))
+ if(get('caption'))get('caption').textContent=captionForGroup(selected)
 }
 for(const [i,label] of regions.entries()){
  const b=document.createElement('button')

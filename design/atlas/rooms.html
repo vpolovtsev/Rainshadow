@@ -51,7 +51,11 @@ const views=[
  ["full","Full","Three bounce samples","Compare the same stationary shelf with three directions sampled per pixel. The filter follows depth and face orientation. It keeps no frame history.","Light"]
 ]
 const section=i=>views[i][4]
+const byColumn=false
+const captionForGroup=selected=>selected==='Light'
+ ? 'Same room and time in both frames. These pairs isolate the new bounce filter during development, before the final plaster and debris pass.'
+ : 'Same daytime City field, lens, wall loss and elapsed time. The tabs group the models by the region where they appear in Scenery.'
 </script>
 <script src="comparison.js"></script>
-<script src="rooms.js"></script>
+<script src="collections.js"></script>
 </html>

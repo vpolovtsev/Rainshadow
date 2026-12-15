@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" class="rooms roadside verges">
+<!-- [FICTIONAL] Paired views of the game's five roadside plant families. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Understory</title>
+<link rel="stylesheet" href="comparison.css">
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>At the verge</h1></div><span class="meta">Seed 17091 &nbsp; · &nbsp; High &nbsp; / &nbsp; Releases 62b and 63</span></header>
+<main>
+<section>
+<nav aria-label="Comparison"></nav>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Revised</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+</section>
+<aside>
+<div id="topics" role="group" aria-label="Distance"></div>
+<div id="scenes" aria-label="Landscapes"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit">Same sites, fixed camera positions and held simulation time. Open a full-size frame to inspect the leaves.</p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener">Earlier frame ↗</a> &nbsp; <a id="rightFile" target="_blank" rel="noopener">Revised frame ↗</a></p>
+</aside>
+</main>
+<footer><p>Drag the divider, use the arrow keys or hold B to see release 62b.</p><a href="fall.html">Falling walls</a><a href="earth.html">Broken ground</a><a href="index.html">Landscapes</a><a href="../VERGES.md">Plants and sources</a></footer>
+<script>
+const folder='verges',files=['old','new'],modes=['Split','Earlier','Revised']
+const views=[
+ ['close-Village','Meadow','Grasses in flower','A pale spray rises above the short blades. Check its stem and the smaller leaves at the foot.'],
+ ['close-Forest','Forest','On the shaded floor','The open space under the trunks collects low, round leaves on dark stems. Look for the brighter veins under the edge of the canopy.'],
+ ['close-City','City','Under the grass','Short runners spread to either side of a tight crown. The upright grass has a narrow ridge along the blade.'],
+ ['close-Desert','Desert','A dry island','Curled outer blades shelter a darker centre. Look through the gaps between bunches to the pale gravel.'],
+ ['close-Tundra','Tundra','Along the snow line','Copper blades break through snow and old litter. The dry outer strands droop back to the ground.'],
+ ['road-Village','Meadow','The mown edge','Follow the short lip beside the white line into the taller, pale sprays along the ditch.'],
+ ['road-Forest','Forest','A break in the trees','The densest low cover sits in small pockets near the shade. See where it becomes sparse on the bend.'],
+ ['road-City','City','The edge of the walk','Small groups of plants reach the edge of the concrete. Compare the length of the runners and the standing grass.'],
+ ['road-Desert','Desert','Looking down a wash','The patches of dry grass break up into small islands along the shoulder. Look for the bare ground between them.'],
+ ['road-Tundra','Tundra','A rough margin','Bronze seed stems stand out against the cooler soil as the road bends.'],
+ ['wide-Village','Meadow','Beyond the garden','Follow the changing density from the house to the road. The older strips became narrow dark lines when seen from above.'],
+ ['wide-Forest','Forest','Under the canopy','Look through the gaps in the branches to compare the changes along the road.'],
+ ['wide-City','City','Across the roof','Most of the verge is hidden behind a building. The shaded strip at the far kerb is visible at the top.'],
+ ['wide-Desert','Desert','Looking across the gravel','Bare areas read as connected ground between isolated crowns, with taller branches catching light at the edges.'],
+ ['wide-Tundra','Tundra','Among the trees','Look through the taller branches for the darker clusters below them.']
+]
+const lenses=['Ground','Road','Overview']
+for(let i=0;i<views.length;i++)views[i].push(lenses[Math.floor(i/5)])
+const section=i=>views[i][4]+' · 1920 × 1080'
+const byColumn=true
+</script>
+<script src="comparison.js"></script>
+<script src="collections.js"></script>
+</html>

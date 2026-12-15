@@ -142,6 +142,8 @@ func collect_rain():
 func surround(sim, growth) -> void:
 	# The floor keeps its leaf mould after a tree falls, just like the ferns.
 	_surface.set_shader_parameter("shelter", growth.common.get_shader_parameter("shelter"))
+	_surface.set_shader_parameter("cloudlets", growth.common.get_shader_parameter("cloudlets"))
+	_surface.set_shader_parameter("clearings", growth.map)
 	_surface.set_shader_parameter("field_span", float(growth.span))
 	var highlands = preload("res://code/terrain/hinterland.gd").new()
 	add_child(highlands)

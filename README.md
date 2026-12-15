@@ -19,6 +19,7 @@ Use the official [Godot 4.8 Windows x86-64 standard build and export templates](
 ## Source and review
 
 - Open the [field atlas](design/atlas/index.html) locally for interactive road, building and damage comparisons. [Five landscapes](design/REGIONS.md) shows stills directly on GitHub.
+- Compare [five roadside plant families](design/atlas/verges.html) at three heights, or see [the ground cover notes and sources](design/VERGES.md).
 - [Scrub three building collapses](design/atlas/fall.html) in sync. Use **K** to play or pause, comma and period to step, and **B** to see the earlier version. [Read the rubble notes](design/COLLAPSE.md) for stills and the movement tests.
 - Explore [exposed rooms](design/atlas/rooms.html) by region or compare individual images in [the room notes](design/INTERIORS.md). Try **Scenery → City → Housing block** and use **Heavy** twice to see both stages.
 - Compare [vehicle damage and cloth](design/atlas/salvage.html) across nine matched views. [The notes](design/SCATTER.md) include paired images you can open on GitHub.

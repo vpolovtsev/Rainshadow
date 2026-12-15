@@ -23,7 +23,7 @@ static func mesh() -> ArrayMesh:
 		var lean=(direction+p*2.2).normalized()
 		var run=rng.randf_range(.031,.139)
 		var height=rng.randf_range(.052,.167)*(1.15-run*2.28)
-		var width=rng.randf_range(.0029,.0082)
+		var width=rng.randf_range(.0017,.0059)
 		var tip=lean.rotated(rng.randf_range(-.61,.61))
 		var twist=rng.randf_range(-1.14,1.14)
 		var pigment=DARK.lerp(LIGHT,rng.randf())
@@ -35,7 +35,11 @@ static func mesh() -> ArrayMesh:
 			if v<6: at+=edge*((1. if v%2 else -1.)*width*(1.-.67*h))
 			var up=(height+.008)*h*(1.+.72*(1.-h))-.008
 			tool.set_normal(Vector3(lean.x,.36+h*.53,lean.y).normalized())
-			tool.set_color(pigment.lerp(STRAW,h*h*.13))
+			# Across the blade, not its opacity. Both sides converge on
+			# the same tip and the centre of the raised vein.
+			var shade=pigment.lerp(STRAW,h*h*.13)
+			shade.a=.5 if v==6 else float(v%2)
+			tool.set_color(shade)
 			# All seven vertices share their own root, in local metres.
 			# A mark that crosses one blade must not flatten the entire clump.
 			tool.set_uv(p)

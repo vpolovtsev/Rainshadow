@@ -267,6 +267,47 @@ const {pathToFileURL}=require('node:url')
    if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','fall-'+width+'.png'),fullPage:true})
   }
   console.log('PASS three synchronized 270-frame movies, frame stepping, timing, nine paired ruins and mobile to 4K')
+  await page.locator('footer a[href="verges.html"]').click()
+  await page.waitForURL('**/verges.html',{waitUntil:'load'})
+  assert.equal(await page.locator('#topics button').count(),3)
+  const sites=['Village','Forest','City','Desert','Tundra']
+  const atVerge=async(lens,landscape)=>{
+   for(const [id,era,file] of [['screen','old','leftFile'],['hybrid','new','rightFile']]){
+    const image=page.locator('#'+id)
+    await image.evaluate(async im=>await im.decode())
+    const name=lens+'-'+landscape+'-'+era+'.webp'
+    assert.deepEqual(await image.evaluate(im=>[im.naturalWidth,im.naturalHeight,im.src.split('/').pop()]),[1920,1080,name])
+    assert.equal(await page.locator('#'+file).getAttribute('href'),'verges/'+name)
+   }
+  }
+  for(const [group,lens] of ['close','road','wide'].entries()){
+   await page.locator('#topics button').nth(group).click()
+   assert.equal(await page.locator('#scenes button:visible').count(),5)
+   for(const [j,site] of sites.entries()){
+    await page.locator('#scenes button:visible').nth(j).click()
+    await atVerge(lens,site)
+   }
+  }
+  await page.keyboard.press('ArrowUp')
+  await atVerge('road','Tundra')
+  await page.keyboard.press('ArrowRight')
+  await atVerge('road','Village')
+  await page.keyboard.press('4')
+  await page.keyboard.press('ArrowDown')
+  await atVerge('wide','Desert')
+  await page.keyboard.down('b')
+  assert.equal(await frame.getAttribute('class'),'screen')
+  await page.keyboard.up('b')
+  assert.equal(await frame.getAttribute('class'),'split')
+  await page.goto(pathToFileURL(path.resolve('design','atlas','verges.html')).href+'#close-City')
+  await page.waitForSelector('#screen[src="verges/close-City-old.webp"]')
+  await atVerge('close','City')
+  for(const [width,height] of [[360,812],[820,1100],[1366,850],[3840,2160]]){
+   await page.setViewportSize({width,height})
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+   if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','verges-'+width+'.png'),fullPage:true})
+  }
+  console.log('PASS 15 verge pairs, landscape retained through changes of lens, full frames, anchor and narrow to 4K')
   assert.deepEqual(errors,[])
   console.log('PASS 30 landscape, 12 lighting, 18 street, 12 earth, 18 salvage and 38 room frames, comparison controls, frame links, narrow to 4K')
  }finally{await browser.close()}

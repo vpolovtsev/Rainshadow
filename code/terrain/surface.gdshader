@@ -14,6 +14,9 @@ uniform sampler2D spoil_slope : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D survey : filter_linear_mipmap, repeat_enable;
 uniform sampler2D weathering : filter_linear_mipmap, repeat_enable;
 uniform sampler2D shelter : filter_linear, repeat_disable;
+uniform sampler2D cloudlets : repeat_enable, filter_linear;
+uniform sampler2D clearings : repeat_disable, filter_linear;
+#include "res://code/growth/habitat.gdshaderinc"
 uniform float field_span;
 uniform sampler2D mosaic : filter_linear_mipmap, repeat_enable;
 uniform float forest_edge;
@@ -551,6 +554,19 @@ void fragment() {
 		float straw = roadside*smoothstep(.43,.78,crust.a+.31*(breakup-.5)+.23*grit);
 		mat.color *= mix(vec3(1.),vec3(1.36,1.06,.77),straw*(1.-gutter));
 		mat.color *= 1.-.23*shade;
+		// Keep the dark thatch under a colony after its tips recede.
+		// Exclude paved plots, shoulders, tilled rows and the bare earth
+		// of a fresh cut. Ruts and the snow layer sit above this colour.
+		if (distance_m < 72.) {
+			float opening=textureLod(clearings,p/field_span+.5,0.).r;
+			float patch=rs_meadow(p,textureLod(cloudlets,p*.043+.74,0.).r,textureLod(cloudlets,p*.0043,0.).r);
+			float sward=smoothstep(.38,.89,opening)*smoothstep(.37,2.26,edge+bank*.33);
+			if (rs_region==0) sward*=1.-textureLod(rs_cover,rs_map(p),0.).g*smoothstep(3.4,8.1,edge);
+			float contact=clamp(.37+.81*patch+.43*(.52-mat.grain),0.,1.);
+			if (rs_region==3) contact=patch*patch*.61;
+			if (rs_region==4) contact*=.78;
+			mat.color*=1.-sward*contact*(.45-.17*shade)*(1.-smoothstep(22.,72.,distance_m));
+		}
 	}
 	if (pavement < 1. && hardstanding > 0.) {
 		Layer base = service(domain,breakup,close,gravel,crust);

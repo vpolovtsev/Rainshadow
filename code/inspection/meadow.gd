@@ -44,6 +44,23 @@ func _view(tag:String,at:Vector2,direction:Vector2,height:float,distance:float,p
 	rig.check(game.camera.global_position.is_finite() and game.camera.focus.distance_to(at)<.1,"Stable lens "+tag)
 	await rig.shot(tag)
 
+func _materials(region:int):
+	var growth=game.growth
+	var land=game.terrain._surface
+	var shared=land.get_shader_parameter("cloudlets")==growth.common.get_shader_parameter("cloudlets")
+	shared=shared and land.get_shader_parameter("clearings")==growth.map
+	rig.check(shared,"Matching soil shading, clearings and plant groups")
+	var species=preload("res://code/growth/verge.gd")
+	var planted=0
+	for layer in growth.sod.layers:
+		if not layer.mat.get_shader_parameter("blades"): continue
+		var wild=layer.mat.get_shader_parameter("wild")
+		var mesh=layer.mm.mesh
+		if mesh==species.mesh(region,species.LOCAL) and wild: planted+=1
+		if mesh==species.mesh(region,species.COMMON) and not wild: planted+=1
+		shared=shared and layer.mat.get_shader_parameter("clearings")==growth.map and layer.extent>0.
+	rig.check(shared and planted==2,"Two live regional meshes follow the ground mask")
+
 func run(inspection):
 	rig=inspection
 	game=rig.game
@@ -56,6 +73,7 @@ func run(inspection):
 		await game._load_field(false,true)
 		game.hidden=true
 		await rig.draw(7)
+		_materials(region)
 		var where=_site(region)
 		var tag=game.Book.REGIONS[region]
 		rig.check(not where.is_empty(),"Clear roadside "+tag)
