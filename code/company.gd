@@ -147,6 +147,9 @@ func snapshot(advance_endpoints=true):
 			frames.erase(id)
 			sites.erase(id)
 	for e in sim.entities.values():
+		# [FICTIONAL] Load only the next aircraft while production runs.
+		if e.building and not e.queue.is_empty():
+			preload("res://code/flight/hangar.gd").prepare(Book.CHASSIS[e.queue[0]],e.faction)
 		var frame = frames.get(e.id)
 		if not e.visible:
 			if frame != null:

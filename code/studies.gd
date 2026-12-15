@@ -114,6 +114,7 @@ func _controls():
 		var cell = Rect2(18+(i%2)*168,265+floori(i/2.)*34,164,32)
 		var key = panel.key(cell,spec.name,_role.bind(i),Plate.CHOICE)
 		key.focus_mode = Control.FOCUS_NONE
+		if Book.CHASSIS[i] in [7,8]: key.mouse_entered.connect(_prepare_card.bind(i))
 		roles.push_back(key)
 	steps=panel.strip(Rect2(18,445,332,35),SiteStudy.STEPS,_phase)
 	steps.append(panel.key(Rect2(186,401,66,32),"Windows",_phase.bind(5),Plate.CHOICE))
@@ -222,6 +223,10 @@ func _resize():
 func _force(value):
 	faction = value
 	_change()
+func _prepare_card(index:int):
+	if not site_mode and not earth_mode:
+		preload("res://code/flight/hangar.gd").prepare(Book.CHASSIS[index],faction)
+
 func _role(value):
 	if site_mode:
 		site_index=value

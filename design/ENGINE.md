@@ -8,6 +8,12 @@ Open the [reflection comparison](atlas/lighting.html) from a local checkout. Mov
 
 [Compare the camera profiles](atlas/optics.html). [Lens settings and measurements](OPTICS.md) cover the native camera and the same six views through four treatments.
 
+## [FICTIONAL] Aircraft loading
+
+The [model library](../code/flight/hangar.gd) starts empty. At the front of a production queue, or when a pointer enters the aircraft’s card in Studies or Sandbox, Rainshadow asks Godot to [load the original scene in the background](https://docs.godotengine.org/en/stable/tutorials/io/background_loading.html). The scene stays cached across previews, matches and rematches. A direct selection with no advance notice may still wait for a first read. The renderer gives each instance an independent transform and the same material overrides it had at startup in release 74. Order, cost and match timing stay unchanged.
+
+The [loading regression](../tests/hangar.gd) checks a cold field, repeated requests, all eight original scenes, independent instances, immediate selection and a close with two unfinished requests. Run `python -B tests/check.py --only hangar wear air --replay source` after import. A cold field keeps all eight scenes out of the resource cache. The actual savings depend on the renderer and driver.
+
 ## [FICTIONAL] Wheel impacts
 
 [Compare the same street views](atlas/tyres.html) and see [how loose rubber and metal are animated](TYRES.md). Two new processes ran the exported Windows player on the RTX 5090 at native 3840 × 2160, High, 2× MSAA, Balanced indirect light, Screen reflections, seed 17091. The uncapped Sandbox test uses the normal camera and a single Ruin edit on a fresh subject at each stop. The first vehicle in each process pays for any resources still missing after load. Each pair lists the first and second run in that order.

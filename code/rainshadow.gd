@@ -159,6 +159,7 @@ func shutdown(code:int=0):
 	# these voices in the final SceneTree teardown can leave the playbacks
 	# referenced when the driver stops. Drain on the real mix clock, not
 	# simulation time (the match can be paused or running accelerated).
+	preload("res://code/flight/hangar.gd").close()
 	lighting.rays.shutdown()
 	atmos.remove_child(atmos.mix)
 	atmos.mix.queue_free()

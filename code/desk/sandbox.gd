@@ -49,6 +49,7 @@ func _ready():
 	for i in Book.UNITS.size():
 		var slot = Rect2(18+(i%2)*168,165+(i/2)*34,164,32)
 		cards.append(panel.key(slot,"",_place.bind(i),Plate.CHOICE))
+		if Book.CHASSIS[i] in [7,8]: cards.back().mouse_entered.connect(_prepare_card.bind(i))
 	step_title = panel.label(Rect2(18,346,332,22),"CONSTRUCTION",13,Plate.SECONDARY,true)
 	steps = panel.strip(Rect2(18,372,332,39),["Place complete","Watch build"],_build)
 	panel.rules.append(441)
@@ -98,6 +99,11 @@ func _photo():
 func _region(n:int): _send("lab_region",n)
 func _tab(n:int): _send("lab_tab",n)
 func _force(n:int): _send("lab_force",n)
+func _prepare_card(index:int):
+	var game=playback.game
+	if game and game.sandbox and game.sandbox.category==0:
+		preload("res://code/flight/hangar.gd").prepare(Book.CHASSIS[index],game.sandbox.force)
+
 func _place(n:int): _send("lab_place",n)
 func _build(n:int): _send("lab_step",n)
 func _power(n:int): _send("lab_impact",n)

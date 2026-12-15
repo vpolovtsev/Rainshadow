@@ -3,18 +3,7 @@ extends RefCounted
 
 # Root position and heading belong to the match presenter. Only the suspended
 # body, disc inclination and shutter phase live in this visual component.
-const WINGS = [
-	preload("res://assets/units/flight/falcon.glb"),
-	preload("res://assets/units/flight/chengdu.glb"),
-	preload("res://assets/units/flight/flanker.glb"),
-	preload("res://assets/units/flight/phantom.glb")
-]
-const ROTARY = [
-	preload("res://assets/units/flight/apache.glb"),
-	preload("res://assets/units/flight/storm.glb"),
-	preload("res://assets/units/flight/hind.glb"),
-	preload("res://assets/units/flight/cobra.glb")
-]
+const Hangar=preload("res://code/flight/hangar.gd")
 const SHUTTER = preload("res://code/flight/shutter.gdshader")
 const LAMINATE = preload("res://code/flight/laminate.gdshader")
 const ENAMEL = preload("res://code/flight/enamel.gdshader")
@@ -76,7 +65,7 @@ func spawn(e: Dictionary) -> Node3D:
 	a.body.name = "Carriage"
 	a.add_child(a.body)
 	var style: int = e.faction
-	var scene: PackedScene = ROTARY[style] if a.rotary else WINGS[style]
+	var scene=Hangar.acquire(e.kind,style)
 	a.body.add_child(scene.instantiate())
 	_glaze(a.body, a.rotary and style == 1)
 	if a.rotary:
