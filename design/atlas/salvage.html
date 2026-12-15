@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" class="roadside">
+<!-- [FICTIONAL] Sandbox surface and fabric comparison. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Loose panels and cloth</title>
+<link rel="stylesheet" href="comparison.css">
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Loose panels and cloth</h1></div><span class="meta">City &nbsp; · &nbsp; 17091 &nbsp; · &nbsp; High &nbsp; / &nbsp; 1920 × 1080</span></header>
+<main>
+<section>
+<nav aria-label="Comparison"></nav>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Revised</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+</section>
+<aside>
+<div id="scenes" aria-label="Scenes"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit">City at half speed. The camera, field seed and timing are matched. Paired images show the earlier and revised Sandbox controls at the same elapsed time.</p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener">Earlier image</a> &nbsp; · &nbsp; <a id="rightFile" target="_blank" rel="noopener">Revised image</a></p>
+</aside>
+</main>
+<footer><p>Drag the divider, use 1–9 for a scene or hold B for the earlier frame.</p><a href="earth.html">Broken ground</a><a href="parked.html">Street vehicles</a><a href="index.html">Landscapes</a><a href="lighting.html">Reflections</a><a href="../SCATTER.md">Details and sources</a></footer>
+<script>
+const folder='salvage',files=['old','new'],modes=['Split','Earlier','Revised']
+const views=[
+ ["marks-carrier","Scuffs","Two marks on one side","Look under the canvas edge. The first mark stays on the panel while a second scuff appears farther back. Both clicks were made at the same screen positions in each run."],
+ ["release-tracked","Bundles","The first movement","Follow the strapped bundles above the rear rail. Their first movements now vary in height and time. Pale paint remains between the folds."],
+ ["drop-tracked","Drop","Shorter arcs","Find the loose panel at the far left. A large plate rolls close to the road while lighter pieces turn above the deck."],
+ ["release-carrier","Canvas","The canopy parts","The green sheet separates at the existing mesh seams. Look for the exposed frame beneath its torn edges and for shadows on the front of the body."],
+ ["drop-carrier","Folds","Cloth loses its shape","The facing sheet curls and starts to gather, with the paint and weave still attached to the moving surface. The adjacent metal turns as one piece."],
+ ["settled-carrier","Road","Where the sheet stops","Compare the folded edge in front of the wheel and the narrow fragments of asphalt around it. Individual pieces settle on the new slope."],
+ ["release-service","Panels","Opening the side","The three panels leave at different angles. Color still shows on the broad faces while the pinched edges darken."],
+ ["drop-service","Dust","First contact","The smallest parts come down first. Follow their shadows across the road. Short, low traces of dust accompany nearby contacts on dry ground."],
+ ["settled-service","Finish","What remains","Compare the paint above the front wheel with the exposed rails farther back. The dark road surface breaks into angular pieces beside the remaining wheels."]
+]
+const section=i=>i===0||i>=3&&i<=5?'Cargo carrier':i<3?'Tracked vehicle':'Service body'
+</script>
+<script src="comparison.js"></script>
+</html>

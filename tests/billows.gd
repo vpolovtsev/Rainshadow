@@ -131,6 +131,42 @@ func exercise():
 		var x=Vector2(p.origin.x,p.origin.z)
 		lip=lip and is_equal_approx(p.origin.y,height(x)+.16)
 	expect(lip and f.plumes.size()==10,"ten cinematic lip sources use the sampled field")
+	f.clear()
+	f.draw(23.,eye)
+	var point=Vector2(7.,-3.)
+	var slide=Vector2(.23,.15)
+	f.panel_contact(self,point,slide,.13,false,23.4)
+	f.panel_contact(self,point+Vector2(144.,.0),slide,.79,false,23.4)
+	expect(f.plumes.is_empty(),"very small or distant debris adds no contact cloud")
+	f.panel_contact(self,point,slide,.73,false,23.4)
+	var trace=f.plumes.size()==2
+	var dry=f.plumes[0].alpha
+	for i in f.plumes.size():
+		var plume=f.plumes[i]
+		var spot=point+slide*float(i)*.73
+		trace=trace and is_equal_approx(plume.start,23.4+.045*i)
+		trace=trace and plume.origin.distance_to(Vector3(spot.x,height(spot)+.027,spot.y))<.00001
+		trace=trace and plume.flow.dot(Vector3(slide.x,.0,slide.y))>.0
+	f.draw(23.39,eye)
+	expect(trace and f.visible.is_empty(),"two terrain-following puffs wait for first touch and drift with the slide")
+	f.draw(23.62,eye)
+	var still=snapshot(f)
+	f.draw(23.62,eye)
+	expect(still.size()==2 and still==snapshot(f),"paused panel contact keeps both packets still")
+	f.draw(24.6,eye)
+	expect(f.plumes.is_empty(),"brief dust clears after the panel stops")
+	f.level(1)
+	f.climate=2
+	f.panel_contact(self,point,slide,.73,false,25.)
+	f.panel_contact(self,point,slide,.73,true,25.)
+	expect(f.plumes.size()==2 and f.plumes[0].alpha<dry*.3 and f.plumes[1].alpha<f.plumes[0].alpha,"rain suppresses both contacts, with lighter traces from fabric")
+	f.clear()
+	f.climate=3
+	f.panel_contact(self,point,slide,.73,false,25.)
+	expect(f.plumes.size()==1 and f.plumes[0].color>1.99,"snow palette follows the ground")
+	f.clear()
+	f.level(2)
+	f.climate=1
 	for i in 50:
 		f.ignition(Vector3.ZERO,.0,23.)
 		f.loft(self,Vector2.ZERO,4.,.0)
@@ -139,6 +175,7 @@ func exercise():
 	print("Simultaneous after cooling ",f.plumes.size()," live columns ",f.columns.size())
 	expect(throttled and f.plumes.size()<=Puffs.LIMIT and f.plumes.size()>100 and f.columns.size()==8 and f.mesh.visible_instance_count<=Puffs.LIMIT,"overflow recycles oldest effects")
 	f.level(0)
+	f.panel_contact(self,point,slide,.73,false,0.)
 	f.ignition(Vector3.UP,0.,3.)
 	f.loft(self,Vector2.ZERO,4.,0.)
 	library.release(model,0.,0,1.,-1.,.36)

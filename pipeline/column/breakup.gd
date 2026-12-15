@@ -5,13 +5,12 @@ const Fleet=preload("res://code/column.gd")
 const CACHE="res://.work/break36/"
 const OUT="res://assets/units/column/salvage/"
 var depot=Fleet.new()
+var cloth_only="--cloth-only" in OS.get_cmdline_user_args()
 
 func _initialize():
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(CACHE))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-	var casing=preload("res://pipeline/column/casing.gd").new().build(depot._mesh("tyre"))
-	var result=ResourceSaver.save(casing,OUT+"rim.res",ResourceSaver.FLAG_COMPRESS)
-	assert(result==OK,"Cannot write collapsed casing")
+	if not cloth_only: _casing()
 	var report={}
 	for series in [2,3,9,13,14,15]:
 		for team in 4:
@@ -19,6 +18,11 @@ func _initialize():
 			report[key]=_build(key)
 	FileAccess.open(CACHE+"loose.json",FileAccess.WRITE).store_string(JSON.stringify(report))
 	quit()
+
+func _casing():
+	var casing=preload("res://pipeline/column/casing.gd").new().build(depot._mesh("tyre"))
+	var result=ResourceSaver.save(casing,OUT+"rim.res",ResourceSaver.FLAG_COMPRESS)
+	assert(result==OK,"Cannot write collapsed casing")
 
 func _islands(arrays:Array):
 	return preload("res://pipeline/column/islands.gd").groups(arrays)
@@ -125,15 +129,18 @@ func _split(key,cloth:Array,trim:Array):
 # [FICTIONAL] For each possible resting side store a sparse envelope of
 # genuine contact vertices. This also handles a U-shaped frame on a slope.
 func _supports(mesh:ArrayMesh):
-	var size:Vector3=mesh.get_aabb().size
-	var axis=size.min_axis_index()
+	var gathered=mesh.has_meta(&"torn")
+	var shape:Mesh=mesh.get_meta(&"gathered",mesh)
+	var size:Vector3=shape.get_aabb().size
+	var axis=mesh.get_meta(&"fold_axis",size.min_axis_index())
 	var u=(axis+1)%3
 	var v=(axis+2)%3
 	var low={}
 	var high={}
 	var step=Vector2(5./maxf(.01,size[u]),5./maxf(.01,size[v]))
-	for i in mesh.get_surface_count():
-		for p in mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+	if gathered: step*=2.
+	for i in shape.get_surface_count():
+		for p in shape.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
 			var cell=Vector2i((Vector2(p[u],p[v])*step).floor())
 			if not low.has(cell) or low[cell][axis]>p[axis]: low[cell]=p
 			if not high.has(cell) or high[cell][axis]<p[axis]: high[cell]=p
@@ -178,7 +185,7 @@ func _mesh(islands,streams,pivot:Vector3):
 
 func _build(key:int):
 	var mesh=depot._mesh("body%d"%key)
-	if key>=90 and key<94:
+	if not cloth_only and key>=90 and key<94:
 		var press=preload("res://pipeline/column/press.gd").new()
 		var result=ResourceSaver.save(press.shell(mesh),OUT+"sheet%d.res"%key,ResourceSaver.FLAG_COMPRESS)
 		assert(result==OK,"Cannot write subdivided sheets")
@@ -223,14 +230,18 @@ func _build(key:int):
 	var remain=0
 	for item in split[0]: remain+=item.faces.size()
 	var check=remain
+	var has_cloth=false
 	for group in split[1]:
 		var part=_mesh(group.islands,streams,group.box.get_center())
+		if group.islands[0].has("torn"):
+			part=preload("res://pipeline/column/gather.gd").new().gather(part)
+			has_cloth=true
 		_supports(part)
-		if group.islands[0].has("torn"): part.set_meta(&"torn",true)
 		pieces.append(part)
 		info.append([str(group.box.get_center()),str(group.box.size),group.islands.size()])
 		for item in group.islands: check+=item.faces.size()
 	assert(check==total and not pieces.is_empty() and frame.get_surface_count()>0,"Lost trim")
+	if cloth_only and not has_cloth: return info
 	frame.set_meta(&"notice","[FICTIONAL] Cosmetic breakup groups")
 	frame.set_meta(&"stripped",PackedInt32Array(streams.keys()))
 	frame.set_meta(&"pieces",pieces)

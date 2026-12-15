@@ -348,6 +348,25 @@ func loft(field,point:Vector2,radius:float,start:float):
 				radius*rng.randf_range(.89,1.57),.71*dry,flow)
 		plumes.back().color=clampf(absf(plumes.back().color),1.,1.22) if climate!=3 else 1.997
 
+# [FICTIONAL] A low local scuff starts at the point that supports the
+# first landing. Quiet reveals never replay the trip or raise this dust.
+func panel_contact(field,at:Vector2,slide:Vector2,radius:float,soft:bool,start:float):
+	if quality==0 or radius<.28: return
+	var distance=eye.distance_squared_to(Vector3(at.x,field.height(at),at.y)) if eye.is_finite() else .0
+	if distance>84.*84.: return
+	var dry=[.83,1.,.18,.57][clampi(climate,0,3)]
+	var opacity=(.23 if soft else .41)*dry
+	var size=clampf(radius,.25,1.12)
+	var count=2 if quality>1 and radius>.57 and distance<41.*41. else 1
+	rng.seed=roundi(at.x*23.47+at.y*739.+radius*44917.)
+	for j in count:
+		var p=at+slide*float(j)*.73
+		var force=slide*(1.24 if soft else 2.16)+slide.orthogonal()*rng.randf_range(-.38,.38)
+		var flow=Vector3(force.x,rng.randf_range(.09,.29),force.y)
+		var origin=Vector3(p.x,field.height(p)+.027,p.y)
+		_cloud(0,origin,start+j*.045,rng.randf_range(.45,.76),size*(1.66-j*.37),opacity,flow)
+		if climate==3: plumes.back().color=1.997
+
 # [FICTIONAL] A second, lower front starts only when the crown touches
 # down. It follows the outer branches across the slope. No ignition.
 func touchdown(field,at:Vector2,stature:float,start:float,path:Vector3,phase:float):

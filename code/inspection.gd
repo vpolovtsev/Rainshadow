@@ -160,6 +160,7 @@ func run(app):
 	if "--sandbox" in args:
 		await _sandbox()
 	if "--frames" in args: await _freeze_test()
+	if "--scrap" in args: await preload("res://code/inspection/scrap.gd").new().run(self)
 	if "--scenery" in args: await preload("res://code/inspection/scenery.gd").new().run(self)
 	if "--scenery-art" in args:
 		if OS.has_feature("editor") and not logic_only:
@@ -192,7 +193,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
+		elif "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:
@@ -1927,6 +1928,8 @@ func _clip(tag:String,n:int):
 			return
 	var elapsed=(game.studies.stream if game.studies else game.sim.time)-t
 	record("%s %d frames in %.3fs %s"%[tag,n,elapsed,"viewer" if game.studies else "simulation"])
+	if "--scrap" in args:
+		check(absf(elapsed-n/60.)<.035,tag+" follows half speed")
 	if "--bankfall" in args:
 		check(absf(elapsed-n*([0.,.5,1.][game.studies.playback]/30.))<.002,tag+" follows the viewer clock")
 	if "--stride" in args or "--parked" in args:

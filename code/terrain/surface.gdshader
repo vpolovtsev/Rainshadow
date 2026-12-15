@@ -404,6 +404,68 @@ vec2 rainfall(vec2 p, float aa) {
 	return q/max(.03,radius) * wake * .063 * (1.-smoothstep(.08,.54,life)) * (1.-smoothstep(.003,.016,aa));
 }
 
+// [FICTIONAL] A breached road exposes a dark broken seal, angular
+// aggregate, then the warmer ground below. Keep the fracture network
+// fixed in world space through overlapping edits and changes in the grid.
+vec4 broken_seal(vec2 p, float aa, float grit, vec4 crust) {
+	vec2 q = p*vec2(3.46,4.19)+vec2(.26*grit+.093*crust.a,.254*(crust.a-.51)-.124*grit);
+	vec2 cell = floor(q);
+	vec2 offset = fract(q);
+	float nearest = 20.;
+	float next = 20.;
+	vec3 piece = vec3(.0);
+	for (int y=-1;y<=1;y++) {
+		for (int x=-1;x<=1;x++) {
+			vec2 coord = vec2(float(x),float(y));
+			vec3 k = fract((cell+coord).xyx*vec3(.1183,.1327,.1741));
+			k += dot(k,k.yzx+13.73);
+			k = fract((k.xxy+k.yxx)*k.zyx);
+			vec2 v = (coord-offset)+.17+.66*k.xy;
+			float d = dot(v,v);
+			if (d<nearest) {
+				next = nearest;
+				nearest = d;
+				piece = k;
+			} else next = min(d,next);
+		}
+	}
+	float seam = sqrt(next)-sqrt(nearest);
+	float width = clamp(aa*4.,.029,.26);
+	float gap = 1.-smoothstep(.012-width,.059+width,seam+.077*grit);
+	float broken = 1.-smoothstep(.08,.29+width,seam+.23*grit);
+	return vec4(piece.xy-.5,piece.z,clamp(.71*gap+.29*broken,.0,1.));
+}
+
+Layer broken_road(Layer soil, Layer aggregate, vec2 p, vec3 work,
+				  vec4 crust, float grit, float aa, float close, float pavement) {
+	float age = smoothstep(-.59,-.043,work.x+.097*grit);
+	float show = age*pavement;
+	if (show<=.001) return soil;
+	vec4 plate = vec4(.0,.0,.5,.11);
+	if (close>.002) {
+		vec4 chips = texture(weathering,p*.264+vec2(.37,.23));
+		plate = mix(plate,broken_seal(p,aa,chips.a-.5,chips),close);
+		plate.w = max(plate.w,chips.b*.9*close);
+	}
+	float tear = smoothstep(.3,.69,.36*(1.-plate.z)+.31*plate.w+.39*work.z+.27*(1.-aggregate.grain));
+	float mineral = smoothstep(.28,.71,aggregate.grain+plate.x*.34+grit*.23);
+	float intensity = dot(soil.color,vec3(.28,.58,.14));
+	vec3 binder = vec3(.026,.032,.042)*(.39+2.43*intensity);
+	vec3 ballast = vec3(.094,.091,.084)*(.42+2.69*intensity);
+	vec3 color = mix(binder,ballast,tear*(.39+.53*mineral));
+	color *= .60+.52*plate.z+.48*grit+.25*aggregate.grain;
+	color *= 1.-.84*plate.w;
+	// Bright points are the fresh faces of broken stones. The sides
+	// of the larger flakes go dark. Keep the original relief intact.
+	float grit_face = smoothstep(.56,.82,aggregate.grain+.28*grit+.14*crust.r);
+	color += vec3(.047,.047,.046)*grit_face*(1.-plate.w)*close;
+	float ledge = show*(.995-.091*tear);
+	soil.color = mix(soil.color,color,ledge);
+	soil.rough = mix(soil.rough,.839-.149*grit_face+.118*plate.w,ledge);
+	soil.normal = mix(soil.normal,soil.normal*.61+aggregate.normal*.69+plate.xy*(.45+.72*plate.w),ledge);
+	return soil;
+}
+
 void fragment() {
 	vec2 p = ground.xz;
 	float distance_m = distance(ground, observer);
@@ -598,6 +660,12 @@ void fragment() {
 					.44*breakup+.56*crust.r,closeup,crumbs,cavities);
 			}
 			damage = clamp(damage+(crumbs.a-.53)*damage*(1.-damage)*2.5,0.,1.);
+		}
+		float hard = pavement;
+		if (rs_region==2) hard=max(hard,1.-smoothstep(1.77,2.42,edge+.16*grit));
+		if (hard>.01) {
+			float local_detail = quality>0 ? 1.-smoothstep(32.,64.,distance_m) : .0;
+			soil=broken_road(soil,aggregate,soil_point,work,crust,grit,aa,local_detail,hard);
 		}
 		mat = blend(mat,soil,damage);
 	}

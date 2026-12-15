@@ -273,6 +273,7 @@ func _load_field(brief:bool, sandbox:bool=false):
 	growth.quality(gfx.quality)
 	terrain.surround(sim,growth)
 	company = _attach("company",world)
+	company.sandbox_paint=sandbox
 	company.setup(sim,hamlet,terrain,_artists)
 	nodes = company.roots
 	camera.sites = company.sites
@@ -280,6 +281,7 @@ func _load_field(brief:bool, sandbox:bool=false):
 	atmos = _attach("atmos",world)
 	atmos.entities_by_id = nodes
 	atmos.setup(sim,terrain)
+	company.wreck_ready.connect(atmos.watch_debris)
 	hamlet.panels.released.connect(atmos.effects.billows.collapse)
 	hamlet.chips.released.connect(atmos.effects.billows.flake)
 	hamlet.glazing.heard.connect(atmos.mix.glass)
@@ -409,6 +411,10 @@ func sandbox_click(at:Vector2,repeat:bool,ground:bool):
 		if not problem.is_empty():
 			accept(problem,"")
 			return
+		if mark.skin.is_finite() and nodes.has(mark.id):
+			# Pin the painted point before a destructive edit can retire the
+			# actor or replace its exterior with loose pieces.
+			company.damage.pin(nodes[mark.id],sim.entities[mark.id].strikes-1,mark.skin,lab.impact)
 		if repeat: lab.hold(true)
 		reticle.show_order(mark.pos)
 		message=""

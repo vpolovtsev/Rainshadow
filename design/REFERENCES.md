@@ -4,6 +4,8 @@ See [Five landscapes](REGIONS.md) for the street and building sources, material 
 
 **[FICTIONAL] Walking and running.** [Open the 4K game frame](atlas/stride.webp) or the [local nine-second reel](../captures/release55-stride/stride.mp4). In [this DVIDS walking sequence](https://www.dvidshub.net/video/498994/us-soldiers-conduct-foot-patrol), look at the bottom of a pack relative to the hips near 0:33, then the sideways weight shift and shoulder line around 1:56–1:58. The [hiking photograph](https://unsplash.com/photos/selective-photo-of-person-walking-and-carrying-hiking-backpack-during-daytime-RjWz3c4pq_E) is another reference for pack shape. The character tracks draw on [CMU walking and jogging recordings](https://mocap.cs.cmu.edu/). See the [trial and artist credits](../reference/people/SOURCES.txt). The extra pack motion, hand poses and moving cloth are authored here. The references supply no gameplay ratings.
 
+**[FICTIONAL] Loose bodywork.** [Nine pairs of game frames](atlas/salvage.html) and [the recorded Sandbox sequence](SCATTER.md) show paint between creases, folding fabric, nearby dust and broken asphalt. The [seven photograph records](../reference/reclamation/SOURCES.txt) cover discarded panels, loose and tensioned cloth, exposed stone and road cracks. They are separate from the original local viewer catalogue.
+
 See [Street vehicles](PARKED.md) for the shape, glazing, panel and damaged finish references for all three roadside cars. The [comparison](atlas/parked.html) shows the same seeded plots across the two versions.
 
 Inspect [wet-street reflection pairs](atlas/lighting.html) captured from the Windows player. The [engine notes](ENGINE.md) explain what changed between exposures.

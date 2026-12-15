@@ -12,6 +12,12 @@ Choose a landscape, seed, sky and time of day at deployment. Choose **Sandbox** 
 4. Use **period** or **+1 frame** to move forward one simulation tick. Move the camera around the result. Try **Ctrl+Shift-click** underneath the subject to cut the ground. The counter restarts at zero for the new impact.
 5. **K** plays or freezes. **J / L** step through playback rates from 0.25× to 4× and start playback. Click a rate to play at that speed. **P** opens the pause menu where you can reset the field or leave it.
 
+## Watch the surface change
+
+On City streets, try a covered vehicle. Click two different places on its side. Choose Ruin and hold Shift on the next click, then use **period** to see how the top separates and how its edges gather on the road. Press **F3** for a clear frame. [Compare the two versions](atlas/salvage.html) or [review the test and sources](SCATTER.md).
+
+**[FICTIONAL]** A mark on the main body follows that mesh through a turn. The wheels, a moving detail and a distant silhouette can still use a broader selection shape. The position of the cosmetic mark leaves the damage amount unchanged.
+
 ## Field controls
 
 | Control | Result |

@@ -1,6 +1,9 @@
 extends Node3D
 # [FICTIONAL] Loose trim and stowage come from the original hull. All paths
 # and resting angles are for presentation. They never affect match results.
+signal landed(at:Vector2,slide:Vector2,size:float,soft:bool,offset:float)
+var attached:Array=[]
+var last_veil=INF
 const OMIT=preload("res://code/column/stripped.gdshader")
 const AXES=[Vector3.RIGHT,Vector3.UP,Vector3.BACK]
 var pieces=[]
@@ -37,6 +40,12 @@ class Loose:
 	var hop:float
 	var soft:bool
 	var flattened=Vector3.ONE
+	var phase=-1.
+	var drag=1.
+	var glide=.0
+	var rock=.0
+	var torn=false
+	var toe:Vector2
 
 func _part(target,source,unit,pivot:Vector3,loose:bool):
 	var node=MeshInstance3D.new()
@@ -61,38 +70,52 @@ func _part(target,source,unit,pivot:Vector3,loose:bool):
 	return node
 
 func _destination(item:Loose,rng:RandomNumberGenerator):
-	# Keep broad pieces apart. The same seed gives the same scatter when
-	# a former wreck comes back into view after a change of visibility.
+	# [FICTIONAL] Keep genuine large panels low. A packed bag travels a
+	# short distance and turns over once at most. Torn cloth loses speed
+	# as it unfolds. The reserved footprints still include clearance.
 	var p=Vector2(item.pivot.x,item.pivot.z)
 	var side=signf(p.x) if absf(p.x)>.25 else (1. if rng.randf()>.5 else -1.)
 	var rear=p.y>length_rear-.49
 	var front=p.y< -length_front+.49
+	var wide=smoothstep(.27,.97,item.radius)
 	var score=-INF
 	for i in 18:
-		var run=item.radius+rng.randf_range(.28,1.96)
-		var cross=rng.randf_range(-1.93,1.93)
+		var run=item.radius+rng.randf_range(.18,lerpf(1.97,1.12,wide))
+		var cross=rng.randf_range(-1.82,1.82)
 		var next:Vector2
-		if (front or rear) and i%3!=1:
+		if (front or rear) and i%3!=1 and not item.torn:
 			next=Vector2(p.x+cross,length_rear+run if rear else -length_front-run)
 		else:
 			next=Vector2((width+run)*side,p.y+cross)
 		var clearance=1.2
 		for neighbor in pieces:
 			clearance=minf(clearance,next.distance_to(neighbor.end)-item.radius-neighbor.radius)
-		var value=clearance-.075*next.distance_to(p)
+		var value=clearance-.097*next.distance_to(p)
 		if value>score:
 			score=value
 			item.end=next
 		if clearance>.24: break
 	var delta=item.end-p
-	item.first_hit=item.end-delta.normalized()*minf(delta.length()*.23,.43+item.radius*.18)
-	item.delay=rng.randf_range(.0,.068)
-	item.flight=clampf(sqrt(maxf(.24,item.pivot.y)*.212)+.118*sqrt(delta.length()),.47,1.03)
-	item.tumble=Vector3(-delta.y,rng.randf_range(-.66,.66),delta.x).normalized()
-	item.throw_angle=TAU*(1. if rng.randf()>.5 else -1.)*(2. if item.radius<.33 else 1.)
-	item.rise=rng.randf_range(.62,1.67)+.124*delta.length()
-	item.hop=rng.randf_range(.13,.27)*(.43 if item.soft else 1.)
-	item.bounce=.23+item.hop*.92
+	var skid=rng.randf_range(.15,.39) if item.soft else rng.randf_range(.33,.59)
+	item.first_hit=item.end-delta.normalized()*minf(delta.length()*.19,skid)
+	item.delay=rng.randf_range(.005,.117 if item.soft else .076)
+	var lift=rng.randf_range(.12,.56)*lerpf(1.,.47,wide)
+	if item.soft: lift*=.65
+	# Height is the sum of a sloping chord and a parabolic lift. Account
+	# for the original elevation once so changing the ground later cannot
+	# reset the clock or launch a second cloud.
+	var rise=sqrt(lift)
+	var fall=sqrt(lift+maxf(.17,item.pivot.y-.14))
+	item.rise=.25*(rise+fall)*(rise+fall)
+	item.flight=clampf(.451*(rise+fall)*(.996 if not item.torn else 1.21),.46,1.15)
+	item.tumble=Vector3(delta.y,rng.randf_range(-.43,.43),-delta.x).normalized()
+	item.throw_angle=TAU if item.radius<.385 and not item.soft and rng.randf()<.43 else .0
+	item.rock=rng.randf_range(-.52,.91)*lerpf(1.,.46,wide)
+	item.glide=rng.randf_range(-.22,.22) if item.torn else .0
+	item.drag=1.77 if item.torn else (1.34 if item.soft else 1.084)
+	item.hop=rng.randf_range(.063,.168)*lerpf(1.,.56,wide)
+	if item.soft: item.hop*=.24 if item.torn else .47
+	item.bounce=.171+item.hop*1.16+rng.randf_range(.02,.076)
 	duration=maxf(duration,item.delay+item.flight+item.bounce)
 
 func open(unit,pack:ArrayMesh,id:int):
@@ -111,9 +134,11 @@ func open(unit,pack:ArrayMesh,id:int):
 		empty.shader=OMIT
 	var frame=_part(unit.body,pack,unit,Vector3.ZERO,false)
 	frame.name="RemainingTrim"
+	attached=[unit.body,frame]
 	if unit.sheet:
 		var skin=_part(unit.body,unit.sheet,unit,Vector3.ZERO,false)
 		skin.name="FoldedPanels"
+		attached.append(skin)
 		for slot in unit.sheet.get_meta(&"slots"):
 			unit.body.set_surface_override_material(slot,empty)
 	if pack.has_meta(&"interior"):
@@ -137,9 +162,13 @@ func open(unit,pack:ArrayMesh,id:int):
 		var flip=rng.randf()>.5
 		var axis=AXES[mesh.get_meta(&"short_axis")] * (-1. if flip else 1.)
 		item.contact_points=mesh.get_meta(&"above" if flip else &"below")
-		if mesh.has_meta(&"torn"):
+		item.torn=mesh.has_meta(&"torn")
+		if item.torn:
+			# Compress the sides as the sheet buckles in on itself.
 			var thin:int=mesh.get_meta(&"short_axis")
-			item.flattened[thin]=clampf(.155/maxf(mesh.get_aabb().size[thin],.02),.12,.78)
+			item.flattened=Vector3(.78,.83,.76)
+			item.flattened[thin]=.74
+			item.node.extra_cull_margin=.35
 		item.rest=Basis(Vector3.UP,rng.randf_range(-PI,PI))*Basis(Quaternion(axis,Vector3.UP))
 		_destination(item,rng)
 		pieces.append(item)
@@ -162,7 +191,11 @@ func _sit(ground,item:Loose,at:Vector2,face:Basis) -> Transform3D:
 	var height=-INF
 	for vertex in item.contact_points:
 		var offset=pose*(vertex*item.flattened)
-		height=maxf(height,_height(ground,at+Vector2(offset.x,offset.z))-offset.y)
+		var sample_at=at+Vector2(offset.x,offset.z)
+		var support=_height(ground,sample_at)-offset.y
+		if support>height:
+			height=support
+			if at==item.first_hit: item.toe=sample_at
 	return Transform3D(pose,Vector3(at.x,height-.006,at.y))
 
 func settle(ground):
@@ -172,7 +205,7 @@ func settle(ground):
 	for item in pieces:
 		item.stop=_sit(ground,item,item.end,item.rest)
 		if not finished:
-			var turn=item.throw_angle*.028
+			var turn=item.throw_angle*.023+item.rock*.124
 			item.touch=_sit(ground,item,item.first_hit,Basis(Vector3.UP,turn)*item.rest)
 	advance(0.)
 
@@ -182,26 +215,53 @@ func replay(ground):
 	settle(ground)
 
 func advance(dt:float):
+	var before=elapsed
 	elapsed=minf(duration,elapsed+maxf(0.,dt))
 	finished=elapsed>=duration
+	# The negative interval carries the initial soot transition on the
+	# attached shell. Only detached pieces use positive values.
+	var veil=smoothstep(.0,minf(1.1,duration),elapsed)-1.
+	if veil!=last_veil:
+		for frame in attached: frame.set_instance_shader_parameter(&"loose",Vector4(.0,.0,.0,veil))
+		last_veil=veil
 	for item in pieces:
 		var time=elapsed-item.delay
+		var rate=clampf(time/item.flight,.0,1.)
 		if finished or time>=item.flight+item.bounce:
 			item.node.transform=item.stop
 		elif time<=0.:
 			item.node.transform=item.start
 		elif time<item.flight:
-			var t:float=time/item.flight
-			var path=item.start.origin.lerp(item.touch.origin,t)
-			path.y+=item.rise*4.*t*(1.-t)
-			item.node.transform=Transform3D(Basis(item.tumble,t*item.throw_angle)*item.start.basis.slerp(item.touch.basis,t),path)
+			var t=rate
+			var path=item.start.origin.lerp(item.touch.origin,1.-pow(1.-t,item.drag))
+			var arch=4.*t*(1.-t)
+			path.y=lerpf(item.start.origin.y,item.touch.origin.y,t)+item.rise*arch
+			path+=Vector3(item.tumble.x,.0,item.tumble.z)*item.glide*arch
+			var sway=item.rock*arch+item.throw_angle*t*(1.19-.19*t)
+			var turn=item.start.basis.slerp(item.touch.basis,smoothstep(.0,1.,t))
+			item.node.transform=Transform3D(Basis(item.tumble,sway)*turn,path)
 		else:
 			var t:float=(time-item.flight)/item.bounce
 			var frame=item.touch.interpolate_with(item.stop,1.-pow(1.-t,1.67))
 			var arch=4.*t*(1.-t)
 			frame.origin.y+=arch*item.hop
-			frame.basis=Basis(item.tumble,arch*.146)*frame.basis
+			frame.basis=Basis(item.tumble,arch*minf(.148,item.hop*1.7))*frame.basis
 			item.node.transform=frame
-		if item.flattened!=Vector3.ONE:
-			var crush=smoothstep(.67,1.,time/item.flight)
+		if item.torn:
+			var crush=smoothstep(.39,1.,rate)
 			item.node.basis=item.node.basis.scaled_local(Vector3.ONE.lerp(item.flattened,crush))
+			# A ray follows the carried surface until the folded bundle
+			# occupies most of its footprint. Rewind restores the open sheet.
+			if (rate>.756)!=item.node.has_meta(&"rest_mesh"):
+				if rate>.756: item.node.set_meta(&"rest_mesh",item.node.mesh.get_meta(&"gathered"))
+				else: item.node.remove_meta(&"rest_mesh")
+				get_parent().set_meta(&"changed_geometry",true)
+		if item.phase!=rate:
+			var v=item.pivot
+			item.node.set_instance_shader_parameter(&"loose",Vector4(v.x,v.y,v.z,(3. if item.torn else 1.)+rate))
+			item.phase=rate
+		var contact=item.flight+item.delay
+		if before<contact and elapsed>=contact and dt<=.5:
+			var slide=item.end-item.first_hit
+			var point=home+right*item.toe.x+back*item.toe.y
+			landed.emit(point,right*slide.x+back*slide.y,item.radius,item.soft,contact-before)

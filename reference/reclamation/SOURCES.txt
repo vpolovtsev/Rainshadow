@@ -1,0 +1,65 @@
+RAINSHADOW / Loose trim, crushed paint and broken paving
+Reference photographs for visual review. Unchanged Wikimedia Commons previews. No source pixels or meshes are included in the game.
+
+loose.jpg
+Car parts and scrap metal piled inside a vehicle
+Shixart1985 (Nenad Stojković)
+CC BY 2.0 / https://creativecommons.org/licenses/by/2.0/
+https://commons.wikimedia.org/wiki/File:Car_parts_and_scrap_metal_piled_inside_a_vehicle.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Car_parts_and_scrap_metal_piled_inside_a_vehicle.jpg/960px-Car_parts_and_scrap_metal_piled_inside_a_vehicle.jpg
+SHA-256 0a8c3ecf3d7909f73708cc47a5523ecb1d39b5d091dd2d1bf45fd1bd26cc0e3b
+Curved offcuts rest against each other. Dark recesses separate exposed bright edges from dirty material.
+
+stack.jpg
+Auto scrapyard 1
+IFCAR
+Public domain dedication by the photographer
+https://commons.wikimedia.org/wiki/File:Auto_scrapyard_1.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Auto_scrapyard_1.jpg/960px-Auto_scrapyard_1.jpg
+SHA-256 2fb8a0b98f7f7aed02ecd446e3ee5983bbef61ac917a7091f16a5814b8ca7674
+The paint keeps much of its color between cracks. Sharp folds interrupt broad reflections and open dark cavities.
+
+crumpled.jpg
+Truck loaded with scrap car bodies
+Dev Ncp
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Truck_loaded_with_scrap_car_bodies.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Truck_loaded_with_scrap_car_bodies.jpg/960px-Truck_loaded_with_scrap_car_bodies.jpg
+SHA-256 f6e2ceee5c6bd475641872f357080cab472066ac3c36ebc467e1a1bc9165be54
+Flat silhouettes have irregular rippled edges. Larger shapes retain identifiable arches and interrupted strips of trim.
+
+fold.jpg
+Folding A Tarp (7641061284)
+Mount Rainier National Park
+CC BY 2.0 / https://creativecommons.org/licenses/by/2.0/
+https://commons.wikimedia.org/wiki/File:Folding_A_Tarp_%287641061284%29.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Folding_A_Tarp_%287641061284%29.jpg/960px-Folding_A_Tarp_%287641061284%29.jpg
+SHA-256 9c7f8c310dce4906194c5e104d670f325223a7624364eec7c854571ca892dbec
+The middle of the loose sheet hangs far below the corners. Folds are much darker on the reverse.
+
+tarp.jpg
+Tarpaulin to cover a tent
+SeppVei
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:Tarpaulin_to_cover_a_tent.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Tarpaulin_to_cover_a_tent.jpg/960px-Tarpaulin_to_cover_a_tent.jpg
+SHA-256 9f060f59d9999efcf9df00c44dbb6c84b7b8c13daf7f4442ef90061905ee3752
+Short ridges fan out from the tied point. Silhouettes vary even where the surface is stretched.
+
+opening.jpg
+Pothole in an asphalt pavement
+Frankie Fouganthin
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Pothole_in_an_asphalt_pavement.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Pothole_in_an_asphalt_pavement.jpg/960px-Pothole_in_an_asphalt_pavement.jpg
+SHA-256 c905dde5266533d5b9f6ebe92fe0acd35ef38ff7765655e0db853d75e14b402d
+Grey aggregate interrupts a black broken edge. Brown material and leaf litter are mainly visible at the bottom.
+
+surface.jpg
+Damaged asphalt surface 1
+Mateusz Konieczny
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:Damaged_asphalt_surface_1.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Damaged_asphalt_surface_1.jpg/960px-Damaged_asphalt_surface_1.jpg
+SHA-256 884b47f25cedc2d3f8acc3a1c9e3e420b164f7caeed95d11ca6d9697c4b58853
+Uneven connected cracks cover one side of the lane. Chips get smaller where the rough patches meet the intact surface.

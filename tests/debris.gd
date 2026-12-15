@@ -38,6 +38,7 @@ func exercise():
 	field.setup(sim)
 	fragments(field)
 	crossings(field)
+	paving(field)
 	lookup(field)
 	field.free()
 	quit(failures)
@@ -152,6 +153,73 @@ func crossings(field):
 
 func texel(table:Image,i:int) -> Color:
 	return table.get_pixel(i&255,i>>8)
+
+func paving(field):
+	var chips=Chips.new()
+	root.add_child(chips)
+	chips.setup(field)
+	var center=Vector2(14.8,.0)
+	expect(field.soft_ground(center)<.01,"center of the shared paved ring")
+	field.stamp(center,3.2,.51)
+	var counts=[]
+	var safe=true
+	var stable=true
+	var first=Time.get_ticks_usec()
+	for tier in 3:
+		chips.scatter(center,3.2,"metal",13.,tier,tier==2)
+		var patch=chips.patches.back()
+		if not tier:
+			safe=safe and not patch.has("paving")
+			continue
+		if not patch.has("paving"):
+			safe=false
+			continue
+		var layer=patch.paving.layer
+		var spots=patch.paving.spots
+		counts.append(spots.size())
+		var geometry=layer.multimesh.mesh
+		safe=safe and layer.multimesh.instance_count==spots.size() and layer.get_parent()==patch.node
+		safe=safe and geometry.surface_get_array_len(0)==18*8*3
+		var large=0
+		for piece in spots:
+			var pose=chips.asphalt._seat(field,patch.node.position,piece)
+			safe=safe and pose.is_finite() and pose.basis.determinant()>.000001
+			var delta=patch.node.position.y+pose.origin.y-field.height(piece.at)
+			safe=safe and delta>-.062 and delta<.032 and layer.custom_aabb.has_point(pose.origin)
+			if piece.extent.z>.2: large+=1
+		safe=safe and large>=9
+	var last=chips.patches.back()
+	print("Vehicle and road scatter in all tiers took ",Time.get_ticks_usec()-first," us")
+	expect(safe and counts.size()==2 and counts[1]>counts[0] and counts[0]>73,"sealed road carries closed, tilted cap pieces on both higher tiers "+str(counts))
+	if last.has("paving"):
+		var spots=last.paving.spots
+		var here=spots[0].at
+		var far=[]
+		for piece in spots:
+			if piece.at.distance_to(here)>3.2: far.append([piece,chips.asphalt._seat(field,last.node.position,piece)])
+		field.stamp(here,1.55,.76)
+		chips.resettle(here,1.55)
+		var sunk=0
+		for piece in spots:
+			if not piece.active: sunk+=1
+		for pair in far:
+			stable=stable and pair[0].active and chips.asphalt._seat(field,last.node.position,pair[0])==pair[1]
+		expect(not spots[0].active and sunk>1 and stable and far.size()>19,"later cut retires %d unsupported pieces and preserves %d remote poses"%[sunk,far.size()])
+	var meadow=Vector2.INF
+	for x in 53:
+		var spot=Vector2(184.+x*1.81,161.)
+		if field.soft_ground(spot)<.9: continue
+		var bare=true
+		for j in 20:
+			if field.soft_ground(spot+Vector2.from_angle(j*TAU/20.)*4.)<.8: bare=false
+		if bare:
+			meadow=spot
+			break
+	if meadow.is_finite():
+		field.stamp(meadow,2.,.5)
+		chips.scatter(meadow,2.,"earth",23.,2,true)
+	expect(meadow.is_finite() and not chips.patches.back().has("paving"),"rural soil has no asphalt cap")
+	chips.free()
 
 func lookup(t):
 	var rng=RandomNumberGenerator.new()

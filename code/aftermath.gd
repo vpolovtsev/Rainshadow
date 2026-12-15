@@ -7,6 +7,66 @@ extends RefCounted
 var _samples = {}
 static var _coating:ImageTexture
 
+# [FICTIONAL] Start one surface per body design in Sandbox. A worker
+# builds a private tree from the cooked positions. It never needs a node,
+# a renderer readback or the original mesh. Field exit drains each task.
+class PaintSurface:
+	const PATH="res://assets/units/column/shaped/paint.bin"
+	var tree:TriangleMesh
+	var job=-1
+
+	func build(key:int):
+		if key<0 or key>=160: return
+		var data=FileAccess.open(PATH,FileAccess.READ)
+		if not data or not data.get_line().ends_with(" Paint surfaces V1"): return
+		data.seek(64+key*12)
+		var offset=data.get_32()
+		var length=data.get_32()
+		var size=data.get_32()
+		if size<=0 or size%36!=0 or size>32*1024*1024 or length<=0: return
+		if offset<1984 or offset+length>data.get_length(): return
+		var result=TriangleMesh.new()
+		data.seek(offset)
+		var packed=data.get_buffer(length)
+		data.close()
+		var faces=packed.decompress(size,FileAccess.COMPRESSION_ZSTD)
+		if faces.size()==size and result.create_from_faces(faces.to_vector3_array()): tree=result
+
+	func join():
+		if job>=0:
+			WorkerThreadPool.wait_for_task_completion(job)
+			job=-1
+
+var surfaces={}
+
+func prepare(mesh:Mesh,key:int):
+	if surfaces.has(mesh): return
+	var batch=PaintSurface.new()
+	batch.job=WorkerThreadPool.add_task(batch.build.bind(key),false,"Sandbox paint")
+	surfaces[mesh]=batch
+
+func surface(mesh:Mesh) -> TriangleMesh:
+	if surfaces.has(mesh):
+		var batch=surfaces[mesh]
+		batch.join()
+		if batch.tree: return batch.tree
+	return mesh.generate_triangle_mesh()
+
+func close():
+	for batch in surfaces.values(): batch.join()
+	surfaces.clear()
+
+func pin(root,serial:int,at:Vector3,style:int):
+	if not at.is_finite() or serial<0: return
+	var paint=root.get_meta(&"pinned_paint",{})
+	# The first pair stays. The last two slots alternate thereafter.
+	if serial>=4:
+		for key in paint.keys():
+			if key>=2 and key<serial-1: paint.erase(key)
+	paint[serial]=Vector4(at.x,at.y,at.z,[.357,.56,.642][style])
+	root.set_meta(&"pinned_paint",paint)
+
+
 # [FICTIONAL] All instances share this packed linear mask and mip chain.
 # Use source-space coordinates so movement, tilt and pose leave it attached.
 static func bind_wear(material:ShaderMaterial):
@@ -85,20 +145,25 @@ func apply(root,e,dead=false,study_mark=Vector4.ZERO):
 	shell.set_instance_shader_parameter("loss",loss)
 	var total=maxi(4 if dead else 1,strikes)
 	var latest=0
+	var paint=root.get_meta(&"pinned_paint",{})
+	# A wreck can add filler patches. Keep the last authored contact.
+	var latest_serial=total-1 if paint.is_empty() else maxi(0,strikes-1)
 	for i in mini(total,4):
 		var serial=i if i<2 else i+2*((total-1-i)/2)
 		if state.serials[i]!=serial:
 			state.serials[i]=serial
 			# [FICTIONAL] A close-up in F4 can place one cosmetic mark
 			# on the glass in frame. Ordinary game calls have no override.
-			if serial==total-1 and study_mark.w>0.:
+			if paint.has(serial):
+				state.marks[i]=paint[serial]
+			elif serial==total-1 and study_mark.w>0.:
 				state.marks[i]=study_mark
 			else:
 				state.marks[i]=_patch(root,e,state.samples,state.source.get_aabb().size.length(),serial)
 		var mark:Vector4=state.marks[i]
 		mark.w*=.85+.8*loss
 		shell.set_instance_shader_parameter("strike%d"%i,mark)
-		if serial==total-1: latest=i
+		if serial==latest_serial: latest=i
 	var last=state.marks[latest]
 	state.local=Vector3(last.x,last.y,last.z)
 	root.set_meta("last_hit",root.to_local(shell.to_global(state.local)))

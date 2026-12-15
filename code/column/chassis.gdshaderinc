@@ -34,6 +34,27 @@ varying vec3 axis;
 varying flat vec4 blade;
 varying flat vec4 shoulder;
 
+// [FICTIONAL] During a fall the sheet bends about a drifting fold.
+// Position and normal use the same travelling wave. The CPU handles
+// the larger compression and the final contact plane.
+void fold_canvas(inout vec3 v, inout vec3 n, vec3 pivot, float t) {
+    float strength = smoothstep(.012,.226,t)*(1.-smoothstep(.53,.91,t));
+    if (strength <= .0) return;
+    vec3 p = v;
+    float phase = dot(pivot,vec3(3.297,2.72,.81)) + t*6.3;
+    vec3 u = normalize(vec3(.615,.24,.738));
+    vec3 a = normalize(vec3(-.335,.937,-.041));
+    float x = dot(u,p)*5.61+phase;
+    float y = dot(p,vec3(-4.48,1.33,2.18))-phase*1.34;
+    float wave = .131*sin(x)+.046*sin(y);
+    vec3 gradient = u*(.131*5.61*cos(x))+vec3(-4.48,1.33,2.18)*(.046*cos(y));
+    vec3 wrap = mix(vec3(1.),vec3(.81,.53,.78),strength);
+    v = p*wrap + a*strength*wave;
+    n = normalize(n/wrap);
+    vec3 g = gradient*strength/wrap;
+    n = normalize(n-g*dot(n,a)/max(.32,1.+dot(g,a)));
+}
+
 void vertex() {
     blade = vec4(0.);
     shoulder = vec4(0.);
@@ -71,13 +92,20 @@ void vertex() {
     }
     rest_point = VERTEX + loose.xyz;
     rest_axis = NORMAL;
-    // Detached trim is rigid. Surface wear still uses the old body coordinates.
-    if (loose.w < .5) {
+    // Keep surface wear on the source coordinates before a sheet folds.
+    if (loose.w >= 3.) {
+        // A buckle or hem must share the same deformation as the panel.
+        float t=loose.w-3.;
+        fold_canvas(VERTEX,NORMAL,loose.xyz,t);
+        float crease=smoothstep(.24,.984,t);
+        VERTEX = mix(VERTEX,CUSTOM0.xyz,crease);
+        NORMAL = normalize(mix(NORMAL,CUSTOM1.xyz,crease));
+    } else if (loose.w < .5) {
         VERTEX = fold_body(VERTEX) + panel_sag(rest_point);
         if (loss >= .999 && arches.w < .5) VERTEX += press_sheet(rest_point);
     }
-    steel = VERTEX + loose.xyz;
-    axis = NORMAL;
+    steel = loose.w>=3. ? rest_point : VERTEX + loose.xyz;
+    axis = loose.w>=3. ? rest_axis : NORMAL;
 }
 
 float rounded(vec2 p, vec2 size, float radius) {
@@ -317,7 +345,55 @@ void fragment() {
         clinging(chips,coverage,ALBEDO,ROUGHNESS,METALLIC,CLEARCOAT);
         NORMAL=normalize(NORMAL+local_view*vec3(chips.g-.5,chips.r-.5,chips.g-.5)*(.69*coverage));
     }
-    weather_damage(rest_point,detail.b,glass,ALBEDO,ROUGHNESS,METALLIC,CLEARCOAT);
+    if (loss > .0 && textile) {
+        // Broken cloth keeps a matte weave with frayed pale fibers.
+        // Never apply rust, bare metal or polished chips to canvas.
+        float mark = closest_scar(rest_point);
+        float soot = 1.-smoothstep(.15,1.16,mark + .61*(detail.b-.48));
+        float age = loose.w<.5 ? 1.+loose.w : clamp(mod(loose.w-1.,2.),.0,1.);
+        float spill = smoothstep(.54,.972,loss)*(.22+.56*age);
+        float fray = smoothstep(.44,.89,detail.a+.38*detail.b);
+        float stain = max(soot,spill*(.69+.33*fray));
+        vec3 yarn = mix(vec3(.009,.008,.007),vec3(.059,.051,.039),fray);
+        ALBEDO = mix(ALBEDO,yarn*(.74+.46*detail.b),stain);
+        ALBEDO += vec3(.029,.028,.022)*smoothstep(.73,.89,detail.b)*stain;
+        if (loose.w>3.) {
+            vec2 bias=rest_point.zy+rest_point.x*vec2(.71,.593);
+            vec4 stress=texture(grain,bias*1.88+patina);
+            float wring = smoothstep(3.04,3.58,loose.w);
+            float edge = smoothstep(.29,1.04,UV2.x+.57*(stress.b-.51));
+            float scar = smoothstep(.41,.912,.18*UV2.y+.44*stress.a+.31*detail.a+.29*edge);
+            float smoke = smoothstep(.38,.731,stress.b+.32*(UV2.y-.47)+.23*edge);
+            vec3 ash = vec3(.014,.013,.011)*(.58+stress.b+.49*smoke);
+            ALBEDO = mix(ALBEDO,ash,(.17+.49*edge+.27*scar)*wring);
+            ALBEDO *= mix(vec3(1.),vec3(.43,.54,.57)*(.77+.54*stress.a),wring);
+            ALBEDO += vec3(.054,.046,.034)*edge*wring*smoothstep(.74,.91,stress.b);
+            vec3 seam=cross(dFdx(VERTEX),dFdy(VERTEX));
+            seam*=inversesqrt(max(dot(seam,seam),1.e-18));
+            if (dot(seam,NORMAL)<.0) seam=-seam;
+            NORMAL=normalize(mix(NORMAL,seam,.26*smoothstep(3.3,3.96,loose.w))+local_view*scuff*.54*wring);
+        }
+        ROUGHNESS = max(.81,ROUGHNESS);
+        METALLIC = .0;
+        CLEARCOAT = .0;
+    } else if (loss > .0) {
+        vec3 finish = ALBEDO;
+        float roughness = ROUGHNESS;
+        float metal = METALLIC;
+        weather_damage(rest_point,detail.b,glass,ALBEDO,ROUGHNESS,METALLIC,CLEARCOAT);
+        if (!glass && loss >= .999) {
+            // Charring spreads out from a mark. Chipped paint between
+            // folds survives longer on the intact, cooler returns.
+            float t = loose.w<.5 ? 1.+loose.w : clamp(mod(loose.w-1.,2.),.0,1.);
+            float mask = smoothstep(.39,1.64,closest_scar(rest_point));
+            vec3 p = rest_point*vec3(2.48,2.06,1.59);
+            float wave = .49+.29*sin(dot(p,vec3(.74,.67,.49))+fire_seed)+.41*(detail.b-.45);
+            float saved = mask*mix(.74,.11+.31*smoothstep(.41,.81,wave),t);
+            ALBEDO = mix(ALBEDO,finish*mix(.53,.89,wave),saved);
+            ROUGHNESS = mix(ROUGHNESS,roughness,saved*.73);
+            METALLIC = mix(METALLIC,metal,saved);
+        }
+    }
     if (loss>0. && !glass && !textile && loose.w<.5) {
         fold_finish(rest_point,FRONT_FACING ? rest_axis : -rest_axis,local_view,detail.b,
                     cross(dFdx(VERTEX),dFdy(VERTEX)),VIEW,NORMAL,ALBEDO,ROUGHNESS,METALLIC,CLEARCOAT);

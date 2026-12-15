@@ -17,6 +17,7 @@ static func _check(out:Dictionary,box:AABB,transform:Transform3D,id:int=0,snap=f
 	out.nearest=distance
 	out.id=id
 	out.lot=0
+	out.skin=Vector3.INF
 	out.contact=point
 	var center=transform.origin if snap else point
 	out.pos=Vector2(center.x,center.z)
@@ -24,11 +25,32 @@ static func _check(out:Dictionary,box:AABB,transform:Transform3D,id:int=0,snap=f
 static func _bounds(v:Vector3) -> AABB:
 	return AABB(Vector3(-v.x*.5,.0,-v.z*.5),v)
 
+# [FICTIONAL] A click uses the visible pose and undeformed body surface.
+# This affects only the location of a cosmetic mark. Secondary motion,
+# windows and the moving parts are still projections of the game art.
+static func _painted(out:Dictionary,root,id:int,damage) -> bool:
+	var body=root.body
+	var mesh:Mesh=root.get_meta(&"surface_wear",{}).get("source",body.mesh)
+	var frame=body.global_transform.affine_inverse()
+	var from:Vector3=frame*out.eye
+	var dir:Vector3=frame.basis*out.dir
+	if mesh.get_aabb().intersects_ray(from,dir)==null: return false
+	var end=from+dir*sqrt(out.nearest)
+	var hit:Dictionary=damage.surface(mesh).intersect_segment(from,end)
+	if hit.is_empty(): return false
+	out.skin=hit.position
+	out.contact=body.to_global(out.skin)
+	out.nearest=out.eye.distance_squared_to(out.contact)
+	out.id=id
+	out.lot=0
+	out.pos=Vector2(out.contact.x,out.contact.z)
+	return true
+
 static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 	var cam=app.camera
 	var eye:Vector3=cam.project_ray_origin(screen)
 	var dir:Vector3=cam.project_ray_normal(screen)
-	var out={id=0,lot=0,contact=Vector3.INF,pos=p,eye=eye,dir=dir,nearest=cam.far*cam.far}
+	var out={id=0,lot=0,skin=Vector3.INF,contact=Vector3.INF,pos=p,eye=eye,dir=dir,nearest=cam.far*cam.far}
 	if bare: return out
 	if p.is_finite():
 		var end=Vector3(p.x,app.terrain.height(p),p.y)
@@ -48,6 +70,7 @@ static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 			_check(out,AABB(Vector3(box.position.x,root.global_position.y-.25,box.position.y),
 				Vector3(box.size.x,HEIGHT[e.kind]+.25,box.size.y)),Transform3D.IDENTITY,id)
 		else:
+			if not e.air and _painted(out,root,id,app.company.damage): continue
 			var box=_bounds(SPAN[e.kind])
 			if e.air: box.position.y-=box.size.y*.5
 			_check(out,box,root.global_transform,id)

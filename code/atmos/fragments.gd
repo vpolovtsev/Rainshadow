@@ -16,6 +16,7 @@ const PALETTE = {
 var shape:Mesh
 var clump=preload("res://code/terrain/clod.gd").mesh()
 var billows
+var asphalt=preload("res://code/terrain/pavement.gd").new()
 var ledges=preload("res://code/terrain/ledge.gd").new()
 var powder=false
 var material = ShaderMaterial.new()
@@ -28,6 +29,7 @@ func setup(field):
 	land = field
 	powder=land._region==4 or land._surface.get_shader_parameter(&"winter")==true
 	ledges.bind(field,powder)
+	asphalt.bind(field,powder)
 	if land._region!=3: Sods.mesh()
 	material.shader = SHADER
 	material.set_shader_parameter(&"powder",powder)
@@ -76,6 +78,7 @@ func resettle(p:Vector2,radius:float):
 	for batch in patches:
 		if p.distance_squared_to(batch.center)>pow(batch.reach+radius*1.54,2): continue
 		if batch.has("shelves"): ledges.update(land,batch,p,radius)
+		if batch.has("paving"): asphalt.update(land,batch,p,radius)
 		var mm = batch.node.multimesh
 		for i in mm.instance_count:
 			var pt = batch.offsets[i]
@@ -249,6 +252,8 @@ func scatter(p:Vector2, radius:float, family:String, clock:float, quality:int, q
 		_put(mm,i,pose,c,cue)
 		offsets.append(point)
 	patches.append({node=node,center=p,reach=reach,offsets=offsets,bases=bases,soil=soil,fallout=fallout})
+	if soil or (vehicle and not row):
+		asphalt.anchor(land,patches.back(),radius,clock-10. if quiet else clock,quality)
 	if soil and bed<=.0:
 		ledges.anchor(land,patches.back(),radius,clock-10. if quiet else clock,quality)
 	if not sprouts.is_empty(): Sods.plant(patches.back(),sprouts,material,clock-10. if quiet else clock)

@@ -5,6 +5,8 @@ const Book = preload("res://code/book.gd")
 const ALTITUDE = [0.,0.,0.,0.,34.,22.,5.5,82.,19.5,0.]
 const INSPECT = [1.03,1.05,1.41,1.7,.17,.13,.14,.95,1.22,1.34]
 const MAX_REMAINS = 34
+signal wreck_ready(scatter)
+var sandbox_paint=false
 var sim
 var hamlet
 var terrain
@@ -31,6 +33,8 @@ func setup(game, buildings, field, artists):
 	add_child(garrisons)
 	snapshot()
 
+func _exit_tree(): damage.close()
+
 func _spawn(e):
 	var grade = terrain.height(e.pos) if e.building else 0.
 	var source = hamlet if e.building else sources[e.kind]
@@ -38,7 +42,9 @@ func _spawn(e):
 	root.name = ("Site_" if e.building else "Group_") + str(e.id)
 	roots[e.id] = root
 	add_child(root)
-	if not e.building and e.kind>=2: damage.apply(root,e)
+	if not e.building and e.kind>=2:
+		if sandbox_paint and not e.air: damage.prepare(root.body.mesh,e.design*10+e.faction)
+		damage.apply(root,e)
 	if e.building and e.kind<5: sites[e.id] = e.get("breached",e.box)
 	frames[e.id] = {node=root,grade=grade,previous=e.pos,angle=e.yaw,pace=e.travel,sample=e.duplicate(),
 		pos=e.pos,yaw=e.yaw,travel=e.travel,room=e.room,passage=null,room_view=null,prev_vel=e.vel,vel=e.vel,delta=0.,fresh=true,active=true,stale=false,
@@ -81,7 +87,9 @@ func lost(event,quiet=false):
 	root.process_mode = Node.PROCESS_MODE_DISABLED
 	remains.push_back(root)
 	settle(pos,0.)
-	if quiet and root.has_method("fall"): root.fall(10.)
+	if root.has_method("fall"):
+		if quiet: root.fall(10.)
+		elif root.scatter: wreck_ready.emit(root.scatter)
 	if remains.size()>MAX_REMAINS: remains.pop_front().queue_free()
 	roots.erase(event.id)
 	frames.erase(event.id)

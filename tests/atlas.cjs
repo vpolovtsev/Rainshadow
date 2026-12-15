@@ -150,7 +150,29 @@ const {pathToFileURL}=require('node:url')
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
    if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','earth-'+width+'.png'),fullPage:true})
   }
+  await page.locator('footer a[href="salvage.html"]').click()
+  await page.waitForURL('**/salvage.html',{waitUntil:'load'})
+  await page.locator('#scenes button[aria-pressed=true]').waitFor()
+  for(const [i,key] of ["marks-carrier","release-tracked","drop-tracked","release-carrier","drop-carrier","settled-carrier","release-service","drop-service","settled-service"].entries()){
+   await page.keyboard.press(String(i+1))
+   for(const [panel,era] of [['screen','old'],['hybrid','new']]){
+    const picture=page.locator('#'+panel)
+    await picture.evaluate(async img=>await img.decode())
+    const size=[1920,1080]
+    assert.deepEqual(await picture.evaluate(img=>[img.src.split('/').pop(),img.naturalWidth,img.naturalHeight]),[key+'-'+era+'.webp',...size])
+    assert.equal(await picture.evaluate(img=>img.src),await page.locator(era==='old'?'#leftFile':'#rightFile').evaluate(a=>a.href))
+   }
+  }
+  await page.keyboard.down('b')
+  assert.equal(await frame.getAttribute('class'),'screen')
+  await page.keyboard.up('b')
+  assert.equal(await frame.getAttribute('class'),'split')
+  for(const [width,height] of [[360,812],[1280,720],[3840,2160]]){
+   await page.setViewportSize({width,height})
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+   if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','salvage-'+width+'.png'),fullPage:true})
+  }
   assert.deepEqual(errors,[])
-  console.log('PASS 30 landscape, 12 lighting, 18 street and 12 earth frames, comparison controls, frame links, narrow to 4K')
+  console.log('PASS 30 landscape, 12 lighting, 18 street, 12 earth and 18 salvage frames, comparison controls, frame links, narrow to 4K')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

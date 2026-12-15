@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -118,6 +118,31 @@ def main():
             assert tuple(int.from_bytes(data[i:i+2],'little') for i in (26,28))==size,file
             paired.add(hashlib.sha256(data).digest())
         assert len(paired)==2,key
+    paint=(ROOT/'assets/units/column/shaped/paint.bin').read_bytes()
+    assert paint.startswith(b'[FICTIONAL] Paint surfaces V1\n')
+    cursor=64+12*160
+    count=0
+    for key in range(160):
+        start=64+12*key
+        entry=tuple(int.from_bytes(paint[j:j+4],'little') for j in (start,start+4,start+8))
+        if key//10 in (2,3,9,13,14,15) and key%10<4:
+            assert entry[0]==cursor and 0<entry[1]<=entry[2] and entry[2]%36==0,(key,entry)
+            cursor+=entry[1]
+            count+=1
+        else:
+            assert entry==(0,0,0)
+    assert count==24 and cursor==len(paint)
+    print('PASS all 24 prepared paint surfaces')
+    pair_hashes=set()
+    for key in ('marks-carrier','release-tracked','drop-tracked','release-carrier','drop-carrier','settled-carrier','release-service','drop-service','settled-service'):
+        for era in ('old','new'):
+            file=atlas_dir/'salvage'/f'{key}-{era}.webp'
+            data=file.read_bytes()
+            assert data[8:16]==b'WEBPVP8 ' and data[:4]==b'RIFF',file
+            assert tuple(int.from_bytes(data[i:i+2],'little') for i in (26,28))==(1920,1080),file
+            pair_hashes.add(hashlib.sha256(data).digest())
+    assert len(pair_hashes)==18
+    print('PASS nine distinct matched pairs of vehicle damage frames')
     for name in ('stride','playback'):
         file=atlas_dir/(name+'.webp')
         data=file.read_bytes()[:30]
@@ -133,6 +158,15 @@ def main():
         assert atlas[:8]==b'\x89PNG\r\n\x1a\n' and atlas[16:24]==b'\x00\x00\x07\xd0\x00\x00\x04\x00'
         print('PASS checkout assets without local archive')
         return
+    reclaimed=ROOT/'reference/reclamation'
+    record=(reclaimed/'SOURCES.txt').read_text(encoding='utf-8')
+    for filename in ('loose','stack','crumpled','fold','tarp','opening','surface'):
+        name=filename+'.jpg'
+        attribution=record.split('\n'+name+'\n',1)[1].split('\n\n')[0]
+        assert hashlib.sha256((reclaimed/name).read_bytes()).hexdigest() in attribution
+        assert 'commons.wikimedia.org/wiki/File:' in attribution
+        assert 'creativecommons.org/' in attribution or 'Public domain' in attribution
+    print('PASS seven archived paint, cloth and road studies')
     vehicles=ROOT/'reference/kerb'
     record=(vehicles/'SOURCES.txt').read_text(encoding='utf-8')
     for filename in ('saloon.png','wagon.jpg','van.jpg'):

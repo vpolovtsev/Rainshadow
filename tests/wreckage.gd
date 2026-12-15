@@ -9,6 +9,28 @@ var slope=Vector2(.122,-.18)
 var land=Vector2(-61.27,15.83)
 var change=Vector2.ZERO
 var cut=false
+var touchdowns=[]
+var continuous=true
+var highest_rise=.0
+var peak_bag=.0
+
+func _land(point,slide,radius,soft,offset):
+	touchdowns.append([point,slide,radius,soft,offset])
+	continuous=continuous and offset>0. and offset<=.0321 and radius>=.15 and radius<=1.13
+	continuous=continuous and point.is_finite() and slide.length()<(.40 if soft else .60)
+
+func _motion(cluster):
+	for item in cluster.pieces:
+		var lift=item.node.position.y-item.start.origin.y
+		highest_rise=maxf(highest_rise,lift)
+		if item.soft: peak_bag=maxf(peak_bag,lift)
+		var phase=clampf((cluster.elapsed-item.delay)/item.flight,.0,1.)
+		var key=item.node.get_instance_shader_parameter(&"loose")
+		continuous=continuous and key!=null and is_equal_approx(key.w,(3. if item.torn else 1.)+phase)
+	for frame in cluster.attached:
+		var key=frame.get_instance_shader_parameter(&"loose")
+		continuous=continuous and key!=null and key.w<=0. and key.w>=-1.
+		if cluster.finished: continuous=continuous and key.w==0.
 
 func height(p:Vector2):
 	var h=3.47+(p-land).dot(slope)
@@ -188,7 +210,10 @@ func exercise():
 					if ref.node==unit.body: live+=1
 					if ref.node.name=="FoldedPanels": folded_panels+=1
 				expect(loose>=total and live==0 and folded_panels==source.get_surface_count()-slots.size(),"ray geometry replaces the original shell once")
+			var prior=touchdowns.size()
+			cluster.landed.connect(_land)
 			var release=_pose(unit)
+			_motion(cluster)
 			unit.fall(.295)
 			var moving=_pose(unit)
 			for i in total:
@@ -196,14 +221,34 @@ func exercise():
 				rigid=rigid and absf(moving[i].basis.determinant()-1.)<.0002
 			unit.fall(0.)
 			rigid=rigid and _pose(unit)==moving
-			for i in 44: unit.fall(.032)
+			for i in 44:
+				unit.fall(.032)
+				_motion(cluster)
+			continuous=continuous and touchdowns.size()-prior==total
+			for part in cluster.pieces:
+				var toe=cluster.home+cluster.right*part.toe.x+cluster.back*part.toe.y
+				var found=0
+				for j in range(prior,touchdowns.size()):
+					if touchdowns[j][0].is_equal_approx(toe): found+=1
+				continuous=continuous and found==1
 			var end=_pose(unit)
 			for part in cluster.pieces:
 				if part.node.mesh.has_meta(&"torn") and part.node.basis.determinant()<.8: folded+=1
 				var offset=INF
 				var pose=part.node.global_transform
-				for i in part.node.mesh.get_surface_count():
-					for v in part.node.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				var landed=part.node.mesh
+				if part.torn:
+					landed=part.node.mesh.get_meta(&"gathered")
+					continuous=continuous and part.node.get_meta(&"rest_mesh")==landed
+					for i in landed.get_surface_count():
+						var data=part.node.mesh.surface_get_arrays(i)
+						var end_points=landed.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+						continuous=continuous and data[Mesh.ARRAY_CUSTOM0].to_byte_array().to_vector3_array()==end_points
+						continuous=continuous and data[Mesh.ARRAY_INDEX]==landed.surface_get_arrays(i)[Mesh.ARRAY_INDEX]
+						for n in data[Mesh.ARRAY_CUSTOM1].to_byte_array().to_vector3_array():
+							continuous=continuous and n.is_normalized()
+				for i in landed.get_surface_count():
+					for v in landed.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
 						var p=pose*v
 						offset=minf(offset,p.y-height(Vector2(p.x,p.z)))
 						vertices+=1
@@ -216,6 +261,11 @@ func exercise():
 			var clone=_spawn(fleet,e)
 			damage.wreck(clone,e)
 			clone.rest_on(self)
+			clone.scatter.landed.connect(_land)
+			for j in 59: clone.fall(.005)
+			var other=_pose(clone)
+			for j in total:
+				continuous=continuous and other[j].is_equal_approx(moving[j])
 			clone.fall(8.)
 			reproducible=reproducible and end==_pose(clone)
 			clone.free()
@@ -231,7 +281,16 @@ func exercise():
 			cut=false
 			unit.rest_on(self)
 			reset=reset and _pose(unit)==end
+			cluster.replay(self)
+			continuous=continuous and _pose(unit)==release
+			for item in cluster.pieces:
+				continuous=continuous and not item.node.has_meta(&"rest_mesh")
+			unit.fall(10.)
+			continuous=continuous and _pose(unit)==end
 			unit.free()
+	expect(continuous and touchdowns.size()==fragments,"%d synchronized first contacts, no repeat after quiet reveal, pause or later cut"%touchdowns.size())
+	print("Peak rise ",highest_rise," soft ",peak_bag)
+	expect(highest_rise<1.15 and peak_bag<.7,"low loose trim and packed bundles")
 	expect(checked==24 and fragments>170 and packed>48,"%d pieces in %d variants including %d fabric pieces"%[fragments,checked,packed])
 	expect(transferred,"all trim faces, poses, materials and removed glass accounted for")
 	expect(folded>=16,"%d torn sections flatten at rest"%folded)

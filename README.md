@@ -19,6 +19,7 @@ Use the official [Godot 4.8 Windows x86-64 standard build and export templates](
 ## Source and review
 
 - Open the [field atlas](design/atlas/index.html) locally for interactive road, building and damage comparisons. [Five landscapes](design/REGIONS.md) shows stills directly on GitHub.
+- Compare [vehicle damage and cloth](design/atlas/salvage.html) across nine matched views. [The notes](design/SCATTER.md) include paired images you can open on GitHub.
 - Compare [broken ground](design/atlas/earth.html) and the [terrain notes](design/EARTH.md), including the revised flight, exposed roots and settled 4K views.
 - Compare [street vehicles before and after](design/atlas/parked.html) locally. [Street vehicles](design/PARKED.md) includes the matched stills for GitHub.
 - Compare [Screen and Hybrid reflections](design/atlas/lighting.html) locally or read the [engine decision and hardware tests](design/ENGINE.md).

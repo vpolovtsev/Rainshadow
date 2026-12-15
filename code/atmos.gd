@@ -53,11 +53,19 @@ func present(state, roots):
 	for source in [effects.particles,effects.trails,effects.prints,effects.scars,effects.ejecta]:
 		source.retire(INF)
 
+func watch_debris(scatter):
+	if not scatter.landed.is_connected(_landing):
+		scatter.landed.connect(_landing)
+
+func _landing(at:Vector2,slide:Vector2,radius:float,soft:bool,offset:float):
+	effects.billows.panel_contact(terrain,at,slide,radius,soft,effects.now+offset)
+
 # [FICTIONAL] A shorter, private version of the wreck column for the viewer.
 func wreck_preview(model,moving:bool):
 	effects.particles.retire(INF)
 	effects.billows.clear()
 	if moving:
+		if model.has_method("fall") and model.scatter: watch_debris(model.scatter)
 		var at=preload("res://code/aftermath.gd").contact(model)
 		effects.billows.ignition(at,effects.now,5.2,true)
 

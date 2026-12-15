@@ -3,6 +3,7 @@ extends SceneTree
 const Book = preload("res://code/book.gd")
 const Match = preload("res://code/match.gd")
 const Company = preload("res://code/company.gd")
+const Panels = preload("res://code/column/panels.gd")
 const Support = preload("res://code/sim/encounters.gd")
 var failures=0
 var level=0.
@@ -160,5 +161,11 @@ func exercise():
 	expect(same_texture and coated>44 and gloss>=8,"all "+str(coated)+" shell materials share the coating atlas including aircraft glazing")
 	expect(tilted==24,"all 24 chassis follow changed grade without drift")
 	scene.free()
+	# A posthumous load may finish after the last actor was freed.
+	# Drain the real polling queue before checking for engine leaks.
+	var deadline=Time.get_ticks_msec()+60000
+	while not Panels.pending.is_empty() and Time.get_ticks_msec()<deadline:
+		await process_frame
+	expect(Panels.pending.is_empty(),"no pending panel loads after release")
 	print("END failures=",failures)
 	quit(failures)
