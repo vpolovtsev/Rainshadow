@@ -195,7 +195,7 @@ def object_data(name,pose=None):
                 # Use the same cloth dye and pocket cut as in the field.
                 kind=arr('pattern',4)[:,3]
                 tag=np.rint(kind).astype(int)
-                canvas=kind>7.75
+                canvas=(kind>7.75)&(kind<11.75)
                 cut=tag==11
                 printed=(np.array([1032.,1745.])+uv[cut,::-1]*[333.,292.])/2048.
                 trim=np.where(tag==8,0,np.where(tag==10,5,1))
@@ -221,10 +221,26 @@ def object_data(name,pose=None):
                 t2=np.clip((hem+.023)/.049,0.,1.)
                 wet=(line>.001)*(~face)*(1.-t*t*(3.-2.*t))*(1.-t2*t2*(3.-2.*t2))
                 color*=1.-wet[:,None]*np.array([.565,.591,.618])
+            globe=face & (uv[:,0]>1.1)
             uv[face]=np.clip(uv2[face],.02,.98)
             uv[face,0]=(uv[face,0]+part['face']%5)*.2
             uv[face,1]=(uv[face,1]+part['face']//5)*.25
             ids[face[faces[:,0]]]=material('assets/units/people/portraits.png',.58)
+            if 'pattern' in part:
+                fringe=(kind>11.8)&(kind<13.8)
+                ids[fringe[faces[:,0]]]=material('',.81)
+                color[fringe]=[.052,.027,.014]
+            if globe.any():
+                # [FICTIONAL] At card resolution the whole eye spans a few
+                # pixels. Use the member's iris value and a steady gaze here.
+                ids[globe[faces[:,0]]]=material('',.313)
+                x,y=(uv2[globe]*256.-[128.,77.]).T
+                r=np.hypot(abs(x)-35.35,y+.4*np.sign(x)+.92)
+                dye=np.asarray(part.get('iris',[.142,.097,.064]))
+                tone=dye[None,:]*np.clip(1.96-r*.219,.213,1.09)[:,None]
+                tone[r<1.97]=[.003,.002,.002]
+                tone[r>5.54]=[.328,.284,.246]
+                color[globe]*=tone
         elif mode in ('glazing','laminate'):
             color[:]=[.035,.078,.099]
             ids[:]=material('',.15)

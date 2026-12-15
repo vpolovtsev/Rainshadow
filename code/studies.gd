@@ -309,7 +309,7 @@ func _member(value:int,back=false):
 			theta=.448-PI if focus_back else .448
 			zoom=1.
 			cam.elevation=.135 if focus_back else .037
-			cam.follow_min=.648 if focus_back else .522
+			cam.follow_min=.648 if focus_back else .323
 		member_key.caption="Next %d/%d"%[value+1,model.members.size()]
 		panel.fit_line(ratings,"DRAG Orbit    WHEEL Zoom    F3 Clean")
 	member_index=value
@@ -806,7 +806,13 @@ func update_view(real_dt:float):
 	model.position = Vector3(actor.pos.x,game.terrain.height(actor.pos)+lift,actor.pos.y)
 	model.rotation.y = actor.yaw
 	var cam = game.camera
-	cam.range_m = maxf(cam.follow_min,zoom*_framing_range())
+	var requested=maxf(cam.follow_min,zoom*_framing_range())
+	if member_index>=0 and not pack_mode:
+		# [FICTIONAL] Let the front lens approach the eye line. Pull
+		# back through a side orbit to clear the ear cups and the pack.
+		var aside=absf(angle_difference(theta,PI-2.43))
+		requested=maxf(requested,lerpf(.323,.591,smoothstep(1.22,2.71,aside)))
+	cam.range_m=requested
 	var motion = game.gfx.motion and playback>0
 	var range_m = cam.next_range(real_dt,motion)
 	if (dt>0. or not did_pose) and not wrecked:
@@ -827,7 +833,7 @@ func update_view(real_dt:float):
 		if role == 8: mark.y += .48
 	if member_index>=0:
 		var member=model.members[member_index]
-		mark=member.pack_focus() if pack_mode else member.eye_line()-Vector3.UP*.019
+		mark=member.pack_focus() if pack_mode else member.eye_line()-Vector3.UP*.019*smoothstep(.367,.62,range_m)
 	elif shell < 2:
 		for person in model.get_children():
 			if person.has_meta("member"):

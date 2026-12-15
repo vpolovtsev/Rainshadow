@@ -13,6 +13,7 @@ from panels import head_panel, hand_panels
 from trimmings import cap, front, sleeve, belt_loops
 from drape import collar, overshirt, sleeve_shell
 import footwear
+import lids
 import luggage
 import cradle
 
@@ -89,6 +90,7 @@ class Cut:
         self.v=[]; self.t=[]; self.f=[]; self.w=[]; self.c=[]
         self.face=None
         self.domes=None
+        self.closures=[]
         self.crop=None
         self.gloves=None
         self.joiner=False
@@ -207,6 +209,10 @@ class Cut:
                 pattern[ids,3]=5.
             for first,last,kind in self.finish_tags:
                 pattern[first:last,3]=kind
+            # [FICTIONAL] Paired 3D endpoints of the lash blades and
+            # lids. Relative displacement in head chart millimetres.
+            for first,data in self.closures:
+                pattern[first:first+len(data)] = data
             pattern[:,1::2]=1.-pattern[:,1::2]
             for name_uv,start in [('Warp',0),('Weft',2)]:
                 layer=m.uv_layers.new(name=name_uv,do_init=False)
@@ -380,42 +386,17 @@ def glove_cut(v,mask,faces):
     return p@np.stack([across*.88-depth*.48,length,across*.48+depth*.88],1)
 
 
-def corneas(v,t,f,head,hands):
-    # The inherited full spheres hide thousands of vertices inside the head.
-    # Retain the lid topology, replace only the two disjoint ocular shells by
-    # inset domes extending past the canthi. Projection stays continuous across
-    # the entire orbit, including when the moving lid covers the iris.
+def corneas(v,t,f,head,hands,style):
+    # [FICTIONAL] Remove both full ocular spheres before opening the two
+    # lid windows. Preserve the face and the existing glove cut order.
     x,y,z=v.T
     eye=head&(np.abs(x+.003)<.054)&(y>1.85)&(y<1.888)&(z>.068)
     while True:
         partial=eye[f].any(1)&~eye[f].all(1)
         if not partial.any(): break
         eye[f[partial]]=False
-    gloves=np.flatnonzero(hands[~eye])
-    faces=[(np.cumsum(~eye)-1)[f[~eye[f[:,0]]]]]
-    v=v[~eye]; t=t[~eye]; head=head[~eye]
-    count=24
-    angles=np.arange(count)*2.*pi/count
-    start=len(v)
-    for side in (-1,1):
-        center=np.array([side*.0356-.003,1.8672+side*.0004,.08655])
-        dome=[[0.,0.,.016]]
-        tri=[]
-        for j in range(7):
-            arc=(j+1)*.194
-            k=len(dome)
-            for i,a in enumerate(angles):
-                dome.append([.016*sin(arc)*cos(a),.016*sin(arc)*sin(a),.016*cos(arc)])
-                p=k+i; q=k+(i+1)%count
-                if j:
-                    tri.extend([(p-count,p,q),(p-count,q,q-count)])
-                else:
-                    tri.append((0,p,q))
-        faces.append(np.asarray(tri)+len(v))
-        v=np.vstack((v,center+dome))
-        t=np.vstack((t,np.zeros((len(dome),2))))
-        head=np.r_[head,np.ones(len(dome),bool)]
-    return v,t,np.vstack(faces),head,slice(start,len(v)),gloves
+    shell=(np.cumsum(~eye)-1)[f[~eye[f[:,0]]]]
+    return lids.lids(v[~eye],t[~eye],shell,head[~eye],hands[~eye],style)
 
 
 def reshape(v,n):
@@ -524,9 +505,16 @@ def jacket(n, workwear=False):
             head=head_panel(v,f)
             hands=hand_panels(v,t)
             flat=glove_cut(v,hands,f)
-            v,t,f,head,c.domes,gloves=corneas(v,t,f,head,hands)
+            v,t,f,head,c.domes,gloves,c.closures=corneas(v,t,f,head,hands,n)
             assert not c.v  # The face and lids are the first panel.
+            profile = v.copy()
             reshape(v,n)
+            # The two inner edges share exact XYZ points at full closure.
+            # Fade the cheek adjustment out before reaching that seam.
+            for start,data in c.closures:
+                ids = slice(start,start+len(data))
+                v[ids] = profile[ids]+(v[ids]-profile[ids])*smooth((data[:,3,None]-14.29)/.48)
+            v[c.domes] = profile[c.domes]
             v,t,f,head,c.gloves=round_gloves(v,t,f,head,gloves,flat)
             footwear.tuck(v)
             x,y,z=v[head].T

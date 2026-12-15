@@ -40,66 +40,9 @@ vec2 face_uv(vec2 uv) {
 	return (clamp(uv,vec2(.02),vec2(.98))+tile)*vec2(.2,.25);
 }
 
-// [FICTIONAL] Orbit geometry. The first UV set has a one-tile offset
-// on each corneal dome. The second set always retains the skin projection.
-// Outside of the near view the frame has no visible screen-sized effect.
-instance uniform vec4 head_frame = vec4(0.,0.,0.,1.);
-varying vec2 orbit;
-varying float globe;
+#include "res://code/people/skin_detail.gdshaderinc"
 
-vec3 head_vector(vec3 local_axis) {
-	vec3 a=head_frame.xyz;
-	return local_axis+2.*cross(a,cross(a,local_axis)+head_frame.w*local_axis);
-}
-
-float blink(float t) {
-	return smoothstep(.0,.066,t) * (1. - smoothstep(.086,.201,t));
-}
-
-// Each fixation lands before the neck turns, then eases back as it catches
-// up. The longer holds are paired with Walker.glance; small corrections and
-// blink spacing differ per actor. Offsets are in the source head's mm.
-vec2 fixation(float t, float clock) {
-	float first = smoothstep(.38,.472,t)-smoothstep(1.68,1.76,t);
-	first -= .63*(smoothstep(.55,.98,t)-smoothstep(1.79,2.16,t));
-	float second = smoothstep(6.,6.103,t)-smoothstep(7.81,7.92,t);
-	second -= .72*(smoothstep(6.14,6.75,t)-smoothstep(7.95,8.42,t));
-	float small = smoothstep(.42,.57,sin(2.1*clock+portrait))-.5;
-	return vec2(cadence.z*(first*2.85-second*3.2)+small*.84,
-		-.47-.68*first+1.11*second+.32*sin(clock*1.17));
-}
-
-float closed_eye(float clock, float side) {
-	float t=mod(clock*(.83+1.8*cadence.y)-.004*side,12.8);
-	float seed=mod(portrait,5.);
-	return blink(t-2.95-seed*.19)+blink(t-5.93)+blink(t-10.09+seed*.21);
-}
-
-// Shift the curved lid margin over the eye in head space. Both corners
-// stay pinned. Ease the lower margin up as the upper one comes down.
-vec3 lid_motion(vec2 p,float clock) {
-	float side=sign(p.x);
-	float a=abs(p.x)-35.6;
-	float b=p.y+side*.4;
-	float middle=-1.16-.133*a;
-	float upper=1.-smoothstep(middle-.45,middle+.35,b);
-	float gap=clamp(1.-.00319*a*a,.0,1.);
-	float taper=1.-smoothstep(9.56,14.4,abs(a));
-	float hold=taper*(1.-smoothstep(3.6,10.8,abs(b-middle)));
-	float roll=closed_eye(clock,side);
-	float intent=clamp(.37*sin(.93*clock)+.59*sin(portrait*2.38+side*.57),-1.,1.);
-	float up=-(1.17-.68*intent);
-	float down=1.34-.26*intent;
-	float rise=mix(down,up,upper)*hold;
-	float travel=gap*(5.21+down-up-.25);
-	float close=mix(-1.08,travel,upper);
-	float margin=smoothstep(4.,10.,a)*(1.-smoothstep(10.,14.,a));
-	float reading=page_focus*(1.-roll)*mix(.33,2.58,upper)*gap;
-	float shift=rise+reading*hold+roll*(close+margin*(1.74*upper-.47))*hold;
-	float protrude=hold*(.31+(2.17+.67*margin)*roll+.28*upper);
-	float width=side*.191*a*(1.-smoothstep(10.,22.,abs(a)))*(1.-smoothstep(3.6,11.,abs(b-middle)));
-	return vec3(width,shift,protrude);
-}
+#include "res://code/people/eyes.gdshaderinc"
 
 // [FICTIONAL] The free ends bend about a horizontal axis. Turn the cloth
 // frame through the same arc to keep the contact highlight on the fold.
@@ -129,17 +72,31 @@ void vertex() {
 	}
 	orbit=UV2*256.-vec2(128.,77.);
 	globe=step(1.1,UV.x);
+	fringe=vec2(.0);
 	if (UV2.x > .04 && COLOR.a > .0) {
-		if (globe>.5) {
-			float seal=closed_eye(field_time+cadence.x,sign(orbit.x));
-			VERTEX+=head_vector(vec3(.0,.0,.00068*seal));
-		} else if (abs(abs(orbit.x)-35.6)<22. && abs(orbit.y)<14.) {
-			vec3 offset=lid_motion(orbit,field_time+cadence.x);
-			orbit+=offset.xy;
-			VERTEX+=head_vector(-offset)*.000929;
+		if (globe>.5 || pattern.w>11.8) {
+			float clock=field_time+cadence.x;
+			float seal=pressure(clock,sign(orbit.x));
+			if (globe>.5) {
+				VERTEX+=head_vector(vec3(.0,.0,.00152*seal*seal));
+			} else {
+				// Both endpoints are in the same bind chart as the skin.
+				// Down in this chart is negative local Y. The head bone
+				// turns the whole delta, including the projecting lash.
+				float hair=float(pattern.w<13.8);
+				fringe.x=hair*(pattern.w<12.8 ? 1. : -1.);
+				fringe.y=(1.-hair)*clamp(1.-(pattern.w-14.)/.85,.0,1.);
+				vec3 offset=pattern.xyz*seal;
+				orbit+=offset.xy;
+				VERTEX-=head_vector(offset)*.000915;
+				vec3 axis=head_vector(vec3(1.,.0,.0))*offset.y*(-.044);
+				NORMAL=bent_frame(NORMAL,axis,1.,.5);
+				TANGENT=bent_frame(TANGENT,axis,1.,.5);
+				BINORMAL=bent_frame(BINORMAL,axis,1.,.5);
+			}
 		}
 		float contour = textureLod(portraits, face_uv(UV2), 0.).a;
-		VERTEX += NORMAL * (COLOR.a * (contour * 255. - 128.) / 16000.);
+		VERTEX += NORMAL * (COLOR.a * (contour * 255. - 128.) / 16000.)*(1.-abs(fringe.x));
 		// Release the jaw with the exhale, below the upper lip. The shell
 		// and headgear carry no portrait coordinates and remain rigid.
 		float breath = (field_time + cadence.x) * (1.26 + cadence.y*4.4);
@@ -154,72 +111,6 @@ void vertex() {
 	vec2 stain = UV2.y>.5 ? water_marks.xz : water_marks.yw;
 	wet_edge = elevation-stain.x;
 	damp = step(.001,stain.x)*(1.-smoothstep(3.,21.,field_time-stain.y));
-}
-
-// [FICTIONAL] Local iris pigment and lashes. Light is reflected through
-// ALBEDO, so even the catchlight goes dark in an unlit room.
-vec3 expression(vec3 base, vec2 p, float clock, float span, float view_x, inout float gloss) {
-	float side=sign(p.x);
-	float a=abs(p.x)-35.6;
-	float b=p.y+side*.4;
-	float shut=closed_eye(clock,side);
-	float first=mod(clock*(.83+1.8*cadence.y),12.8);
-	float lid=clamp(1.-a*a*.0059,.0,1.);
-	float intent=clamp(.37*sin(.93*clock)+.59*sin(portrait*2.38+side*.57),-1.,1.);
-	float down=mix(2.66-.23*intent,1.48,shut);
-	float low=(down+.33*page_focus*(1.-shut))*lid-.113*a;
-	float high=mix((-4.77+.56*intent+2.58*page_focus)*lid-.12*a,low-.14,shut);
-	float rim=1.-smoothstep(11.,15.1,abs(a));
-	float arc=b-high;
-	float underside=b-low;
-	float tear=1.-smoothstep(.115,.62+span*.37,abs(underside+.05));
-	float crease=1.-smoothstep(.16,1.38+span*.33,abs(arc+3.21));
-	float lash=1.-smoothstep(.24,1.62+span*.28,abs(arc+.17));
-	float corner=1.-smoothstep(.42,3.961,length(vec2(a+11.29,b-.52)));
-	if(globe<.5){
-		float pad=smoothstep(-3.4,-1.51,arc)*(1.-smoothstep(-1.57,-.16,arc));
-		float thread=smoothstep(.06,.86,sin(a*4.7+arc*.86+sin(a*1.76)));
-		float fine=thread*pad*(1.-smoothstep(.38,.87,span))*.16;
-		float lower=1.-smoothstep(.32,1.91,abs(underside-.78));
-		base*=1.+rim*(.111*pad-.36*crease*(1.-shut)-.21*tear-.66*lash-fine+.14*lower);
-		base+=vec3(.027,.012,.01)*rim*lower*(1.-shut);
-		gloss=.21*tear*rim*(1.-shut);
-		base=mix(base,vec3(.188,.069,.061),corner*.62);
-		return base;
-	}
-	vec2 look=fixation(first,clock);
-	// The map reader follows a line, then lifts his eyes before his chin.
-	look=mix(look,vec2(sin(clock*2.87)*1.36,3.26-.23*cos(clock*5.21)),page_focus);
-	vec2 q=vec2(a*side,b)-look+vec2(side*.29,.44);
-	float r=length(q);
-	float angle=atan(q.y,q.x+.0001);
-	float pupil=2.068+.161*sin(portrait*1.32)+.072*sin(clock*.921);
-	float wave=angle*21.+portrait*7.8+.6*sin(angle*6.+r*.73);
-	float spoke=sin(wave)+.54*cos(2.36*wave-.16*r)+.43*sin(5.*wave+side);
-	float fibers=1.+spoke*.16*(1.-smoothstep(.221,.89,span));
-	float core=1.-smoothstep(2.62,4.33,r);
-	float band=smoothstep(2.48,3.93,r)*(1.-smoothstep(3.94,5.58,r));
-	vec3 iris=iris_dye*fibers*(.38+.48*band+.27*smoothstep(-1.,3.6,q.y));
-	iris=mix(iris,iris*vec3(.93,.67,.41)+vec3(.038,.012,.004),core);
-	iris*=1.-.76*smoothstep(4.49,5.42,r);
-	iris=mix(vec3(.0033,.0026,.0024),iris,smoothstep(pupil-span,pupil+span,r));
-	float angle_fade=smoothstep(4.,13.8,abs(a));
-	vec3 white=mix(vec3(.52,.486,.457),vec3(.207,.137,.124),angle_fade);
-	white+=vec3(.023,.014,.018)*sin(q.y*2.+a*.52)*angle_fade;
-	vec3 eye=mix(iris,white,smoothstep(5.57-span,5.66+span,r));
-	eye=mix(eye,vec3(.224,.083,.064),corner*.86);
-	float shade=(.36+.55*smoothstep(.22,4.28,arc))*(.65+.35*smoothstep(-.06,1.46,-underside));
-	eye*=shade;
-	vec2 glint=q-vec2(-1.71+view_x*1.39,-1.22);
-	float point=1.-smoothstep(.128,.758+span*.31,length(glint));
-	float sky_arc=length((glint+vec2(-.54,.18))*vec2(.348,1.21));
-	float sheen=1.-smoothstep(.08,1.03+span*.27,sky_arc);
-	eye+=vec3(.63,.68,.72)*(.96*point+.214*sheen)*smoothstep(.17,1.62,arc);
-	eye+=vec3(.12,.116,.108)*tear*(.49+.41*sin(1.72*a));
-	// Soften only the corner against the pink return of the lid.
-	eye=mix(eye,base*.67,smoothstep(10.,12.7,abs(a))*.79);
-	gloss=.92;
-	return mix(eye,base*.42,smoothstep(.79,.99,shut))*(1.-.38*rim*lash);
 }
 
 void fragment() {
@@ -248,10 +139,13 @@ void fragment() {
 			vec3 under = textureLod(portraits,face_uv(vec2(.75,.13)),4.).rgb;
 			pigment = mix(under*.82,pigment,COLOR.a);
 		}
+		if (COLOR.a>.8 && globe<.5 && abs(fringe.x)<.5 && -VERTEX.z<5.13) {
+			skin_detail(p,uv,-VERTEX.z,1.-COLOR.a,pigment,relief);
+		}
 		float cornea = 0.;
-		float span = clamp(.56*fwidth(p.x),.21,1.81);
+		float span=clamp(.511*max(fwidth(p.x),fwidth(p.y)),.041,1.81);
 		if (COLOR.a > .8 && abs(abs(p.x)-35.3)<17. && abs(p.y)<13.) {
-			pigment = expression(pigment,orbit,clock,span,dot(VIEW,TANGENT),cornea);
+			pigment=expression(pigment,orbit,clock,span,vec2(dot(VIEW,TANGENT),dot(VIEW,BINORMAL)),cornea);
 		}
 		// [FICTIONAL] Perspiration follows sustained motion and dries gradually.
 		// Broken glints appear at the temple, bridge and under the brim.
@@ -262,7 +156,7 @@ void fragment() {
 		// Stop at the tear line, dry whiskers, cloth and the distant LOD.
 		float distance_m = max(.3, -VERTEX.z);
 		float tissue = (1.-cornea)*(1.-.76*smoothstep(.68,.82,relief.z));
-		float radius = .24 * abs(PROJECTION_MATRIX[1][1])/distance_m;
+		float radius = .199 * abs(PROJECTION_MATRIX[1][1])/distance_m;
 		SSS_STRENGTH = min(.95,radius)*tissue*(1.-smoothstep(11.,17.,distance_m));
 		NORMAL_MAP = vec3(relief.xy,1.);
 		NORMAL_MAP_DEPTH = COLOR.a*(1.-cornea);
@@ -273,6 +167,23 @@ void fragment() {
 		SPECULAR = mix(.285+exposure*.061,.167,cornea)+.266*beads;
 		METALLIC = 0.;
 		RIM = 0.;
+		// The tightly rolled return of the lid is hidden beneath the lashes.
+		float contact=smoothstep(.84,.991,fringe.y);
+		ROUGHNESS=mix(ROUGHNESS,.869,contact);
+		SPECULAR*=1.-.948*contact;
+		ALBEDO*=1.-.37*contact;
+		SSS_STRENGTH*=1.-.72*contact;
+		if (abs(fringe.x)>.5) {
+			float f=fract(pattern.w)/.38;
+			ALBEDO=vec3(.069,.042,.026)*(.798+f*.997)*(.57+.43*COLOR.rgb);
+			ALBEDO*=fringe.x<.0 ? 1.374 : 1.;
+			SSS_STRENGTH=0.;
+			NORMAL_MAP_DEPTH=0.;
+			ALBEDO=mix(ALBEDO,pigment,min(.51,.072+.374*f+.14*smoothstep(.58,2.34,-VERTEX.z)));
+			NORMAL=normalize(mix(NORMAL,VIEW,.714));
+			ROUGHNESS=.84;
+			SPECULAR=.045;
+		}
 	} else {
 		SSS_STRENGTH = 0.;
 		vec3 cloth = texture(print_map,UV).rgb*dye;

@@ -196,6 +196,11 @@ def main():
     details+='stitch pocket return rest slider lash straps piping face'.split()
     inspect_movie('packs',[],{'load':324},details,(1920,1080))
     print('PASS nine pack comparisons, nine alternate angles and all four paces and views')
+    paired='lashes glance lower seal corner portrait cast12 cast22 cast33'.split()
+    details=[view+'-'+era for view in paired for era in ('old','new')]
+    details+='brow look away open edge rise profile jaw cast14 cast20 cast34'.split()
+    inspect_movie('faces',[],{'gaze':300},details,(1920,1080))
+    print('PASS nine portrait comparisons, eleven additional views and four moving chapters')
     import wave
     import struct
     sound=set()
@@ -302,6 +307,16 @@ def main():
             assert 'commons.wikimedia.org/wiki/File:' in attribution
             assert ('creativecommons.org/' in attribution or 'public domain' in attribution)
     print('PASS nineteen cloth and fastener photos and a walking clip')
+    gaze=ROOT/'reference/gaze'
+    record=(gaze/'SOURCES.txt').read_text(encoding='utf-8')
+    for name in ('above anterior beard brown chin cornea frontal green light macro right stubble '
+                 'tear week window blink rolling glance').split():
+        filename=name+('.webm' if name in ('blink','rolling','glance') else '.jpg')
+        attribution=record.split('\n'+filename+'\n',1)[1].split('\n\n')[0]
+        assert hashlib.sha256((gaze/filename).read_bytes()).hexdigest() in attribution
+        assert 'commons.wikimedia.org/wiki/File:' in attribution
+        assert 'creativecommons.org/' in attribution or 'public domain' in attribution
+    print('PASS fifteen facial detail photos and three movement clips')
     masonry=ROOT/'reference/masonry'
     record=(masonry/'SOURCES.txt').read_text(encoding='utf-8')
     for name in ('rebar.jpg','aggregate.jpg','timber.jpg','wire.jpg'):

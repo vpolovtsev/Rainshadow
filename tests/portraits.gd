@@ -55,7 +55,7 @@ func _domes(a):
 		inside[side]+=1
 		mid[side]+=arrays[Mesh.ARRAY_VERTEX][i]
 	for i in 2:
-		if inside[i]!=169: return false
+		if inside[i]!=529: return false
 		mid[i]/=inside[i]
 	return absf((mid[0]+mid[1]).y*.5-a.EYE_LINE.y)<.0002 and absf(mid[0].distance_to(mid[1])-.06515)<.0003
 
@@ -113,7 +113,7 @@ func exercise():
 			for a in group.members: reset=reset and a.visible and a.effort>.0
 			group.free()
 	expect(bound and actors==80 and people.fabrics.size()==80,"each cast member has its own cloth and skin material in every wardrobe")
-	expect(correct,"two separately tagged corneas with 169 vertices each in all four imports")
+	expect(correct,"two separately tagged corneas with 529 vertices each in all four imports")
 	expect(motion and poses==3840,"%d poses keep eyelids and camera reference on the moving head, including the map reader"%poses)
 	expect(reset,"isolated group keeps moving, freeze stops exertion and rest cools it")
 	print("END failures=",failures)

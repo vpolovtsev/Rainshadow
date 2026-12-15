@@ -1036,7 +1036,9 @@ func _portrait_controls(s):
 	check(s.member_index==0,"next wraps to the first member")
 	await _orbit_lens(Vector2(-33,9))
 	for j in 8: await click(view*.5,MOUSE_BUTTON_WHEEL_UP)
-	check(game.camera.range_m>=.52 and game.camera.range_m<.57,"portrait close zoom limit")
+	check(is_equal_approx(game.camera.range_m,.323),"portrait close zoom limit")
+	await click(view*.5,MOUSE_BUTTON_WHEEL_DOWN)
+	check(is_equal_approx(game.camera.range_m,.323/.86),"portrait wheel reverses at the limit")
 	await key(KEY_C)
 	var reset=s.member_index==-1 and group.featured==-1 and is_equal_approx(whole,game.camera.range_m)
 	for body in group.members: reset=reset and body.visible
@@ -1668,6 +1670,9 @@ func _earth_study(s):
 # [FICTIONAL] Exercise the actual pace and orbit controls. These images show
 # the same formation that the player can inspect from deployment.
 func _stride():
+	if "--faces" in args:
+		await preload("res://code/inspection/portrait.gd").new().run(self)
+		return
 	if "--packs" in args:
 		await preload("res://code/inspection/luggage.gd").new().run(self)
 		return

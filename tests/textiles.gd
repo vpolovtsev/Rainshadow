@@ -40,6 +40,8 @@ func _costume(key:String,builder:bool):
 		if hand:
 			counts[int(p.x>0.)]+=1
 			bound=bound.expand(uvw)
+		elif kind>=11.99 and kind<=14.851:
+			valid=valid and arrays[Mesh.ARRAY_TEX_UV2][i].x>.04 and uvw.length()<=18.
 		else:
 			var pocket=not builder and kind>=7.99 and kind<=11.001 and absf(kind-roundf(kind))<.001
 			valid=valid and (pocket or absf(kind-3.)<.001)

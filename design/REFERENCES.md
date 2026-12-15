@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Portraits.** [Fifteen photographs and three clips](../reference/gaze/SOURCES.txt) show different iris patterns, a closing lid, eye movements, reflections and the direction of short stubble. [Watch the blink](atlas/faces/gaze.mp4), [compare the faces](atlas/faces.html) or [review the study times](PORTRAITS.md).
+
 **[FICTIONAL] On foot.** [Nineteen photographs and a walking clip](../reference/luggage/SOURCES.txt) show pocket folds, bundled covers, fasteners and loose webbing. [Compare the three sizes](atlas/packs.html), [watch the change of pace](atlas/packs/load.mp4) or [find the reference times](PACKS.md).
 
 **[FICTIONAL] Crossings and road damage.** [Seventeen street photographs and two aerial surveys](../reference/paving/SOURCES.txt) cover the sloping sidewalk, road paint, iron fittings, tilted slabs and projecting asphalt. [Compare the frames](atlas/corners.html) and [see the footage times and material notes](CORNERS.md).

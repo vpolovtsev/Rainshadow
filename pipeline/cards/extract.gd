@@ -3,6 +3,7 @@ extends SceneTree
 # Offline only, including vehicle suspension, body skin and carried props.
 const Match = preload("res://code/match.gd")
 const Book = preload("res://code/book.gd")
+const People = preload("res://code/people.gd")
 const OUT = "res://.work/cards/"
 var output
 var parts
@@ -49,6 +50,9 @@ func _bind(mesh,node,idx,pose,category,texture="",tone=Color.WHITE,face=0):
 			data.weights=_add(a[Mesh.ARRAY_WEIGHTS])
 		cache[id]=data
 	var part = cache[id].duplicate()
+	if category=="cloth":
+		var dye=People.IRIS[face]
+		part.iris=[dye.x,dye.y,dye.z]
 	if node and node.has_meta(&"loose_index"):
 		var pivot=mesh.get_meta(&"pivot")
 		part.loose=node.get_meta(&"loose_index")

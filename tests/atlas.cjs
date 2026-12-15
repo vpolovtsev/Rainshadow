@@ -466,13 +466,20 @@ const {pathToFileURL}=require('node:url')
    await page.waitForFunction(()=>document.querySelector('#crew').paused)
    console.log('PASS four 4K workwear comparisons, eight close angles, native detail and all three reel chapters')
   }
-  for(const folder of ['streets','corners','packs']){
+  for(const folder of ['streets','corners','packs','faces']){
    await page.setViewportSize({width:1366,height:850})
    await page.locator(`footer a[href="${folder}.html"]`).click()
    await page.waitForURL(`**/${folder}.html`,{waitUntil:'load'})
    const streets=folder==='streets'
    const foot=folder==='packs'
-   const scenes=foot?[
+   const faces=folder==='faces'
+   const scenes=faces?[
+    ['lashes-old','lashes-new','brow','look'],['glance-old','glance-new','away'],
+    ['lower-old','lower-new','open'],['seal-old','seal-new','edge','rise'],
+    ['corner-old','corner-new','profile'],['portrait-old','portrait-new','jaw'],
+    ['cast12-old','cast12-new','cast14'],['cast22-old','cast22-new','cast20'],
+    ['cast33-old','cast33-new','cast34']
+   ]:foot?[
     ['day-old','day-new','stitch','pocket'],['haul-old','haul-new'],
     ['roll-old','roll-new','return'],['run-old','run-new','rest'],
     ['long0-old','long0-new','slider'],['long1-old','long1-new','lash'],
@@ -490,7 +497,7 @@ const {pathToFileURL}=require('node:url')
     ['chips-old','chips-new','lip','binder'],['joint-old','joint-new','slab'],
     ['twice-old','twice-new'],['cut-old','cut-new'],['along-new','wet']
    ]
-   const chapters=foot?[0,3.4,5.8,7.8]:streets?[0,3.9,8.53333]:[0,1,3.966667]
+   const chapters=faces?[0,3.6,6,7.8]:foot?[0,3.4,5.8,7.8]:streets?[0,3.9,8.53333]:[0,1,3.966667]
    assert.equal(await page.locator('#scenes button').count(),scenes.length)
    const picture=async(id,key,link)=>{
     const image=page.locator('#'+id)
@@ -526,8 +533,8 @@ const {pathToFileURL}=require('node:url')
    }
    for(const [width,height] of [[360,812],[820,1100],[1366,850],[3840,2160]]){
     await page.setViewportSize({width,height})
-    const detailIndex=foot?0:streets?1:10
-    for(const i of foot?[4,0,8]:streets?[0,1,7]:[0,10,14]){
+    const detailIndex=foot||faces?0:streets?1:10
+    for(const i of foot||faces?[4,0,8]:streets?[0,1,7]:[0,10,14]){
      await page.locator('#scenes button').nth(i).click()
      if(i===detailIndex){
       await nav.nth(streets?6:4).click()
@@ -541,7 +548,7 @@ const {pathToFileURL}=require('node:url')
    await page.locator('#reel summary').click()
    const movie=page.locator('#release')
    await page.waitForFunction(()=>document.querySelector('#release').readyState>=1)
-   assert.deepEqual(await movie.evaluate(el=>[el.videoWidth,el.videoHeight,Math.round(30*el.duration)]),[1920,1080,foot?324:streets?379:254])
+   assert.deepEqual(await movie.evaluate(el=>[el.videoWidth,el.videoHeight,Math.round(30*el.duration)]),[1920,1080,faces?300:foot?324:streets?379:254])
    for(const [i,time] of chapters.entries()){
     await page.locator('#clips button').nth(i).click()
     await page.waitForFunction(t=>{
