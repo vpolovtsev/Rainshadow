@@ -4,11 +4,13 @@ const frame=get('frame'),split=get('split'),screenShot=get('screen'),hybrid=get(
 let active=0,mode=0,peek=false
 function compare(){
  const i=peek?1:mode
- frame.className=['split','screen','hybrid','diff'][i]
+ const photo=typeof closeView==='function'&&closeView(i)
+ frame.className=photo?'photo':['split','screen','hybrid','diff'][i]
  frame.style.setProperty('--edge',split.value+'%')
  split.hidden=i!==0
- get('readout').textContent=i===0?split.value+'%':i===3?'Absolute difference ×4':modes[i]
+ get('readout').textContent=i===0?split.value+'%':i===3&&!photo?'Absolute difference ×4':modes[i]
  for(const [index,b] of [...nav.children].entries())b.setAttribute('aria-pressed',index===i)
+ frame.dispatchEvent(new Event('viewchange'))
 }
 function show(i){
  active=i

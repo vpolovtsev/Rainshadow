@@ -48,6 +48,14 @@ func fit(actor,design:int,faction:int):
 		accessories[1].set_instance_shader_parameter(&"pigment",bib)
 		kit = "toolbox" if design==LABOURER else ("timber" if style==0 else "mallet")
 		if design==RECEIVER: kit="rigging_vest"
+		# Only the bench worker keeps this tool in hand. The same rig is
+		# shared by the carrier, the hoist receiver and workers in transit.
+		if kit=="timber":
+			actor.short_walk=true
+			job.shape=actor.body.find_blend_shape_by_name(&"TimberGrip")
+		if kit=="mallet":
+			var grip=actor.body.find_blend_shape_by_name(&"BenchGrip")
+			if grip>=0: actor.body.set_blend_shape_value(grip,1.)
 	elif design==PORTER: kit="sack%d"%style
 	elif design==10 and style==0:
 		kit = "folio"

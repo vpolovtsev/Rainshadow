@@ -3,7 +3,7 @@ from math import pi, sin, cos, tau
 import numpy as np
 
 from fieldkit import (Batch, rgb, ZINC, BLACK, ORANGE, STEEL, SHALE,
-                      CANVAS, TAPE, SHELL, BIB, CREAM, PAINT)
+                      CANVAS, TAPE, SHELL, BIB, CREAM, PAINT, SEAM)
 from drape import cloth_grid
 
 
@@ -100,6 +100,36 @@ def cut(a,rear,us,heights,lift,colour,kind):
     a.mark(kind)
 
 
+def seam(a,path,across,normal,dye):
+    # Two turned edges with a centre ridge. Record distance along the seam
+    # so each stitch keeps its length around a bend and across a UV split.
+    path=np.array(path)
+    def unit(v):
+        return v/np.maximum(np.linalg.norm(v,axis=1,keepdims=True),1.e-10)
+    n=unit(np.array(normal))
+    edge=unit(np.array(across))
+    row=path[:,None,:]+edge[:,None,:]*np.array([-.00084,.0,.00084])[None,:,None]
+    row+=n[:,None,:]*np.array([.00019,.00058,.00019])[None,:,None]
+    if np.dot(np.cross(row[1,0]-row[0,0],row[0,1]-row[0,0]),n[0])<0:
+        row=row[:,::-1]
+    cloth_grid(a,row,dye,1.)
+    a.mark(SEAM)
+    lengths=np.r_[0.,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]
+    a.tags[-1][:,1]=np.repeat(lengths,3)
+
+
+def topstitch(a,path,columns,dye):
+    # Follow the curved shoulder bridge or the bound edge of a pocket.
+    for k in columns:
+        track=path[:,k].copy()
+        edge=path[:,k+1]-path[:,k-1]
+        normal=np.cross(np.gradient(track,axis=0),edge)
+        radial=track*np.array([1.,.0,1.])
+        radial[:,1]=np.maximum(.0,track[:,1]-.21)
+        normal*=np.sign(np.sum(normal*radial,axis=1))[:,None]
+        seam(a,track,edge,normal,dye)
+
+
 def strap(a,side):
     # Uninterrupted shoulder return from bib to yoke. Extend the tape
     # down the front in a separate strip to keep a crisp bound edge.
@@ -125,6 +155,7 @@ def strap(a,side):
         points=path[:,k:l+1]
         cloth_grid(a,points[:,::side,:],dye,1.)
         a.mark(tag)
+    topstitch(a,path,[2,10],rgb('ffba69'))
 
 
 def pocket(a,side):
@@ -143,6 +174,8 @@ def pocket(a,side):
         rows.append(pts)
     cloth_grid(a,np.array(rows)[:,::side,:],FLAME*.71,1.)
     a.mark(BIB)
+    topstitch(a,np.array(rows),[1,13],rgb('ea9a51'))
+    topstitch(a,np.array(rows).transpose(1,0,2),[1,6],rgb('eb923d'))
     for u in (x[0],x[-1]):
         for i in range(7):
             j=0 if u==x[0] else -1
@@ -172,6 +205,10 @@ def vest():
             for delta,h,finish,colour in [(-.005,.005,CANVAS,BIND),(0.,.041,TAPE,TARNISH),
                                            (.041,.005,CANVAS,BIND)]:
                 cut(a,rear,u,np.linspace(y+delta,y+delta+h,5),.004,colour,finish)
+            # Stitch both hems to the orange shell, just off the tape.
+            for h in (y-.002,y+.043):
+                stripe=np.array([[cloth(x,h+off,rear,.004) for off in (-.002,.0,.002)] for x in u])
+                topstitch(a,stripe,[1],rgb('db8558'))
         for y in [-.207,.208]:
             cut(a,rear,u,[y,y+.007,y+.012],.0043,BIND,CANVAS)
         for side in (-1,1):
@@ -184,6 +221,9 @@ def vest():
     y=np.linspace(-.2,.213,35)
     cut(a,False,[-.05,-.024,.024,.05],y,.009,BIND,CANVAS)
     cut(a,False,[-.025,.0,.025],y,.013,DARK,CANVAS)
+    for s in (-1.,1.):
+        bound=np.array([[cloth(u*s,h,False,.009) for u in (.031,.038,.046)] for h in y])
+        topstitch(a,bound,[1],rgb('e07847'))
     for h in np.linspace(-.184,.153,38):
         p=cloth(.0,h,False,.016)
         a.face([p+[-.004,.0,.0],p+[-.004,.002,.0],p+[.004,.002,.0],p+[.004,.0,.0]],STEEL)

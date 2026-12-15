@@ -1,6 +1,7 @@
 extends RefCounted
 # [FICTIONAL] Presentation rig, movement and surface response use game values.
 
+const Weave=preload("res://code/people/weave.gd")
 const Walker = preload("res://code/people/walker.gd")
 const DIRECTORY = "res://assets/units/people/"
 const FIVE = [Vector2(.01,-.94), Vector2(-1.11,-.52), Vector2(1.16,.05), Vector2(-.81,.71), Vector2(.39,1.06)]
@@ -42,6 +43,8 @@ func cloth(faction: int, shade: int) -> ShaderMaterial:
 	if not fabrics.has(index):
 		var m = ShaderMaterial.new()
 		m.shader = preload("res://code/people/cloth.gdshader")
+		m.set_shader_parameter("gloves",Weave.pattern("gloves"))
+		m.set_shader_parameter("twill",Weave.pattern("twill"))
 		m.set_shader_parameter("print_map", load(DIRECTORY+"cloth_%d.png" % faction))
 		m.set_shader_parameter("fibres", preload("res://assets/units/people/fibre.png"))
 		m.set_shader_parameter("finish", preload("res://assets/units/people/finish.png"))

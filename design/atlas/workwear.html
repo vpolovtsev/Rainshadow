@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<!-- [FICTIONAL] Workwear and gestures in the two Windows builds. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Hands and clothing</title>
+<link rel="stylesheet" href="comparison.css">
+<style>
+.photo #images,figure:not(.photo) #macro{visibility:hidden}
+nav button:nth-child(4){margin-left:8px}
+nav button:nth-child(n+4){border-bottom-color:var(--rust)}
+.credit strong{color:#e5e9df}
+details{margin-top:16px;border-top:1px solid var(--rule);padding-top:12px}
+summary{cursor:pointer;color:var(--mint);font-size:18px}
+summary:focus-visible{outline:2px solid var(--rust)}
+#clips{margin:12px 0;display:flex;gap:4px;flex-wrap:wrap}
+#clips button{font-size:15px;flex:auto}
+video{display:block;aspect-ratio:16/9;width:100%;background:#071012}
+@media(max-width:570px){nav button{flex-grow:1}nav button:nth-child(4){margin-left:0}}
+</style>
+<link rel="stylesheet" href="native.css">
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Hands and clothing</h1></div><span class="meta">High &nbsp; · &nbsp; Seed 17091 &nbsp; · &nbsp; 3840 × 2160</span></header>
+<main>
+<section>
+<nav aria-label="View mode"></nav>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<img id="macro" alt="">
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Current</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+<div class="help">
+<button id="zoom" aria-pressed="false">See detail</button>
+<div id="map" hidden role="group" tabindex="0" aria-label="Image navigator. Drag or use the arrow keys to move the crop."><img alt="" draggable="false"><span id="bounds"></span></div>
+<p id="hint">Drag the divider to compare. Double-click an area to inspect it at one image pixel per CSS pixel.</p>
+</div>
+<details id="reel">
+<summary>Watch the crew &nbsp; · &nbsp; 24.6 s, silent</summary>
+<div id="clips"><button data-time="0">Bench &nbsp; 0:00</button><button data-time="4.2">Delivery &nbsp; 0:04</button><button data-time="12.4">Hoist &nbsp; 0:12</button></div>
+<video id="crew" controls preload="metadata" playsinline aria-label="The carpenter at the workbench, the carrier and a worker climbing to receive a delivery" src="workwear/crew.mp4"></video>
+</details>
+</section>
+<aside>
+<div id="scenes" aria-label="Views"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit"><strong>In the game</strong> &nbsp; F4 → Structures → Motor pool. Press J for the bench or B for the carrier. H moves in to the hands. Hold the pose with Space and drag around the work.</p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener">Earlier ↗</a> &nbsp; <a id="rightFile" target="_blank" rel="noopener">Current ↗</a> &nbsp; <a id="photoFile" target="_blank" rel="noopener">Hands ↗</a></p>
+</aside>
+</main>
+<footer><p>1–4 View &nbsp; · &nbsp; B Earlier &nbsp; · &nbsp; H Close angles &nbsp; · &nbsp; Z Detail</p><a href="joinery.html">Work crews in motion</a><a href="optics.html">Camera lenses</a><a href="index.html">Landscapes</a><a href="../JOINERY.md">Sources and measurements</a></footer>
+<script>
+const folder='workwear',files=['old','new'],modes=['Split','Earlier','Current','Hands','Reverse']
+const views=[
+ ['seat','Contact','At the bench','Check the cuff where the sleeve bends and the glove on the handle. Both versions use Clear on the same workbench.',.413,.623],
+ ['stroke','Lift','The back of the glove','Follow the raised tool from the metal collar to the heel of the handle. Look at the shape of the thumb and the stitching on the vest.',.45,.474],
+ ['walk','Carry','Across the site','The carrier has a new walking pace. The camera follows the same worker at the same time in the cycle. Use Reverse to see the fingers supporting the load.',.501,.547],
+ ['place','Transfer','Setting down the plank','The board now rests on a pair of blocks. Look into the gap beneath the timber where the hands slide out.',.483,.527]
+]
+const angles=[
+ [['settled','Thumb around the handle','See how the wood meets the fingers and how the metal head sits against the first nail.',.39,.464],['crown','Over the shoulder','Follow the grain along the handle, past the collar and over to the four nail heads.',.565,.51]],
+ [['under','Inside the grip','Each fingertip curves back around the ash. The folded cuff and the vest use the same woven cloth field.',.456,.533],['top','The crown of the hammer','The end of the ash and a small metal wedge sit inside the head. Follow the stitch line over the pocket.',.492,.451]],
+ [['lifted','Both thumbs up top','The fingertips tuck into the gap before lifting the board. The two gloves share the weight as the worker turns.',.492,.492],['shelf','The supporting fingers','Look up from below. The fingertips follow the lower face while the thumbs press down on the upper face.',.493,.516]],
+ [['seat-board','Across the trestle','One worker steadies the arriving piece. The second works on the far side of the bench.',.435,.456],['empty','After release','The gloves open again as the worker withdraws both hands, leaving the plank on the two supports.',.424,.442]]
+]
+const section=i=>(i<2?'Workbench':'Delivery')+' · Clear'
+const fileFor=(id,key)=>key==='old'?'optics/'+id+'-clear.webp':folder+'/'+id+'-new.webp'
+function closeView(i){
+ const solo=i>=3
+ const [key,title,note]=solo?angles[active][i-3]:views[active].filter((_,k)=>k!==1)
+ const photo=angles[active][i===4?1:0]
+ const url=folder+'/'+photo[0]+'.webp'
+ const link=get('photoFile')
+ link.href=url
+ link.textContent=(i===4?'Reverse':'Hands')+' ↗'
+ if(solo){
+  get('macro').src=url
+  get('macro').alt=title
+ }
+ get('title').textContent=title
+ get('note').textContent=note
+ return solo
+}
+document.addEventListener('keydown',e=>{
+ if(e.code!=='KeyH'||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return
+ mode=mode===3?4:mode===4?0:3
+ peek=false
+ compare()
+})
+</script>
+<script src="comparison.js"></script>
+<script src="native.js"></script>
+<script>
+const reel=get('reel'),crew=get('crew')
+reel.addEventListener('toggle',()=>{if(!reel.open)crew.pause()})
+for(const chapter of get('clips').children)chapter.onclick=()=>{
+ crew.currentTime=Number(chapter.dataset.time)
+ crew.play().catch(()=>crew.focus())
+}
+</script>
+</html>

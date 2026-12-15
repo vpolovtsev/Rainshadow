@@ -1,5 +1,7 @@
 Rainshadow · light and camera
 
+Thirteen cloth, glove and cut wood photographs are credited in reference/workwear/SOURCES.txt. They guide the shape and shading of the original surfaces. The base timber scan is credited in reference/hamlet/SOURCES.txt.
+
 The work crews use the character sources credited in reference/people/SOURCES.txt with separate garments, accessories, safety mesh and bench tools. Ten site and woodworking studies are credited in reference/joinery/SOURCES.txt. Reference footage 757652 appears in reference/aftermath/SOURCES.txt. New sound edits use the wood, metal and chain masters in reference/atmos/SOURCES.txt.
 
 Nine verge, leaf and grass studies are credited at reference/understory/SOURCES.txt. The plants in the game combine original procedural growth with the existing scans credited at reference/growth/SOURCES.txt.

@@ -4,6 +4,7 @@ extends Node3D
 const Book=preload("res://code/book.gd")
 const Passage=preload("res://code/hamlet/passage.gd")
 const Rooms=preload("res://code/sim/quarters.gd")
+const Joinery=preload("res://code/people/joinery.gd")
 const Hoist=preload("res://code/hamlet/hoist.gd")
 const Bags=preload("res://code/hamlet/quarters.gd")
 const WIDE=[34.,29.,32.,35.,21.,18.,7.,14.,11.]
@@ -209,6 +210,57 @@ func frame_range():
 	if phase==3: return [12.4,10.9,13.8,15.1][order]
 	return 8.3 if order<5 else 5.8
 
+# [FICTIONAL] In the closest crew view the lens rides with the working
+# hand. The load mesh can be hidden after release, so the hand itself is
+# the persistent point to follow. The bench tool remains visible.
+func close_crew() -> bool:
+	return detail_camera and phase in [BENCH,CARRY] and piece.worksite!=null
+
+func hands_at(distance_m:float) -> Vector3:
+	var base=mark()
+	if not close_crew() or distance_m>=2.54: return base
+	var who=piece.worksite.crew.members[1 if phase==BENCH else 0]
+	var anchor=who.rig.global_transform*who.rig.get_bone_global_pose(who.bones[11])
+	if phase==BENCH:
+		var chest=who.rig.global_transform*who.rig.get_bone_global_pose(who.bones[2])
+		anchor=chest*who.gear.model.transform
+		var centre=anchor*Vector3(.0,.065,-.012)
+		return base.lerp(centre,1.-smoothstep(1.38,2.54,distance_m))
+	var patch=Joinery.FRAMES[1].inverse()*(Joinery.PATCH[1]-Joinery.PALMS[1])
+	var centre=anchor*(patch*.83)
+	return base.lerp(centre,1.-smoothstep(1.43,2.54,distance_m))
+
+func carry_turn(distance_m:float) -> float:
+	if phase!=CARRY or not close_crew() or distance_m>=2.54: return .0
+	# From the rack the side camera sees only the elbow. Cross the
+	# shoulder at a fixed offset from the chest as the carrier turns.
+	# Keep the angle unwrapped during zoom, including the empty return.
+	var who=piece.worksite.crew.members[0]
+	var turn=angle_difference(subject.yaw+PI,who.heading)
+	return (turn-2.724)*(1.-smoothstep(1.43,2.54,distance_m))
+
+# [FICTIONAL] The close orbit can dip below normal head height. Raise it
+# only if the line to the hands goes through one of the trestle tops.
+func hand_clearance(aim:Vector3,eye:Vector3) -> Vector2:
+	var near=1.-smoothstep(1.43,2.54,aim.distance_to(eye))
+	var lift=.0
+	if near>.0:
+		var work=piece.worksite
+		for desk in [work.stock,work.fitted]:
+			var basis=desk.global_transform.affine_inverse()
+			var a=basis*aim
+			var b=basis*eye
+			# Include the lens near plane, the spare stock and bench
+			# fittings. Taper the clearance over the last hand width.
+			for k in range(3,19):
+				var t=k/18.
+				var p=a.lerp(b,t)
+				var edge=maxf(absf(p.x)-.774,absf(p.z-.114)-.292)
+				var over=(1.-smoothstep(.0,.145,edge))*smoothstep(.11,.37,t)
+				var top=.084 if desk.visible else .021
+				lift=maxf(lift,(top-p.y)*over/t)
+	return Vector2(lerpf(1.26,.31,near),minf(.719,lift)*near)
+
 func mark():
 	var point=piece.position
 	if phase==8: return piece.transform*(wall_spot.at.origin if detail_camera else piece.mesh.get_aabb().get_center())
@@ -248,10 +300,10 @@ func pose(game,t:float,dt:float,clock:float):
 			# Hold just the building at a fixed stage while the two workers
 			# repeat the same gestures, contacts and sounds as a live site.
 			e.progress=.426
-			var hand=fposmod(t,preload("res://code/people/joinery.gd").CYCLE)
+			var hand=fposmod(t,Joinery.CYCLE)
 			if phase==BENCH: status="WORKBENCH    /    FOUR FASTENERS"
 			else:
-				var task="LIFT" if hand<1.39 else ("CARRY" if hand<3.975 else ("SET DOWN" if hand<5.586 else "RETURN"))
+				var task="LIFT" if hand<1.39 else ("CARRY" if hand<3.975 else ("SET DOWN" if hand<5.642 else "RETURN"))
 				status="TIMBER    /    "+task
 		0,7:
 			var fraction=fposmod(t,construction_time+2.4)/construction_time

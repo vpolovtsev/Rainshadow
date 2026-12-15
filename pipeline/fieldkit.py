@@ -16,6 +16,7 @@ STEEL, ZINC, BLACK, GOLD, WOOD, ROPE, RED, CREAM, ORANGE, CLOTH = map(
 METAL, CANVAS, OAK, PAINT, MESH = range(5)
 TAPE, SHELL, BIB, GRIP = range(7,11)
 PIN = 11
+FORGED, SEAM = 15, 16
 
 
 class Batch(Detail):

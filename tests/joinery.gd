@@ -31,6 +31,14 @@ var face_ok=true
 var aligned=.0
 var clearance=INF
 var fingers=PackedVector3Array()
+var stalls={}
+var widest=[.0,.0,.0,.0,.0]
+var sweep=preload("res://tests/trestle.gd").new()
+var bench_pose=true
+var cradle=[{},{}]
+var support=[.0,.0,.0,.0,.0]
+var release=true
+var below=INF
 
 func _initialize(): call_deferred("exercise")
 func height(p:Vector2): return p.dot(slope)
@@ -47,7 +55,9 @@ func _glove(name:String,actor,side:int,data:Array,pose:Transform3D):
 	var inside=.0
 	var deep=0
 	var held=0
-	for weights in data:
+	var pads=[INF,INF,INF,INF,INF]
+	for vertex in data.size():
+		var weights=data[vertex]
 		var foot=Vector3.ZERO
 		for influence in weights:
 			var id=influence[0]
@@ -59,14 +69,28 @@ func _glove(name:String,actor,side:int,data:Array,pose:Transform3D):
 		if name=="handle":
 			gap=(Vector2(foot.x/.017,foot.z/.02).length()-1.)*.018
 			gap=maxf(gap,absf(foot.y)-.088)
+			if vertex in stalls:
+				var index=stalls[vertex]
+				pads[index]=minf(pads[index],absf(gap))
 		else:
 			var ext=Vector2(.0325,.061) if name=="board" else Vector2(.03,.0675)
 			var q=Vector2(absf(foot.y),absf(foot.z))-ext
 			gap=q.max(Vector2.ZERO).length()+minf(.0,maxf(q.x,q.y))
 			gap=maxf(gap,absf(foot.x)-.626)
+			if name=="board":
+				# The held model is half a turn from the pose axes.
+				below=minf(below,foot.y+.0325+.052)
+				if vertex in cradle[side] and absf(foot.z)<.054:
+					var digit=cradle[side][vertex]
+					var shelf=.0325 if digit==4 else -.0325
+					pads[digit]=minf(pads[digit],absf(foot.y-shelf))
 		nearest=minf(nearest,absf(gap))
 		inside=maxf(inside,-gap)
 		if gap<-.012: deep+=1
+	if name=="handle":
+		for pad in 5: widest[pad]=maxf(widest[pad],pads[pad])
+	if name=="board":
+		for pad in 5: support[pad]=maxf(support[pad],pads[pad])
 	var r=contact[name]
 	if nearest>r.gap: r.at=[actor.build,side,actor.offset_time]
 	r.gap=maxf(r.gap,nearest)
@@ -89,10 +113,16 @@ func _raised(job):
 
 func _board(work,carrier,gloves: Array,previous,clock:float,index:int):
 	var load_model=_load(carrier)
+	sweep.sample(carrier,work,index,load_model)
 	var held=carrier.gear.handling
 	valid=valid and held==carrier.gear.model.visible
 	valid=valid and held==(clock>=.77 and clock<4.865)
+	var shape=carrier.gear.job.shape
+	var weight=carrier.body.get_blend_shape_value(shape) if shape>=0 else -1.
+	if carrier.gear.job.hands==.0: release=release and weight==.0
 	if held:
+		release=release and weight==1.
+		if gloves.is_empty(): gloves.append_array(Glove.gloves(carrier,{},cradle))
 		if index%8==0 or (clock<.82 or clock>4.81):
 			for hand in 2: _glove("board",carrier,hand,gloves[hand],load_model)
 		if previous!=null:
@@ -190,8 +220,13 @@ func _run(i:int):
 	if i<4:
 		a.build=SHAPES[i]
 		b.build=SHAPES[(i+1)%4]
-	var gloves=Glove.gloves(a)
-	var palm=Glove.gloves(b)
+	sweep.setup(a)
+	var gloves=[]
+	cradle=[{},{}]
+	stalls.clear()
+	var palm=Glove.gloves(b,stalls)
+	var key=b.body.find_blend_shape_by_name(&"BenchGrip")
+	bench_pose=bench_pose and key>=0 and b.body.get_blend_shape_value(key)==1. and a.body.get_blend_shape_value(key)==0.
 	fingers.clear()
 	for weights in palm[1]:
 		for influence in weights:
@@ -248,9 +283,10 @@ func _geometry():
 			aligned=maxf(aligned,absf(Vector2(p.x/.017,p.z/.020).length()-1.))
 	expect(lip>=24 and (face/maxi(1,lip)).distance_to(Joinery.HEAD)<.0002 and radius>.017 and radius<.019,
 		"hammer face centred on the animated point with %.2f mm radius"%(1000.*radius))
-	expect(collar>240 and aligned<.032,"oval grip and ridges on the measured hand surface")
+	expect(collar>240 and aligned<.032,"turned oval handle follows the measured hand surface")
 	var steady=true
 	var seated=true
+	var bearers=0
 	for name in ["timber","rack","bench"]:
 		var surface=Props.mesh(name).surface_get_arrays(0)
 		var tops=[0,0,0,0]
@@ -258,6 +294,9 @@ func _geometry():
 			var p=surface[Mesh.ARRAY_VERTEX][i]
 			var k=roundi(surface[Mesh.ARRAY_TEX_UV][i].x)-11
 			steady=steady and surface[Mesh.ARRAY_TEX_UV2][i].y>=1.99
+			if name!="timber" and absf(absf(p.x)-.457)<.04 and absf(p.z+.114)<.065:
+				var level=(Site.STOCK_Y if name=="rack" else Site.FITTED_Y)-.0325
+				if absf(p.y-level)<.00005: bearers+=1
 			if k<0: continue
 			if name!="bench" or k>3:
 				seated=false
@@ -266,6 +305,7 @@ func _geometry():
 			seated=seated and p.y<=Joinery.SURFACE+.00001 and offset.length()<.0056
 			if absf(p.y-Joinery.SURFACE)<.00001: tops[k]+=1
 		if name=="bench": seated=seated and tops.min()>=15
+	expect(bearers>=16,"the load seats on the raised bearers at each station")
 	expect(steady and seated,"four nail caps, aligned with the stationary trestles at handoff")
 
 func exercise():
@@ -280,8 +320,16 @@ func exercise():
 		var r=contact[name]
 		print(name," ",r)
 		var enough=r.total==hits if name=="brace" else r.total>=560
-		expect(enough and r.valid and r.gap<.0025 and r.deep<.0095 and r.fraction==0.,
+		expect(enough and r.valid and r.gap<.00155 and r.deep<.0035 and r.fraction==0.,
 			"%s %d glove poses, %.2f mm maximum gap, %.2f mm maximum overlap, %.2f%% deep points"%[name,r.total,1000.*r.gap,1000.*r.deep,r.fraction*100.])
+	print("Trestle overlap ",sweep.worst," / largest hand step on frame ",sweep.turn)
+	expect(sweep.shape_ok,"carrier keeps a walking stride and follows the imported shape throughout the cycle")
+	expect(sweep.count>5000 and sweep.bench_depth<.0001 and sweep.load_depth<.0035 and sweep.travel<.102 and reach.board<.48,
+		"%d station hand poses, %.2f mm maximum overlap on timber, %.2f mm on stations, %.2f mm maximum 60 Hz hand step"%[sweep.count,1000.*sweep.load_depth,1000.*sweep.bench_depth,1000.*sweep.travel])
+	print("Worst underside and thumb gaps, mm ",support.map(func(d):return snappedf(1000.*d,.01)))
+	expect(release and support.max()<.005 and below>.009,"four fingers underneath, thumb above, return relaxed and %.2f mm of station clearance"%(1000.*below))
+	print("Worst contact gap per finger, mm ",widest.map(func(d):return snappedf(1000.*d,.01)))
+	expect(bench_pose and widest.max()<.007,"bench pose is isolated and all four fingers and the thumb approach the handle")
 	expect(cues_ok,"no missed, spurious or distant work cues, each inside the 60 Hz contact frame")
 	expect(pause_ok and valid and samples==4008,"work pose, visible piece and four fasteners stay on the same clock during pauses and replays")
 	expect(covered==8 and hits>=288 and seat<.00025 and face_ok,"%d samples of seated face with %.3f mm worst error"%[hits,seat*1000.])

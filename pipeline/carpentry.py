@@ -3,7 +3,7 @@ from math import sin, cos, pi, tau
 import numpy as np
 from scipy.spatial.transform import Rotation
 from fieldkit import (Batch, rgb, STEEL, ZINC, BLACK, GOLD, WOOD, RED, CREAM,
-                      ORANGE, METAL, CANVAS, OAK, PAINT, MESH, GRIP, PIN, SHALE)
+                      ORANGE, METAL, CANVAS, OAK, PAINT, MESH, GRIP, PIN, SHALE, FORGED)
 from drape import cloth_grid
 
 DARK=rgb('36363a')
@@ -40,65 +40,85 @@ def end_checks(a,center,half,seed):
 
 
 def handle(a):
-    # Shaped ash, overmould and an oval eye. The constant section between
-    # the two collars is also the hand contact surface used in tests/joinery.gd.
-    angle=np.arange(20)*tau/20
-    def loft(levels,colour,cap=False):
-        shape=np.array([np.column_stack([rx*np.cos(angle),np.full_like(angle,y),
-                       z+rz*np.sin(angle)]) for y,rx,rz,z in levels])
-        cloth_grid(a,shape,colour,1.,True)
-        if cap:
-            a.face(shape[0],colour*.83)
-            a.face(shape[-1,::-1],colour)
-    loft([(-.12,.013,.018,.002),(-.116,.019,.024,.002),(-.111,.02,.024,.002),
-          (-.1,.018,.022,.0),(-.084,.015,.018,.0),(.077,.014,.017,.0),
-          (.099,.0155,.019,.0),(.147,.012,.014,-.001),(.186,.013,.016,.0),
-          (.219,.015,.019,.0),(.256,.013,.016,.0)],VARNISH,True)
-    a.mark(OAK)
-    loft([(-.111,.0196,.0245,.002),(-.096,.019,.022,.0006),(-.087,.017,.020,.0),
-          (.081,.017,.02,.0),(.088,.016,.019,.0),(.093,.0156,.019,.0)],DARK)
-    for y in np.linspace(-.089,.079,14):
-        loft([(y-.0011,.017,.02,0.),(y,.0175,.0205,0.),(y+.0024,.017,.02,0.)],DARK*1.34)
+    # A single length of ash. Keep the oval grip constant through the
+    # measured contact area, then flare the heel and narrow the throat.
+    phi=np.arange(48)*tau/48
+    levels=[(-.12,.013,.018,.002),(-.1195,.016,.021,.002),
+            (-.117,.019,.023,.002),(-.113,.020,.024,.002),
+            (-.107,.0196,.0239,.0018),(-.1,.0185,.022,.001),
+            (-.094,.0174,.0206,.0005),(-.088,.017,.020,.0)]
+    levels+=[(y,.017,.020,.0) for y in np.linspace(-.084,.084,11)]
+    levels+=[(.089,.0169,.0199,.0),(.103,.0158,.0187,-.0004),
+             (.128,.0134,.0156,-.001),(.146,.0124,.014,-.0015),
+             (.165,.0124,.0144,-.001),(.187,.0134,.016,.0),
+             (.219,.015,.019,.0),(.256,.013,.016,.0)]
+    shape=np.array([np.c_[rx*np.cos(phi),np.full_like(phi,y),z+rz*np.sin(phi)]
+                    for y,rx,rz,z in levels])
+    cloth_grid(a,shape,VARNISH,1.,True)
+    a.face(shape[0],VARNISH*.722)
+    a.face(shape[-1,::-1],VARNISH*.64)
     a.mark(GRIP)
-    for y in [-.105,.088,.095]:
-        rx=.0197 if y<0 else .0166
-        rz=.0243 if y<0 else .0202
-        loft([(y-.002,rx,rz,.0009),(y+.002,rx,rz,.0009)],rgb('a26639'))
-    a.mark(PAINT)
-    loft([(.184,.013,.016,0.),(.189,.016,.018,0.),(.204,.017,.019,0.),(.217,.017,.023,0.)],HEAD*.68)
-    a.case((0.,.255,0.),(.019,.005,.029),WOOD*.47,.002)
-    a.case((0.,.258,0.),(.003,.002,.018),ZINC,.001)
+    # Oval return under the head with a slightly rolled ferrule.
+    collar=[(.187,.0137,.0166),(.189,.0149,.0181),(.192,.0151,.0184),
+            (.202,.0158,.019),(.207,.0164,.020),(.214,.017,.0211)]
+    shape=np.array([np.c_[rx*np.cos(phi),np.full_like(phi,y),rz*np.sin(phi)]
+                    for y,rx,rz in collar])
+    cloth_grid(a,shape,HEAD*.74,1.,True)
+    a.mark(FORGED)
+    a.case((0.,.256,0.),(.019,.005,.029),WOOD*.62,.002)
+    a.mark(GRIP)
+    a.case((0.,.259,0.),(.003,.002,.018),ZINC,.001)
+    a.mark(FORGED)
 
 
 def hammer():
     a=Batch()
     handle(a)
-    # Local -Z is the working face. Seat its centre on the visible fixing.
-    # A ground lip and turned neck catch different parts of the highlight.
-    sections=[(-.075,0.,BRIGHT),(-.075,.0176,BRIGHT*.84),(-.073,.0192,BRIGHT),
-              (-.069,.0197,ZINC),(-.062,.0196,HEAD*1.36),(-.057,.0181,HEAD),
-              (-.05,.0137,HEAD*.7),(-.044,.0127,HEAD*.56),(-.036,.0133,HEAD*.81),
-              (-.028,.018,HEAD),(-.022,.020,HEAD*1.1)]
-    a.turned((0.,.231,0.),sections,26,Z_AXIS)
-    a.case((0.,.231,-.001),(.043,.048,.062),HEAD,.008)
+    # Local -Z is the working face. Preserve the flat end and its radius.
+    # Shared ring normals and short bevels produce a continuous highlight.
+    phi=-np.arange(56)*tau/56
+    outline=[(-.075,.0176,1.8),(-.0749,.0179,1.7),(-.074,.01895,1.65),
+             (-.073,.0194,1.56),(-.071,.01969,1.31),(-.069,.01972,1.19),
+             (-.063,.01967,1.12),(-.06,.01936,1.),(-.058,.01888,.9),
+             (-.056,.01785,.85),(-.052,.0149,.78),(-.049,.01348,.71),
+             (-.046,.01284,.698),(-.043,.01273,.691),(-.039,.013,.72),
+             (-.035,.01397,.75),(-.031,.0156,.84),(-.025,.019,.89),(-.021,.020,1.)]
+    section=np.array([np.c_[r*np.cos(phi),.231+r*np.sin(phi),np.full_like(phi,z)]
+                      for z,r,_ in outline])
+    a.face(section[0],BRIGHT*.885)
+    cloth_grid(a,section,HEAD,np.array([v for _,_,v in outline])[:,None],True)
+    # The eye has flattened sides and curved cheeks, tapering into the
+    # split claw. Small changes of section leave room for a worn chamfer.
+    def rounded(t):
+        return np.sign(t)*np.abs(t)**.449
+    contour=[]
+    for z,x,h,y in [(-.029,.0166,.0178,.231),(-.025,.0193,.021,.231),
+                    (-.021,.0209,.023,.231),(-.015,.0219,.024,.231),
+                    (-.009,.022,.0244,.231),(.001,.0217,.0246,.231),
+                    (.014,.021,.0238,.232),(.022,.0202,.0217,.233),
+                    (.029,.019,.0174,.235),(.034,.0187,.0132,.236)]:
+        contour.append(np.c_[x*rounded(np.cos(phi)),y+h*rounded(np.sin(phi)),np.full_like(phi,z)])
+    cloth_grid(a,np.array(contour),HEAD,.94,True)
     for side in (-1.,1.):
-        a.case((side*.02135,.23,.001),(.0017,.026,.034),HEAD*.74,.001)
-        for y in (.226,.232,.238):
-            a.case((side*.02227,y,.001),(.0008,.0016,.019),ZINC*.61,.0003)
-        # Split, arched claw with a narrow chamfer along the worn outer edge.
         rings=[]
         for z,y,inner,outer,depth in [
                 (.013,.232,.0,.018,.019),(.028,.237,.0,.019,.015),
-                (.042,.237,.0,.019,.012),(.055,.233,.0005,.018,.009),
-                (.066,.225,.0015,.018,.006),(.075,.214,.0024,.017,.004),
-                (.084,.198,.004,.016,.002),(.085,.196,.0044,.015,.001)]:
+                (.036,.237,.0,.019,.0144),(.042,.237,.0,.019,.012),
+                (.049,.2357,.0002,.0187,.0105),(.055,.233,.0005,.018,.009),
+                (.061,.229,.0009,.018,.0073),(.066,.225,.0015,.018,.006),
+                (.071,.219,.0019,.0176,.0048),(.075,.214,.0024,.017,.004),
+                (.080,.206,.0033,.0165,.0028),(.084,.198,.004,.016,.002),
+                (.085,.196,.0044,.015,.001)]:
             r=min(.0015,.4*depth)
-            outline=[(inner,-depth+r),(inner+r,-depth),(outer-r,-depth),(outer,-depth+r),
-                     (outer,depth-r),(outer-r,depth),(inner+r,depth),(inner,depth-r)]
-            ring=np.array([(side*x,y+h,z) for x,h in outline][::int(side)])
-            if rings: a.loft(rings[-1],ring,HEAD if z<.073 else ZINC*.87)
-            rings.append(ring)
+            edge=[(inner,-depth+r),(inner+r,-depth),(outer-r,-depth),(outer,-depth+r),
+                  (outer,depth-r),(outer-r,depth),(inner+r,depth),(inner,depth-r)]
+            rings.append(np.array([(side*x,y+h,z) for x,h in edge][::int(side)]))
+        # Preserve the sharp edges across the tines. Smooth along the arch.
+        for j in range(8):
+            strip=np.array(rings)[:,[j,(j+1)%8],:]
+            cloth_grid(a,strip[:,::-1],HEAD*(1.18 if j%2==0 else .94),1.)
         a.face(rings[-1],BRIGHT)
+    a.mark(FORGED)
     a.save('mallet',6.)
 
 
@@ -359,6 +379,12 @@ def stations():
         else:
             # The front piece stays in place for the worker while the next arrives.
             a.case((-.019,.914,.114),(1.26,.06,.135),WOOD*.87,.003)
+        # Leave the middle clear under the load for the four fingers.
+        # The two bearers sit outside the grip, on the last stacked plank
+        # at pickup and directly on the bench at delivery.
+        y=.9445 if job=='rack' else .884
+        for s in (-1.,1.):
+            a.case((s*.457,y+.026,-.114),(.076,.052,.128),WOOD*.69,.003)
         a.mark(OAK)
         fittings(a,job)
         a.save(job,2.)

@@ -1,0 +1,119 @@
+RAINSHADOW / Woven clothing and gloves
+Unmodified Commons previews for visual study. The game uses original surface fields and existing credited meshes.
+
+twill.jpg
+Undyed denim cotton broken twill
+Olgierd Rudak
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Undyed_denim_cotton_broken_twill.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Undyed_denim_cotton_broken_twill.jpg/960px-Undyed_denim_cotton_broken_twill.jpg
+SHA-256 f16b33beb6d87336baa7a43f1a21436b0bacfff3dc858e40b4bc55251b05b088
+Mixed low ridges and short gathers in undyed cloth.
+
+macro.jpg
+Macro image of Cotton Fabric
+Suyash Dwivedi
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Macro_image_of_Cotton_Fabric.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Macro_image_of_Cotton_Fabric.jpg/960px-Macro_image_of_Cotton_Fabric.jpg
+SHA-256 d1620774935633b1543704547810b6bb7c9a89fb831b2810c91e339c9bfc3cba
+Threads flatten at the crossings and turn slightly between them.
+
+sample.jpg
+TwillSample
+Aranel
+CC BY-SA 3.0 / https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:TwillSample.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/TwillSample.jpg/960px-TwillSample.jpg
+SHA-256 2a8fe169e79a703a117527cd7e1b458504d21276ecc12dfd046934e9471b9a5e
+Two threads up, two down, a one-thread shift between adjacent rows.
+
+denim.jpg
+Denim-closeup
+Ultrasleeper2
+CC BY-SA 3.0 / https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Denim-closeup.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Denim-closeup.jpg/960px-Denim-closeup.jpg
+SHA-256 af9aec1cc739550656f9f10e0a900d9676cdbc31d0ca4116ede193479bba6ed5
+Broken bright fibres on darker yarn and the changing size of the floats.
+
+stitches.jpg
+Sewed leather
+Gnu-Bricoleur
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Sewed_leather.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Sewed_leather.jpg/960px-Sewed_leather.jpg
+SHA-256 1ecb97ef0b25f2ef46a187dec62e11fbb2da68680e714f0587707021191aedc0
+A raised edge, a groove and a line of bright thread follow the same bend.
+
+wear.jpg
+Leather work gloves wear progress 2020-09-18 10-42-37 487
+el cajon yacht club
+CC BY 2.0 / https://creativecommons.org/licenses/by/2.0/
+https://commons.wikimedia.org/wiki/File:Leather_work_gloves_wear_progress_2020-09-18_10-42-37_487.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Leather_work_gloves_wear_progress_2020-09-18_10-42-37_487.jpg/960px-Leather_work_gloves_wear_progress_2020-09-18_10-42-37_487.jpg
+SHA-256 de86fbc41c49915f7b873c6b2c0dbf51872686072a12ca6326e83890f369e1b9
+Used gloves darken unevenly with a pale abrasion at the fingertips.
+
+cuffs.jpg
+DW Arbeitshandschuhe
+Der Wandersmann
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:DW_Arbeitshandschuhe.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/DW_Arbeitshandschuhe.jpg/960px-DW_Arbeitshandschuhe.jpg
+SHA-256 14550dacaf8cc599242cadbedbc99a2314f5297fe70f1bc55c0e6a3d65b78a26
+Turned cuff and binding on pale suede.
+
+backs.jpg
+Leather gloves backs P1010048
+el cajon yacht club
+CC BY 2.0 / https://creativecommons.org/licenses/by/2.0/
+https://commons.wikimedia.org/wiki/File:Leather_gloves_backs_P1010048.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Leather_gloves_backs_P1010048.jpg/960px-Leather_gloves_backs_P1010048.jpg
+SHA-256 bda2dfac91893014286996152f9aec6462741b3b4c5e7a935cb9536f67b33e99
+Gathering above the wrist strap and a turned edge on each finger.
+
+grip.jpg
+Worker measures material in a workshop
+Shixart1985
+CC BY 2.0 / https://creativecommons.org/licenses/by/2.0/
+https://commons.wikimedia.org/wiki/File:Worker_measures_material_in_a_workshop.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Worker_measures_material_in_a_workshop.jpg/960px-Worker_measures_material_in_a_workshop.jpg
+SHA-256 e5693f36f57ef53a2c186c9fa6b11041b66a4a7cc813ca42901933d619779955
+Material creases across the glove while the free hand holds a measurement.
+
+finger.jpg
+Very-worn-leather-gloves-P1000066
+el cajon yacht club
+CC BY 2.0 / https://creativecommons.org/licenses/by/2.0/
+https://commons.wikimedia.org/wiki/File:Very-worn-leather-gloves-P1000066.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Very-worn-leather-gloves-P1000066.jpg/960px-Very-worn-leather-gloves-P1000066.jpg
+SHA-256 d4bf5c753b23392e5e1833acdd35cc51b7a5fc36d86cd971771c8c109b676dae
+Worn patches and small transverse wrinkles differ between the palm and back.
+
+pine.jpg
+Pressed pine wood grain and texture close up
+Kurt Kaiser
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:Pressed_pine_wood_grain_and_texture_close_up.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Pressed_pine_wood_grain_and_texture_close_up.jpg/960px-Pressed_pine_wood_grain_and_texture_close_up.jpg
+SHA-256 bae7c08474b55bd79bb2d68281156586c8cec8b7735fabc67235ad21de5c2831
+Bright short fibres cross a darker grain that winds along the board.
+
+worn.jpg
+Weathered wood grain texture macro closeup detail
+MacrofyStudio
+CC BY 4.0 / https://creativecommons.org/licenses/by/4.0/
+https://commons.wikimedia.org/wiki/File:Weathered_wood_grain_texture_macro_closeup_detail.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Weathered_wood_grain_texture_macro_closeup_detail.jpg/960px-Weathered_wood_grain_texture_macro_closeup_detail.jpg
+SHA-256 a724d3d66dd7ce4fac0c40d9037b6ecd7f027ff4e3ccc990adfb650ecf4213bf
+A split has a bright rim and runs longer in one direction.
+
+knot.jpg
+Knotty Pine Texture
+Kauraleipälaatikko
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Knotty_Pine_Texture.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Knotty_Pine_Texture.jpg/960px-Knotty_Pine_Texture.jpg
+SHA-256 15e4b781e89d6974c81b6c27adab62bd1906b320bc69ffb5994092d0611e097d
+Long fibres sweep aside around the dark core of each knot.

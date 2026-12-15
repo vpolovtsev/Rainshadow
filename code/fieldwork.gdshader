@@ -4,6 +4,8 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 global uniform float wetness;
 global uniform float field_time;
 uniform sampler2D enamel : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D thread : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D sawn : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D weave : filter_linear_mipmap_anisotropic, repeat_enable;
 // Weathered boards use the same licensed scanned surface as the buildings.
 uniform sampler2DArray timber : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -55,11 +57,19 @@ void fragment(){
 	w*=w;
 	w/=max(.0001,dot(w,vec3(1.)));
 	bool fabric=layer==1 || layer==6 || layer==7 || layer==9;
-	bool steel=layer==0 || (layer>=11 && layer<=14);
+	bool steel=layer==0 || layer==15 || (layer>=11 && layer<=14);
 	vec3 p=local*(fabric ? 3.62 : (layer==5 || layer==8 ? 4.83 : 2.34));
 	vec4 tex;
 	if(fabric||layer==4){
 		tex=texture(weave,p.zy)*w.x+texture(weave,p.xz)*w.y+texture(weave,p.xy)*w.z;
+	}else if(layer==10){
+		// The longitudinal figure follows the ash handle into the eye.
+		float crosscut=dot(local.xz,vec2(.821,.571))+.0018*sin(26.*local.y);
+		vec2 grain_uv=vec2(local.y*1.72,crosscut*3.48)+vec2(.417,.463);
+		vec3 wood=texture(timber,vec3(grain_uv,6.)).rgb;
+		vec3 height=texture(rings,vec3(grain_uv,6.)).rgb;
+		float stain=dot(wood,vec3(.27,.65,.08))*3.36;
+		tex=vec4(height.rg,height.b,clamp(stain,.29,1.63));
 	}else if(layer==2){
 		// Keep grain bound to the board as it passes from rack to hands.
 		vec2 board=abs(axis.x)>.66 ? vec2(local.z,local.y) : vec2(local.x,local.y+local.z);
@@ -78,6 +88,15 @@ void fragment(){
 		float fade=smoothstep(.19,.94,length(fwidth(net)));
 		if(max(holes.x,holes.y)<.373*(1.-fade)) discard;
 		tone*=.91-.38*fade;
+	}
+	// Bias-cut cloth and binding share the local repeat. Broad folds still
+	// come from the drape and the larger scanned canvas.
+	if (fabric && -VERTEX.z<9. && layer!=7) {
+		vec3 q=local/.084;
+		vec4 stitch=texture(thread,q.zy)*w.x+texture(thread,q.xz)*w.y+texture(thread,q.xy)*w.z;
+		float detail=1.-smoothstep(4.,9.,-VERTEX.z);
+		tex.rg+=detail*.69*(stitch.rg-.5);
+		tone*=1.+detail*.67*(stitch.b-.51);
 	}
 	float variation=tex.b-.487;
 	float water=wetness*(.46+max(0.,axis.y)*.53);
@@ -135,12 +154,86 @@ void fragment(){
 		RIM=.074;
 		RIM_TINT=.86;
 	} else if (layer==10) {
-		SPECULAR=.185;
-		ROUGHNESS=.776-.33*water;
+		float hand=1.-smoothstep(.073,.114,abs(local.y+.011));
+		float growth=local.x*1105.+local.z*523.+2.3*sin(28.*local.y+local.z*84.);
+		float stripe=sin(growth)+.37*sin(growth*1.91);
+		float fade=1.-smoothstep(1.51,4.97,fwidth(growth));
+		float aged=.188*hand+.39*smoothstep(.158,.215,local.y);
+		ALBEDO=tone*(.342+.74*tex.a+.082*stripe*fade)*(1.-aged-.19*water);
+		ALBEDO=mix(ALBEDO,vec3(.082,.044,.018),.31*aged);
+		SPECULAR=.217;
+		ROUGHNESS=clamp(.63-.23*hand-.18*water+.29*variation,.22,.78);
 		METALLIC=0.;
+	} else if (layer==15) {
+		// Tool steel. Polish on the cheek and lip breaks through the
+		// darker oxide in patches, with cross hatching on the flat end.
+		vec3 sample_at=local*13.4+local.yzx*7.1;
+		vec4 pits=texture(enamel,sample_at.zy)*w.x+texture(enamel,sample_at.xz)*w.y+texture(enamel,sample_at.xy)*w.z;
+		vec2 face=local.xy-vec2(0.,.231);
+		float lip=1.-smoothstep(-.073,-.057,local.z);
+		float crown=smoothstep(.232,.258,local.y);
+		float end=smoothstep(.071,.083,local.z);
+		float oxide=smoothstep(.374,.761,pits.b+.19*tex.a-.062)*(1.-.81*lip);
+		float bright=clamp(.82*lip+.51*crown+.86*end+.41*smoothstep(.49,.83,pits.a),0.,1.);
+		float cut=0.;
+		if(local.z<-.07496){
+			vec2 q=vec2(face.x+face.y,face.x-face.y)*319.;
+			float grooves=min(abs(fract(q.x)-.5),abs(fract(q.y)-.5));
+			cut=(1.-smoothstep(.018,.15,grooves))*(1.-smoothstep(.21,.72,length(fwidth(q))));
+		}
+		ALBEDO=mix(tone*grain*1.32,vec3(.109,.063,.027),oxide*.613);
+		ALBEDO*=1.+.47*bright+.49*(pits.b-.48)-.29*cut;
+		ROUGHNESS=clamp(.58+.23*oxide-.29*bright-.145*water+.33*(pits.b-.5)+.131*cut,.187,.91);
+		METALLIC=.69+.16*bright-.42*oxide;
+		SPECULAR=.41;
+		tex.rg=mix(tex.rg,pits.rg,.71);
+	}
+	if(layer==16) {
+		// UV2.x is the length along each seam in the original pattern.
+		// Even a held shoulder keeps the same stitch spacing while turning.
+		float station=UV2.x*216.;
+		float visible=1.-smoothstep(.184,.63,fwidth(station));
+		float dash=smoothstep(-.73,-.21,cos(6.283185*station));
+		float bias=mix(.66,dash,visible);
+		ALBEDO=tone*(.32+.65*bias)*(.76+.37*tex.b)*(1.-.29*water);
+		METALLIC=0.;
+		ROUGHNESS=.82-.24*water;
+		SPECULAR=.217;
+	}
+	// The rings turn across faces and around pin knots. Radius is
+	// continuous through the board, so corners and end cuts agree.
+	vec3 fibre=vec3(0.);
+	if((layer==2 || layer==10) && -VERTEX.z<8.) {
+		float weight=1.-smoothstep(2.4,8.,-VERTEX.z);
+		vec3 loc=layer==10 ? local.yxz*1.32 : local;
+		vec2 radial=loc.yz+vec2(.081,-.103);
+		float radius=length(radial);
+		vec2 outward=radial/max(.001,radius);
+		float section=floor((loc.x+.191)/.451);
+		float seed=fract(sin(section*71.12+9.63)*941.08);
+		float x=loc.x-.451*section-.097*seed-.104*loc.y;
+		float z=loc.z+.047-.093*seed-.183*loc.y;
+		vec2 uv=vec2(x*.72,z);
+		float core=length(uv)/(.007+.011*seed);
+		float knot=layer==10 ? 0. : 1.-smoothstep(.61,1.173,core);
+		float bend=layer==10 ? 0. : 1.-smoothstep(.38,3.188,core);
+		radius+=.0071*bend+.0016*sin(11.*loc.x+7.*loc.z);
+		vec2 line=vec2(loc.x+dot(loc.yz,vec2(.357,.277)),radius);
+		vec4 cut=texture(sawn,line/vec2(.397,.147));
+		float torn=clamp(cut.b-.494,-.43,.4);
+		float rim=smoothstep(.025,.344,1.-max(abs(axis.x),max(abs(axis.y),abs(axis.z))));
+		float glaze=.075*rim+.87*torn-.33*knot-.133*bend;
+		ALBEDO*=1.+weight*(layer==10 ? .61 : 1.)*glaze;
+		ROUGHNESS=clamp(ROUGHNESS+weight*(.42*(cut.a-.709)-.069*knot),.219,.92);
+		vec2 g=cut.rg-.5;
+		fibre=vec3(g.x,outward*g.y)*1.63;
+		fibre+=vec3(-uv.x,0.,-uv.y)*knot*bend*5.2;
+		if(layer==10) fibre=fibre.yxz;
+		fibre*=weight;
 	}
 	if(!FRONT_FACING) NORMAL=-NORMAL;
 	vec2 d=tex.rg-.501;
 	vec3 bump=vec3(0.,d.y,d.x)*w.x+vec3(d.x,0.,d.y)*w.y+vec3(d.x,d.y,0.)*w.z;
-	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX*MODEL_MATRIX)*bump*(fabric?.58:(layer==8?.427:1.03)));
+	bump=bump*(fabric?.58:(layer==8?.427:1.03))+fibre-axis*dot(fibre,axis);
+	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX*MODEL_MATRIX)*bump);
 }

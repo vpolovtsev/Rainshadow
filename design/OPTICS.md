@@ -38,4 +38,4 @@ On a machine with a spare display, run `python -B pipeline/inspect_player.py len
 | Contact, fingers | 9,520 | 10.71 | 5.80 | 10.01 |
 | Avenue, building | 93,488 | 9.55 | 7.30 | 9.48 |
 
-The raised tool stays easier to read through its swing. The upper sleeve still shows a stretched patch in Clear. Surface mapping and clothing shape need a separate comparison.
+The raised tool stays easier to read through its swing. The upper sleeve in the release 65 Clear frames shows a stretched patch. [Compare the revised cut and surface mapping](atlas/workwear.html) against those frames.

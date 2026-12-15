@@ -407,6 +407,65 @@ const {pathToFileURL}=require('node:url')
    }
    console.log('PASS 24 lens frames at 4K, native navigation, lens switching and scene links')
   }
+  await page.setViewportSize({width:1366,height:850})
+  await page.locator('footer a[href="workwear.html"]').click()
+  await page.waitForURL('**/workwear.html',{waitUntil:'load'})
+  {
+   const scenes=[['seat','settled','crown'],['stroke','under','top'],['walk','lifted','shelf'],['place','seat-board','empty']]
+   const nav=page.locator('nav button')
+   const lensMap=page.locator('#map')
+   const picture=async(id,name,link)=>{
+    const image=page.locator('#'+id)
+    await image.evaluate(el=>el.decode())
+    assert.deepEqual(await image.evaluate(el=>[el.naturalWidth,el.naturalHeight,el.getAttribute('src')]),[3840,2160,name])
+    assert.equal(await page.locator('#'+link).getAttribute('href'),name)
+    assert.equal(await image.isVisible(),true)
+   }
+   for(const [i,[key,hand,back]] of scenes.entries()){
+    await page.locator('#scenes button').nth(i).click()
+    await picture('screen','optics/'+key+'-clear.webp','leftFile')
+    await picture('hybrid','workwear/'+key+'-new.webp','rightFile')
+    await page.keyboard.press('h')
+    await picture('macro','workwear/'+hand+'.webp','photoFile')
+    await page.keyboard.press('z')
+    assert.ok((await lensMap.locator('img').getAttribute('src')).endsWith(hand+'.webp'))
+    await page.keyboard.down('b')
+    assert.equal(await page.locator('#macro').isVisible(),false)
+    await page.keyboard.up('b')
+    await nav.nth(4).click()
+    await picture('macro','workwear/'+back+'.webp','photoFile')
+    assert.ok((await lensMap.locator('img').getAttribute('src')).endsWith(back+'.webp'))
+    await page.keyboard.press('h')
+    await page.keyboard.press('z')
+    assert.equal(await page.locator('#frame').getAttribute('class'),'split')
+    assert.equal(await page.locator('#split').isVisible(),true)
+   }
+   for(const [width,height] of [[360,812],[820,1100],[1366,850],[3840,2160]]){
+    await page.setViewportSize({width,height})
+    for(const i of [0,4]){
+     await page.locator('#scenes button').nth(i===0?0:2).click()
+     await nav.nth(i).click()
+     if(i===4)await page.locator('#zoom').click()
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+     if(process.argv.includes('--screens'))await page.screenshot({path:path.resolve('.work','workwear-'+width+'-'+i+'.png'),fullPage:true})
+     if(i===4)await page.locator('#zoom').click()
+    }
+   }
+   await page.locator('#reel summary').click()
+   const crew=page.locator('#crew')
+   await page.waitForFunction(()=>document.querySelector('#crew').readyState>=1)
+   assert.deepEqual(await crew.evaluate(el=>[el.videoWidth,el.videoHeight,Math.round(30*el.duration)]),[1920,1080,738])
+   for(const [i,time] of [0,4.2,12.4].entries()){
+    await page.locator('#clips button').nth(i).click()
+    await page.waitForFunction(t=>{
+     const el=document.querySelector('#crew')
+     return !el.paused && el.currentTime>=t && el.currentTime<t+1.7
+    },time)
+   }
+   await page.locator('#reel summary').click()
+   await page.waitForFunction(()=>document.querySelector('#crew').paused)
+   console.log('PASS four 4K workwear comparisons, eight close angles, native detail and all three reel chapters')
+  }
   assert.deepEqual(errors,[])
   console.log('PASS 30 landscape, 12 lighting, 18 street, 12 earth, 18 salvage and 38 room frames, comparison controls, frame links, narrow to 4K')
  }finally{await browser.close()}

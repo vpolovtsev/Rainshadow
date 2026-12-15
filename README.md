@@ -8,7 +8,7 @@ Choose **Sandbox** or press **F8** at deployment for an open test field. Use Uni
 
 At deployment, open **F4** and pick a foot unit. Use **M** to cycle Auto, Walk, Run and Rest. **C** isolates a person and **R** steps through the group. **Space** freezes the pose. [See the 4K frame](design/atlas/stride.webp).
 
-For construction, choose **F4 → Structures → Motor pool**. Use **J** to watch the workbench, **B** to follow the carrier and **L** for the ladder and hoist. Press **R** to replay from your current camera.
+For construction, choose **F4 → Structures → Motor pool**. Use **J** to watch the workbench, **B** to follow the carrier and **L** for the ladder and hoist. Press **H** in either ground study for the hands. **Space** holds the pose while you orbit. Press **R** to replay from your current camera. [Compare the hand poses at 4K](design/atlas/workwear.html).
 
 ## Build a fresh checkout
 

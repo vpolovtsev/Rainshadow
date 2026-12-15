@@ -1,5 +1,6 @@
 extends RefCounted
 # [FICTIONAL] Shared game props, baked by pipeline/fieldwork.py.
+const Fibres=preload("res://code/people/weave.gd")
 static var cache = {}
 static var finish: ShaderMaterial
 # The same vertices and shades are used in the hands and in the wall.
@@ -65,6 +66,8 @@ static func mesh(name:String) -> ArrayMesh:
 		finish = ShaderMaterial.new()
 		finish.shader = preload("res://code/fieldwork.gdshader")
 		finish.set_shader_parameter("enamel",preload("res://assets/units/column/enamel.png"))
+		finish.set_shader_parameter("thread",Fibres.pattern("twill"))
+		finish.set_shader_parameter("sawn",Fibres.linear_field("res://assets/fieldwork/sawn.bin",1024,512))
 		finish.set_shader_parameter("weave",preload("res://assets/units/column/canvas.png"))
 		finish.set_shader_parameter("timber",preload("res://assets/structures/stone.dds"))
 		finish.set_shader_parameter("rings",preload("res://assets/structures/relief.dds"))

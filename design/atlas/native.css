@@ -1,0 +1,12 @@
+/* [FICTIONAL] Shared native-pixel zoom and navigator. */
+.help{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+figure{overflow:hidden}
+.native figure img{object-fit:none;object-position:var(--ox) var(--oy)}
+.help{margin:14px 0 0}
+#map{position:relative;width:164px;aspect-ratio:16/9;touch-action:none;cursor:crosshair}
+#map img{display:block;width:100%;height:100%}
+#bounds{position:absolute;pointer-events:none;border:1px solid white;box-shadow:0 0 0 1px #132b2b}
+#map[hidden]{display:none}
+.help p{flex:1;min-width:130px;font-size:15px}
+#zoom{border-color:var(--rule)}
+@media(max-width:480px){.help{gap:6px}.help p{min-width:100%}}

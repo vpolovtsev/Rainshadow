@@ -11,24 +11,27 @@ const SURFACE=.944
 const AXIS=.114
 const BRACE=Vector3(.0,.914,AXIS)
 const PALMS=[
-	Vector3(-.231923,.112008,.134670),
-	Vector3(.240278,.107511,.139333),
-	Vector3(-.128200,.125691,.106892),
-	Vector3(.018244,-.047773,.068867)
+	Vector3(-.213,.058,.127),
+	Vector3(.219,.058,.127),
+	Vector3(-.128200,.132591,.113792),
+	Vector3(.024804,-.047773,.068867)
 ]
 # Keep the average contact patch fixed as the body width changes.
 # The whole carried piece must keep its size at each transfer.
 const PATCH=[
-	Vector3(-.227,.021,.059),Vector3(.202,.019,.059),
+	Vector3(-.213,.0,.031),Vector3(.219,.0,.031),
 	Vector3(-.082,.026,.06),Vector3(.011,.012,.0)
 ]
 const FRAMES=[
-	Quaternion(-.197879,-.695754,-.129400,.678252),
-	Quaternion(-.071650,.678431,-.061382,.728581),
+	Quaternion(.357366,.422332,.637681,.535992),
+	Quaternion(.359773,-.427654,-.634711,.533682),
 	Quaternion(-.040234,-.591567,.294054,.749641),
 	Quaternion(.629265,.365190,-.089039,.680246)
 ]
 
+var shape=-1
+var fold=.0
+var slide=.0
 var hands=.0
 var shift=.0
 var stroke=.0
@@ -111,7 +114,19 @@ func _hand(actor,side:int,grip:int,frame:Transform3D,bias:float,blend:float=1.):
 	reaching[side]=gear.sockets[side][0].distance_to(p)
 	var q=gear._reach(actor,side,p,bias,.0)
 	var attitude=axes.get_rotation_quaternion()
-	rig.set_bone_pose_rotation(actor.bones[upper+2],(q.inverse()*attitude*FRAMES[grip]).normalized())
+	var rotation=(q.inverse()*attitude*FRAMES[grip]).normalized()
+	if grip<2:
+		# Pronation belongs along the forearm. Keep the cuff round by
+		# unrolling the hand's axial rotation onto the lower arm.
+		var axis=gear.sockets[side][2].normalized()
+		var axial=axis*axis.dot(Vector3(rotation.x,rotation.y,rotation.z))
+		var roll=Quaternion(axial.x,axial.y,axial.z,rotation.w)
+		if roll.length_squared()>.00001:
+			roll=roll.normalized()
+			var elbow=actor.bones[upper+1]
+			rig.set_bone_pose_rotation(elbow,rig.get_bone_pose_rotation(elbow)*roll)
+			rotation=roll.inverse()*rotation
+	rig.set_bone_pose_rotation(actor.bones[upper+2],rotation)
 	for n in old.size():
 		var bone=actor.bones[upper+n]
 		rig.set_bone_pose_rotation(bone,old[n].slerp(rig.get_bone_pose_rotation(bone),blend))
@@ -119,17 +134,26 @@ func _hand(actor,side:int,grip:int,frame:Transform3D,bias:float,blend:float=1.):
 func carry(actor,rise:float,walk:float,lag:Vector3):
 	var gear=actor.gear
 	gear.model.visible=gear.handling
+	var target=smoothstep(.18,.98,hands)
+	if shape>=0 and fold!=target:
+		fold=target
+		actor.body.set_blend_shape_value(shape,fold)
 	if hands<=.001 and not gear.handling: return
 	var lean=gear.lean
 	var pitch=.032+actor.push*.21+.023*walk
 	var lateral=-.092+.052*walk+.35*actor.sway
 	var pose=Basis.from_euler(Vector3(pitch,lateral,.043+.024*rise+.18*actor.sway))
 	var board=Transform3D(pose,Vector3(.007*walk,-.041+rise*.014,-.371)+lag*.37)
-	if gear.station and lean>.0:
+	if gear.station and (lean>.0 or not gear.handling):
 		var chest=actor.rig.global_transform*actor.rig.get_bone_global_pose(actor.bones[2])
 		var rest=chest.affine_inverse()*gear.station.global_transform.rotated_local(Vector3.UP,PI)
-		board=rest if lean>=.999999 else board.interpolate_with(rest,lean)
-		board.origin.y+=.146*lean*(1.-lean)
+		if gear.handling:
+			board=rest if lean>=.999999 else board.interpolate_with(rest,lean)
+			board.origin.y+=.146*lean*(1.-lean)
+		else:
+			# Open the grip behind the plank before sliding the fingers
+			# under it. Reverse the motion once it rests on the bench.
+			board=rest.translated_local(Vector3(.0,.0,.128*slide))
 	# The rack and bench share a world orientation. Restore it on the
 	# held mesh too so the knot pattern stays on the same end at release.
 	gear.model.transform=board.rotated_local(Vector3.UP,PI)

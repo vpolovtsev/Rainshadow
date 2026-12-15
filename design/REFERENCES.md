@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Cloth, gloves and timber.** [Thirteen credited studies](../reference/workwear/SOURCES.txt) cover fabric structure, the two sides of a glove, stitching and the direction of cut fibres. [Compare the hand poses and materials](atlas/workwear.html) or [see the checks and sources](JOINERY.md).
+
 [Camera lenses](OPTICS.md) connects the six interactive still comparisons to photographic depth of field, exposure and the Godot 4.8 blur implementation. The moving workbench and building references are recorded separately below.
 
 See [Five landscapes](REGIONS.md) for the street and building sources, material credits, five camera comparisons and the [offline field atlas](atlas/index.html). Hold **B** at Road plan to compare the two generators on the same map seed.

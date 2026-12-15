@@ -44,6 +44,8 @@ SCENES = {
     'frames-2160': (3840, 2160, 30, '--frames'),
     'sandbox': (1280, 720, 30, '--sandbox'),
     'sandbox-2160': (3840, 2160, 30, '--sandbox'),
+    'tailoring': (1920, 1080, 30, '--tailoring'),
+    'tailoring-2160': (3840, 2160, 30, '--tailoring'),
     'lenses': (1920, 1080, 30, '--lenses'),
     'lenses-2160': (3840, 2160, 30, '--lenses'),
     'joiners': (1920, 1080, 30, '--joiners'),

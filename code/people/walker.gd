@@ -31,6 +31,7 @@ var offset: Vector2
 var location: Vector2
 var heading: float
 var speed = 0.0
+var short_walk=false
 var height_scale: float
 var build: Vector3
 var burden: float
@@ -157,6 +158,9 @@ func approach(goal: Vector2, yaw: float, pace: float, dt: float):
 	sway = lerpf(sway, clampf(turn_rate*.031, -.16, .16), 1.-exp(-dt*8.))
 	var alignment = smoothstep(.10, .95, cos(look-heading))
 	var demand = minf(.73*pace + gap*5.4, 3.94 - burden*.35) if travelling else 0.
+	# A short station transfer has no run-up. Avoid a catch-up sprint
+	# after turning in place as the next target starts moving.
+	if short_walk: demand=minf(2.058,demand)
 	var velocity = move_toward(speed, demand*alignment, (11.3 - burden*1.9)*dt)
 	var step = minf(gap,velocity*dt*alignment)
 	if step > 0.:
@@ -172,7 +176,7 @@ func approach(goal: Vector2, yaw: float, pace: float, dt: float):
 	turning = move_toward(turning, target_turn, dt*5.)
 	pivot = fposmod(pivot + absf(change)/(PI*.5), 1.)
 	gait = move_toward(gait, smoothstep(.05,.89,speed), dt*4.5)
-	gait_mix = move_toward(gait_mix, smoothstep(1.36,2.36,speed), dt*4.1)
+	gait_mix = .0 if short_walk else move_toward(gait_mix, smoothstep(1.36,2.36,speed), dt*4.1)
 	var moving = speed > (.095 if stepping else .155)
 	if moving and not stepping:
 		# Leave the weight on one real boot. The other is already free to
@@ -205,7 +209,7 @@ func advance(goal: Vector2, yaw: float, pace: float, terrain, dt: float, clock: 
 		turning = 0.0
 		sway = 0.0
 		gait = smoothstep(.04, .87, speed)
-		gait_mix = smoothstep(1.36, 2.36, speed)
+		gait_mix = .0 if short_walk else smoothstep(1.36, 2.36, speed)
 		waiting = false
 	elif dt > 0.0:
 		approach(goal, yaw, pace, dt)

@@ -683,6 +683,8 @@ func _site_setup():
 	focus_key.set_choice(false,not site.can_focus())
 	focus_key.focus_mode=Control.FOCUS_NONE
 	_site_title(actor.spec)
+	if phase in [SiteStudy.BENCH,SiteStudy.CARRY]:
+		panel.fit_line(ratings,"H  Hands   WHEEL  Zoom   O  Lens   F3  Clean")
 	if phase==8:
 		panel.fit_line(nameplate,site.wall_title)
 		panel.fit_line(stats,"WALL FINISH    /    %02d OF 18"%(wall_index+1))
@@ -696,6 +698,14 @@ func _site_setup():
 	cam.range_m=site.frame_range()
 	game.cue("ui")
 
+func _hands():
+	if not site_mode or not site or phase not in [SiteStudy.BENCH,SiteStudy.CARRY]: return
+	if not site.detail_camera: _focus()
+	var range_m=site.frame_range()
+	zoom=(1.06 if phase==SiteStudy.BENCH else 1.31)/range_m if zoom*range_m>1.62 else 1.
+	game.camera.cut()
+	_reframe=true
+
 func _site_view(dt,real_dt):
 	var cam=game.camera
 	var motion=game.gfx.motion and playback>0
@@ -703,14 +713,19 @@ func _site_view(dt,real_dt):
 	var range_m=site.frame_range()*zoom
 	did_pose=true
 	if pace_line.text!=site.status: panel.fit_line(pace_line, site.status)
-	var mark=site.mark()
 	cam.range_m=range_m
-	cam.bearing=actor.yaw+2.64+theta+.821*site.handoff_view()
+	cam.follow_min=.752 if site.close_crew() else 1.66
+	var distance_m=cam.next_range(real_dt,motion)
+	var mark=site.hands_at(distance_m)
+	cam.bearing=actor.yaw+2.64+theta+.821*site.handoff_view()+site.carry_turn(distance_m)
 	if phase==8: cam.bearing=actor.yaw+site.wall_angle+theta+(.0 if site.detail_camera else .47)
-	var offset=0. if clean else cam.next_range(real_dt,motion)*.105
+	var offset=0. if clean else distance_m*.105
 	var aim=Vector2(mark.x,mark.z)-Vector2(cos(cam.bearing),-sin(cam.bearing))*offset
 	cam.frame_at(aim,mark.y-game.terrain.height(aim),false)
-	cam.view(real_dt,false,motion,false,game.gfx.quality)
+	# Allow a low view of the fingertips beneath the timber. Restore
+	# normal head height with the wider lens, including a wheel zoom.
+	var guide=site.hand_clearance if site.close_crew() else Callable()
+	cam.view(real_dt,false,motion,false,game.gfx.quality,false,guide)
 
 func _framing_range():
 	if driver_view: return 2.263
@@ -844,6 +859,7 @@ func _unhandled_input(event):
 				if site_mode: _phase(5 if event.keycode==KEY_V else 6)
 				else: return
 			KEY_K: _phase(8)
+			KEY_H: _hands()
 			KEY_J: _phase(SiteStudy.BENCH)
 			KEY_B: _phase(SiteStudy.CARRY)
 			KEY_N: _wall_cycle()
@@ -875,8 +891,8 @@ func _unhandled_input(event):
 				if earth_mode:
 					zoom=maxf((1.66 if earth.lens==3 else 2.1)/earth.frame_range(),zoom*.86)
 				elif site_mode:
-					var minimum=1. if site.detail_camera else (site.span.length()*.51)
-					zoom=maxf(maxf(1.66,minimum)/site.frame_range(),zoom*.86)
+					var minimum=(.752 if site.close_crew() else 1.66) if site.detail_camera else maxf(1.66,site.span.length()*.51)
+					zoom=maxf(minimum/site.frame_range(),zoom*.86)
 				else:
 					var minimum=.134 if lamp_view else (.20 if shell<2 else .30)
 					zoom = maxf(maxf(minimum,game.camera.follow_min/_framing_range()),zoom*.86)
@@ -891,7 +907,7 @@ func _unhandled_input(event):
 				get_viewport().set_input_as_handled()
 				return
 			theta -= event.relative.x*.007
-			var floor_angle = -.28 if (actor and actor.air) or member_index>=0 else .03
+			var floor_angle = -.28 if (actor and actor.air) or member_index>=0 or (site_mode and site.close_crew()) else .03
 			game.camera.elevation = clampf(game.camera.elevation+event.relative.y*.004,floor_angle,1.48)
 	else: return
 	get_viewport().set_input_as_handled()

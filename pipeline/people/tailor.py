@@ -13,6 +13,7 @@ from panels import head_panel, hand_panels
 from trimmings import cap, front, rear, sleeve, belt_loops
 from drape import collar, overshirt, sleeve_shell
 import footwear
+import cradle
 
 SOURCE = np.load(WORK/'source.npz')
 
@@ -88,6 +89,8 @@ class Cut:
         self.face=None
         self.domes=None
         self.crop=None
+        self.gloves=None
+        self.joiner=False
 
     def add(self,v,t,f,group=None,dye=1.):
         offset=len(self.v)
@@ -96,7 +99,7 @@ class Cut:
         self.w.extend([({group:1.} if isinstance(group,str) else group) if group else weights(p) for p in v])
         self.c.extend([dye]*len(v))
 
-    def loft(self,rings,group,mat,dye=1.,cap=True,run=None,sections=None):
+    def loft(self,rings,group,mat,dye=1.,cap=True,run=None,sections=None,cut=None):
         # Closed cross sections; build winding from the centre of the first ring.
         rings=np.asarray(rings); h,w=rings.shape[:2]
         a,b,c=rings[0,0],rings[0,1],rings[1,0]
@@ -107,7 +110,7 @@ class Cut:
         for j in range(h):
             for i in range(w+1):
                 if run is None:
-                    uv.append(band(mat,j/(h-1),i/w))
+                    uv.append(band(mat,cut[j] if cut is not None else j/(h-1),i/w))
                 else:
                     # Across the webbing, not along it. The stitch pitch follows
                     # physical length rather than the number of control points.
@@ -179,6 +182,19 @@ class Cut:
             # and the same tangent projection one tile across in UV0.
             if self.domes is not None: t[self.domes,0]+=1.
             uv2.data.foreach_set('uv',t2[loops].ravel())
+            # [FICTIONAL] An extra pair of UV channels enters Godot as
+            # CUSTOM0. Keep real lengths across uneven pattern islands and
+            # a second, open-hand projection under every curled fingertip.
+            pattern=np.empty((len(vertices),4),dtype='f')
+            pattern[:,:3]=point(self.v)
+            pattern[:,3]=3.
+            ids,flat=self.gloves
+            pattern[ids,:3]=flat
+            pattern[ids,3]=5.
+            pattern[:,1::2]=1.-pattern[:,1::2]
+            for name_uv,start in [('Warp',0),('Weft',2)]:
+                layer=m.uv_layers.new(name=name_uv,do_init=False)
+                layer.data.foreach_set('uv',pattern[loops,start:start+2].ravel())
             m.uv_layers.active_index=0
         m.uv_layers['Cut'].data.foreach_set('uv',t[loops].ravel())
         m.polygons.foreach_set('use_smooth',np.ones(len(self.f),dtype=bool))
@@ -224,6 +240,8 @@ class Cut:
         ob=bpy.data.objects.new(name,m)
         bpy.context.collection.objects.link(ob)
         ob.parent=rig
+        if self.joiner:
+            bench_pose(ob,vertices,self.gloves)
         vg={k:ob.vertex_groups.new(name=k) for k in BIND}
         for i,ws in enumerate(self.w):
             for k,w in ws.items(): vg[k].add([i],w,'REPLACE')
@@ -231,7 +249,120 @@ class Cut:
         print(name,'vertices',len(vertices),'triangles',len(self.f))
 
 
-def corneas(v,t,f,head):
+def close_fingers(q,flat):
+    # The grip stays oval as the last two joints close towards the palm.
+    # Fit each finger pad independently. Preserve the base of the thumb.
+    fan,along,pad=flat.T
+    x,y,z=q.T
+    radius=np.hypot(x,z)
+    angle=np.arctan2(z,x)
+    close=smooth((along-69.)/69.)*(1.-smooth((fan-54.)/14.))
+    fold=smooth((along-77.)/57.)
+    tip=np.maximum(0.,along-94.)
+    theta=angle-fold*(tip*.00846-.0042*fan)*(1.-smooth((fan-54.)/14.))
+    support=1./np.hypot(np.cos(theta)/17.,np.sin(theta)/20.)
+    # Use the inner leather surface as the contact, reserving the full
+    # thickness of the glove for the back. Ease through the knuckle.
+    lining=np.interp(fan,[-85.,-64.,-39.,-18.,0.,25.,45.,60.],[14.,15.,8.,5.,9.,8.,12.,12.])
+    height=lining-pad
+    extra=1.39+np.maximum(.0,height)*.9
+    target=support+extra
+    fit=radius+(target-radius)*close
+    y2=y+close*(.642*fan+5.-y)*.51
+    return np.stack([np.cos(theta)*fit,y2,np.sin(theta)*fit],1)
+
+
+def bench_pose(ob,coords_local,gloves):
+    # [FICTIONAL] One local pose for the right hand of the joiner. Pair
+    # these two transforms with Joinery.PALMS[3] and Joinery.FRAMES[3].
+    from mathutils import Quaternion
+    ids,flat=gloves
+    keep=coords_local[ids,0]>0.
+    right=ids[keep]
+    wrist=point(BIND['RHand'])
+    grip=np.array([24.804,-47.773,68.867])
+    turn=Quaternion((.680246,.629265,.365190,-.089039))
+    axes=np.array(turn.normalized().to_matrix())
+    source=coords_local[right][:,[0,2,1]]*[1.,1.,-1.]
+    around=(source-wrist)@axes.T*1000.+grip
+    folded=close_fingers(around,flat[keep]*1000.)
+    target=(folded-grip)@axes*.001+wrist
+    new=coords_local.copy()
+    new[right]=target[:,[0,2,1]]*[1.,-1.,1.]
+    ob.shape_key_add(name='Basis',from_mix=False)
+    key=ob.shape_key_add(name='BenchGrip',from_mix=False)
+    key.data.foreach_set('co',new.astype('f').ravel())
+    key.value=0.
+
+    # [FICTIONAL] Both hands fold around the board on pickup. Blend this
+    # pose separately so the empty hands can relax for the return trip.
+    new=coords_local.copy()
+    for k in range(2):
+        include=keep if k else ~keep
+        glove=ids[include]
+        wrist=point(BIND[['LHand','RHand'][k]])
+        grip=np.asarray(cradle.WRISTS[k])
+        q=cradle.TURNS[k]
+        axes=np.asarray(Quaternion((q[3],*q[:3])).normalized().to_matrix())
+        source=coords_local[glove][:,[0,2,1]]*[1.,1.,-1.]
+        local=(source-wrist)@axes.T*1000.+grip
+        held=cradle.cradle(local,flat[include]*1000.,grip,2*k-1)
+        target=(held-grip)@axes*.001+wrist
+        new[glove]=target[:,[0,2,1]]*[1.,-1.,1.]
+    key=ob.shape_key_add(name='TimberGrip',from_mix=False)
+    key.data.foreach_set('co',new.astype('f').ravel())
+    key.value=0.
+
+
+def round_gloves(v,t,faces,head,gloves,flat):
+    # [FICTIONAL] Round the silhouette between measured contact points.
+    # Keep every original vertex, splitting just the glove triangles.
+    # Smooth normals across UV seams while calculating curved edge midpoints.
+    mask=np.zeros(len(v),bool)
+    mask[gloves]=True
+    cut=mask[faces].all(1)
+    tris=faces[cut]
+    _,index=np.unique(v.round(5),axis=0,return_inverse=True)
+    index=index.reshape(-1)
+    ids=index[tris]
+    a,b,c=v[tris].transpose(1,0,2)
+    normals=np.zeros_like(v)
+    n=np.cross(b-a,c-a)
+    n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
+    for k in ids.T: np.add.at(normals,k,n)
+    normals/=np.maximum(np.linalg.norm(normals,axis=1,keepdims=True),1e-9)
+    edges=np.stack([tris,np.roll(tris,-1,1)],axis=2).reshape(-1,2)
+    unique,mid=np.unique(np.sort(edges,axis=1),axis=0,return_inverse=True)
+    l,r=unique.T
+    na,nb=normals[index[l]],normals[index[r]]
+    edge=v[r]-v[l]
+    bias=.125*((edge*nb).sum(1,keepdims=True)*nb-(edge*na).sum(1,keepdims=True)*na)
+    bias/=np.maximum(1.,np.linalg.norm(bias,axis=1,keepdims=True)/.00066)
+    verts=(v[l]+v[r])*.5+bias
+    m,n,o=mid.reshape(-1,3).T+len(v)
+    a,b,c=tris.T
+    chain=np.concatenate([faces[~cut],np.stack([a,m,o],1),np.stack([b,n,m],1),
+                          np.stack([c,o,n],1),np.stack([m,n,o],1)])
+    lookup=np.cumsum(mask)-1
+    glove_mid=(flat[lookup[l]]+flat[lookup[r]])*.5
+    skin=(np.r_[gloves,np.arange(len(v),len(v)+len(verts))],np.vstack((flat,glove_mid)))
+    return np.vstack([v,verts]),np.vstack([t,(t[l]+t[r])*.5]),chain,np.r_[head,np.zeros(len(verts),bool)],skin
+
+
+def glove_cut(v,mask,faces):
+    # Both hands share a pattern. Measure in the plane of the extended
+    # fingers before the sculpt curls them around the working grip.
+    assert not (mask[faces].any(1) & ~mask[faces].all(1)).any()
+    p=v[mask].copy()
+    p[:,0]=np.abs(p[:,0])
+    p-=BIND['LHand']
+    length=np.array([.8033,-.4642,.3731])
+    across=np.array([-.4213,0.,.9069])
+    depth=np.cross(length,across)
+    return p@np.stack([across*.88-depth*.48,length,across*.48+depth*.88],1)
+
+
+def corneas(v,t,f,head,hands):
     # The inherited full spheres hide thousands of vertices inside the head.
     # Retain the lid topology, replace only the two disjoint ocular shells by
     # inset domes extending past the canthi. Projection stays continuous across
@@ -242,6 +373,7 @@ def corneas(v,t,f,head):
         partial=eye[f].any(1)&~eye[f].all(1)
         if not partial.any(): break
         eye[f[partial]]=False
+    gloves=np.flatnonzero(hands[~eye])
     faces=[(np.cumsum(~eye)-1)[f[~eye[f[:,0]]]]]
     v=v[~eye]; t=t[~eye]; head=head[~eye]
     count=24
@@ -265,7 +397,7 @@ def corneas(v,t,f,head):
         v=np.vstack((v,center+dome))
         t=np.vstack((t,np.zeros((len(dome),2))))
         head=np.r_[head,np.ones(len(dome),bool)]
-    return v,t,np.vstack(faces),head,slice(start,len(v))
+    return v,t,np.vstack(faces),head,slice(start,len(v)),gloves
 
 
 def reshape(v,n):
@@ -363,6 +495,7 @@ def seat(v,n):
 
 def jacket(n, workwear=False):
     c=Cut()
+    c.joiner=workwear
     for i,cell in [(3,(0,1)),(0,(0,0)),(2,(1,0))]:
         # [FICTIONAL] The worksite wardrobe has its own crown, straps and
         # vest. Leave the cap and load-bearing canvas on the field cut.
@@ -371,10 +504,12 @@ def jacket(n, workwear=False):
         group=None
         if i==3:
             head=head_panel(v,f)
-            hand_panels(v,t)
-            v,t,f,head,c.domes=corneas(v,t,f,head)
+            hands=hand_panels(v,t)
+            flat=glove_cut(v,hands,f)
+            v,t,f,head,c.domes,gloves=corneas(v,t,f,head,hands)
             assert not c.v  # The face and lids are the first panel.
             reshape(v,n)
+            v,t,f,head,c.gloves=round_gloves(v,t,f,head,gloves,flat)
             footwear.tuck(v)
             x,y,z=v[head].T
             xy=np.column_stack((.5+(x+.003)/.256,(1.944-y)/.256))
@@ -513,6 +648,7 @@ def make(n, workwear=False):
     bpy.ops.export_scene.gltf(filepath=str(OUT/f'{actor}_{n}.glb'),export_format='GLB',export_yup=True,
         export_materials='NONE',export_vertex_color='ACTIVE',export_active_vertex_color_when_no_material=True,
         export_animations=False,export_skins=True,export_normals=True,export_texcoords=True,
+        export_morph=True,export_morph_normal=True,
         export_cameras=False,export_lights=False)
 
 

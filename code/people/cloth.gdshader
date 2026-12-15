@@ -2,6 +2,8 @@ shader_type spatial;
 // [FICTIONAL] Presentation rig, movement and surface response use game values.
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx, sss_mode_skin;
 
+#include "res://code/people/yarn.gdshaderinc"
+
 global uniform float wetness;
 global uniform float field_time;
 // [FICTIONAL] Each leg has an independent saturation line. Time advances
@@ -96,6 +98,7 @@ vec3 lid_motion(vec2 p,float clock) {
 }
 
 void vertex() {
+	pattern=CUSTOM0;
 	orbit=UV2*256.-vec2(128.,77.);
 	globe=step(1.1,UV.x);
 	if (UV2.x > .04 && COLOR.a > .0) {
@@ -248,6 +251,47 @@ void fragment() {
 		float matte = texture(finish,UV).r;
 		float nap = smoothstep(.674,.837,matte);
 		float glass = tint_glass*float(UV.x>.959 && UV.x<.979);
+		vec3 relief=texture(fibres,UV).rgb;
+		// A single bind-space field crosses each printed patch. Preserve
+		// the existing normal map under the smaller woven relief.
+		if (pattern.w>2.5) {
+			vec3 px=dFdx(pattern.xyz);
+			vec3 py=dFdy(pattern.xyz);
+			vec3 dx=dFdx(VERTEX);
+			vec3 dy=dFdy(VERTEX);
+			if (pattern.w>4.) {
+				// Fan, length and palm depth were measured before the hand
+				// curled around the timber. Two separate glove panels share a
+				// turned side seam so the back does not show through the palm.
+				vec2 uv=(pattern.xy+vec2(.12,.044))/vec2(.48,.272);
+				float palm=smoothstep(-.016,.006,pattern.z);
+				vec4 back=texture(gloves,uv);
+				vec4 inner=texture(gloves,uv+vec2(.5,0.));
+				vec4 surface=mix(back,inner,palm);
+				float welt=1.-smoothstep(.00072,.00234+fwidth(pattern.z),abs(pattern.z+.006));
+				float cuff=smoothstep(.004,.045,pattern.y);
+				float age=fract(portrait*.342+cadence.y*6.);
+				vec3 suede=mix(vec3(.092,.062,.036),vec3(.223,.156,.091),age);
+				suede*=mix(vec3(.77,.71,.68),vec3(1.14,1.11,1.06),cuff);
+				suede*=mix(1.,.791,palm);
+				vec3 worked=suede*clamp(.99+2.07*(surface.b-.5),.242,1.99);
+				worked*=1.-.25*welt;
+				cloth=mix(cloth,worked,.846);
+				vec3 slope=vec3(surface.rg*2.-1.,0.);
+				vec2 bump=laid_slope(slope,px,py,dx,dy,TANGENT,BINORMAL);
+				relief=vec3(clamp(vec2(.5)+.37*bump+.119*(relief.xy-.5),vec2(.09),vec2(.91)),1.);
+				matte=mix(matte,surface.a,.86);
+				nap=.34;
+			} else if (-VERTEX.z<10. && nap>.01 && glass<.01) {
+				vec3 slope;
+				vec4 yarn=thread_detail(pattern.xyz,px,py,slope);
+				float close=nap*(1.-smoothstep(4.8,10.,-VERTEX.z));
+				vec2 bump=laid_slope(slope,px,py,dx,dy,TANGENT,BINORMAL);
+				relief.xy=clamp(relief.xy+close*bump*.31,vec2(.025),vec2(.975));
+				cloth*=1.+close*.74*(yarn.b-.51);
+				matte+=close*.58*(yarn.a-.76);
+			}
+		}
 		cloth = mix(cloth,vec3(.145,.105,.066),splash*.24);
 		// The hem uses the bind height. Lifting a knee carries the water
 		// with that panel, including irregularities along the weave.
@@ -255,7 +299,7 @@ void fragment() {
 		float soaked = damp*(1.-smoothstep(-.023,.026,wet_edge+wicking));
 		cloth *= mix(vec3(1.),vec3(.435,.409,.382),soaked);
 		ALBEDO = mix(cloth*COLOR.rgb*(1.-exposure*.28),vec3(.012,.022,.023),glass*.82);
-		NORMAL_MAP = texture(fibres,UV).rgb;
+		NORMAL_MAP = relief;
 		NORMAL_MAP_DEPTH = (1.+nap*.14)*(1.-glass*.96);
 		ROUGHNESS = mix(clamp(matte-exposure*.18-.166*soaked,.218,.98),.154,glass);
 		SPECULAR = mix(.286+exposure*.11+soaked*.082,.51,glass);

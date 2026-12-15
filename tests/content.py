@@ -179,6 +179,13 @@ def main():
     inspect_movie('fall',falling,dict.fromkeys(falling[:3],270))
     inspect_movie('joinery',['bench','trestle','scaffold','bench-a','bench-c','bench-f','collect','carry','deliver','climb','guide','release'],
                   {'bench':126,'trestle':246,'scaffold':366},['bench-controls','seat','stroke','pickup','walk','place'])
+    inspect_movie('workwear',[],{},['seat-new','stroke-new','walk-new','place-new','settled','crown',
+                                    'under','top','lifted','shelf','seat-board','empty'])
+    reel=(atlas_dir/'workwear/crew.mp4').read_bytes()
+    assert reel[4:8]==b'ftyp' and int.from_bytes(reel[reel.index(b'stsz')+12:reel.index(b'stsz')+16],'big')==738
+    frame=reel.index(b'avc1',reel.index(b'stsd')+4)
+    assert tuple(int.from_bytes(reel[frame+i:frame+i+2],'big') for i in (28,30))==(1920,1080)
+    print('PASS twelve 4K workwear views and the 738 frame unpaired reel')
     import wave
     import struct
     sound=set()
@@ -239,6 +246,14 @@ def main():
         assert hashlib.sha256((bench/filename).read_bytes()).hexdigest() in attribution
         assert 'commons.wikimedia.org/wiki/File:' in attribution and 'creativecommons.org/' in attribution
     print('PASS ten worksite and crew reference records')
+    cloth=ROOT/'reference/workwear'
+    record=(cloth/'SOURCES.txt').read_text(encoding='utf-8')
+    for name in ['twill','macro','sample','denim','stitches','wear','cuffs','backs','grip','finger','pine','worn','knot']:
+        filename=name+'.jpg'
+        attribution=record.split('\n'+filename+'\n',1)[1].split('\n\n')[0]
+        assert hashlib.sha256((cloth/filename).read_bytes()).hexdigest() in attribution
+        assert 'commons.wikimedia.org/wiki/File:' in attribution and 'creativecommons.org/' in attribution
+    print('PASS thirteen garment, glove and timber records')
     masonry=ROOT/'reference/masonry'
     record=(masonry/'SOURCES.txt').read_text(encoding='utf-8')
     for name in ('rebar.jpg','aggregate.jpg','timber.jpg','wire.jpg'):

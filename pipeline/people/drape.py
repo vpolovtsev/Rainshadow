@@ -48,7 +48,11 @@ def sleeve_shell(c,side,s,n):
             turn=smooth((d-length+.054)/.083)
             groups.append({side+'Elbow':1.-turn,side+'Hand':turn})
     # Offset the selvage between sleeves. This is not a pair of mirrored prints.
-    c.loft(rings,None,-3,.98,False,sections=groups)
+    # Preserve pitch across the broad upper arm and close gathering at
+    # the wrist. Keep space for the original darker panel under the cuff.
+    stations=np.asarray(profile)[:,0]
+    seam=np.interp(stations,[stations[0],.157,stations[-1]],[0.,.776,1.])
+    c.loft(rings,None,-3,.98,False,sections=groups,cut=seam)
     # Turn the shoulder seam under the outer yoke. Keep the whole welt on the
     # upper arm so the edge stays attached as the arm swings behind the body.
     p=rings[3]

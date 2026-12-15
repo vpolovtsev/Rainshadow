@@ -175,12 +175,12 @@ func mounted(frame:Transform3D,eye:Vector3,mark:Vector3,width:float):
 	# A subsequent exterior view must begin at the new exterior pose.
 	cut()
 
-func _clearance(target:Vector3,eye:Vector3) -> float:
+func _clearance(target:Vector3,eye:Vector3,floor_height:float=1.26) -> float:
 	var offset = 0.0
 	var start = Vector2(target.x,target.z)
 	var end = Vector2(eye.x,eye.z)
 	var field_y = terrain.height(end)
-	offset = maxf(offset,field_y+1.26-eye.y)
+	offset = maxf(offset,field_y+floor_height-eye.y)
 	if _actual_pitch > .68: return offset
 	var n = mini(18,ceili(_actual_range / 4.))
 	for k in range(1,n):
@@ -211,7 +211,7 @@ func next_range(dt:float,motion:bool) -> float:
 	var result = lerpf(_actual_range,range_m,amount)
 	return maxf(follow_min,result) if follows else result
 
-func view(dt:float, brief:bool, motion:bool, enable_keys:bool, quality:int,hold_drift=false):
+func view(dt:float, brief:bool, motion:bool, enable_keys:bool, quality:int,hold_drift=false,eye_guide:Callable=Callable()):
 	if enable_keys and not _overview:
 		var move = Vector2(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_UP)))
 		if move.length_squared() > 0.01: pan(move.normalized()*dt*maxf(8.,span*.61))
@@ -253,7 +253,8 @@ func view(dt:float, brief:bool, motion:bool, enable_keys:bool, quality:int,hold_
 	var floating = (1.-smoothstep(37.,66.,_actual_range)) if drift else 0.
 	if drift and not hold_drift: _float_time += dt
 	var eye = optical_axis + backward*_actual_range
-	var lift = _clearance(optical_axis,eye)
+	var guide:Vector2=eye_guide.call(optical_axis,eye) if eye_guide.is_valid() else Vector2(1.26,.0)
+	var lift = maxf(guide.y,_clearance(optical_axis,eye,guide.x))
 	if floating > 0.:
 		_recovery = maxf(lift,lerpf(_recovery,lift,1.-exp(-dt*6.7)))
 		var t = _float_time
