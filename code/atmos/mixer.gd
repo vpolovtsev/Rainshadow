@@ -4,7 +4,7 @@ extends Node
 # Each match owns its buses. Overlapping scene teardown must not change the
 # next field's levels, or the enclosing application's Master bus.
 const LOOP = ["air", "gust", "rain", "city", "dawn", "night", "diesel", "tracks", "tyres", "rotor", "drone", "turbine"]
-const START = [6.7, 15.7, 18.25, 22.5]
+const SkyClock=preload("res://code/sky_clock.gd")
 const RANGE = [0., 0., 22., 20., 11., 11., 7., 57., 43., 15.]
 const PROFILE = ["", "", "diesel", "diesel", "drone", "drone", "drone", "turbine", "rotor", "diesel"]
 const TONE = [1., 1., .85, .79, .86, 1.02, 1.23, .94, 1., 1.03]
@@ -271,7 +271,7 @@ func _level(sound, db, follow):
 	sound.volume_db = lerpf(sound.volume_db, db, follow)
 
 func update_air(eye, dt):
-	var hour = START[sim.cfg.light] + sim.time * .05
+	var hour = SkyClock.hour(sim.cfg,sim.time)
 	var day = smoothstep(-.15, .24, sin((hour - 6.37) * TAU / 24.))
 	var above = smoothstep(12., 160., eye.y)
 	var exposed = sim.cfg.region in [3, 4] or climate == 3

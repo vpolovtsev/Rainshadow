@@ -1333,6 +1333,11 @@ func _stress():
 	await choose("Leave")
 	await draw(20)
 	check(game.mode=="brief", "leave match for deployment")
+	var time_field=game.sim
+	for minutes in [24,48,96,0]:
+		await choose("%d min"%minutes if minutes else "Fixed")
+		await draw(2)
+		check(game.cfg.day_minutes==minutes and game.sim.cfg.day_minutes==minutes and game.sim==time_field,"day length %d without rebuilding"%minutes)
 	await choose("Night")
 	await choose("City")
 	await choose("Rain")
@@ -1340,11 +1345,20 @@ func _stress():
 	await draw(14)
 	check(game.mode=="study" and game.sim.cfg==game.cfg and game.lighting.is_dark and game.atmos.effects.climate==2,"immediate F4 honors pending night and rain")
 	await shot("03-rain-study")
+	check(game.survey.lens.get_shader_parameter("gain")>.9,"night vision enabled at night")
+	await key(KEY_F7)
+	await draw(3)
+	check(game.survey.lens.get_shader_parameter("gain")==.0 and not game.gfx.night_vision,"F7 switches to a clear lens after dark")
+	await shot("03-rain-clear")
 	await key(KEY_ESCAPE)
 	await choose("Deploy")
 	await draw(32)
 	check(game.cfg.light==3 and game.cfg.region==2 and game.cfg.weather==2,"city at night in rain")
+	check(is_equal_approx(game.lighting.hour,22.5) and game.sim.time>.0,"fixed sky leaves match time running")
 	await shot("03-city-night")
+	await key(KEY_F7)
+	await draw(4)
+	check(game.gfx.night_vision and game.survey.lens.get_shader_parameter("gain")>.9,"night vision in match")
 
 func _option(field:String, index:int):
 	var choice = game.menu.strips[field].buttons[index]
@@ -1352,7 +1366,12 @@ func _option(field:String, index:int):
 
 func _lighting():
 	var rays = game.lighting.rays
+	check(game.cfg.day_minutes==48 and game.survey.lens.get_shader_parameter("gain")==.0,"clear daylight and a 48-minute day")
 	await key(KEY_F5)
+	await _option("night_vision",0)
+	check(not game.gfx.night_vision,"night vision disabled")
+	await _option("night_vision",1)
+	check(game.gfx.night_vision and game.survey.lens.get_shader_parameter("gain")==.0,"auto waits for night")
 	await shot("options")
 	if rays.capable:
 		check(rays.dispatched>0 and rays.active_count>0,"native ray queries light the deployment scene")

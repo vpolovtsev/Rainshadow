@@ -27,9 +27,9 @@ const PAGES = [
 		["Wheel   /   Q · E", "Roll the wheel to change distance. Use Q and E to turn the camera; Page Up and Page Down change its tilt."],
 		["Ctrl + middle drag", "Orbit the view. Camera controls work independently of the simulation rate."],
 		["Space   /   H", "Click a person and press Space to follow them up close. Press Space again to release the view. H returns to the command house."],
-		["P   /   Esc", "P pauses. Escape backs out. A full day takes eight minutes of match time; the speed controls change how quickly it passes."],
+		["P   /   Esc", "P pauses. Escape backs out. A day takes 48 minutes by default. Choose Fixed at deployment to hold the start time."],
 		["F1   /   F2   /   F3", "Open this manual with F1. F2 changes the sound mix. F3 clears the instruments from the picture or brings them back."],
-		["F5   /   F6   /   F11", "F5 opens options. F6 toggles vertical sync. F11 switches between windowed and fullscreen display."],
+		["F5 / F6 / F7 / F11", "F5 opens options. F6 toggles sync. F7 switches night vision between Auto and Off. F11 toggles fullscreen."],
 	],
 	[
 		["Construction", "Choose a structure and move its footprint over open ground near your headquarters, a held sector or friendly ground formations."],

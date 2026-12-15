@@ -1,4 +1,5 @@
 """[FICTIONAL] Check developer-only labels, editable data and linked project notes."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -16,6 +17,9 @@ def unique(items):
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source-only',action='store_true',help='Check a checkout without the local review archive')
+    source_only=parser.parse_args().source_only
     scripts = 0
     for folder in ('code','art','audio'):
         for path in (ROOT/folder).rglob('*'):
@@ -66,9 +70,22 @@ def main():
             if link.scheme or not link.path:
                 continue
             target=(path.parent / unquote(link.path)).resolve()
-            assert target.is_relative_to(ROOT) and target.is_file(),(path,href)
+            rel=target.relative_to(ROOT)
+            if source_only and (
+                rel.parts[0] in ('captures','player') or
+                (rel.parts[0]=='reference' and target.suffix.lower() not in ('.txt','.md')) or
+                rel.as_posix() in ('design/Art review.html','design/Reference viewer.html')
+            ):
+                continue
+            assert target.is_file(),(path,href)
             links+=1
     print('PASS',links,'local documentation links')
+    if source_only:
+        assert (ROOT/'assets/terrain/rut_grain.bin').stat().st_size==1024*1024*4
+        atlas=(ROOT/'assets/cards.bin').read_bytes()
+        assert atlas[:8]==b'\x89PNG\r\n\x1a\n' and atlas[16:24]==b'\x00\x00\x07\xd0\x00\x00\x04\x00'
+        print('PASS checkout assets without local archive')
+        return
     viewer=ROOT/'design/Reference viewer.html'
     html=viewer.read_text(encoding='utf-8-sig')
     entries=json.JSONDecoder().raw_decode(html.split('const studies=',1)[1])[0]

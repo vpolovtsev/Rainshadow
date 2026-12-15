@@ -1,6 +1,7 @@
 extends Node
 # [FICTIONAL] Game environment and presentation model. Values are artistic approximations.
 
+const SkyClock=preload("res://code/sky_clock.gd")
 const S = 384
 var plate = Image.create(S,S,false,Image.FORMAT_RGBA8)
 var disks = {}
@@ -71,7 +72,7 @@ func _record(sim):
 		if sector.active and sector.team == 0: _imprint(sector.pos,sqrt(sector.view2))
 	recording.update(plate)
 
-func expose(sim,camera,delta:float,clean:bool,lighting):
+func expose(sim,camera,delta:float,clean:bool,lighting,night_vision=true):
 	var power = smoothstep(24.,155.,camera.span)
 	var marks = not clean and power > .01
 	glass.visible = marks
@@ -82,7 +83,7 @@ func expose(sim,camera,delta:float,clean:bool,lighting):
 			timer = .195
 			_record(sim)
 	lens.set_shader_parameter("iris",lerpf(.91,.31,power))
-	lens.set_shader_parameter("gain",.91 if lighting.is_dark else 0.)
+	lens.set_shader_parameter("gain",SkyClock.gain(lighting.is_dark,night_vision))
 
 func _exit_tree():
 	if is_instance_valid(glass): glass.queue_free()

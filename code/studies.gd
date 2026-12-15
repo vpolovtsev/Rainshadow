@@ -776,6 +776,7 @@ func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_F4,KEY_ESCAPE: _back()
+			KEY_F7: game.action("gfx",{night_vision=not game.gfx.night_vision})
 			KEY_F3:
 				clean = not clean
 				panel.visible = not clean

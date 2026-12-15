@@ -3,7 +3,7 @@ extends Node3D
 
 const Book = preload("res://code/book.gd")
 const SkyLens = preload("res://art/weather.gdshader")
-const START = [6.7, 15.7, 18.25, 22.5]
+const SkyClock=preload("res://code/sky_clock.gd")
 var env = Environment.new()
 var sky_mat = ShaderMaterial.new()
 var sun = DirectionalLight3D.new()
@@ -147,10 +147,10 @@ func quality(gfx:Dictionary):
 	port.msaa_3d = [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][level]
 	port.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if level==0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	port.use_taa = false
-	port.use_debanding = true
+	port.use_debanding = false
 
 func expose(cfg, clock:float, camera):
-	hour = fposmod(START[cfg.light] + clock*.05,24.)
+	hour = SkyClock.hour(cfg,clock)
 	# Aerial views lose the dense boundary layer, not all the air between
 	# the viewer and the far ridges. Keep a small blue floor to extinction.
 	var above = maxf(0.,camera.global_position.y)

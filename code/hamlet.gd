@@ -9,7 +9,7 @@ const Border=preload("res://code/hamlet/border.gd")
 const Ground=preload("res://code/sim/ground.gd")
 signal boundary_changed(previous:Mesh)
 const DATA = "res://assets/structures/"
-const START_HOUR = [6.7, 15.7, 18.25, 22.5]
+const SkyClock=preload("res://code/sky_clock.gd")
 const COLORS = [Color("537490"), Color("a1392a"), Color("a0947a"), Color("447361")]
 
 class Facility extends MeshInstance3D:
@@ -411,7 +411,7 @@ func update_view(camera, _dt: float):
 	var eye = camera.global_position
 	if absf(_sim.time-_last_sun) >= .24:
 		_last_sun = _sim.time
-		var hour = START_HOUR[_sim.cfg.light] + _sim.time*.05
+		var hour = SkyClock.hour(_sim.cfg,_sim.time)
 		_dark = 1.0-smoothstep(-.12,.11,sin((hour-6.37)*TAU/24.0))
 		_material.set_shader_parameter("dusk", _dark)
 		if chips.exposed: chips.exposed.set_shader_parameter("dusk",_dark)

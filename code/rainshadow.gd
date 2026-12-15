@@ -2,11 +2,12 @@ extends Node3D
 # [FICTIONAL] RTS world clock, event timing and visual effects use game assumptions.
 
 const Book = preload("res://code/book.gd")
+const SkyClock=preload("res://code/sky_clock.gd")
 const STEP = 1./30.
 const DEFAULTS = {quality=1,bounce=1,sun_rays=true,reflections=true,mist=true,
-	vsync=false,fullscreen=false,fps=false,limit=120,volume=.72,bank=0,motion=true}
+	night_vision=true,vsync=false,fullscreen=false,fps=false,limit=120,volume=.72,bank=0,motion=true}
 const MODULES = ["terrain","hamlet","growth","people","column","flight","drones","atmos","port","daylight","survey","menu","desk","reticle","company","match","controls","camera"]
-var cfg = {faction=0,region=0,weather=1,light=1,seed=17091,players=2,ffa=false}
+var cfg = {faction=0,region=0,weather=1,light=1,day_minutes=SkyClock.DEFAULT,seed=17091,players=2,ffa=false}
 var gfx = DEFAULTS.duplicate()
 var mode = "brief"
 var ids = []
@@ -342,7 +343,9 @@ func action(key:String,value=null):
 		"quit": shutdown()
 		"cfg":
 			cfg.merge(value,true)
-			_next_preview = .43
+			if value.size()==1 and value.has("day_minutes") and sim:
+				sim.cfg.day_minutes=value.day_minutes
+			else: _next_preview = .43
 		"studies":
 			if mode!="brief": return
 			if cfg!=sim.cfg: await _load_field(true)
@@ -530,7 +533,7 @@ func _process(raw_delta:float):
 	port.update_view(delta)
 	lighting.present(self)
 	atmos.update_view(camera,delta)
-	survey.expose(sim,camera,dt,_brief or hidden,lighting)
+	survey.expose(sim,camera,dt,_brief or hidden,lighting,gfx.night_vision)
 	reticle.tick(dt)
 	if _message_time > 0. and moving:
 		_message_time -= dt

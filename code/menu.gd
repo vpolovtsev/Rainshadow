@@ -10,7 +10,7 @@ const LEFT = Plate.PAD
 const RIGHT = Plate.WIDTH + LEFT
 const W = Plate.INNER
 const SAMPLING = ["FXAA", "2× MSAA", "4× MSAA"]
-const TIMES = ["06:42", "15:42", "18:15", "22:30"]
+const SkyClock=preload("res://code/sky_clock.gd")
 const TEAMS = ["1 v 1", "2 v 2", "3 v 3", "4 v 4", "5 v 5"]
 const FREE = ["2", "4", "6", "8", "10"]
 const PLAYERS = [2, 4, 6, 8, 10]
@@ -132,29 +132,31 @@ func _footer(y: int):
 	plate.key(Rect2(268, y, 82, 39), "Quit", _ask.bind("quit"))
 
 func _deployment():
-	plate = Plate.new("SKIRMISH  /  DEPLOYMENT", 672)
+	plate = Plate.new("SKIRMISH  /  DEPLOYMENT", 692)
 	plate.heading(96, "Your force")
-	_choice("faction", 120, Book.FACTIONS)
-	labels.format = plate.heading(166, "Match format")
-	_choice("ffa", 190, ["Teams", "Free-for-all"], [false, true])
-	_choice("players", 227, FREE if model.cfg.ffa else TEAMS, PLAYERS)
-	labels.region = plate.heading(273, "Landscape")
-	_choice("region", 297, Book.REGIONS)
-	labels.weather = plate.heading(343, "Weather")
-	_choice("weather", 367, Book.WEATHER)
-	labels.light = plate.heading(413, "Start time")
-	_choice("light", 437, Book.TIMES)
-	plate.label(Rect2(LEFT, 487, 94, 36), "MAP SEED", 13, Plate.SECONDARY, true)
-	seed_box = plate.number(Rect2(120, 487, 124, 36))
+	_choice("faction", 118, Book.FACTIONS)
+	labels.format = plate.heading(160, "Match format")
+	_choice("ffa", 182, ["Teams", "Free-for-all"], [false, true])
+	_choice("players", 219, FREE if model.cfg.ffa else TEAMS, PLAYERS)
+	labels.region = plate.heading(261, "Landscape")
+	_choice("region", 283, Book.REGIONS)
+	labels.weather = plate.heading(325, "Weather")
+	_choice("weather", 347, Book.WEATHER)
+	labels.light = plate.heading(389, "Start time")
+	_choice("light", 411, Book.TIMES)
+	labels.cycle = plate.heading(453, "Day length")
+	_choice("day_minutes", 475, ["24 min", "48 min", "96 min", "Fixed"], SkyClock.LENGTHS)
+	plate.label(Rect2(LEFT, 521, 94, 36), "MAP SEED", 13, Plate.SECONDARY, true)
+	seed_box = plate.number(Rect2(120, 521, 124, 36))
 	seed_box.text_changed.connect(_digits)
 	seed_box.focus_entered.connect(seed_box.select_all, CONNECT_DEFERRED)
 	seed_box.text_submitted.connect(func(_text): seed_box.release_focus())
 	seed_box.focus_exited.connect(_commit_seed)
-	plate.key(Rect2(251, 487, 99, 36), "Shuffle", _shuffle)
-	plate.rules.append(539)
-	plate.key(Rect2(LEFT, 556, 183, 49), "Deploy", _send.bind("deploy"), Plate.PRIMARY)
-	plate.key(Rect2(208, 556, 142, 49), "Unit viewer", _send.bind("studies"), Plate.BUTTON, "F4")
-	_footer(615)
+	plate.key(Rect2(251, 521, 99, 36), "Shuffle", _shuffle)
+	plate.rules.append(568)
+	plate.key(Rect2(LEFT, 580, 183, 46), "Deploy", _send.bind("deploy"), Plate.PRIMARY)
+	plate.key(Rect2(208, 580, 142, 46), "Unit viewer", _send.bind("studies"), Plate.BUTTON, "F4")
+	_footer(635)
 
 func _digits(text: String):
 	var filtered = ""
@@ -193,8 +195,10 @@ func _options():
 	_choice("fps", 260, ["Off", "On"], [false, true], 192, 158)
 	plate.heading(306, "Frame limit", "FPS")
 	_choice("limit", 330, ["Off", "60", "120", "144", "240"], [0, 60, 120, 144, 240])
-	plate.heading(376, "Camera motion", "FOLLOW LENS")
-	_choice("motion", 400, ["Still", "Drift"], [false, true])
+	plate.label(Rect2(LEFT, 376, 158, 20), "CAMERA MOTION", 13, Plate.SECONDARY, true)
+	plate.label(Rect2(192, 376, 158, 20), "NIGHT VISION  F7", 13, Plate.SECONDARY, true)
+	_choice("motion", 400, ["Still", "Drift"], [false, true], LEFT, 158)
+	_choice("night_vision", 400, ["Off", "Auto"], [false, true], 192, 158)
 	plate.heading(446, "Sound mix", "F2")
 	_choice("bank", 470, ["Field", "Radio"])
 	labels.gain = plate.heading(516, "Master volume")
@@ -277,7 +281,7 @@ func _sync():
 			labels.rays.text = "UNAVAILABLE"
 			color = Plate.AMBER
 		labels.rays.add_theme_color_override(&"font_color", color)
-		strips.motion.buttons[1].caption = "Drift" if fast else "Drift + shutter"
+		strips.motion.buttons[1].tooltip_text = "Camera drift" if fast else "Camera drift and shutter blur"
 		if not adjusting:
 			volume.set_value_no_signal(settings.volume * 100.0)
 			labels.gain.text = "%d%%" % volume.value
@@ -294,7 +298,8 @@ func _sync():
 		var meters = 800 + 60 * (count - 2)
 		labels.region.text = "%d × %d m" % [meters, meters]
 		labels.weather.text = Book.WEATHER[Book.weather(settings)] if settings.weather == 0 else ""
-		labels.light.text = TIMES[settings.light]
+		labels.light.text = SkyClock.stamp(SkyClock.START[settings.light])
+		labels.cycle.text = "LOCKED TO START" if settings.day_minutes==0 else "AT NORMAL SPEED"
 		if not seed_box.has_focus():
 			seed_box.text = str(settings.seed)
 

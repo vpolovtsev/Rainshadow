@@ -21,4 +21,4 @@ Use the official [Godot 4.8 Windows x86-64 standard build and export templates](
 
 The repository includes the game-ready meshes, audio, maps, textures, shaders, scripts, UI, export preset, tests, authoring code and attribution records. Local editor binaries, exports, raw reference media, captured footage, generated comparison pages and authoring caches stay outside Git. The detailed art-review links and media audits require that separate archive. The player and its simulation tests work without it.
 
-Use `python -B tests/check.py --only simulation economy earthworks` after import for a short headless check. The development machine also has a local review archive for full gallery checks. Keep performance tests separate from headless validation.
+Use `python -B tests/check.py --only simulation economy earthworks` after import for a short headless check. Use `python -B tests/check.py --source-only --release --replay player` for the checkout and packaged tests after a build. Omit `--source-only` on the development machine to audit the local review archive as well. Keep performance tests separate from headless validation.

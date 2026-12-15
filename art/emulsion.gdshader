@@ -16,8 +16,12 @@ void fragment(){
 	c += (light-.347)*.073*(1.-smoothstep(.28,.55,abs(light-.37)));
 	c += vec3(.009,.011,.014) * (1.-smoothstep(.035,.282,light));
 	c = mix(c, (vec3(.53,.91,.81)*pow(max(.0,light),.76)+c*.14),gain);
-	float fine = fract(52.982 * fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))))-.5;
-	c += fine * (.008+.024*gain) * (1.-light);
+	// Amplifier grain belongs to night vision only. The unassisted
+	// lens has no noise layer, including during a dark exposure.
+	if(gain>0.){
+		float fine = fract(52.982 * fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))))-.5;
+		c += fine * (.008+.024*gain) * (1.-light);
+	}
 	c *= 1.0 - iris * r2 * (.155 + .235*r2);
 	COLOR=vec4(c,1.);
 }

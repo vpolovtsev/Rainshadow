@@ -19,7 +19,7 @@ ENGINE = ROOT / 'runtime/Godot_v4.8-stable_win64_console.exe'
 PLAYER = ROOT / 'player'
 DUMMY = ['--headless', '--accessibility-driver', 'dummy']
 BAD = re.compile(r'(?:^|\s)(?:ERROR:|WARNING:|FAIL |SCRIPT ERROR:|Parse Error:)|END failures=[1-9]', re.M)
-SCRIPTS = ['shaders', 'audio', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'ruts', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'destruction', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'bodywork', 'wear', 'wreckage', 'sites', 'passages', 'interiors', 'delivery', 'loading', 'actors', 'portraits', 'gestures',
+SCRIPTS = ['shaders', 'sky_clock', 'audio', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'ruts', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'destruction', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'bodywork', 'wear', 'wreckage', 'sites', 'passages', 'interiors', 'delivery', 'loading', 'actors', 'portraits', 'gestures',
            'desk', 'catalogue', 'land', 'campaign', 'ten']
 # Frame rates here advance the simulation clock only. Do not report them as GPU performance.
 REPLAYS = {
@@ -44,6 +44,7 @@ def main():
     parser.add_argument('--release', action='store_true', help='Also check the installed release and scratch overrides')
     parser.add_argument('--replay', choices=('source','player'), help='Add headless viewport input replays')
     parser.add_argument('--only', nargs='+', help='Select a subset by name')
+    parser.add_argument('--source-only', action='store_true', help='Omit checks for local research media and art proofs')
     opts = parser.parse_args()
     cases = ['content', *SCRIPTS, 'panels']
     if opts.release:
@@ -88,10 +89,12 @@ def main():
                    '--script','res://tests/'+script+'.gd']
             if name=='ten':
                 cmd += ['--','ten']
-            required = ['END failures=0' if name in ['shaders','audio','ten','campaign','land','banks','destruction','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','bodywork','wear','wreckage','economy','gestures','loading','portraits','woodland','showers','lamps','drivers'] else 'PASS ']
+            required = ['END failures=0' if name in ['shaders','sky_clock','audio','ten','campaign','land','banks','destruction','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','bodywork','wear','wreckage','economy','gestures','loading','portraits','woodland','showers','lamps','drivers'] else 'PASS ']
         elif name=='content':
             cmd = [sys.executable,'-B',ROOT/'tests/content.py']
-            required = ['PASS developer labels', 'reference entries']
+            if opts.source_only:
+                cmd.append('--source-only')
+            required = ['PASS developer labels', 'checkout assets' if opts.source_only else 'reference entries']
         elif name=='panels':
             cmd = [sys.executable,'-B',ROOT/'tests/panels.py','--proof']
             required = ['END failures=0']

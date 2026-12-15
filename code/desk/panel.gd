@@ -221,10 +221,10 @@ func _clocks() -> void:
 	var x = _w-MARGIN-408
 	var y = MARGIN
 	var t = floori(_s.sim.time)
-	var minute = posmod(floori(_s.hour*60),24*60)
+	var readout=preload("res://code/sky_clock.gd").stamp(_s.hour)
 	plate(x,y,408,52)
 	data("LOCAL",x+13,y+15,66)
-	data("%02d:%02d" % [minute/60,minute%60],x+13,y+35,66,16,WHITE)
+	data(readout,x+13,y+35,66,16,WHITE)
 	stem(x+80,y+9,34)
 	data("ELAPSED",x+94,y+15,82)
 	data("%02d:%02d" % [t/60,t%60],x+94,y+35,82,16,WHITE)

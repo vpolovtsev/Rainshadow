@@ -156,6 +156,7 @@ func _key(event:InputEventKey) -> bool:
 		KEY_F4:
 			if app.mode=="brief": app.action("studies")
 		KEY_F5: app.action("close" if app.mode=="options" else "options")
+		KEY_F7: app.action("gfx",{night_vision=not app.gfx.night_vision})
 		KEY_F6: app.action("gfx",{vsync=not app.gfx.vsync})
 		KEY_F11: app.action("gfx",{fullscreen=not app.gfx.fullscreen})
 		KEY_F2: app.action("gfx",{bank=1-app.gfx.bank})
