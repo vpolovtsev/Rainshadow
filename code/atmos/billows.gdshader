@@ -1,0 +1,64 @@
+shader_type spatial;
+// [FICTIONAL] Animated volume projections. All phase, color, cooling
+// and density values are authored visual controls for the game.
+render_mode skip_vertex_transform, depth_draw_never, cull_disabled, diffuse_lambert_wrap, specular_disabled;
+
+uniform sampler2DArray rolls : filter_linear_mipmap, repeat_disable;
+uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
+global uniform float wetness;
+
+varying flat vec2 turn;
+varying flat vec3 phase;
+varying flat vec3 pigment;
+varying flat float flip;
+varying flat float depth_band;
+varying flat float strength;
+varying flat float glow;
+
+void vertex(){
+    vec3 eye=(VIEW_MATRIX*vec4(MODEL_MATRIX[3].xyz,1.)).xyz;
+    vec2 span=vec2(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz));
+    float first=floor(INSTANCE_CUSTOM.x);
+    phase=vec3(first,first+1.,INSTANCE_CUSTOM.x-first);
+    float angle=INSTANCE_CUSTOM.z;
+    turn=vec2(cos(angle),sin(angle));
+    flip=sign(INSTANCE_CUSTOM.w);
+    strength=INSTANCE_CUSTOM.y*smoothstep(.12,.5+.23*span.x,-eye.z);
+    depth_band=clamp(span.x*.195,.08,1.);
+    mat2 spin=mat2(turn,vec2(-turn.y,turn.x));
+    eye.xy+=spin*(VERTEX.xy*span);
+    float variation=abs(INSTANCE_CUSTOM.w)-1.;
+    float life=mod(INSTANCE_CUSTOM.x,24.)/23.;
+    glow=0.;
+    if(first>=72.){
+        glow=(3.4+2.9*variation)*(1.-smoothstep(.12,.94,life));
+        pigment=vec3(.33,.099,.012);
+    } else if(first>=48.){
+        pigment=mix(vec3(.034,.031,.029),vec3(.205,.204,.209),smoothstep(.0,.9,life))*(.81+.41*variation);
+    } else {
+        // Pale plaster dust and the warmer, heavier layer near the ground.
+        pigment=mix(vec3(.64,.508,.395),vec3(.799,.754,.679),variation);
+        pigment*=1.-.19*wetness;
+    }
+    VERTEX=eye;
+}
+
+void fragment(){
+    vec2 uv=vec2(.5+(UV.x-.5)*flip,UV.y);
+    vec4 a=texture(rolls,vec3(uv,phase.x));
+    vec4 b=texture(rolls,vec3(uv,phase.y));
+    vec4 s=mix(a,b,phase.z);
+    if(s.r<.003) discard;
+    float depth=textureLod(scene_depth,SCREEN_UV,0.).r;
+    vec4 opaque=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,depth,1.);
+    float dz=VERTEX.z-opaque.z/max(.000001,opaque.w);
+    float contact=smoothstep(.0,depth_band*(.52+.48*s.r),dz);
+    // X and Y are the visibility differences between opposing lights in
+    // the bake. Rotate them with the cloud, then add the sky-facing lobe.
+    vec2 slope=mat2(turn,vec2(-turn.y,turn.x))*((s.gb*2.-1.)*vec2(flip,1.));
+    NORMAL=normalize(vec3(1.86*slope,.55)+mat3(VIEW_MATRIX)*vec3(0.,.64,0.));
+    ALBEDO=pigment*(.40+.92*s.a);
+    float hot=s.r*(.35+.91*s.a);
+    EMISSION=mix(vec3(1.,.083,.008),vec3(1.,.69,.237),smoothstep(.31,1.16,hot))*glow*hot;
+    ALPHA=min(.984,strength*contact*s.r*(1.27-.27*s.r));
+}

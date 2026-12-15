@@ -1,0 +1,24 @@
+# Rainshadow
+
+Rainshadow is an offline Windows RTS built with Godot 4.8 and Vulkan. Choose a force, a landscape and a starting light at deployment. The match simulates connected territory, construction, garrisons and damage to the field. F1 opens the controls and F4 opens the interactive model and terrain studies.
+
+## Build a fresh checkout
+
+Use the official [Godot 4.8 Windows x86-64 standard build and export templates](https://godotengine.org/download/archive/4.8-stable/). The build runs the portable editor in self-contained mode.
+
+1. Extract `Godot_v4.8-stable_win64.exe` and `Godot_v4.8-stable_win64_console.exe` into `runtime`. Keep the empty `_sc_` file.
+2. Open the export templates package as a ZIP archive. Put `windows_release_x86_64.exe`, `windows_release_x86_64_console.exe` and `version.txt` directly in `runtime/editor_data/export_templates/4.8.stable`.
+3. Run **Build.cmd**, then **Play.cmd**. The first import rebuilds the Godot cache. The launchers use local assets. No model authoring tools or cloud service are needed for play.
+
+[FICTIONAL] Gameplay uses authored points and response curves. Edit the installed values with **Edit Balance.cmd** or `player/balance.json`. Run **Check Balance.cmd** and restart the game. [data/balance.json](data/balance.json) supplies the defaults. The build preserves local overrides and display preferences. See the [balance guide](design/BALANCE.md).
+
+## Source and review
+
+- [Project notes](design/Rainshadow.md) cover the game, controls and visual goals.
+- [Handoff](design/HANDOFF.md) records implementation details, testing and current limitations.
+- [Reference index](design/REFERENCES.md) and [credits](reference/SOURCES.txt) document the source material. Retain the individual source licenses and author credits when distributing builds.
+- [Review guide](captures/field-review/README.md) distinguishes software studies from in-engine footage.
+
+The repository includes the game-ready meshes, audio, maps, textures, shaders, scripts, UI, export preset, tests, authoring code and attribution records. Local editor binaries, exports, raw reference media, captured footage, generated comparison pages and authoring caches stay outside Git. The detailed art-review links and media audits require that separate archive. The player and its simulation tests work without it.
+
+Use `python -B tests/check.py --only simulation economy earthworks` after import for a short headless check. The development machine also has a local review archive for full gallery checks. Keep performance tests separate from headless validation.

@@ -1,0 +1,153 @@
+"""Run the [FICTIONAL] game regressions without opening any windows.
+python -B tests/check.py
+python -B tests/check.py --release --replay player
+python -B tests/check.py --only operations-720 operations-2160 --replay source
+"""
+import argparse
+from datetime import datetime
+import hashlib
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+WORK = ROOT / '.work'
+ENGINE = ROOT / 'runtime/Godot_v4.8-stable_win64_console.exe'
+PLAYER = ROOT / 'player'
+DUMMY = ['--headless', '--accessibility-driver', 'dummy']
+BAD = re.compile(r'(?:^|\s)(?:ERROR:|WARNING:|FAIL |SCRIPT ERROR:|Parse Error:)|END failures=[1-9]', re.M)
+SCRIPTS = ['shaders', 'audio', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'ruts', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'destruction', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'bodywork', 'wear', 'wreckage', 'sites', 'passages', 'interiors', 'delivery', 'loading', 'actors', 'portraits', 'gestures',
+           'desk', 'catalogue', 'land', 'campaign', 'ten']
+# Frame rates here advance the simulation clock only. Do not report them as GPU performance.
+REPLAYS = {
+    'operations-720': ('--operations', '1280x720', 30),
+    'operations-1080': ('--operations', '1920x1080', 30),
+    'operations-2160': ('--operations', '3840x2160', 30),
+    'workshops-720': ('--workshops', '1280x720', 30),
+    'workshops': ('--workshops', '1920x1080', 30),
+    'workshops-2160': ('--workshops', '3840x2160', 30),
+    'roster': ('--roster --motion', '1920x1080', 30),
+    'regions': ('--landscapes', '1600x900', 30),
+    'weather': ('--stress', '1920x1080', 30),
+    'air': ('--air', '1920x1080', 30),
+    'match': ('--outcome', '1600x900', 10),
+    'damage': ('--damage --motion', '1920x1080', 30),
+    'soil': ('--soil', '1920x1080', 30),
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--release', action='store_true', help='Also check the installed release and scratch overrides')
+    parser.add_argument('--replay', choices=('source','player'), help='Add headless viewport input replays')
+    parser.add_argument('--only', nargs='+', help='Select a subset by name')
+    opts = parser.parse_args()
+    cases = ['content', *SCRIPTS, 'panels']
+    if opts.release:
+        cases += ['packaged', 'installed']
+    if opts.replay:
+        cases += REPLAYS
+    if opts.only:
+        if any(name not in cases for name in opts.only):
+            parser.error('Available cases with these options are ' + ', '.join(cases))
+        cases = list(dict.fromkeys(opts.only))
+    tag = 'check-' + datetime.now().strftime('%Y%m%d-%H%M%S') + '-' + str(os.getpid())
+    out = WORK / tag
+    out.mkdir(parents=True)
+    profile = out / 'profile'
+    profile.mkdir()
+    env = dict(os.environ, TMP=str(out), TEMP=str(out), APPDATA=str(profile), LOCALAPPDATA=str(profile),
+               PYTHONUTF8='1', PYTHONDONTWRITEBYTECODE='1')
+    print('Headless checks only. Logs at',out,flush=True)
+    # Use the built-in roster for scripted walkthroughs even when the player has local overrides.
+    release = out / 'player'
+    if opts.replay=='player':
+        release.mkdir()
+        for name in ['Rainshadow.exe', 'Rainshadow.pck']:
+            os.link(PLAYER/name,release/name)
+    paths = [PLAYER/name for name in ('balance.json','display.cfg')]
+    def signatures():
+        return [hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None for p in paths]
+    initial = signatures()
+    failed = []
+    report = []
+    for name in cases:
+        log = out / (name+'.log')
+        engine = out / (name+'.engine.log')
+        trace = None
+        start = time.monotonic()
+        required = []
+        if name in SCRIPTS:
+            script = 'campaign' if name=='ten' else name
+            # Shared meshes stream in while the scene tree advances in bodywork.
+            cadence = ['--max-fps', '100', '--quit-after', '9000'] if name in ('bodywork','drivers') else ['--quit-after', '210']
+            cmd = [ENGINE,*DUMMY,'--path',ROOT,'--log-file',engine,*cadence,
+                   '--script','res://tests/'+script+'.gd']
+            if name=='ten':
+                cmd += ['--','ten']
+            required = ['END failures=0' if name in ['shaders','audio','ten','campaign','land','banks','destruction','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','bodywork','wear','wreckage','economy','gestures','loading','portraits','woodland','showers','lamps','drivers'] else 'PASS ']
+        elif name=='content':
+            cmd = [sys.executable,'-B',ROOT/'tests/content.py']
+            required = ['PASS developer labels', 'reference entries']
+        elif name=='panels':
+            cmd = [sys.executable,'-B',ROOT/'tests/panels.py','--proof']
+            required = ['END failures=0']
+        elif name=='packaged':
+            cmd = [sys.executable,'-B',ROOT/'tests/packaged_balance.py']
+            required = ['PASS Balance file built-in','PASS Invalid NATO','PASS Balance file error','PASS Balance editor ready  /  Compare forces']
+        elif name=='installed':
+            cmd = [PLAYER/'Rainshadow.exe',*DUMMY,'--log-file',engine,'--','--check-balance']
+            required = ['Balance errors 0', 'Iran / recovery']
+        else:
+            flags,size,fps = REPLAYS[name]
+            source = opts.replay=='source'
+            exe = ENGINE if source else release/'Rainshadow.exe'
+            label = f'{tag}-{name}' if source else name
+            trace = (ROOT if source else out)/'captures'/label/'run.txt'
+            # The workshops replay covers all three catalogues, complete
+            # construction, a return journey and the close-up lenses.
+            # Asset loads can take extra idle frames on a cold run.
+            limit = '7600' if name.startswith('workshops') else '5000'
+            cmd = [exe,*DUMMY,'--resolution',size,'--fixed-fps',str(fps),'--quit-after',limit,
+                   *(['--path',ROOT] if source else []),'--log-file',engine,'--','--inspect-field','--logic-size='+size,
+                   '--set='+label,*flags.split()]
+            x,y=size.split('x')
+            required = ['Source project' if source else 'Packaged player', f'HEADLESS   /   ({x}.0, {y}.0)',
+                        'PASS Deploy enters live field','END failures=0']
+        code = -1
+        with log.open('wb') as stream:
+            try:
+                code = subprocess.run(cmd,cwd=ROOT,env=env,creationflags=subprocess.CREATE_NO_WINDOW,
+                                      stdout=stream,stderr=subprocess.STDOUT,timeout=320).returncode
+            except (subprocess.TimeoutExpired,OSError) as exc:
+                stream.write(str(exc).encode('utf8'))
+        def read(path):
+            return path.read_text(encoding='utf8',errors='replace') if path and path.exists() else ''
+        output = read(log)+'\n'+read(engine)
+        text = read(trace) if trace else output
+        missing = [s for s in required if s not in text]
+        errors = [line for line in (output+'\n'+text).splitlines() if BAD.search(line)]
+        ok = code==0 and not missing and not errors
+        if not ok:
+            failed.append(name)
+        msg = f"{'PASS' if ok else 'FAIL'} {name} ({time.monotonic()-start:.2f}s)"
+        if not ok:
+            msg += f' exit={code} missing={missing} errors={errors[:3]}'
+        report.append(msg)
+        print(msg,flush=True)
+        (out/'report.txt').write_text('\n'.join(report)+'\n',encoding='utf8')
+    if release.is_dir():
+        for file in ('Rainshadow.exe','Rainshadow.pck'):
+            (release/file).unlink()
+        release.rmdir()
+    if signatures()!=initial:
+        failed.append('live settings changed during the checks')
+    print(len(cases),'cases. Failures',failed,flush=True)
+    return int(bool(failed))
+
+
+if __name__=='__main__':
+    raise SystemExit(main())

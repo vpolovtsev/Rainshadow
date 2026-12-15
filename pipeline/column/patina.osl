@@ -1,0 +1,82 @@
+// [FICTIONAL] Offline lighting study. damage.py inserts the game's shared
+// coating expressions between the source and the glass inspection below.
+color taps(string path, vector coord, vector weights) {
+    color a=texture(path,coord[2],coord[1],"wrap","periodic");
+    color b=texture(path,coord[0],coord[2],"wrap","periodic");
+    color c=texture(path,coord[0],coord[1],"wrap","periodic");
+    return a*weights[0]+b*weights[1]+c*weights[2];
+}
+float interval(point local,point center,float radius) {
+    return radius>0.? distance(local,center)/radius:100.;
+}
+shader Studie(
+    point Local=point(0),
+    vector Facing=vector(0,0,1),
+    vector UV0=vector(0),
+    color Tint=color(.21),
+    float Loss=0.,
+    float Seed=0.,
+    float Patina=0.,
+    float Pane=0.,
+    point A0=point(0), point A1=point(0), point A2=point(0), point A3=point(0),
+    float W0=0.,float W1=0.,float W2=0.,float W3=0.,
+    string Masks="",string Detail="",
+    output color Pigment=color(.24),
+    output float Roughness=.66,
+    output float Metal=.029,
+    output float Height=.5) {
+    vector w=vector(pow(abs(Facing[0]),4),pow(abs(Facing[1]),4),pow(abs(Facing[2]),4));
+    w=w/max(w[0]+w[1]+w[2],.0001);
+    vector tile=vector(Local[0],-Local[1],Local[2])*.81+vector(Patina);
+    color fine=taps(Detail,tile,w);
+    float grit=fine[2];
+    color albedo=Tint*clamp(.62+.72*grit,.57,1.4);
+    float roughness=.65+.21*(grit-.5);
+    float metallic=.032;
+    float clearcoat=0.;
+    int pane=Pane>.5;
+    float loss=Loss;
+    float r=min(min(interval(Local,A0,W0),interval(Local,A1,W1)),min(interval(Local,A2,W2),interval(Local,A3,W3)));
+    Height=grit;
+    if (pane) {
+        roughness=.174+grit*.08;
+        albedo=color(.014,.029,.031)*(.74+.72*grit);
+        Height=.5;
+    } else {
+        float dustmask=clamp(.51-Local[1]*.41+.29*(grit-.5),0.,1.);
+        albedo=mix(albedo,color(.145,.103,.068),dustmask*.37);
+    }
+    if (loss>0.) {
+        vector q=vector(Local)/max(.06,W0);
+        vector offset=Seed*vector(.283,.551,.817);
+        offset=offset-vector(floor(offset[0]),floor(offset[1]),floor(offset[2]));
+        color broad=taps(Masks,q*.171+offset,w);
+        color flakes=taps(Masks,q*.641+vector(offset[2],offset[0],offset[1]),w);
+        /* WEAR */
+        Height+=pit*burnt*.67;
+        if (pane && UV0[0]>=-.5) {
+            float phase=1.71*Local[0]+2.05*Local[2]+Seed;
+            float px=.5+.179*sin(phase+.3);
+            float py=.49+.169*cos(phase*1.41+Patina);
+            float s=(UV0[0]-px)*(Facing[0]<0.?-.93:.93);
+            float t=(UV0[1]-(UV0[1]>1.5?2.:0.)-py)*.79;
+            float fissure=0.;
+            color unused=texture(Masks,s+.5,t+.5,"alpha",fissure,"wrap","black");
+            float broken=max(1.-smoothstep(.33,1.86,r),(.74+.23*cos(phase))*smoothstep(.37,.83,loss));
+            float charred=smoothstep(.64,.97,loss);
+            float frost=broken*(1.-charred)*fissure;
+            albedo=mix(albedo,color(.39,.41,.4),.84*frost);
+            float window_height=UV0[1]-(UV0[1]>1.5?2.:0.);
+            float hole=smoothstep(.03,.112,min(min(UV0[0],1.-UV0[0]),min(window_height,1.-window_height))+.084*(grit-.62));
+            float empty=smoothstep(.25,.38,window_height+.23*cos(phase+.49));
+            float post=smoothstep(.03,.07,abs(UV0[0]-.43));
+            float lit=empty*post*smoothstep(.43,.74,cos(phase));
+            albedo=mix(albedo,color(.004,.005,.006)+color(.045,.047,.048)*lit,hole*charred);
+            roughness=mix(roughness,.68,frost);
+            Height=.5-.28*frost;
+        }
+    }
+    Pigment=albedo;
+    Roughness=roughness;
+    Metal=metallic;
+}

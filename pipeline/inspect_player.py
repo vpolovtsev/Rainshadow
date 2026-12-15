@@ -1,0 +1,112 @@
+"""Replay Rainshadow's built-in inspection in a hidden Windows host, never on the primary display."""
+# [FICTIONAL] Inspection presets exercise invented game scenarios.
+import argparse
+from datetime import datetime
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+
+import win32api as api
+import win32con as win
+import win32event as events
+import win32gui as gui
+
+ROOT = Path(__file__).resolve().parents[1]
+# Name -> width, height, fixed simulation Hz (0 = real time), in-player switches.
+SCENES = {
+    'workshops': (1920, 1080, 30, '--workshops'),
+    'operations': (1920, 1080, 30, '--operations'),
+    'catalogue': (1280, 720, 30, '--roster --catalogue'),
+    'soil': (3840, 2160, 0, '--soil'),
+    'soil-fast': (3840, 2160, 0, '--soil --fast'),
+    'soil-full': (3840, 2160, 0, '--soil --cinematic'),
+    'damage': (1920, 1080, 30, '--damage'),
+    'damage-motion': (1920, 1080, 30, '--damage --motion'),
+    'crowd': (3840, 2160, 0, '--performance --crowd'),
+    'light-720': (1280, 720, 30, '--lighting'),
+    'light-2160': (3840, 2160, 30, '--lighting'),
+    'native-rt': (3840, 2160, 0, '--performance --follow'),
+    'native-classic': (3840, 2160, 0, '--performance --raster --follow'),
+    'native-fast': (3840, 2160, 0, '--performance --fast --follow'),
+    'native-full': (3840, 2160, 0, '--performance --full --follow'),
+    'native-ten': (3840, 2160, 0, '--performance --stress'),
+    'release': (1920, 1080, 30, '--roster --motion'),
+    'final-places': (1440, 810, 30, '--landscapes'),
+    'final-weather': (1600, 900, 30, '--stress'),
+    'final-air': (1600, 900, 30, '--air'),
+    'final-match': (1280, 720, 10, '--outcome'),
+}
+
+
+def replay(scene, name, source=False):
+    w, h, hz, switches = SCENES[scene]
+    rect = next((m[2] for m in api.EnumDisplayMonitors()
+                 if not api.GetMonitorInfo(m[0])['Flags'] & win.MONITORINFOF_PRIMARY
+                 and m[2][2]-m[2][0] >= w and m[2][3]-m[2][1] >= h), None)
+    if rect is None:
+        raise SystemExit('No secondary display of sufficient size. No game launched.')
+    x, y = rect[:2]
+    player = ROOT / 'player'
+    if not source and not all((player / ('Rainshadow.' + ext)).is_file() for ext in ('exe', 'pck')):
+        raise SystemExit('Build.cmd is required first.')
+    work = ROOT / '.work'
+    profile = work / 'profile'
+    profile.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, TEMP=str(work), TMP=str(work), APPDATA=str(profile), LOCALAPPDATA=str(profile))
+    dest = ROOT / 'captures' / name
+    dest.mkdir(parents=True, exist_ok=False)
+    print(dest, flush=True)
+    host = gui.CreateWindowEx(win.WS_EX_TOOLWINDOW | win.WS_EX_NOACTIVATE, 'Static',
+                              'Rainshadow offscreen check', win.WS_POPUP, x, y, w, h, 0, 0, 0, None)
+    try:
+        if not host or gui.IsWindowVisible(host):
+            raise RuntimeError('Expected a hidden host')
+        command = [str(player / 'Rainshadow.exe'), '--wid', str(host), '--position', f'{x},{y}',
+                   '--log-file', str(dest / 'engine.log'), '--resolution', f'{w}x{h}',
+                   '--rendering-driver', 'vulkan', '--accessibility-driver', 'dummy', '--audio-driver', 'Dummy']
+        if source:
+            command[0:1] = [str(ROOT / 'runtime' / 'Godot_v4.8-stable_win64.exe'), '--path', str(ROOT)]
+        if hz:
+            command += ['--fixed-fps', str(hz)]
+        command += ['--', '--inspect-field', '--set=' + name, *switches.split()]
+        deadline = time.monotonic() + (220 if scene == 'release' else 150)
+        with (dest / 'console.out').open('wb') as log, subprocess.Popen(
+                command, cwd=ROOT if source else player, env=env, stdout=log, stderr=subprocess.STDOUT,
+                creationflags=subprocess.CREATE_NO_WINDOW) as child:
+            try:
+                while child.poll() is None:
+                    if gui.IsWindowVisible(host) or time.monotonic() > deadline:
+                        raise RuntimeError('Inspection no longer hidden or deadline reached')
+                    events.MsgWaitForMultipleObjects((int(child._handle),), False, 250, win.QS_ALLINPUT)
+                    gui.PumpWaitingMessages()
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait(5)
+    finally:
+        gui.DestroyWindow(host)
+    trace = (dest / 'run.txt').read_text(encoding='utf-8')
+    for line in trace.splitlines():
+        if any(t in line for t in ('Native (', 'Ray queries', 'Frame intervals', 'FAIL', 'END failures')):
+            print(line)
+    for filename in ['console.out', 'engine.log']:
+        output = (dest / filename).read_text(encoding='utf-8', errors='replace')
+        error = re.search(r'(?im)^.*(?:ERROR:|WARNING:|failed to|Invalid call|Parser Error|crashed).*$', output)
+        if error:
+            raise SystemExit(f'{filename}: {error.group(0)}')
+    if child.returncode or not trace.rstrip().endswith('END failures=0'):
+        raise SystemExit('Player inspection failed; see ' + str(dest))
+
+
+if __name__ == '__main__':
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('--source', action='store_true', help='Run imported source in the hidden host')
+    cli.add_argument('scene', choices=SCENES)
+    cli.add_argument('--name', help='New captures subdirectory. Defaults to scene + timestamp; no overwrites.')
+    args = cli.parse_args()
+    label = args.name or args.scene + datetime.now().strftime('-%Y%m%d-%H%M%S')
+    if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_-]*', label):
+        cli.error('Invalid capture name.')
+    replay(args.scene, label, args.source)

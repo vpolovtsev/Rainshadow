@@ -1,0 +1,114 @@
+RAINSHADOW / SOUND AND FIELD EFFECTS
+
+Audio recordings below: CC0 1.0 Universal, public domain dedication.
+https://creativecommons.org/publicdomain/zero/1.0/
+Raw public downloads retained unmodified under reference/atmos/raw/.
+Production audio edits: selection, noise filtering, crossfade loops, pitch and
+timbre shaping, layering with original synthesis, spatial mono or stereo mix,
+level mastering and encoding. See pipeline/atmos for reproducible recipes.
+Particle density and erosion maps: original procedural artwork.
+
+Thimras | field air
+https://opengameart.org/content/park-ambiences
+https://opengameart.org/sites/default/files/park_ambience_wind.wav
+SHA256 5c381856745b4706e7eba55eb9271a61a530e90c05df8126adb2db89ecfa6c5a
+
+isaiah658 | day wildlife
+https://opengameart.org/content/ambient-bird-sounds
+https://opengameart.org/sites/default/files/birds-isaiah658_0.ogg
+SHA256 359e4e3f9da9d75aac64cede511c7e3ef8b461f9d9f8c230f8f80e44c4b3e35f
+
+Ted Kerr / Wolfgang_ | night wildlife
+https://opengameart.org/content/crickets-ambient-noise-loopable
+https://opengameart.org/sites/default/files/crickets_1.mp3
+SHA256 5b5bd1f744087888c5623543c3ff80be9c2ce106093993e7c8a8492b0280b2c0
+
+IgnasD | distant city traffic
+https://opengameart.org/content/high-traffic-road-sounds
+https://opengameart.org/sites/default/files/gatve%20Varniu_2.ogg
+SHA256 1c7ce49677ade7ebc4c7f3bd58657a730b892713382d197ea96a2c0f4ead0c51
+
+WuxiaScrub | rain, distant weather, low impact tails
+https://opengameart.org/content/rain-long-thunder
+https://opengameart.org/sites/default/files/rain-thunder.ogg
+SHA256 9499fd1aefa3b5d8ba3764ea46d15c00ab449be7e19c029290a1f52228f1434c
+
+Tsorthan Grove | exposed wind gusts
+https://opengameart.org/content/storm-arwen-2022
+https://opengameart.org/sites/default/files/storm_arwen_2022.flac
+SHA256 ca24175b6ee7e180d64f393988d07c7d48e89714072cd1ffde6af768bbbab1df
+
+rubberduck | short breaks, loose window glass and bright contacts
+https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip
+SHA256 e6ee04d91c5f4d30cfda1260d2c9d1faf96fda36319287215fbd07bcb1a80451
+
+Till Behrend / TinyWorlds | lower register of window release and scattering
+https://opengameart.org/content/glass-break
+https://opengameart.org/sites/default/files/glass_breaking.wav
+SHA256 37d29069c885afe3f7ca639293fa679fb6511a6a1e54316f0e403e4493f502b3
+
+rubberduck | water displaced by boots at an edge and during a crossing
+https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+https://opengameart.org/sites/default/files/water-splash-slime-sfx.zip
+SHA256 7cd39abb49d4362a37ba18dc0e454c7dc1d08029d4e5b683149046bc237b2eba
+
+TinyWorlds | footfalls and ground disturbances
+https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
+https://opengameart.org/sites/default/files/%5Bkdd%5DDifferentSteps_0.zip
+SHA256 987d072b7deaa65177e005ddd8185f2351be7c9a76cd7575dea560549c39b33b
+
+Corsica_S via qubodup | footfalls on ice
+https://opengameart.org/content/42-snow-and-gravel-footsteps
+https://opengameart.org/sites/default/files/corsica_s-walking_in_snow.7z
+SHA256 206306b51f8eeedf82043d6628174ec8ff9b16230dffb5192a5c74688e62abd4
+
+Brian MacIntosh / BMacZero | resonances, UI
+https://opengameart.org/content/metal-impact-sounds
+https://opengameart.org/sites/default/files/clink2.wav
+SHA256 ecbf5a221f2aff32376b8584eea875d0b7d9963d22f6c16e237f5e7b63f51dc2
+
+Brian MacIntosh / BMacZero | near impacts
+https://opengameart.org/content/metal-impact-sounds
+https://opengameart.org/sites/default/files/thud2.wav
+SHA256 5fb5c1b37a95cb6716d0bb529a0b9fe1ae9f3e2228b8f30c5c3dcbb1b570a3af
+
+Brian MacIntosh / BMacZero | near impacts, construction
+https://opengameart.org/content/metal-impact-sounds
+https://opengameart.org/sites/default/files/thud3.wav
+SHA256 3aa636679ffdc9602d27655ca59a7c7342ae137b68e54c61aad0fb3c414506ca
+
+Spring Spring | interface detents
+https://opengameart.org/content/tape-recorder-opening-and-closing-sound-effects
+https://opengameart.org/sites/default/files/tape_recorder_closing.wav
+SHA256 325ade1092dd5f95aaa594ebd94766aa1db9703604709dfc10d93bcc9c0e6bc2
+
+bart | mechanical movement
+https://opengameart.org/content/chain-winch-sounds
+https://opengameart.org/sites/default/files/winch.zip
+SHA256 276c46982e4ea7bd1cc1b90e2bcef8b460c967788be7668b83b1a235d198368a
+
+looneybits | road engine bed
+https://opengameart.org/content/car-engine-start-up-02
+https://opengameart.org/sites/default/files/engine_start_up_01.wav
+SHA256 026311134479a4bb21f7f9a4a64c2b47791373c6e3613d36045387eee0fa0b23
+
+WuxiaScrub | rotor sound, pitched drone textures
+https://opengameart.org/content/helicopter-sfx
+https://opengameart.org/sites/default/files/heli_0.ogg
+SHA256 39c574ce2c95b456863481b93873d6576b60acda6771d050168f1600529f0a24
+
+domasx2 / PDSounds | engine idle
+https://opengameart.org/content/racing-car-engine-sound-loops
+https://opengameart.org/sites/default/files/loop_0.wav
+SHA256 69d74b106509037ce547429e4c3f9ae906b0fffe88d0bb8b3b5a8b0cfc239048
+
+djfroyd | excavator motion
+https://freesound.org/people/djfroyd/sounds/379883/
+https://cdn.freesound.org/previews/379/379883_4766646-hq.ogg
+SHA256 225d974144dbd14ec2977f662e82d1e7d38e31dd2770cd52ac74ef8618c42a98
+
+1st Lt. Katherine Kaliski | Public domain, US Army. Visual reference only: dust color, density, dissipation.
+https://commons.wikimedia.org/wiki/File:Pa._Guard_aviators_practice_%27dust%27_landings_in_Texas_desert_130107-A-ZZ999-999.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Pa._Guard_aviators_practice_%27dust%27_landings_in_Texas_desert_130107-A-ZZ999-999.jpg/500px-Pa._Guard_aviators_practice_%27dust%27_landings_in_Texas_desert_130107-A-ZZ999-999.jpg
+SHA256 d36caaf18a3b14e3a754df010b1515f29a0c96ae7e79519df72c500304adc188

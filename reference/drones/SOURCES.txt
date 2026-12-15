@@ -1,0 +1,28 @@
+Rainshadow | civilian photography airframes
+
+Photographs are observational sources, not playable models. No purchased artwork, service or account. The full photographs are not put in the renderer. All meshes, printed symbols, masks, weathering and motion are original for this project; airframes are fictional, not representations of the hardware named by the game's order labels. No manufacturer branding is transferred.
+
+cinema.png — NeONBRAND, “Drone at Mount Charleston”, 26 January 2017.
+https://unsplash.com/photos/IoVMFpY0PBo
+https://images.unsplash.com/photo-1485464612313-85b4a3b32e94
+CC0 1.0, published before the Unsplash license change; grant documented at https://commons.wikimedia.org/wiki/File:Drone_at_Mount_Charleston_(Unsplash).jpg
+https://creativecommons.org/publicdomain/zero/1.0/
+Crop (1540,836)–(2450,1360) from 3000x1679; re-encoded as PNG. Rear study: open negative space around camera, bicolor canopy, paired slender rails, high stance, diffused lights. Used as reference for the larger hovering family.
+
+compact.png — Ben White, aerial photography drone in snow, 10 December 2016.
+https://unsplash.com/photos/7eyvlIpDfK0
+https://images.unsplash.com/photo-1481400781992-f9fc6857540c
+CC0 1.0, published before the Unsplash license change; grant documented at https://commons.wikimedia.org/wiki/File:Ben_White_2016-12-10_(Unsplash).jpg
+https://creativecommons.org/publicdomain/zero/1.0/
+Crop (1480,1740)–(4160,2470) from 6016x4016; re-encoded as PNG. Frontal study: open recess around optics, angled stance, pale edges, molded shoulders, glancing highlights, fine paint grain and propeller exposure. The production atlas also uses retouched, de-lit surface samples from gray polymer facets and the circular lens center. Samples are wrapped, graded, layered with original surface detail and used across the three families. No text or logos sampled.
+
+wing.jpg — Maurizio Pesce, “Parrot DISCO drone”, 6 January 2016.
+https://www.flickr.com/photos/pestoverde/23849220994/
+https://live.staticflickr.com/1453/23849220994_c511045980_b.jpg
+CC BY 2.0 https://creativecommons.org/licenses/by/2.0/
+License record https://commons.wikimedia.org/wiki/File:Parrot_DISCO_drone_(23849220994).jpg
+Unmodified 1024x575 Flickr image. Continuous upswept tips, warm pale nose against a textured dark wing, nearly flush camera glass, leading edge seam, changes of taper and contrasting hatch. A plain patch of the dark upper surface at (583,187)–(657,202) was extracted, stripped of low-frequency lighting, reflected, converted to luminance, combined with original artwork and used for colour, fine relief and finish variation in the four wing panels. No display graphics or branding used.
+
+Editable art: run Blender 4.5 in background mode with --factory-startup -P pipeline/drones/surface.py for the three atlas maps, then -P pipeline/drones/airframes.py for the twelve glTF scenes. No add-ons or network sources required.
+
+The twelve posed drone illustrations in the catalogue use these same adapted materials. The original photographer credits and licence links above apply to the illustrations.

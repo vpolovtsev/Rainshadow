@@ -1,0 +1,177 @@
+extends RefCounted
+# [FICTIONAL] Presentation rig, movement and surface response use game values.
+
+const Surface = preload("res://code/terrain/ruts.gd")
+const Ride = preload("res://code/column/ride.gd")
+const FINISH = preload("res://code/column/finish.gdshader")
+const Cab=preload("res://code/column/driver.gd")
+const CabGlass=preload("res://code/column/cab_glass.gdshader")
+const ROLLING = preload("res://code/column/rolling.gdshader")
+const ENAMEL = preload("res://assets/units/column/enamel.png")
+const CANVAS = preload("res://assets/units/column/canvas.png")
+const TREELINE = preload("res://assets/units/column/treeline.png")
+const DEPOT = preload("res://assets/units/column/depot.png")
+const ART = "res://assets/units/column/"
+
+# Paint, interrupted second coat, new paint fraction, pattern coverage, exposure.
+const COATS = {
+	20: ["9f906f", "7d735b", .29, .39, .97],
+	21: ["747a55", "928060", .56, .63, 1.13],
+	22: ["7c8065", "4a5145", .83, .74, 1.37],
+	23: ["8b7250", "504838", .91, .78, .94],
+	30: ["c5ac81", "a68e6d", .91, .22, 1.17],
+	31: ["808154", "a89266", .86, .74, 1.48],
+	32: ["585f54", "383b32", .82, .53, 1.20],
+	33: ["876648", "493d31", .96, .87, 1.03],
+	90: ["b59c76", "918063", .26, .12, 1.01],
+	91: ["6c7755", "494a38", .55, .67, 1.13],
+	92: ["788068", "464c3c", .61, .47, 1.26],
+	93: ["a6916e", "6b5e47", .66, .57, 1.05],
+}
+
+# Visual bind points, local Z from front to rear; raised wheels are the ends of the loop.
+# Half-spacing / width / radius / road contacts / front, rear, height and radius of ends.
+const GEAR = {
+	20: [1.43,.62,.316, [-2.25,-1.38,-.62,.11,.84,1.57,2.30], [-3.19,3.12,.769,.329]],
+	21: [1.48,.62,.363, [-2.14,-1.36,-.55,.31,1.26,2.20], [-2.72,2.78,.743,.26]],
+	22: [1.39,.61,.344, [-2.06,-1.24,-.42,.40,1.22,2.05], [-2.81,2.78,.65,.292]],
+	23: [1.43,.62,.352, [-2.22,-1.37,-.56,.23,1.09,1.93], [-2.82,2.68,.69,.26]],
+	30: [1.42,.56,.299, [-1.96,-1.24,-.52,.20,.92,1.64,2.36], [-2.69,2.98,.679,.282]],
+	31: [1.36,.56,.345, [-2.02,-1.17,-.33,.48,1.26,2.04], [-2.67,2.75,.68,.28]],
+	32: [1.32,.55,.32, [-2.19,-1.23,-.21,.65,1.38,2.14], [-2.90,2.81,.65,.285]],
+	33: [1.38,.54,.305, [-2.08,-1.33,-.58,.17,.92,1.67,2.42], [-2.79,3.04,.648,.268]],
+	90: [.92,.333,.496, [-1.82,1.59], []],
+	91: [.97,.339,.530, [-2.04,1.498], []],
+	92: [1.15,.335,.538, [-2.14,1.17,2.544], []],
+	93: [.96,.356,.579, [-1.786,1.733], []],
+}
+
+# [FICTIONAL] Variant codes select the baked fitout. Wheel spacing stays
+# tied to the donor vehicle used by pipeline/column/specialists.py.
+const DONORS = {13:[90,91,93,93],14:[92,92,92,93],15:[93,92,92,93]}
+var _fleet = {}
+var _meshes = {}
+
+func _mesh(key: String) -> Mesh:
+	if not _meshes.has(key):
+		var scene = load(ART + key + ".glb").instantiate()
+		var part = scene if scene is MeshInstance3D else scene.find_children("*", "MeshInstance3D", true, false)[0]
+		_meshes[key] = part.mesh
+		scene.free()
+	return _meshes[key]
+
+func _treat(mesh: Mesh, key: int, donor:int) -> Array:
+	var coat = COATS[key]
+	var finishes = []
+	for i in mesh.get_surface_count():
+		var source = mesh.surface_get_material(i) as StandardMaterial3D
+		var mat = ShaderMaterial.new()
+		mat.shader = FINISH
+		mat.set_shader_parameter(&"creases",preload("res://assets/units/column/shaped/creases.dds"))
+		mat.set_shader_parameter(&"sediment",Surface.grain())
+		preload("res://code/aftermath.gd").bind_wear(mat)
+		mat.set_shader_parameter("grain", ENAMEL)
+		if source.albedo_texture:
+			mat.set_shader_parameter("base", source.albedo_texture)
+		if source.normal_enabled:
+			mat.set_shader_parameter("relief", source.normal_texture)
+			mat.set_shader_parameter("normal_pass", true)
+		if source.roughness_texture:
+			mat.set_shader_parameter("rough", source.roughness_texture)
+			mat.set_shader_parameter("surface_pass", true)
+		if source.resource_name.begins_with("paint"):
+			if donor==93 and source.resource_name=="paint0": mat.set_shader_parameter("existing_wheel",true)
+			mat.set_shader_parameter("coat", Color(coat[0]))
+			mat.set_shader_parameter("fleck", Color(coat[1]))
+			mat.set_shader_parameter("repaint", coat[2])
+			mat.set_shader_parameter("pattern", coat[3])
+			mat.set_shader_parameter("gain", coat[4])
+			mat.set_shader_parameter("sand_wash", key==20)
+		elif source.resource_name.begins_with("glazing"):
+			mat.set_shader_parameter("glass", true)
+			preload("res://code/column/windscreen.gd").fit(mat,donor,true)
+			mat.set_shader_parameter("panes",preload("res://assets/structures/fractures.dds"))
+			mat.set_shader_parameter("base", TREELINE)
+		elif source.resource_name.begins_with("textile"):
+			mat.set_shader_parameter("textile", true)
+			mat.set_shader_parameter("grain", CANVAS)
+		elif source.resource_name.begins_with("trim"):
+			mat.set_shader_parameter("trim", true)
+			preload("res://code/column/windscreen.gd").fit(mat,donor,false)
+			mat.set_shader_parameter("base", DEPOT)
+		finishes.append(mat)
+	return finishes
+
+# [FICTIONAL] Two material instances per glazing layout. Both use the
+# same sheet and wear coordinates through shell changes. The translucent
+# one is only selected while a driver occupies the close cab.
+func _seating(profile,key:int,donor:int):
+	for i in profile.finishes.size():
+		var far_glass=profile.finishes[i]
+		if not far_glass.get_shader_parameter("glass"): continue
+		var pane=ShaderMaterial.new()
+		pane.shader=CabGlass
+		for param in [&"creases",&"sediment",&"wear_fields",&"grain",&"panes",&"base",&"glass",&"washer",&"linkage",&"passes"]:
+			var value=far_glass.get_shader_parameter(param)
+			if value!=null: pane.set_shader_parameter(param,value)
+		return Cab.Trim.plan(donor,key%10,i,pane,far_glass)
+	return {}
+
+func _rolling(coat: Array) -> ShaderMaterial:
+	var mat = ShaderMaterial.new()
+	mat.shader = ROLLING
+	mat.set_shader_parameter(&"sediment",Surface.grain())
+	mat.set_shader_parameter("grain", ENAMEL)
+	mat.set_shader_parameter("enamel", Color(coat[0]))
+	return mat
+
+func _profile(key: int) -> Dictionary:
+	var family = key/10
+	var finish_key = 90+key%10 if DONORS.has(family) else key
+	var donor = DONORS[family][key%10] if DONORS.has(family) else key
+	var spec = GEAR[donor]
+	var coat = COATS[finish_key]
+	var shell = _mesh("body%d" % key)
+	var tracked = not spec[4].is_empty()
+	var profile = {"shell":shell, "finishes":_treat(shell, finish_key, donor), "spec":spec, "tracked":tracked,
+		"wheel":_mesh("roller" if tracked else "tyre"), "rim":_rolling(coat)}
+	profile.lights=preload("res://code/column/lenses.gd").catalogue(key,donor)
+	profile.front_glass=preload("res://code/column/windscreen.gd").CENTERS.get(donor,Vector3.ZERO)
+	profile.wipers=preload("res://code/column/blades.gd").for_cab(donor)
+	if profile.wipers:
+		for j in shell.get_surface_count():
+			if shell.surface_get_material(j).resource_name.begins_with("trim"):
+				profile.springs=profile.finishes[j]
+				break
+	profile.panels=preload("res://code/column/panels.gd").new(key)
+	profile.salvage=load(ART+"salvage/body%d.res"%key)
+	if not tracked:
+		profile.seat=_seating(profile,key,donor)
+		profile.sheet=load(ART+"salvage/sheet%d.res"%donor)
+		profile.casing=load(ART+"salvage/rim.res")
+	profile.rim.set_shader_parameter("pneumatic", not tracked)
+	if tracked:
+		profile.shoe = _mesh("shoe")
+		profile.belt = _rolling(coat)
+		Ride.make_contour(profile)
+	profile.contact = Ride.contact_map(profile)
+	return profile
+
+func spawn(e: Dictionary) -> Node3D:
+	var key = e.design * 10 + e.faction
+	if not _fleet.has(key):
+		_fleet[key] = _profile(key)
+	var root = Ride.new()
+	root.fit(_fleet[key],e.id)
+	return root
+
+func pose(node: Node3D, e: Dictionary, terrain, dt: float, _clock: float, distance: float):
+	node.place(e,terrain,dt,distance)
+	if node.wrecked or not node.seat: return
+	if distance>=Cab.LEAVE and node.driver:
+		node.empty_seat()
+	elif distance<Cab.ENTER and not node.driver:
+		node.driver=Cab.new()
+		node.body.add_child(node.driver)
+		node.driver.seat(node,node.seat)
+	if node.driver: node.driver.advance(node,_clock)

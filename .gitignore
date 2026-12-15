@@ -1,0 +1,49 @@
+# Godot generates the import cache on the build machine.
+/.godot/
+/.work/
+/.import/
+*.translation
+*.tmp
+*.bak
+*.blend1
+*.py[cod]
+__pycache__/
+Thumbs.db
+.DS_Store
+
+# User settings, player overrides, local editor configuration and executables.
+/player/
+/runtime/*
+!/runtime/.gdignore
+!/runtime/_sc_
+!/runtime/LICENSE.txt
+!/runtime/third-party.txt
+.vscode/
+.idea/
+.env
+.env.*
+*.log
+*.dmp
+*.pfx
+*.pem
+*.key
+*.keystore
+
+# Retain notes, credits and licenses. The reference media and review renders
+# are a separate local archive. Every texture read by the game is in source.
+/reference/**/*
+!/reference/**/
+!/reference/.gdignore
+!/reference/**/*.txt
+!/reference/**/LICENSE.md
+!/reference/**/*.cjs
+!/reference/**/*.mjs
+/captures/*
+!/captures/.gdignore
+!/captures/field-review/
+/captures/field-review/*
+!/captures/field-review/README.md
+/design/studies/
+/design/*.html
+/Rainshadow.mp4
+/Rainshadow.pdf

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Rainshadow • Film and still studies</title>
+<style>
+@font-face{font-family:Barlow;src:url("../ui/sans.ttf")}
+@font-face{font-family:Plex;src:url("../ui/mono.ttf")}
+*{box-sizing:border-box}
+:root{--line:#364442;--mint:#93cfc1;--ink:#ecebe1;--paper:#101717;--muted:#b0bbb5;--amber:#f6b368}
+body{margin:0 auto;background:var(--paper);color:var(--ink);font:17px/1.45 system-ui,sans-serif;max-width:1820px;padding:28px clamp(16px,4.7vw,90px)}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Barlow,system-ui;font-weight:400;line-height:1.06}
+h1{font-size:clamp(39px,5.3vw,83px);letter-spacing:-.035em;margin:.38em 0 .27em}
+a{color:var(--mint);text-decoration-thickness:1px;text-underline-offset:.24em}
+small,.kicker,b,.caption{font:13px/1.4 Plex,monospace;text-transform:uppercase;letter-spacing:.03em}
+.kicker,.caption{color:var(--mint)}
+header,.tools,nav,.strip{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding:0 0 16px}
+.brand{display:flex;gap:12px;align-items:center;color:var(--ink);font:21px Barlow}
+.brand img{width:38px}
+.lead{max-width:730px;font-size:16px;color:var(--muted)}
+.tools{border-block:1px solid var(--line);margin:30px 0 22px;padding:14px 0;gap:10px}
+button,input,select{border:1px solid var(--line);background:#192424;color:var(--ink);padding:10px 13px;border-radius:4px;font:16px Barlow;cursor:pointer;min-height:43px}
+button:hover,select:hover{border-color:var(--mint)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+button[aria-pressed=true]{background:var(--mint);color:#101a18;border-color:transparent}
+input{cursor:text;min-width:130px;flex:1 1 200px;max-width:420px}
+nav{gap:5px}
+#grid{display:grid;gap:32px 19px;grid-template-columns:repeat(auto-fill,minmax(min(100%,314px),1fr))}
+.tile{display:block;text-align:left;border:0;padding:0;background:none;min-width:0;height:100%;position:relative;align-self:start}
+.preview{display:block;aspect-ratio:16/10;position:relative;overflow:hidden;background:#202929;border-radius:4px}
+.preview img{width:100%;height:100%;object-fit:cover}
+.preview b{position:absolute;bottom:9px;right:9px;background:#0a1212ed;padding:4px 8px;border-radius:3px;color:var(--ink)}
+.tile:hover .preview{outline:2px solid var(--mint)}
+.tile .caption{display:block;margin:14px 0 5px}
+.tile strong{display:block;font:24px/1.12 Barlow}
+#empty{margin:40px 0}
+footer{margin:56px 0 20px;border-top:1px solid var(--line);padding:21px 0;color:var(--muted);font-size:14px}
+dialog{color:var(--ink);background:#121e1d;border:1px solid #465e59;border-radius:6px;padding:18px;max-width:96vw;width:1110px;max-height:96dvh}
+dialog::backdrop{background:#020607e6}
+dialog h2{font-size:clamp(24px,3vw,34px);margin-top:6px}
+#stage{margin:16px 0;background:#060a09;text-align:center}
+#stage>*{display:block;max-width:100%;width:auto;margin:auto;max-height:59dvh;object-fit:contain}
+#stage>video{width:100%}
+#notes{font-size:16px;max-width:870px;margin:10px 0 18px}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:620px){.tools input,.tools select{max-width:none;width:100%}.tools nav{flex:1}.tools nav button{flex:1}#stage>*{max-height:46dvh}.strip{gap:10px}dialog{padding:12px}small,.caption,.kicker{font-size:12px}}
+</style>
+</head><body>
+<header><div class="brand"><img src="../ui/desk/crest.svg" alt="">RAINSHADOW</div><nav><a href="Art%20review.html" class="kicker">Compare game art</a><a href="REFERENCES.md" class="kicker">Source book ↗</a></nav></header>
+<h1>Film and still studies</h1>
+<p class="lead">Compare the movement of people and vehicles, the shape of disturbed earth and the way light passes through dust. Clips open muted at the suggested moment. The full recording is on disk.</p>
+<div class="tools">
+<nav aria-label="Media type"><button aria-pressed="true" data-kind="all">All</button><button aria-pressed="false" data-kind="video">Film</button><button aria-pressed="false" data-kind="photo">Stills</button></nav>
+<select id="subject" aria-label="Subject"><option value="">All subjects</option></select>
+<input type="search" id="query" autocomplete="off" placeholder="Search rain, timber, dust…" aria-label="Search the library">
+<small id="total" aria-live="polite"></small>
+</div>
+<main id="grid"></main>
+<p id="empty" hidden>No matches. <button id="reset">Clear filters</button></p>
+<footer>These offline studies are reference material for the art team. Source links open the publisher’s credit records online. <a href="https://www.dvidshub.net/about/copyright" target="_blank" rel="noopener noreferrer">DVIDS use conditions</a> apply. Geograph wall photographs are licensed under <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a>. The snow print by Th. Voekler appears under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>. Rain footage and its extracted posters appear under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> (Secretlondon) and <a href="https://creativecommons.org/licenses/by/2.5/au/" target="_blank" rel="noopener noreferrer">CC BY 2.5 Australia</a> (Photographs by Gnangarra...commons.wikimedia.org). The puddle photograph by B81161625 appears under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>. Window photographs by Titus Tscharntke and Dmitry G are in the public domain. The third, by Ivan Radic, appears under <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a>. The bodywork photographs are by Garitzko (public domain), Shixart1985 (Nenad Stojković) (<a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a>), Ibrahim Achiri (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>) and Sillyputtyenemies (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>). The occupied window studies use photographs by rawpixel.com, Tim Gouw and Jerry Kiesewetter (<a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a>), Wilfredo Rodríguez (Wilfredor) (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>), Alex Gorzen (<a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a>) and net_efekt (<a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a>). Eye references by Lourie Pieterse (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>), Rapidreflex (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>) and Ivan Radic (<a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a>). Portrait studies from William Parsons, Patricia Dubiel, a courtesy photo and Henry Liu via DVIDS. Rain on glass photographs by Keven Law (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>), a.dombrowski (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>), Theactivistuk (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), Shixart1985 (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), Partonez (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), Gillfoto (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), Ala'a Najjar (علاء) (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), Sohelkhan139 (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). Weather footage by Raymond Flores, Noah Rudash and Erica Jaros via DVIDS. Driving lights photographs by W.carter (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), Marek Ślusarczyk (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>), OregonDOT (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), Raminagrobis (<a href="https://creativecommons.org/licenses/by-sa/2.5/">CC BY-SA 2.5</a>), Shixart1985 (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), Nenad Stojkovic (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), DL24 (public domain). Driver photographs by Gauthier DELECROIX - 郭天 (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), Khaoula1991 (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), istolethetv (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), Artem Svetlov (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), Theodorekanjo (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), Karl Theodor Gremmler (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>), F. D. Richards (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>), Shixart1985 (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), Vernon Chan (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>). Cab footage by Matthew Bright via DVIDS. Wall photographs by Shixart1985 (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), Tarasna0922 (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), A S M Jobaer (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), Tomwsulcer (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>), WJohnson (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), Jim Derby (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), CertainCilantro (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), Entomology, CSIRO (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>), chris whitehouse (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>), Hammelmann Oelde (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), B137 (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>). Building time lapse by Lynette Hoke via DVIDS. Woodland photographs by Chris Reynolds / Geograph 1480202 (<a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a>), Bärbel Miemietz (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>), Smartse (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>), Herzi Pinki (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>), Jamie Letendre / U.S. Fish and Wildlife Service Southeast Region (<a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a>), Norbert Nagel / Wikimedia Commons (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>). Forest video by Andrew Avitt, U.S. Forest Service via DVIDS. Bark detail by Rob Tuytel at <a href="https://polyhaven.com/a/bark_brown_02" target="_blank" rel="noopener noreferrer">Poly Haven</a> (CC0). Scaffold photographs by W. Bulach, Henning Schlottmann (User:H-stt) and Eyibeauty Oyelowo (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>), the National Park Service, Dominique Pineiro and Alexzander Petitt. Roof installation credited to Amber Lewis and Marissa Vermeulen, U.S. Navy via DVIDS. The cut bank photographs are by Dehaan (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>), Mark Marathon and El Grafo (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>), Bob Forrest / Geograph and Sharon Loxton / Geograph (<a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a>). Cut bank footage by Michael McCool, Forest Service, via DVIDS. No endorsement is implied.</footer>
+<dialog id="display" aria-labelledby="title">
+<div class="strip"><div><div id="label" class="kicker"></div><h2 id="title"></h2></div><button id="close">Close ×</button></div>
+<div id="stage"></div>
+<p id="notes"></p>
+<div class="strip"><a id="source" target="_blank" rel="noopener noreferrer"></a><a id="full" target="_blank" rel="noopener">Open local file ↗</a><a id="compare">Compare game art</a>
+<nav aria-label="Browse"><button id="prev">← Previous</button><button id="next">Next →</button></nav></div>
+</dialog>
+<script>
+'use strict';
+const studies=/* RECORDS */;
+const el=id=>document.getElementById(id);
+const subject=el('subject'),search=el('query'),modal=el('display'),stage=el('stage');
+let kind='all',matches=[],current=0;
+for(const name of [...new Set(studies.map(item=>item.subject))].sort())subject.add(new Option(name,name));
+function stop(){
+ const clip=stage.querySelector('video');
+ if(clip){clip.pause();clip.removeAttribute('src');clip.load()}
+ stage.replaceChildren()
+}
+function show(pos){
+ if(!matches.length)return;
+ stop();
+ current=(pos+matches.length)%matches.length;
+ const r=matches[current];
+ el('label').textContent=r.subject+'   /   '+(current+1)+' of '+matches.length;
+ el('title').textContent=r.title;
+ el('notes').textContent=r.note;
+ el('source').href=r.source;el('source').textContent=r.credit+'  ↗';
+ el('full').href=r.path;
+ el('compare').href='Art%20review.html#'+r.review;
+ const media=document.createElement(r.video?'video':'img');
+ if(r.video){
+  media.controls=true;media.muted=true;media.playsInline=true;media.poster=r.poster;media.preload='metadata';
+  media.addEventListener('loadedmetadata',()=>{if(!media.isConnected)return;media.currentTime=Math.min(r.start,media.duration-.5)}, {once:true})
+ }else media.alt=r.title;
+ media.src=r.path;
+ stage.append(media);
+ if(!modal.open)modal.showModal()
+}
+function refresh(){
+ const terms=search.value.trim().toLowerCase().split(/\s+/);
+ matches=studies.filter(r=>(kind==='all'||(kind==='video')===r.video)&&(!subject.value||subject.value===r.subject)&&terms.every(term=>[r.title,r.subject,r.note,r.credit].join(' ').toLowerCase().includes(term)));
+ const fragment=document.createDocumentFragment();
+ for(const [i,r] of matches.entries()){
+  const tile=document.createElement('button');
+  tile.className='tile';
+  tile.innerHTML='<span class="preview"><img loading="lazy" alt=""><b></b></span><span class="caption"></span><strong></strong>';
+  tile.querySelector('img').src=r.poster;
+  tile.querySelector('b').textContent=(r.video?'▶  ':'')+r.stamp;
+  tile.querySelector('.caption').textContent=r.subject;
+  tile.querySelector('strong').textContent=r.title;
+  tile.onclick=()=>show(i);
+  fragment.append(tile)
+ }
+ el('grid').replaceChildren(fragment);
+ el('total').textContent=matches.length+' / '+studies.length;
+ el('empty').hidden=matches.length>0;
+ for(const b of document.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(kind===b.dataset.kind))
+}
+for(const b of document.querySelectorAll('[data-kind]'))b.onclick=()=>{kind=b.dataset.kind;refresh()};
+el('prev').onclick=()=>show(current-1);el('next').onclick=()=>show(current+1);
+el('close').onclick=()=>modal.close();modal.onclose=stop;
+el('reset').onclick=()=>{subject.value='';search.value='';kind='all';refresh();search.focus()};
+modal.onkeydown=e=>{
+ if(e.target.tagName==='VIDEO'||e.altKey||e.ctrlKey)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(current+(e.key==='ArrowLeft'?-1:1))}
+};
+search.oninput=subject.onchange=refresh;
+refresh();
+</script></body></html>

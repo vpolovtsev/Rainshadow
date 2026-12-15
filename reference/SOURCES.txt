@@ -1,0 +1,16 @@
+Rainshadow · light and camera
+
+Two 4K Radiance panoramas from Poly Haven, CC0 1.0 Universal (https://polyhaven.com/license). Raw .hdr captures sampled in linear light, bounded sun radiance, matched bearing and a moving daylight cycle. The partly cloudy sky also supplies the projected daylight attenuation. The valley is a fictional composite; see terrain credits for the elevation study.
+
+Kloofendal 48d Partly Cloudy (Pure Sky) — photography Greg Zaal, sky edits Jarod Guest.
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloofendal_48d_partly_cloudy_puresky_4k.hdr
+Overcast Soil (Pure Sky) — photography Sergej Majboroda, sky edits Jarod Guest.
+https://polyhaven.com/a/overcast_soil_puresky
+https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/overcast_soil_puresky_4k.hdr
+
+Barlow SemiBold and IBM Plex Mono Medium, Google Fonts. Unmodified SIL Open Font License fonts. Full notices ui/Barlow-OFL.txt and ui/Plex-OFL.txt.
+https://github.com/google/fonts/tree/main/ofl/barlow
+https://github.com/google/fonts/tree/main/ofl/ibmplexmono
+
+Godot Engine 4.8 stable, MIT. See runtime/LICENSE.txt and runtime/third-party.txt. Source: https://github.com/godotengine/godot-builds/releases/tag/4.8-stable

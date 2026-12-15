@@ -1,0 +1,34 @@
+Poly Haven — CC0 1.0 Universal, https://polyhaven.com/license
+Original models and maps at the links below. Geometry adapted for real-time use;
+textures recombined and colour-balanced; foliage reprojected for distance use.
+
+https://polyhaven.com/a/grass_medium_01 — Rob Tuytel (Photography), Rico Cilliers (Modeling)
+https://polyhaven.com/a/dandelion_01 — Rob Tuytel (Photography), Rico Cilliers (Modeling)
+https://polyhaven.com/a/nettle_plant — Rob Tuytel (Photography), Rico Cilliers (modeling)
+https://polyhaven.com/a/fern_02 — Rob Tuytel (scanning), Rico Cilliers (modeling)
+https://polyhaven.com/a/flower_ursinia — Jenelle van Heerden (photography), Rico Cilliers (modeling)
+https://polyhaven.com/a/wild_rooibos_bush — James Ray Cock (modeling), Jenelle van Heerden (photography)
+https://polyhaven.com/a/searsia_lucida — James Ray Cock (modeling), Jenelle van Heerden (Photography)
+https://polyhaven.com/a/fir_sapling_medium — Rob Tuytel (photography), Rico Cilliers (modeling)
+https://polyhaven.com/a/island_tree_01 — Rob Tuytel (scanning, processing), Rico Cilliers (cleanup, processing)
+https://polyhaven.com/a/namaqualand_boulder_06 — Greg Zaal (Photography), Jenelle van Heerden (modeling)
+https://polyhaven.com/a/namaqualand_stones_01 — Greg Zaal (Photography), Jenelle van Heerden (modeling)
+https://polyhaven.com/a/tree_small_02 — Rico Cilliers (All)
+https://polyhaven.com/a/island_tree_02 — Rob Tuytel (scanning, processing), Rico Cilliers (cleanup, processing)
+https://polyhaven.com/a/grass_medium_02 — Rico Cilliers (All)
+https://polyhaven.com/a/grass_bermuda_01 — Rico Cilliers (All)
+
+Bark Brown 02 by Rob Tuytel, Poly Haven, CC0. The runtime tree material uses
+the fine diffuse variation, small cavities and tangent relief packed by
+pipeline/growth/rind.py. The script records source URLs and digests.
+https://polyhaven.com/a/bark_brown_02
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Unmodified tonemapped panoramas for observation and offline studies, CC0.
+The woodland studio uses Wildflower Field, Small Rural Road 02 and Niederwihl
+Forest behind its own 3D vegetation. The game has its own sky.
+https://polyhaven.com/a/wildflower_field — Alexander Scholten
+https://polyhaven.com/a/small_rural_road_02 — Sergej Majboroda
+https://polyhaven.com/a/niederwihl_forest — Adrian Kubasa
+https://polyhaven.com/a/dry_meadow — Greg Zaal, Sergej Majboroda
+https://polyhaven.com/a/rural_winter_roadside — Sergej Majboroda

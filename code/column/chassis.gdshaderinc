@@ -1,0 +1,360 @@
+// [FICTIONAL] Shared exterior material and close glass for game vehicles.
+
+global uniform float wetness;
+global uniform float field_time;
+#include "res://code/column/wash.gdshaderinc"
+#include "res://code/atmos/runoff.gdshaderinc"
+#include "res://code/aftermath.gdshaderinc"
+#include "res://code/column/soil.gdshaderinc"
+#include "res://code/column/crease.gdshaderinc"
+#include "res://code/column/window.gdshaderinc"
+instance uniform vec4 loose : instance_index(1) = vec4(0.);
+instance uniform vec4 arches : instance_index(15) = vec4(0.);
+uniform sampler2D base : source_color, hint_default_white, filter_linear_mipmap_anisotropic;
+uniform sampler2D grain : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic;
+uniform sampler2D rough : hint_default_white, filter_linear_mipmap;
+uniform bool normal_pass = false;
+uniform bool surface_pass = false;
+uniform bool glass = false;
+uniform bool existing_wheel = false;
+instance uniform vec2 handwheel : instance_index(3) = vec2(.0);
+uniform bool textile = false;
+uniform bool trim = false;
+uniform bool sand_wash = false;
+uniform vec3 coat : source_color;
+uniform vec3 fleck : source_color;
+uniform float repaint = 0.0;
+uniform float pattern = 0.0;
+uniform float gain = 1.0;
+instance uniform float patina : instance_index(0) = 0.0;
+
+varying vec3 steel;
+varying vec3 axis;
+varying flat vec4 blade;
+varying flat vec4 shoulder;
+
+void vertex() {
+    blade = vec4(0.);
+    shoulder = vec4(0.);
+    if (glass && washer.w>0. && loose.w<.5 && loss<.78) {
+        vec3 eye_offset = MODEL_MATRIX[3].xyz-MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
+        if (dot(eye_offset,eye_offset)<4225.) {
+            vec3 cycle = wetness>.57 ? wash_clock(field_time,patina) : vec3(.0,1.,2.);
+            blade_light(cycle,blade,shoulder);
+        }
+    }
+    if (trim && motor_running(wetness,loss,loose.w)) {
+        vec3 eye_offset = MODEL_MATRIX[3].xyz-MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
+        if (dot(eye_offset,eye_offset)<4225.) {
+            vec3 drive = wash_clock(field_time,patina);
+            if (UV.y < -30.5) wash_driven(VERTEX,NORMAL,UV.y>-31.5,drive);
+            else if (UV.y > -29.5) wash_motion(VERTEX,NORMAL,COLOR.r,drive);
+        }
+    }
+    // One donor already includes the steering wheel in its painted
+    // shell. Rotate its rim and spokes about the column in rest space.
+    if (existing_wheel && handwheel.y>.5) {
+        vec3 hub=vec3(-.650,1.971,-2.026);
+        vec3 u=VERTEX-hub;
+        if (dot(u,u)<.085264 && abs(u.y+u.z)<.061) {
+            vec3 n=vec3(.0,.70710678,.70710678);
+            // The old polygonal loop becomes the core of the sewn grip.
+            // Retain the original boss and all three spokes.
+            vec3 radial=u-n*dot(n,u);
+            if (dot(radial,radial)>.041) u=normalize(radial)*.255+n*dot(n,u)*.08;
+            float s=sin(handwheel.x);
+            float c=cos(handwheel.x);
+            VERTEX=hub+u*c+cross(n,u)*s+n*dot(n,u)*(1.-c);
+            NORMAL=NORMAL*c+cross(n,NORMAL)*s+n*dot(n,NORMAL)*(1.-c);
+        }
+    }
+    rest_point = VERTEX + loose.xyz;
+    rest_axis = NORMAL;
+    // Detached trim is rigid. Surface wear still uses the old body coordinates.
+    if (loose.w < .5) {
+        VERTEX = fold_body(VERTEX) + panel_sag(rest_point);
+        if (loss >= .999 && arches.w < .5) VERTEX += press_sheet(rest_point);
+    }
+    steel = VERTEX + loose.xyz;
+    axis = NORMAL;
+}
+
+float rounded(vec2 p, vec2 size, float radius) {
+    vec2 edge = abs(p) - size + radius;
+    return 1.0 - smoothstep(radius-.016,radius+.016,length(max(edge,0.0)));
+}
+
+void fragment() {
+#ifdef CAB_VIEW
+    ALPHA=1.;
+#endif
+    vec3 w = abs(axis);
+    w *= w;
+    w *= w;
+    w /= max(0.0001, w.x+w.y+w.z);
+    vec3 uv = steel * vec3(1.0, -1.0, 1.0) + patina;
+    float pitch = textile ? .64 : .81;
+    vec4 detail = texture(grain,uv.zy*pitch)*w.x + texture(grain,uv.xz*pitch)*w.y
+                + texture(grain,uv.xy*pitch)*w.z;
+    mat3 local_view = mat3(VIEW_MATRIX*MODEL_MATRIX);
+    if (!FRONT_FACING) {
+        NORMAL = -NORMAL;
+    }
+    if (loss >= .999 && loose.w < .5 && arches.w < .5) {
+        vec3 surface = cross(dFdx(VERTEX),dFdy(VERTEX));
+        surface *= inversesqrt(max(dot(surface,surface),1.e-16));
+        if (dot(surface,NORMAL)<0.) surface = -surface;
+        NORMAL = normalize(mix(NORMAL,surface,.63));
+    }
+    vec2 abrasion = detail.rg-vec2(.502);
+    vec3 scuff = vec3(0.0,-abrasion.y,abrasion.x)*w.x + vec3(abrasion.x,0.0,abrasion.y)*w.y
+               + vec3(abrasion.x,-abrasion.y,0.0)*w.z;
+    vec3 opening_tint = vec3(.006,.007,.008);
+    if (glass) {
+        // Keep opaque depth. The opposite window, seat and dash move by different
+        // amounts, while a continuous outside reflection travels across the cab.
+        bool windscreen = UV.y > 1.5;
+        vec2 pane = UV - vec2(0.,windscreen ? 2. : 0.);
+        vec3 local_eye = transpose(local_view)*VIEW;
+        float cosine = clamp(dot(VIEW,NORMAL),0.,1.);
+        vec3 glass_plane = NORMAL;
+        vec2 ray = vec2(w.x>w.z ? local_eye.z : local_eye.x,local_eye.y)/(.43+cosine);
+        float seal = rounded(pane-.5,vec2(.478,.465),.047);
+        vec3 dry = vec3(.0);
+        vec4 drops = vec4(.0);
+        float footprint = max(length(dFdx(rest_point)),length(dFdy(rest_point)));
+        if (wetness>.57 && UV.x>=-.5 && footprint<.014 && seal>0.) {
+            if (windscreen && motor_running(wetness,loss,loose.w)) {
+                dry = wash_trace(rest_point.xy,wash_clock(field_time,patina));
+            }
+            // Local axes continue across the centre of the cab and over
+            // the shallow bends of a truck windscreen. The hinge clock
+            // and the stroke chart are shared by both sides.
+            float height = .464;
+            if (windscreen && washer.w>.0) {
+                height = linkage.w<.5 ? .403 : (linkage.w<1.5 ? .646 : .542);
+            }
+            vec2 place = vec2(w.x>w.z ? rest_point.z : rest_point.x,(1.-pane.y)*height);
+            float index = 73.*patina + (w.x>w.z ? sign(rest_point.x)*13. : 0.);
+            drops = rain_glass(place,height,field_time,index,dry,footprint)*wetness*seal;
+            vec3 slope = w.x>w.z ? vec3(.0,-drops.y,drops.x) : vec3(drops.x,-drops.y,.0);
+            vec3 change = local_view*slope;
+            NORMAL = normalize(NORMAL+change-NORMAL*dot(NORMAL,change));
+            ray += vec2(drops.x,-drops.y)*.22;
+        }
+        vec2 far_pane = pane-.71*ray+vec2(steel.x*.23+steel.z*.12,.038);
+        vec2 seat = pane-.37*ray+vec2(steel.x*.097,.014*steel.z);
+        float opening = rounded(far_pane-vec2(.47,.59),vec2(.54,.32),.071);
+        float post = 1.-smoothstep(.021,.041,abs(far_pane.x-.57));
+        float rest = rounded(seat-vec2(.52,.49),vec2(.145,.143),.086);
+        float chair = rounded(seat-vec2(.52,.094),vec2(.257,.225),.12);
+        float dash = 1.-smoothstep(.077,.116,pane.y-.14*ray.y-.056*sin(3.7*pane.x));
+        vec3 interior = mix(vec3(.009,.014,.016),vec3(.148,.171,.158),opening*(1.-post));
+        interior = mix(interior,vec3(.034,.029,.022),max(rest,chair));
+        interior = mix(interior,vec3(.014,.016,.014),dash);
+        opening_tint = interior*vec3(.19,.21,.24)*(.83+.59*opening)+vec3(.002);
+        // Cool daylight in the upper panes, warm ground and dusty corners below.
+        // The slight bow in the glass spreads the horizon across a narrow pane.
+        vec3 reflected = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
+        vec2 sky = vec2(dot(reflected.xz,vec2(.78,-.63))+.087*steel.x+.07*steel.z,
+                        .495-reflected.y*.605-(pane.y-.5)*.18);
+        vec3 plain = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,glass_plane);
+        vec2 horizon = vec2(dot(plain.xz,vec2(.78,-.63))+.087*steel.x+.07*steel.z,
+                             .495-plain.y*.605-(pane.y-.5)*.18);
+        // Sample the original footprint. Differentiating a droplet's
+        // steep rim would average the whole panorama into a grey line.
+        vec3 outside = textureGrad(base,vec2(sky.x,clamp(sky.y,.013,.987)),dFdx(horizon),dFdy(horizon)).rgb;
+        float fresnel = pow(1.-cosine,4.);
+        float edge = 1.-rounded(pane-.5,vec2(.422,.389),.082);
+        float dust = .36*edge+smoothstep(.501,.836,detail.a);
+        if (windscreen) {
+            vec2 sweep = vec2((pane.x-.5)*1.43,pane.y-.013);
+            float wiped = 1.-smoothstep(.833,.864,length(sweep));
+            dust *= 1.-.81*wiped;
+        }
+        float beads = wetness*smoothstep(.588,.847,detail.b)*(1.-dry.x);
+        dust *= 1.-.74*dry.x;
+        dust *= .65-.43*wetness;
+        float shade = 1.-.49*smoothstep(.758,.985,pane.y);
+        vec3 tint = mix(interior*.68,vec3(.274,.216,.155),dust*.45);
+        vec3 glint = outside*vec3(.88,.98,1.)*(.166+.33*fresnel)*(1.-.43*dust);
+        if (UV.x<-.5) {
+            // The lower cluster is fluted lens glass with a recessed reflector.
+            vec2 lens = vec2(UV.x+2.,UV.y)-.5;
+            float flutes = .78+.22*sin(lens.x*78.);
+            tint = vec3(.68,.633,.49)*flutes*(1.-smoothstep(.17,.65,length(lens)));
+            glint *= .27;
+            seal = 1.;
+        }
+        ALBEDO = mix(vec3(.012,.012,.01),tint*shade+.38*glint,seal);
+        ALBEDO *= 1.-.58*drops.z;
+        EMISSION = glint*seal*shade*(1.-.64*drops.z);
+        EMISSION += vec3(.729,.843,.971)*drops.w*(.243+.65*outside.g);
+        if (windscreen && blade.z>.0 && footprint<.034) {
+            float cover = mix(blade_shade(rest_point.xy,blade,shoulder),1.,smoothstep(.018,.034,footprint));
+            EMISSION *= cover;
+            ALBEDO *= cover;
+        }
+        METALLIC = 0.;
+        ROUGHNESS = mix(.71,.169+.223*dust-.068*wetness+.12*beads,seal);
+        SPECULAR = .43;
+        NORMAL = normalize(NORMAL+local_view*scuff*(.024+.26*beads));
+#ifdef CAB_VIEW
+        // Let real seats and a skinned occupant replace the distant
+        // seat shapes. Keep the thicker seal and lower optics opaque.
+        float near_cab=1.-smoothstep(15.,24.,length(VERTEX));
+        float pane_mask=UV.x<-.5 ? .0 : seal*near_cab;
+        float deposit=clamp(.35*dust+.226*drops.z,.0,.566);
+        float tint_alpha=clamp(.316+.61*fresnel+deposit+.176*(1.-shade),.178,.941);
+        ALPHA=mix(1.,tint_alpha,pane_mask);
+        vec3 film=mix(vec3(.024,.032,.033),vec3(.253,.205,.146),dust*.31);
+        ALBEDO=mix(ALBEDO,film*(1.-drops.z*.477)+glint*.147,pane_mask);
+        EMISSION*=mix(1.,.713/max(.13,ALPHA),pane_mask);
+#endif
+    } else if (textile) {
+        // Dry thread scatters light broadly. Wet canvas absorbs rather than glazing
+        // over like the enamel next to it; the shoulder folds retain a faint sheen.
+        float wet = wetness*clamp(.52+.38*axis.y+.95*(detail.b-.5),.19,1.);
+        float lint = pow(1.-clamp(dot(VIEW,NORMAL),0.,1.),3.);
+        float stains = 1.-smoothstep(.58,2.37,steel.y+.89*(detail.b-.5));
+        vec3 duck = mix(COLOR.rgb,vec3(.154,.106,.063),stains*(.11+.38*detail.b));
+        ALBEDO = duck*(.54+.963*detail.b)*(1.-.44*wet)+vec3(.032,.028,.019)*lint;
+        ROUGHNESS = clamp(.946-.29*wet-.122*detail.b,.49,.98);
+        SPECULAR = .31;
+        NORMAL = normalize(NORMAL+local_view*scuff*.67);
+    } else {
+        vec3 paint = COLOR.rgb * gain;
+        if (!trim || (UV.y < -8. && UV.y > -29.5)) {
+            paint *= texture(base,trim ? UV+vec2(0.,12.) : UV).rgb;
+        }
+        float mid = dot(paint,vec3(.24,.63,.13));
+        // A broadly brushed second coat. Measured paint breakup follows three
+        // different spatial scales; paint seams and recesses retain contrast.
+        vec2 sheet = vec2(steel.x*.728+steel.z*.569,steel.z*.039-steel.y*.302)+patina;
+        vec4 runs = texture(grain,sheet);
+        if (repaint>0.) {
+            float lobe = sin(steel.x*2.85+steel.y*2.9+cos(steel.z*1.9))
+                       + cos(steel.z*3.1+sin(steel.y*3.0+steel.x*1.7)*1.5);
+            float cut = smoothstep(.23,.54,lobe+(detail.b-.5)*.84+(runs.a-.5)*.92);
+            vec3 pigment = mix(coat,fleck,cut*pattern);
+            paint = mix(paint,pigment*clamp(pow(max(mid,.001)*8.9,.66),.08,1.41),repaint);
+        }
+        float track = 1.-smoothstep(.37,1.947,steel.y-.73*(runs.a-.5)-.58*(detail.a-.5));
+        float lips = trim && UV.y>8. ? 1. : 0.;
+        float chips = smoothstep(.728,.932,detail.b+.24*(runs.b-.5)+.205*lips);
+        float silt = smoothstep(.453,.814,detail.a+.53*(runs.a-.5));
+        float streak = smoothstep(.51,.801,runs.a+.28*(detail.b-.5))*(1.-abs(axis.y));
+        float dirt = track*(.093+.63*silt+.11*runs.b)+.127*streak;
+        if (sand_wash) {
+            // Rain drags the chalk coat down the leading slopes. Use local axes
+            // so that one run crosses adjacent panels without a break at UV seams.
+            // Water breaks into rivulets; a uniform projected stripe across a
+            // whole panel reads as wood grain, particularly at a low angle.
+            vec2 runoff = vec2(steel.x*.73 + steel.z*.081, steel.z*.17 - steel.y*.29);
+            runoff += .034*(runs.ba-.5) + .012*(detail.ab-.5);
+            vec4 stain = texture(grain,runoff+patina);
+            float leading = smoothstep(.07,.72,-axis.z);
+            float wash = smoothstep(.34,.73,stain.b+.27*(detail.a-.5)+.23*(runs.a-.5));
+            float soil = smoothstep(.47,.77,stain.a+.36*(runs.b-.5)+.29*(detail.a-.5));
+            paint *= 1.+(.13+.17*leading)*(wash-.5);
+            dirt += (1.-dirt)*soil*(.06+.36*leading)*(.29+.71*track);
+            chips = max(chips,leading*soil*smoothstep(.71,.87,detail.a));
+        }
+        // Dry paint remains dielectric. Bare metal breaks through at chips and
+        // folded lips, while a rough mineral crust dulls even a polished rim.
+        float shade = mix(.38,1.,smoothstep(.24,1.31,steel.y));
+        float film = wetness*clamp(.34+.53*axis.y+.38*(detail.b-.4)+.46*streak,.12,1.);
+        vec3 earth = mix(vec3(.085,.056,.036),vec3(.221,.164,.101),silt);
+        float reveal = chips*(1.-dirt);
+        vec3 worn = mix(paint,vec3(.272,.243,.201),reveal*.79);
+        worn = mix(worn,earth,dirt);
+        float mottling = (.651+.697*detail.b)*(.793+.423*runs.b)*(.955+.089*patina);
+        ALBEDO = max(vec3(.003),worn*shade*mottling)*(1.-film*(.109+.417*dirt));
+        float roughness = clamp(.61+dirt*.359+(detail.b-.5)*.34-reveal*.326+.082*streak,.29,.934);
+        float metal = .018+.764*reveal;
+        if (surface_pass) {
+            vec3 packed = texture(rough,UV).rgb;
+            metal = max(metal,packed.b*(.42-.33*dirt));
+            roughness = mix(roughness,packed.g,.352*(1.-dirt));
+        }
+        METALLIC = metal;
+        ROUGHNESS = mix(roughness,.208,film*.79);
+        CLEARCOAT = .73*film;
+        CLEARCOAT_ROUGHNESS = .152+.148*dirt;
+        if (normal_pass) {
+            NORMAL_MAP = texture(relief,UV).rgb;
+            NORMAL_MAP_DEPTH = .79;
+        }
+        NORMAL = normalize(NORMAL+local_view*scuff*(.274+.49*dirt));
+        if (trim && UV.y < -29.5) {
+            // Dark enamel, damp castings and the bright edges of the pins.
+            ALBEDO = paint*(.65+.51*detail.b)*(.94-.12*film);
+            METALLIC = smoothstep(.042,.17,mid)*.61;
+            ROUGHNESS = clamp(.49-.19*film+.24*(detail.b-.48),.19,.62);
+        }
+    }
+    // [FICTIONAL] The leading wheel leaves a fan across the lower door.
+    // A belt carries a lower, continuous line between the two ends.
+    if (pickup.x+pickup.y>.002) {
+        float side = smoothstep(-.34,.34,steel.x);
+        float film = mix(pickup.x,pickup.y,side);
+        float edge = smoothstep(.15,.92,abs(steel.x)/max(.25,arches.z));
+        float y = max(0.,steel.y);
+        vec2 offset = steel.z-arches.xy-vec2(.61,.43)*y;
+        float arch = 1.-smoothstep(.33,1.22+.36*y,min(abs(offset.x),abs(offset.y)));
+        float band = smoothstep(arches.x-.7,arches.x+.08,steel.z)*(1.-smoothstep(arches.y,arches.y+.74,steel.z));
+        float spray = mix(arch,max(.65*arch,.54*band),arches.w);
+        vec2 q = vec2(steel.z+.46*steel.x-.1*y,steel.y+.38*steel.x);
+        vec4 chips = texture(sediment,q/.97+patina);
+        float edge_height = .29+.47*film+(.43+.39*film)*spray*edge;
+        float top = edge_height-y+.6*(chips.b-.5)+.7*(detail.a-.5);
+        float bank = smoothstep(-.11,.19,top);
+        float spots = smoothstep(.65,.85,chips.b+.22*(detail.b-.5))*smoothstep(-.59,.12,top);
+        float coverage = film*clamp(bank*.91+spots,0.,1.);
+        if (glass) coverage *= .24*spots;
+        if (textile) coverage *= .65;
+        clinging(chips,coverage,ALBEDO,ROUGHNESS,METALLIC,CLEARCOAT);
+        NORMAL=normalize(NORMAL+local_view*vec3(chips.g-.5,chips.r-.5,chips.g-.5)*(.69*coverage));
+    }
+    weather_damage(rest_point,detail.b,glass,ALBEDO,ROUGHNESS,METALLIC,CLEARCOAT);
+    if (loss>0. && !glass && !textile && loose.w<.5) {
+        fold_finish(rest_point,FRONT_FACING ? rest_axis : -rest_axis,local_view,detail.b,
+                    cross(dFdx(VERTEX),dFdy(VERTEX)),VIEW,NORMAL,ALBEDO,ROUGHNESS,METALLIC,CLEARCOAT);
+    }
+    if (glass && loss>0.) {
+        float charred = smoothstep(.64,.97,loss);
+        float near_mark = 1.-smoothstep(.33,1.86,closest_scar(rest_point));
+        float phase = dot(rest_point.xz,vec2(1.71,2.05))+fire_seed;
+        float broken = max(near_mark,smoothstep(.37,.83,loss)*(.74+.23*cos(phase)));
+        EMISSION *= (1.-.9*broken)*(1.-charred);
+        if (UV.x>=-.5) {
+            // Side-window and windscreen surfaces share the same inset seal.
+            // A partial fracture catches light before the pane darkens.
+            vec2 pane = UV - vec2(0.,UV.y>1.5 ? 2. : 0.);
+            float inside = rounded(pane-.5,vec2(.46,.452),.057);
+            vec4 split = vehicle_glass(pane,dFdx(pane),dFdy(pane),COLOR);
+            float seam = inside*(1.-charred);
+            float gap = seam*split.r;
+            float edge_light = seam*split.b;
+            float crack = seam*split.g;
+            ALBEDO = mix(ALBEDO,opening_tint,gap);
+            ALBEDO = mix(ALBEDO,vec3(.021,.023,.022),crack*.92);
+            ALBEDO = mix(ALBEDO,vec3(.59,.63,.61),edge_light*.81);
+            ROUGHNESS = mix(ROUGHNESS,.685,max(crack,edge_light));
+            SPECULAR *= 1.-.97*gap;
+            EMISSION *= 1.-gap;
+            vec3 turn = vec3(split.a*.19,split.a*.49,-split.a*.15);
+            NORMAL = normalize(NORMAL+local_view*turn*seam);
+            float cut = smoothstep(.03,.112,min(min(pane.x,1.-pane.x),min(pane.y,1.-pane.y))+.084*(detail.a-.62));
+            ALBEDO = mix(ALBEDO,opening_tint,inside*charred*cut);
+            SPECULAR *= 1.-inside*charred*.89;
+#ifdef CAB_VIEW
+            float chips=smoothstep(.0,.72,max(crack,edge_light));
+            float hole=max(gap,inside*charred*cut);
+            float fractured=mix(ALPHA,.97,chips)*(1.-hole);
+            ALPHA=mix(ALPHA,fractured,1.-smoothstep(15.,24.,length(VERTEX)));
+#endif
+        }
+    }
+}

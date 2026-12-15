@@ -1,0 +1,273 @@
+extends RefCounted
+
+# [FICTIONAL] Game rules and numeric assumptions. Unit ratings and economy are in data/balance.json.
+
+const Book = preload("res://code/book.gd")
+const CELL = 2.5
+const MARGIN = 2.9
+const DAMAGE_CELL = 6.0
+
+var grid = AStarGrid2D.new()
+var houses: Array = []
+var scars = {}
+var revision = 0
+var shelter = {}
+var plots = []
+var permanent = []
+var _parcel_number = 0
+
+# World-space strips, indexed only where a section can be close to them.
+# Cover is a formation modifier, independent of the larger navigation grid.
+func register_border(a:Vector2,b:Vector2,stone:bool,bays:int=1,opening:float=0.) -> Dictionary:
+	var spans=PackedByteArray()
+	spans.resize(maxi(1,bays))
+	spans.fill(1)
+	var record = {a=a,b=b,intact=true,protection=.76 if stone else .88,
+		spans=spans,axis=a.direction_to(b),pitch=maxf(.001,a.distance_to(b)/spans.size()),opening=opening}
+	var zone = Rect2(a,b-a).abs().grow(2.35)
+	var first = Vector2i((zone.position/12.).floor())
+	var last = Vector2i((zone.end/12.).floor())
+	for z in range(first.y,last.y+1):
+		for x in range(first.x,last.x+1):
+			var key = Vector2i(x,z)
+			if not shelter.has(key): shelter[key] = []
+			shelter[key].append(record)
+	return record
+
+# [FICTIONAL] Use the same bays as the visible courses. The simulation
+# updates immediately. A separate mask only changes when the cut is observed.
+static func break_spans(strip,standing:PackedByteArray,p:Vector2,r:float) -> PackedInt32Array:
+	var broken=PackedInt32Array()
+	var offset=p-strip.a
+	var along=offset.dot(strip.axis)
+	var side=offset.cross(strip.axis)
+	if absf(side)>r: return broken
+	var half_width=sqrt(maxf(0.,r*r-side*side))
+	var left=along-half_width
+	var right=along+half_width
+	var pitch:float=strip.pitch
+	if right<0. or left>standing.size()*pitch: return broken
+	for j in range(maxi(0,ceili(left/pitch)-1),mini(standing.size(),floori(right/pitch)+1)):
+		if not standing[j]: continue
+		if strip.opening>0.:
+			if j==0 and left>pitch-strip.opening: continue
+			if j==1 and right<pitch+strip.opening: continue
+		standing[j]=0
+		broken.append(j)
+	return broken
+
+func protection(p:Vector2) -> float:
+	var result = 1.
+	for border in shelter.get(Vector2i((p/12.).floor()),[]):
+		if not border.intact: continue
+		if p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,border.a,border.b)) < 2.35*2.35:
+			var x=(p-border.a).dot(border.axis)
+			if border.opening>0. and absf(x-border.pitch)<border.opening: continue
+			var bay=clampi(floori(x/border.pitch),0,border.spans.size()-1)
+			if border.spans[bay]: result = minf(result,border.protection)
+	return result
+var half: float
+var spokes = PackedVector4Array()
+var yards = PackedVector4Array()
+
+func setup(size: float, starts: Array):
+	plots.clear()
+	permanent.clear()
+	houses.clear()
+	_parcel_number=0
+	half = size
+	var n = floori((half - MARGIN) / CELL)
+	grid.region = Rect2i(-n, -n, n * 2 + 1, n * 2 + 1)
+	grid.cell_size = Vector2.ONE * CELL
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	grid.jumping_enabled = true
+	grid.update()
+	spokes.clear()
+	yards.clear()
+	for start: Vector2 in starts:
+		yards.append(Vector4(start.x,start.y,0.,48.))
+		if minf(absf(start.x),absf(start.y)) > .01:
+			var end = start+start.normalized()*50.
+			spokes.append(Vector4(0.,0.,end.x,end.y))
+	scars.clear()
+	shelter.clear()
+
+static func footprint(kind: int, pos: Vector2, yaw: float) -> Rect2:
+	# Match the world X,Z rectangles reported by the civilian architecture.
+	var size = Book.BUILDINGS[kind].size
+	var extent = size * absf(cos(yaw)) + Vector2(size.y, size.x) * absf(sin(yaw))
+	return Rect2(pos - extent * 0.5, extent)
+
+static func hard(kind: int) -> bool:
+	return kind <= 4 or kind == 8
+
+# Streets register the survey before the port is added. Keep stable lot IDs
+# while rendering catches up with edits hidden in unexplored neighbourhoods.
+func register_plot(rect:Rect2,face:Vector2,size:Vector2,room:int,car:bool) -> int:
+	_parcel_number+=1
+	plots.append({id=_parcel_number,box=rect,face=face,size=size,room=room,car=car,breached=false})
+	return _parcel_number
+
+func strike(game,p:Vector2,radius:float) -> Dictionary:
+	var changed = {}
+	var r2 = radius*radius
+	for i in range(plots.size()-1,-1,-1):
+		var lot=plots[i]
+		var box:Rect2=lot.box
+		if p.distance_squared_to(p.clamp(box.position,box.end))>r2: continue
+		if lot.room: game.quarters.remove(game,lot.room)
+		var gone=lot.car or lot.breached or radius>=lot.size.length()*.67
+		if gone:
+			plots.remove_at(i)
+		else:
+			# Authored civilian sections split along local Z=0.
+			lot.breached=true
+			var remaining=box.size-lot.face.abs()*(lot.size.y*.5)
+			var center=box.get_center()-lot.face*(lot.size.y*.25)
+			lot.box=Rect2(center-remaining*.5,remaining)
+		changed[lot.id]={gone=gone,box=lot.box,center=box.get_center()}
+	if not changed.is_empty(): rebuild(game.entities)
+	return changed
+
+func replace(rects: Array, actors: Dictionary):
+	permanent = rects.duplicate()
+	rebuild(actors)
+
+func rebuild(actors: Dictionary):
+	houses.clear()
+	for lot in plots: houses.append(lot.box)
+	houses.append_array(permanent)
+	grid.fill_solid_region(grid.region, false)
+	for rect in houses:
+		_block(rect)
+	for id in actors:
+		var e = actors[id]
+		if e.building and hard(e.kind):
+			_block(e.get("breached",e.box))
+	revision += 1
+
+func add(e):
+	if hard(e.kind):
+		_block(e.box)
+		revision += 1
+
+func _block(rect: Rect2):
+	var padded = rect.grow(MARGIN)
+	var a = Vector2i((padded.position / CELL).ceil())
+	var b = Vector2i((padded.end / CELL).floor())
+	var area = Rect2i(a, b - a + Vector2i.ONE).intersection(grid.region)
+	if area.has_area():
+		grid.fill_solid_region(area)
+
+func open(p: Vector2) -> bool:
+	var cell = Vector2i((p / CELL).round())
+	return grid.is_in_boundsv(cell) and not grid.is_point_solid(cell)
+
+func _nearest(p: Vector2, toward: Vector2) -> Vector2i:
+	var center = Vector2i((p / CELL).round()).clamp(grid.region.position, grid.region.end - Vector2i.ONE)
+	if not grid.is_point_solid(center):
+		return center
+	# A click on a roof means the nearest accessible approach, not the roof.
+	var best = center
+	var score = INF
+	for r in range(1, 25):
+		for i in range(-r, r):
+			var edge = Vector2i(i, -r)
+			for side in 4:
+				var cell = center + edge
+				edge = Vector2i(-edge.y, edge.x)
+				if not grid.is_in_boundsv(cell) or grid.is_point_solid(cell):
+					continue
+				var point = Vector2(cell) * CELL
+				var d = point.distance_to(p) + point.distance_to(toward) * 0.6
+				if d < score:
+					best = cell
+					score = d
+		if score < INF:
+			break
+	return best
+
+func clear_path(a: Vector2, b: Vector2) -> bool:
+	var n = maxi(1, ceili(a.distance_to(b) / (CELL * 0.45)))
+	var stride = (b - a) / n
+	for i in n:
+		a += stride
+		if not open(a):
+			return false
+	return true
+
+func route(a: Vector2, b: Vector2) -> PackedVector2Array:
+	var start = _nearest(a, b)
+	var goal = _nearest(b, a)
+	var path = PackedVector2Array()
+	if grid.is_point_solid(start) or grid.is_point_solid(goal):
+		return path
+	var raw = grid.get_point_path(start, goal, true)
+	if raw.is_empty():
+		return path
+	# Native jump search provides turning points. Pull the string across open
+	# fields, retaining the exact order position instead of grid quantization.
+	if raw[-1].is_equal_approx(Vector2(goal) * CELL) and open(b):
+		raw[-1] = b
+	var cursor = 0
+	while cursor < raw.size():
+		var next = raw.size() - 1
+		while next > cursor and not clear_path(a, raw[next]):
+			next = cursor + ((next - cursor) >> 1)
+		a = raw[next]
+		path.append(a)
+		cursor = next + 1
+	return path
+
+func mark(p: Vector2, radius: float):
+	if radius<=0.: return
+	if not shelter.is_empty():
+		var first = Vector2i(((p-Vector2.ONE*radius)/12.).floor())
+		var last = Vector2i(((p+Vector2.ONE*radius)/12.).floor())
+		for x in range(first.x,last.x+1):
+			for y in range(first.y,last.y+1):
+				for wall in shelter.get(Vector2i(x,y),[]):
+					if wall.intact and not break_spans(wall,wall.spans,p,radius).is_empty():
+						wall.intact=wall.spans.has(1)
+	var reach = Vector2.ONE*radius*1.22
+	var lo = Vector2i(((p-reach)/DAMAGE_CELL).floor())
+	var hi = Vector2i(((p+reach)/DAMAGE_CELL).floor())
+	for x in range(lo.x,hi.x+1):
+		for y in range(lo.y,hi.y+1):
+			var key = Vector2i(x,y)
+			if not scars.has(key): scars[key] = PackedVector3Array()
+			scars[key].append(Vector3(p.x,p.y,1./radius))
+
+# The chart, surface contact and movement all measure the same strip. The
+# terrain passes spatially binned subsets; the simulation has at most ten.
+# Match the arc and local width correction in terrain/relief.gdshaderinc.
+static func paved_distance(p: Vector2, roads: PackedVector4Array, plots: PackedVector4Array) -> float:
+	var paved = minf(absf(p.x),absf(p.y))
+	for line in roads:
+		var q = Geometry2D.get_closest_point_to_segment(p,Vector2(line.x,line.y),Vector2(line.z,line.w))
+		paved = minf(paved,p.distance_to(q))
+	if p.length_squared() < 35.*35.:
+		var radius = p.length()
+		return 14.8-radius if radius < 14.8 else minf(paved,radius-14.8)
+	for yard in plots:
+		var home = Vector2(yard.x,yard.y)
+		var q = p-home
+		if yard.w < 40. or q.length_squared() > 48.*48.: continue
+		var ahead = -home.normalized()
+		var t = clampf((absf(q.dot(ahead))-6.)/21.,0.,1.)
+		var bend = 12.1*(1.-t*t*(3.-2.*t))
+		var slope = 12.1*6./21.*t*(1.-t)
+		return absf(ahead.cross(q)+bend)/sqrt(1.+slope*slope)
+	return paved
+
+func surface(p: Vector2) -> float:
+	var pace = 1.13 if paved_distance(p,spokes,yards)<3.5 else 1.0
+	var key = Vector2i((p/DAMAGE_CELL).floor())
+	if scars.has(key):
+		var r = 1.22
+		for cut in scars[key]:
+			r = minf(r,p.distance_to(Vector2(cut.x,cut.y))*cut.z)
+		pace = lerpf(.73,pace,smoothstep(.66,1.22,r))
+	return pace

@@ -1,0 +1,248 @@
+extends SceneTree
+# [FICTIONAL] Mesh partitions, deterministic scatter and independent
+# resettlement. Use a tilted test plane and a local second cut.
+const Factory=preload("res://code/column.gd")
+const Damage=preload("res://code/aftermath.gd")
+const Rays=preload("res://code/rays/scene.gd")
+var failures=0
+var slope=Vector2(.122,-.18)
+var land=Vector2(-61.27,15.83)
+var change=Vector2.ZERO
+var cut=false
+
+func height(p:Vector2):
+	var h=3.47+(p-land).dot(slope)
+	if cut and p.distance_to(change)<2.: h-=.56*(1.-smoothstep(.7,2.,p.distance_to(change)))
+	return h
+
+func expect(ok,label):
+	if not ok: failures+=1
+	print("PASS " if ok else "FAIL ",label)
+
+func _initialize(): call_deferred("exercise")
+
+func _count(mesh,slots,target:Dictionary,factor:int):
+	for i in slots.size():
+		var slot=slots[i]
+		target[slot]=target.get(slot,0)+mesh.surface_get_array_index_len(i)*factor
+
+func _spawn(fleet,e):
+	var unit=fleet.spawn(e)
+	root.add_child(unit)
+	unit.position=Vector3(land.x,0.,land.y)
+	unit.rotation.y=e.yaw
+	unit.place(e,self,.01,7.)
+	return unit
+
+func _pose(model):
+	var result=[]
+	for part in model.scatter.pieces: result.append(part.node.global_transform)
+	return result
+
+func _skin(unit,source):
+	var panel=unit.sheet
+	for s in panel.get_surface_count():
+		var slot=panel.get_meta(&"slots")[s]
+		var raw=source.surface_get_arrays(slot)
+		var sheet=panel.surface_get_arrays(s)
+		var pts=sheet[Mesh.ARRAY_VERTEX]
+		var old=raw[Mesh.ARRAY_VERTEX]
+		if pts.size()<old.size(): return false
+		for key in [Mesh.ARRAY_TEX_UV,Mesh.ARRAY_COLOR,Mesh.ARRAY_TANGENT,Mesh.ARRAY_NORMAL]:
+			if raw[key]==null: continue
+			if sheet[key]==null or sheet[key].size()<raw[key].size(): return false
+		# Separate imports can reorder vertices. Count the texture-seam
+		# multiplicity at each original position and compare the maps.
+		var counts={}
+		for j in old.size():
+			var point=pts[j]
+			var uv=sheet[Mesh.ARRAY_TEX_UV][j] if sheet[Mesh.ARRAY_TEX_UV]!=null else Vector2.ZERO
+			counts[[point,uv]]=counts.get([point,uv],0)+1
+		for j in old.size():
+			var uv=raw[Mesh.ARRAY_TEX_UV][j] if raw[Mesh.ARRAY_TEX_UV]!=null else Vector2.ZERO
+			var key=[old[j],uv]
+			if counts.get(key,0)<=0: return false
+			counts[key]-=1
+	var material=unit.body.get_node("FoldedPanels")
+	for i in panel.get_surface_count():
+		if material.get_active_material(i).shader.resource_path!="res://code/column/finish.gdshader": return false
+	return true
+
+func _limits(mesh):
+	for s in mesh.get_surface_count():
+		var shaped=mesh.surface_get_arrays(s)
+		var vertices=shaped[Mesh.ARRAY_VERTEX]
+		var tri=shaped[Mesh.ARRAY_INDEX]
+		for k in range(0,tri.size(),3):
+			for j in 3:
+				var a=vertices[tri[k+j]]
+				var b=vertices[tri[k+(j+1)%3]]
+				if a.distance_to(b)>.1351: return false
+	return true
+
+# [FICTIONAL] Test the rendered bottom limit with the same road-space
+# direction used by the shader, including pitched chassis and wheel spin.
+func _casing(unit):
+	var mesh=unit.wheels.multimesh.mesh
+	if mesh!=unit.casing: return false
+	var up=unit.carriage.global_basis.y
+	var bounds=mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for hub in unit.hubs:
+		var world=unit.carriage.global_transform*unit._hub_transform(hub)
+		var along=world.basis.transposed()*up
+		var axis=Vector2(along.y,along.z).normalized()
+		var lowest=INF
+		for v in bounds:
+			var drop=-Vector2(v.y,v.z).dot(axis)
+			var lifted=maxf(0.,drop-.822)*axis
+			var p=world*(v+Vector3(0.,lifted.x,lifted.y))
+			lowest=minf(lowest,p.y-height(Vector2(p.x,p.z)))
+		if lowest<-.063 or lowest>.025:
+			print("Casing contact mismatch ",unit.unit_id," ",lowest)
+			return false
+	return true
+
+func exercise():
+	var fleet=Factory.new()
+	var damage=Damage.new()
+	var view=Rays.new()
+	var checked=0
+	var fragments=0
+	var vertices=0
+	var fit=true
+	var transferred=true
+	var rigid=true
+	var airborne=true
+	var reset=true
+	var reproducible=true
+	var settled=true
+	var lowest=1.
+	var highest=-1.
+	var packed=0
+	var skins={}
+	var contacts=0
+	var panels=0
+	var glass=0
+	var shards=0
+	var windows=0
+	var folded=0
+	for series in [2,3,9,13,14,15]:
+		for side in 4:
+			var id=series*10+side
+			var e={id=id,design=series,kind=mini(9,series),faction=side,air=false,hp=20.,max_hp=40.,
+				strikes=3,yaw=.77*id,vel=Vector2.ZERO}
+			var unit=_spawn(fleet,e)
+			var source=unit.body.mesh
+			var pack=unit.salvage
+			var slots=pack.get_meta(&"stripped")
+			expect(unit.scatter==null and slots.size()==(2 if series<9 else 3) and pack.get_meta(&"notice").begins_with("[FICTIONAL]"),"body %d keeps full trim before loss"%id)
+			var counts={}
+			var original={}
+			for slot in slots:
+				original[slot]=unit.body.get_active_material(slot)
+				counts[slot]=-source.surface_get_array_index_len(slot)
+			var apertures=pack.get_meta(&"apertures",{})
+			for slot in apertures:
+				transferred=transferred and original[slot].get_shader_parameter("glass")
+				counts[slot]+=apertures[slot]
+			_count(pack,pack.get_meta(&"slots"),counts,1)
+			for mesh in pack.get_meta(&"pieces"): _count(mesh,mesh.get_meta(&"slots"),counts,1)
+			for n in counts.values(): transferred=transferred and n==0
+			var start=unit.carriage.global_transform
+			if id==130:
+				view._rigid(unit)
+				expect(view._mobile.has(unit.get_instance_id()),"live geometry in scene cache")
+			damage.wreck(unit,e)
+			unit.rest_on(self)
+			var cluster=unit.scatter
+			if unit.body.has_node("Cabin"):
+				if _skin(unit,source): panels+=1
+				if not skins.has(unit.sheet): skins[unit.sheet]=_limits(unit.sheet)
+				if _casing(unit): contacts+=1
+				glass+=1
+				var interior=unit.body.get_node("Cabin").mesh
+				windows+=interior.get_meta("windows")
+				shards+=interior.get_meta("shards")
+				transferred=transferred and not apertures.is_empty() and series>=9
+			var total=cluster.pieces.size()
+			fragments+=total
+			if total>=6 and total<=10: checked+=1
+			for slot in slots:
+				transferred=transferred and unit.body.get_active_material(slot).shader.resource_path.ends_with("stripped.gdshader")
+			for part in cluster.pieces:
+				var mesh=part.node.mesh
+				var map=mesh.get_meta(&"slots")
+				for j in mesh.get_surface_count():
+					transferred=transferred and original[map[j]]==part.node.get_active_material(j)
+				transferred=transferred and part.node.global_position.distance_to(start*part.pivot)<.0001
+				if part.soft: packed+=1
+			if id==130:
+				view.instances.clear()
+				view._rigid(unit)
+				var refs=view._mobile[unit.get_instance_id()]
+				var live=0
+				var folded_panels=0
+				var loose=0
+				for ref in refs:
+					if ref.node.get_parent()==cluster: loose+=1
+					if ref.node==unit.body: live+=1
+					if ref.node.name=="FoldedPanels": folded_panels+=1
+				expect(loose>=total and live==0 and folded_panels==source.get_surface_count()-slots.size(),"ray geometry replaces the original shell once")
+			var release=_pose(unit)
+			unit.fall(.295)
+			var moving=_pose(unit)
+			for i in total:
+				airborne=airborne and moving[i].origin.distance_to(release[i].origin)>.11
+				rigid=rigid and absf(moving[i].basis.determinant()-1.)<.0002
+			unit.fall(0.)
+			rigid=rigid and _pose(unit)==moving
+			for i in 44: unit.fall(.032)
+			var end=_pose(unit)
+			for part in cluster.pieces:
+				if part.node.mesh.has_meta(&"torn") and part.node.basis.determinant()<.8: folded+=1
+				var offset=INF
+				var pose=part.node.global_transform
+				for i in part.node.mesh.get_surface_count():
+					for v in part.node.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+						var p=pose*v
+						offset=minf(offset,p.y-height(Vector2(p.x,p.z)))
+						vertices+=1
+				fit=fit and offset>-.009 and offset<.003
+				lowest=minf(lowest,offset)
+				highest=maxf(highest,offset)
+			unit.rest_on(self)
+			unit.fall(15.)
+			settled=settled and cluster.finished and end==_pose(unit)
+			var clone=_spawn(fleet,e)
+			damage.wreck(clone,e)
+			clone.rest_on(self)
+			clone.fall(8.)
+			reproducible=reproducible and end==_pose(clone)
+			clone.free()
+			var first=end[0].origin
+			change=Vector2(first.x,first.z)
+			cut=true
+			unit.rest_on(self)
+			var after=_pose(unit)
+			reset=reset and after[0].origin.y<first.y-.03
+			for i in total:
+				var p=Vector2(end[i].origin.x,end[i].origin.z)
+				if p.distance_to(change)>4.: reset=reset and end[i]==after[i]
+			cut=false
+			unit.rest_on(self)
+			reset=reset and _pose(unit)==end
+			unit.free()
+	expect(checked==24 and fragments>170 and packed>48,"%d pieces in %d variants including %d fabric pieces"%[fragments,checked,packed])
+	expect(transferred,"all trim faces, poses, materials and removed glass accounted for")
+	expect(folded>=16,"%d torn sections flatten at rest"%folded)
+	expect(panels==16 and skins.size()==4 and not skins.values().has(false),"four sheets retain original positions and UVs across %d variants"%panels)
+	expect(contacts==16,"all collapsed rims sit on the slope")
+	expect(glass==16 and windows>=96 and shards>1400,"%d cabins with %d real apertures and %d edge chips"%[glass,windows,shards])
+	expect(rigid and airborne,"outward tumble and no motion while frozen")
+	print("Ground separation ",lowest," to ",highest)
+	expect(fit,"contacts checked against all %d vertices on tilted ground"%vertices)
+	expect(settled and reproducible,"stable final placement across playback rates and quiet reveals")
+	expect(reset,"a later change lowers the near pieces and leaves distant ones still")
+	expect(view._mobile.is_empty(),"removal retires the ray geometry cache")
+	print("END failures=",failures)
+	quit(failures)

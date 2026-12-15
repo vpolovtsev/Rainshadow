@@ -1,0 +1,23 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.webp binary
+*.ttf binary
+*.otf binary
+*.res binary
+*.bin binary
+*.raw binary
+*.dat binary
+*.glb binary
+*.dds binary
+*.hdr binary
+*.ogg binary
+*.wav binary
+*.bytes binary
+*.ktx2 binary
+*.lz4 binary
+*.scn binary
+*.zip binary
+*.npz binary

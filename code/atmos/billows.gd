@@ -1,0 +1,360 @@
+extends RefCounted
+# [FICTIONAL] Dust and smoke on the presentation clock. The shapes, timing,
+# drift and color are authored game effects. No state feeds back into play.
+const Film=preload("res://code/atmos/billows.gdshader")
+const Proxies=preload("res://code/rays/falling.gd")
+const PATH="res://assets/sky/billows.bin"
+const SIZE=192
+const STEPS=24
+const LAYERS=STEPS*4
+const STRIDE=SIZE*SIZE*4
+const LIMIT=192
+const SOOT=2
+const FIRE=3
+const WIND=Vector3(1.,0.,.32)
+static var atlas:Texture2DArray
+
+class Cloud:
+	var bank:int
+	var start:float
+	var span:float
+	var origin:Vector3
+	var flow:Vector3
+	var width:float
+	var alpha:float
+	var turn:float
+	var shape:float
+	var color:float
+	var position:Vector3
+	var size:Vector2
+	var packet:Color
+	var distance:float
+	var key:int
+
+var plumes:Array[Cloud]=[]
+var visible:Array[Cloud]=[]
+var columns=[]
+var shapes=Proxies.new()
+var ground
+var mesh:MultiMesh
+var quality=1
+var eye=Vector3.INF
+var serial=0
+var rng=RandomNumberGenerator.new()
+var touch={}
+var climate=0
+
+static func load_atlas():
+	if atlas!=null: return
+	var raw=FileAccess.get_file_as_bytes(PATH).decompress(STRIDE*LAYERS,FileAccess.COMPRESSION_DEFLATE)
+	if raw.size()!=STRIDE*LAYERS:
+		push_error("Missing cloud sequence. Run pipeline/atmos/roll.py")
+		return
+	var pages:Array[Image]=[]
+	for k in LAYERS:
+		var page=Image.create_from_data(SIZE,SIZE,false,Image.FORMAT_RGBA8,raw.slice(k*STRIDE,(k+1)*STRIDE))
+		page.generate_mipmaps()
+		pages.append(page)
+	var film=Texture2DArray.new()
+	var result=film.create_from_images(pages)
+	if result!=OK:
+		push_error("Could not load cloud sequence "+error_string(result))
+		return
+	atlas=film
+
+func bind(parent,field,weather):
+	ground=field
+	climate=weather
+	load_atlas()
+	var mat=ShaderMaterial.new()
+	mat.shader=Film
+	mat.set_shader_parameter(&"rolls",atlas)
+	mat.render_priority=2
+	mesh=MultiMesh.new()
+	mesh.transform_format=MultiMesh.TRANSFORM_3D
+	mesh.use_custom_data=true
+	mesh.mesh=QuadMesh.new()
+	mesh.instance_count=LIMIT
+	mesh.visible_instance_count=0
+	mesh.custom_aabb=AABB(Vector3(-760.,-65.,-760.),Vector3(1520.,210.,1520.))
+	var layer=MultiMeshInstance3D.new()
+	layer.multimesh=mesh
+	layer.material_override=mat
+	layer.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	layer.name="DriftingDust"
+	parent.add_child(layer)
+
+func clear():
+	plumes.clear()
+	columns.clear()
+	visible.clear()
+	eye=Vector3.INF
+	serial=0
+	if mesh: mesh.visible_instance_count=0
+
+func level(tier:int):
+	quality=tier
+	if quality==0: clear()
+
+func _cloud(bank:int,at:Vector3,start:float,span:float,size:float,alpha:float,velocity:Vector3):
+	if plumes.size()>=LIMIT: plumes.pop_front()
+	var c=Cloud.new()
+	c.bank=bank
+	c.start=start
+	c.span=span
+	c.origin=at
+	c.flow=velocity
+	c.width=size
+	c.alpha=alpha
+	c.key=serial
+	serial+=1
+	c.color=rng.randf_range(1.,1.999)*(-1. if rng.randf()<.5 else 1.)
+	c.turn=rng.randf_range(-.19,.19) if bank==FIRE else rng.randf_range(-.46,.46)
+	c.shape=rng.randf_range(1.04,1.29) if bank==FIRE else rng.randf_range(.86,1.06)
+	plumes.append(c)
+
+# The second row of the same 50 Hz clip drawn by the falling panel carries
+# the shift and a fade. The first fade key follows its first ground contact.
+func _landing(film:Image,row:int):
+	if not touch.has(row):
+		var y=2*row+1
+		var a=0
+		var b=80
+		while b-a>1:
+			var m=(a+b)>>1
+			if film.get_pixel(m,y).a<.9995: b=m
+			else: a=m
+		var p=film.get_pixel(a,y)
+		touch[row]=Vector3(p.r,float(a)*.02,p.b)
+	return touch[row]
+
+# Use the compact moving shadow boxes as representative pieces. Large faces
+# get first choice of a cell. No sweep of the high-detail mesh at runtime.
+func collapse(batch,film:Image):
+	if quality==0 or batch.progress<.045: return
+	var pose:Transform3D=batch.node.global_transform
+	var distance=eye.distance_to(pose.origin) if eye.is_finite() else 0.
+	if distance>280.: return
+	if shapes.shapes.is_empty(): shapes.open()
+	if not shapes.shapes.has(batch.key): return
+	var t:PackedFloat32Array=shapes.shapes[batch.key]
+	var rnd=roundi(pose.origin.x*71.+pose.origin.z*31.)+batch.variant*103
+	rng.seed=rnd+batch.part*37+409
+	var spacing=1.73 if quality==1 else 1.28
+	var cap=15 if quality==1 else 23
+	if distance>95.: cap=7
+	var cells={}
+	var first_key=serial
+	var dry=.69 if climate==2 else 1.
+	for i in range(0,t.size(),Proxies.STRIDE):
+		if batch.progress+.002<t[i+7]: continue
+		var front=t[i+17]>.5
+		if (batch.part==1 and not front) or (batch.part==2 and front): continue
+		var pivot=Vector3(t[i],t[i+1],t[i+2])
+		if pivot.y<.33: continue
+		var row=int(t[i+3])
+		row=(row & ~31)+((row+batch.variant)&31)
+		var hit:Vector3=_landing(film,row)
+		var local=pivot+Vector3(hit.x,0.,hit.z)
+		var cell=Vector2i(roundi(local.x/spacing),roundi(local.z/spacing))
+		if cells.has(cell): continue
+		cells[cell]=true
+		var outward=Vector3(local.x,0.,local.z)
+		if batch.part==1: outward.z-=1.2
+		outward=(pose.basis*outward).normalized().rotated(Vector3.UP,rng.randf_range(-.45,.45))
+		var center=pose*local
+		center.y=ground.height(Vector2(center.x,center.z))+.29
+		var strength=clampf(.53+pivot.y*.1,.61,1.29)
+		var lift=rng.randf_range(.38,1.33)
+		var at=batch.started+hit.y
+		var flow=outward*rng.randf_range(.94,2.47)+Vector3.UP*lift
+		var spread=rng.randf_range(5.,7.85)*strength
+		_cloud(rng.randi()&1,center,at,rng.randf_range(1.96,2.75),spread,1.12*dry,flow)
+		if cells.size()%3==0 and pivot.y>2. and distance<110.:
+			# A thin shedding layer follows the loose faces on the way down.
+			var p=pose*pivot
+			_cloud(1,p,batch.started+hit.y*.29,.82,spread*.59,.46*dry,Vector3.DOWN*minf(3.,pivot.y*.54))
+		if batch.part==2 and cells.size()%3==2 and distance<110.:
+			# The second fall joins the two piles, displacing dust back over
+			# the former opening and into the gaps between the loose panels.
+			var p=center.lerp(pose.origin,.49)
+			p.y=ground.height(Vector2(p.x,p.z))+.82
+			var inward=pose.basis*Vector3(rng.randf_range(-.82,.82),.66,rng.randf_range(-5.61,-2.87))
+			_cloud(0,p,at+.084,2.38,1.24*spread,.97*dry,inward)
+		if cells.size()%3==1 and distance<110.:
+			# Pale skirt pushes out below the slower curls.
+			_cloud(0,center,at+.078,2.47,7.3*strength,.69*dry,outward*3.53+Vector3.UP*.44)
+			plumes.back().shape=.54
+		if cells.size()>=cap: break
+	if batch.part==2 and distance<110.:
+		# A shallow veil grows between late arrivals and the solid pile.
+		var spots=plumes.slice(plumes.size()-(serial-first_key))
+		for i in range(0,spots.size(),4):
+			var s=spots[i]
+			if s.start<batch.started or s.span<1. or s.bank>1: continue
+			var p=pose.origin.lerp(s.origin,.98)
+			p.y=ground.height(Vector2(p.x,p.z))+.47
+			var low=pose.basis*Vector3(rng.randf_range(-1.9,1.8),.41,rng.randf_range(-2.,1.41))
+			_cloud(0,p,s.start+.127,2.45,s.width*1.24,.69*dry,low)
+			plumes.back().shape=.74
+
+# [FICTIONAL] Local, intermittent tongues stay near the body. The older
+# smoke moves with the same prevailing direction as the swaying vegetation.
+func ignition(at:Vector3,start:float,life:float,preview=false):
+	if quality==0: return
+	if columns.size()>=8: columns.pop_front()
+	columns.append({point=at,started=start,span=life,tick=0,next=start,
+			seed=2309+roundi(at.x*115.+at.z*673.),preview=preview})
+
+func smoulder(p:Vector3,t:float,amount:float):
+	if quality==0: return
+	rng.seed=812+roundi(t*813.+p.z*341.)
+	var side=Vector3(rng.randf_range(-.22,.22),0.,rng.randf_range(-.21,.21))
+	_cloud(SOOT,p+side,t,3.75,2.25+amount*1.92,.38+.46*amount,side*1.5+Vector3.UP*3.17)
+	if amount>.48:
+		_cloud(FIRE,p+side,t,.53,.88,.87,Vector3.UP*.42)
+
+func _burn(s,now:float):
+	var each=.181 if quality==1 else .132
+	if now-s.next>1.: s.tick=floori((now-s.started)/each)
+	s.next=s.started+each*s.tick
+	while s.next<=now:
+		var age=(s.next-s.started)/s.span
+		var hot=1.-smoothstep(.08,.74,age)
+		var weight=1.-smoothstep(.14,1.,age)
+		rng.seed=s.seed+s.tick*10537
+		var pulse=.88+.12*sin(s.tick*.51)
+		var offset=Vector3(rng.randf_range(-.52,.52),rng.randf_range(-.15,.14),rng.randf_range(-.39,.39))
+		var p=s.point+offset
+		if hot>.055:
+			var width=rng.randf_range(1.3,2.99)*hot*pulse
+			_cloud(FIRE,p,s.next,rng.randf_range(.53,.85),width,.96*hot,Vector3.UP*.92)
+			if s.tick%2==0:
+				_cloud(FIRE,s.point-offset*.74,s.next+.046,.47,width*.67,.91*hot,Vector3.UP*.57)
+		if weight>.035:
+			var lift=rng.randf_range(3.41,5.7)
+			var flow=offset*1.72+Vector3.UP*lift
+			_cloud(SOOT,p+Vector3.UP*(.42+.37*hot),s.next,3.1 if s.preview else rng.randf_range(5.2,7.5),
+					rng.randf_range(4.5,7.69)*pulse,.83*weight,flow)
+		s.tick+=1
+		s.next=s.started+each*s.tick
+
+func _place(c:Cloud,t:float):
+	var age=clampf(t/c.span,0.,1.)
+	var fire=c.bank==FIRE
+	var soot=c.bank==SOOT
+	var rise=1.-exp(-t*(.48 if soot else 1.56))
+	var breeze=1. if soot else (.21 if fire else .52)
+	var wind=WIND*(breeze*t*(.44+.35*rise))
+	c.position=c.origin+c.flow*rise+wind
+	var spread=.38+.87*sqrt(age) if not fire else (.77+.53*age)
+	if soot: spread=.26+.89*sqrt(age)
+	c.size=Vector2(1.,c.shape)*c.width*spread
+	var base=.22 if soot else .34
+	var gain=smoothstep(0.,.042 if fire else .097,t)*(1.-smoothstep(base,1.,age))
+	var degree=c.turn*(.34+age)
+	var phase=float(c.bank*STEPS)+minf(22.999,age*23.)
+	c.packet=Color(phase,gain*c.alpha,degree,c.color)
+
+func _order(a:Cloud,b:Cloud):
+	return a.distance>b.distance if a.distance!=b.distance else a.key<b.key
+
+func draw(now:float,camera):
+	eye=camera.global_position
+	if quality==0: return
+	for i in range(columns.size()-1,-1,-1):
+		var s=columns[i]
+		if now>=s.started+s.span:
+			columns.remove_at(i)
+		elif now>=s.next:
+			_burn(s,now)
+	if plumes.is_empty() and visible.is_empty(): return
+	visible.clear()
+	var axis=-camera.global_basis.z
+	for i in range(plumes.size()-1,-1,-1):
+		var c=plumes[i]
+		var t=now-c.start
+		if t>=c.span:
+			plumes.remove_at(i)
+		elif t>0.:
+			_place(c,t)
+			c.distance=axis.dot(c.position-eye)
+			if c.distance>.12 and c.packet.g>.003: visible.append(c)
+	visible.sort_custom(_order)
+	# Keep a single back-to-front transparent draw. Paused orbits can sort
+	# without advancing time, scheduling new sources or aging the clouds.
+	for i in visible.size():
+		var c=visible[i]
+		var basis=Basis.from_scale(Vector3(c.size.x,c.size.y,1.))
+		mesh.set_instance_transform(i,Transform3D(basis,c.position))
+		mesh.set_instance_custom_data(i,c.packet)
+	if mesh.visible_instance_count!=visible.size():
+		mesh.visible_instance_count=visible.size()
+
+
+# [FICTIONAL] Short discontinuous curls on the exposed lip. Sample each
+# origin against the caller's field, including an isolated F4 terrain patch.
+func loft(field,point:Vector2,radius:float,start:float):
+	if quality==0 or radius<1.4: return
+	if eye.is_finite() and point.distance_squared_to(Vector2(eye.x,eye.z))>165.*165.: return
+	rng.seed=873101+roundi(point.x*159.2+point.y*320.2+radius*121.)
+	var n=6 if quality==1 else 10
+	var dry=.64 if climate==2 else 1.
+	for j in n:
+		var out=Vector2.from_angle(rng.randf_range(-PI,PI))
+		var p=point+out*radius*rng.randf_range(.54,1.05)
+		var center=Vector3(p.x,field.height(p)+.16,p.y)
+		var flow=Vector3(out.x,rng.randf_range(.14,.97),out.y)*rng.randf_range(.33,.91)*radius
+		_cloud(0,center,start+rng.randf_range(.081,.24),rng.randf_range(1.33,2.71),
+				radius*rng.randf_range(.89,1.57),.71*dry,flow)
+		plumes.back().color=clampf(absf(plumes.back().color),1.,1.22) if climate!=3 else 1.997
+
+# [FICTIONAL] A second, lower front starts only when the crown touches
+# down. It follows the outer branches across the slope. No ignition.
+func touchdown(field,at:Vector2,stature:float,start:float,path:Vector3,phase:float):
+	if quality==0 or stature<1. or (eye.is_finite() and at.distance_squared_to(Vector2(eye.x,eye.z))>159.*159.): return
+	var along=Vector2(path.x,path.z).normalized()
+	var width=clampf(stature*.142,.5,2.56)
+	var opacity=[.51,.57,.19,.31][clampi(climate,0,3)]
+	rng.seed=roundi(phase*77631.+at.x*271.+at.y*613.)
+	var count=4 if quality==1 else 7
+	for j in count:
+		var side=-1. if j%2 else 1.
+		var position=at+along*(float(j)/count-.46)*width*2.2
+		position+=along.orthogonal()*side*rng.randf_range(.23,.86)*width
+		var v=along.orthogonal()*side*rng.randf_range(.11,.53)+along*.16
+		var flow=Vector3(v.x,rng.randf_range(.23,.51),v.y)*width
+		var center=Vector3(position.x,field.height(position)+.055,position.y)
+		_cloud(0,center,start+.024*j,rng.randf_range(1.17,2.35),
+			width*rng.randf_range(1.12,1.92),opacity,flow)
+		if climate==3: plumes.back().color=1.997
+
+# [FICTIONAL] Release fine powder from the break, then separate short
+# puffs where the larger pieces make contact. The wall supplies both
+# the original frame and the landing points on this presentation clock.
+func flake(pose:Transform3D,kind:int,start:float,hits:PackedVector4Array):
+	if quality==0: return
+	var at=pose.origin
+	var distance=eye.distance_squared_to(at) if eye.is_finite() else .0
+	if distance>84.*84.: return
+	var r=pose.basis.y.length()
+	var dry=[.672,.774,.321,.519][clampi(climate,0,3)]
+	var opacity=dry*[.856,1.04,.938,.246,.472][kind]
+	var side=pose.basis.x.normalized()
+	var out=pose.basis.z.normalized()
+	rng.seed=roundi(at.x*622.3+at.z*131.8+at.y*317.6)+kind*347
+	var count=3 if quality==1 else 5
+	if distance>39.*39.: count=2
+	for i in count:
+		var offset=(float(i)/(count-1)-.5)*.768
+		var center=at+r*(out*rng.randf_range(.12,.294)+side*offset+Vector3.UP*rng.randf_range(-.246,.172))
+		var drift=side*offset*.487+out*rng.randf_range(.324,.571)+Vector3.UP*rng.randf_range(-.246,.314)
+		_cloud(i%2,center,start+.015*i,rng.randf_range(.631,1.249),r*rng.randf_range(1.03,1.412),opacity,drift)
+		plumes.back().shape=rng.randf_range(.731,1.127)
+		plumes.back().color=(1.737+.245*rng.randf())*(-1. if i%2 else 1.)
+	if distance>39.*39.: return
+	for hit in hits:
+		if hit.w<=.0: continue
+		var contact=Vector3(hit.x,hit.y+.049,hit.z)
+		_cloud(0,contact,start+hit.w,.933,r*.839,opacity*.702,out*.145+Vector3.UP*.147)
+		plumes.back().shape=.623

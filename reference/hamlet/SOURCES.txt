@@ -1,0 +1,83 @@
+RAINSHADOW / Architecture & streets
+
+Original photography and scans from Poly Haven (CC0 1.0, https://polyhaven.com/license).
+No runtime downloads. Use pipeline/hamlet/plates.py to rebuild the layered surface library from raw Poly Haven files. The original URLs and authors below identify the sources, not the places portrayed by the game. Street layout, buildings, vehicles, trims, furnishings, fictional signage and damage meshes are new work.
+
+Street & interior photography, tonemapped panoramic originals. Reprojected to rectilinear views, perspective-corrected, cropped to windowpanes, vents, masonry and room interiors, de-identified, relit, color adjusted, given relief and roughness, combined with modeled architectural recesses. Parked cars, chimney stacks, pipes, streetlights, markings and foliage/yard relationships studied from the same street views. No people used.
+Andreas Mischok   https://polyhaven.com/a/urban_street_01
+Andreas Mischok   https://polyhaven.com/a/urban_street_02
+Andreas Mischok   https://polyhaven.com/a/urban_street_03
+Greg Zaal         https://polyhaven.com/a/small_empty_house
+Sergej Majboroda  https://polyhaven.com/a/machine_shop_01
+
+Courtyard glass and gardens: the room rays in courtyard.dds sample the full equirectangular small_empty_house and machine_shop_01 views above. The two canopy plates are crops of the trees and sky on the left of urban_street_01, for angle-dependent reflections and the colour of modeled garden foliage. Regenerate offline from those same three originals with pipeline/hamlet/pack.gd -- courtyard. The arched brickwork, domestic gardens, urban utility spans, framed rooflights, service courts, and weathering are original interpretations, not extracted geometry.
+
+Glazing and exterior finishes: finishes.dds uses the roofline and canopy above the street in urban_street_03, height recovered from the brick, slate, clay and corrugated scans, and traces of plaster, soil and weathered metal in the stain masks. The linen, blinds, sills, water drops, lamp shades, books and indoor plants are original artwork. exposure.dds derives shelter and drainage from each modeled building, not additional photography. Recreate offline using pipeline/hamlet/finishes.py and architecture.py, then pack.gd -- meshes finishes in the private staging project.
+
+Photographic, tiling building and yard surfaces: original diffuse, AO, DirectX normal and roughness files at 1K, color adjusted, AO combined, channel packed and mipmapped. Additional lettering is rasterized with Pillow's bundled Aileron font (Sora Sagano / dot colon; SIL OFL 1.1), not distributed as a font.
+Dario Barresi, Dimitrios Savva    https://polyhaven.com/a/brick_wall_005
+Amal Kumar                        https://polyhaven.com/a/painted_plaster_wall
+Rob Tuytel                        https://polyhaven.com/a/grey_roof_tiles_02
+Jenelle van Heerden, Dimitrios Savva   https://polyhaven.com/a/worn_corrugated_iron
+Charlotte Baglioni                https://polyhaven.com/a/concrete_wall_009
+Rob Tuytel                        https://polyhaven.com/a/metal_plate_02
+Dimitrios Savva, Rico Cilliers    https://polyhaven.com/a/weathered_brown_planks
+Amal Kumar                        https://polyhaven.com/a/farm_soil
+Rob Tuytel                        https://polyhaven.com/a/asphalt_02
+Amal Kumar                        https://polyhaven.com/a/clay_roof_tiles_02
+Dario Barresi, Rico Cilliers, Charlotte Baglioni    https://polyhaven.com/a/painted_metal_shutter
+Charlotte Baglioni                https://polyhaven.com/a/brick_pavement_04
+
+Construction dressing. Original site platforms, temporary rails, ladders, mesh cloth, stock racks, table, pallet, bags and fill stages are authored in pipeline/fieldwork.py. Rendered with the column enamel and cloth treatments documented in the column credits. The blueprint illustrations show the original buildings and the above credited finishes.
+
+Surface losses. CC0 1.0 via Poly Haven. The maps below supply colour, relief, occlusion, roughness and grain for broken finishes in assets/structures/chips. pipeline/hamlet/wall_skin.py builds the new geometry and two texture arrays. The review photographs in reference/facades stay separate.
+
+Broken Brick Wall / Amal Kumar / https://polyhaven.com/a/broken_brick_wall
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/broken_brick_wall/broken_brick_wall_diff_1k.png
+SHA-256 401546270682a222ea17df7aa888acfc45c1f4680e42668e0176cb4f3448d1fb
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/broken_brick_wall/broken_brick_wall_disp_1k.png
+SHA-256 2acc291f8af14c763cae3a863c6e26ed68b64232e8f7d1702734256a5fc02e8d
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/broken_brick_wall/broken_brick_wall_nor_gl_1k.png
+SHA-256 be74a40437418318163a1ab581ea981c99202ebce7bd3ee0682beb36aa9235fd
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/broken_brick_wall/broken_brick_wall_arm_1k.png
+SHA-256 ddd25bc15367e2bf88e968b53827151a5cc116d7f4b0f1ea90a74c0701bb8d69
+
+Damaged Plaster / Amal Kumar / https://polyhaven.com/a/damaged_plaster
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/damaged_plaster/damaged_plaster_diff_1k.png
+SHA-256 e4b1e50960cfe3da8d2956c64521112e7b8f8be1e138fe908077e95caf239cef
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/damaged_plaster/damaged_plaster_disp_1k.png
+SHA-256 d0de7336ee6d8e8c0f8718803ae38fc3dd7d50764494adc5c1355b117fbfde25
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/damaged_plaster/damaged_plaster_nor_gl_1k.png
+SHA-256 55f76ae67891f578c9c6defed9b449cce82dbea3ad5a38684ecb2fbb9122d38b
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/damaged_plaster/damaged_plaster_arm_1k.png
+SHA-256 9336c910439d01b905a9670541ca227f8bf2117f74f06597b6f427c3b50542ed
+
+Rock Embedded Concrete Wall / Dimitrios Savva / https://polyhaven.com/a/rock_embedded_concrete_wall
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rock_embedded_concrete_wall/rock_embedded_concrete_wall_diff_1k.png
+SHA-256 6c52703ee3cc731ad535e1ab55cb7d203102c125909582055893911da94cd79c
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rock_embedded_concrete_wall/rock_embedded_concrete_wall_disp_1k.png
+SHA-256 415c7b94ec0525e2fc4e20b5d6835511ff6e99ecb73232ef41effe8d2b8397a4
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rock_embedded_concrete_wall/rock_embedded_concrete_wall_nor_gl_1k.png
+SHA-256 b91c4c95b3008db041c49b40598a1dccf873d40bc82547d216b8b25723f8f4fa
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rock_embedded_concrete_wall/rock_embedded_concrete_wall_arm_1k.png
+SHA-256 991785b8fa4dabdf3cef49e984db12349974fef87f5427f1b26521f3cf4fc220
+
+Concrete Debris / Amal Kumar / https://polyhaven.com/a/concrete_debris
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_debris/concrete_debris_diff_1k.png
+SHA-256 d48c37adf4785030dd60365acdfa356c5aa869f23e1828c49bd75fe3741ff0c3
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_debris/concrete_debris_disp_1k.png
+SHA-256 513c776a6df6aece1b74c19d9a6c720e165b3e02908702e55ae78e9d8c995cc0
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_debris/concrete_debris_nor_gl_1k.png
+SHA-256 df05a3e13989cbbbbc549eda06eb0153b5ee116356110c4738f436b4f915df78
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_debris/concrete_debris_arm_1k.png
+SHA-256 fbe13cc5a2136f9d13625f586ee1ab0e7bec626913a6b43450e52140ac5cecfa
+
+Cracked Concrete Wall / Dimitrios Savva with guidance from Rico Cilliers / https://polyhaven.com/a/cracked_concrete_wall
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cracked_concrete_wall/cracked_concrete_wall_diff_1k.png
+SHA-256 a695e1e115d697bfbf43fdd592718d210bc7d13208bf1d81b5c8fd8fb4565b8a
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cracked_concrete_wall/cracked_concrete_wall_disp_1k.png
+SHA-256 c41c270151c2039ec86ac1f2e7d3a4e0f1bcef9b7c35a26641338bbb49366609
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cracked_concrete_wall/cracked_concrete_wall_nor_gl_1k.png
+SHA-256 4d568c12f91f6e7a8b936596a3bd05bb3613999d552ffef90fd7aeb412f4d6fd
+https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cracked_concrete_wall/cracked_concrete_wall_arm_1k.png
+SHA-256 d60036ea83a30c3e4c1f8c68f9b405025c792cfa43b4a5e3a617406f5e0cadd3

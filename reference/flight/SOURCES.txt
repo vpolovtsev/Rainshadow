@@ -1,0 +1,39 @@
+RAINSHADOW | Flight art credits
+
+Original downloads in originals/ are third-party GLBs plus their publisher JSON records. The runtime models in assets/units/flight/ are adaptations. Changes throughout: selected one exterior, stripped extraneous display geometry, reoriented, rescaled and fitted forms, repaired shading splits, repacked and reduced geometry, generated UVs and ambient occlusion, repainted surfaces, added roughness and normal textures and tinted canopy finishes. Moving hubs were extracted and registered anew. Rotor exposure and pose are new game animation. Nothing in this set is a functional representation or a claim of exact subtype. No endorsement implied. No credit purchase, generation service, or runtime downloads.
+
+The fitted cabin interiors, seated silhouettes, blown arches, window reveals, wheel trim, revised cheek and shoulder contours and surface lettering are new Rainshadow artwork. Highlights in the laminate follow the live environment; no person or cockpit photograph is projected into a cabin. The fictional paint breaks and weathering use the visual references credited below. The existing public-domain wing crop remains the only photographed texture source here.
+
+Licenses
+BY 4 = Creative Commons Attribution 4.0 International https://creativecommons.org/licenses/by/4.0/
+CC0 = CC0 1.0 Universal https://creativecommons.org/publicdomain/zero/1.0/
+BY-SA 4 = Creative Commons Attribution-ShareAlike 4.0 International https://creativecommons.org/licenses/by-sa/4.0/
+BY-SA 3 = Creative Commons Attribution-ShareAlike 3.0 Unported https://creativecommons.org/licenses/by-sa/3.0/
+BY-SA 2 = Creative Commons Attribution-ShareAlike 2.0 Generic https://creativecommons.org/licenses/by-sa/2.0/
+PD = public domain according to the linked Commons record, US federal work.
+
+GEOMETRY | original name, artist and source
+falcon.glb — F-16 Fighter Jet by iedalton (BY 4). Reproportioned width and nose profile. https://sketchfab.com/3d-models/f-16-fighter-jet-d84491f443384ee488593cc6f0f0839e
+chengdu.glb — Chengdu J-10 — 65357 by mgg8 (CC0). Flight configuration and fresh livery. https://sketchfab.com/3d-models/chengdu-j-10-65357-6060d4d53f2c4e80abdf4059b912db3a
+flanker.glb — Sukhoi Su-27 Flanker by Abang Asyraaf (embedded artist credit Astral / Astral_27), BY 4. Single clean central airframe, no formation copies. https://sketchfab.com/3d-models/sukhoi-su-27-flanker-1ad34bf074b041ddb7416d011abc5aed
+phantom.glb — Low-Poly F-4 Phantom FGR.2 (Free Download) by Harri Jones (BY 4). Rebuilt glazing assignment, wraparound camouflage. Family art, not a country-specific model. https://sketchfab.com/3d-models/low-poly-f-4-phantom-fgr2-free-download-2d5150495ca2470f81a4d7b0256d276c
+apache.glb — AH-64 Apache by Araon (BY 4). Selected original skin luminance retained as base relief. https://sketchfab.com/3d-models/ah-64-apache-df0993ee21e74a759cd0519f6fc51cf8
+storm.glb — Reworked from originals/tiger.glb, Tiger Helicopter Low Poly by Dreyx (BY 4). This is a photo-guided family approximation, not a sourced Z-10 model. Reshaped forward cabin, running deck, fin, cheek, fairings and wheel stance against both storm photos. Refitted crown, inset glazing seals, rolled trim edges, new five-lobed exposure and a worn charcoal livery. https://sketchfab.com/3d-models/tiger-helicopter-low-poly-55890e9ec4cd4c6d82ea0ef9b4a50d11
+hind.glb — Mi-24 Hind by Duane's Mind (BY 4). Split tandem glazing, lowered wheels, retained some original skin luminance. https://sketchfab.com/3d-models/mi-24-hind-004d68143e1a4df88e136dbc0a05f181
+cobra.glb — Bell AH1 Cobra by Shreyash (embedded user Shreyash1), BY 4. Donor nacelles retained; two-lobed exposure and worn olive livery influenced by the older archive view. Family art, not the same variant as the photograph. https://sketchfab.com/3d-models/bell-ah1-cobra-ee0cee657d8b4ba8a9cd32e48159f367
+
+PHOTOGRAPHS | local copies in photos/; original aspect and color, some supplied at Wikimedia preview resolution. Except for the marked PD wing patch, these are references only. No Creative Commons ShareAlike photo pixels are used in the game. Credit the creators below when sharing this reference collection.
+falcon-0.jpg — F-16 June 2008, Master Sgt. Andy Dunaway, US Air Force, 080610-F-BC606-048 (PD). Planform, grey paint break, gold-black curved glass, surface scratches. Also production material source: high-pass a small painted wing crop (2560,1390)-(2850,1538), shuffle/reflect patches, derive grain, bump and roughness. No people in the crop. https://commons.wikimedia.org/wiki/File:F-16_June_2008.jpg
+chengdu-0.jpg — Alert5 (BY-SA 4), 960px. Forward plan surfaces, dark nose against pale cool satin paint. https://commons.wikimedia.org/wiki/File:J-10B_with_PL-10_and_PL-12.jpg
+flanker-2.jpg — Author uncredited, DefenseImagery.mil DD-ST-88-09314 (PD), 960px. Twin fins, light contrasting nose and blue-grey patches. https://commons.wikimedia.org/wiki/File:Su-27_05.jpg
+phantom-0.jpg — US Air Force, Holloman AFB (PD). Mottled olive over tan, canopy divisions and raised wing tips. https://commons.wikimedia.org/wiki/File:QF-4_Holloman_AFB.jpg
+apache-0.jpg — Tech. Sgt. Andy Dunaway, courtesy of US Army (PD), 960px. Wheel and cabin proportions, grey-olive dusting, changing exposure across rotor arc. https://commons.wikimedia.org/wiki/File:AH-64D_Apache_Longbow.jpg
+storm-0.jpg — 3GO*CHN-405/mjordan_6 (BY-SA 3). Side silhouette, long angular canopy, warm charcoal finish and rotor profile. https://commons.wikimedia.org/wiki/File:PLAAF_Changhe_WZ-10_-_Jordan.jpg
+storm-1.jpg — Peng Chen (BY-SA 2), 960px. Foreshortening, cabin cross section and underside transitions. https://commons.wikimedia.org/wiki/File:Changhe_WZ-10.jpg
+hind-2.jpg — Igor Dvurekov (BY-SA 3). Stacked round glazing, wheel carriage, desaturated green-brown paint under cloudy light. https://commons.wikimedia.org/wiki/File:Russian_Air_Force_Mil_Mi-24P_Dvurekov-4.jpg
+cobra-0.jpg — US Army, National Archives (PD). Narrow tandem cabin, dark glazing divisions, main rotor exposure, skid stance. https://commons.wikimedia.org/wiki/File:US_Army_AH-1G_archived.jpg
+
+BUILD-ONLY LIBRARY
+meshoptimizer 1.3.0, Arseny Kapoulkine (MIT, see meshoptimizer/LICENSE.md), decoder CJS and simplifier JS (renamed .mjs) from https://registry.npmjs.org/meshoptimizer/-/meshoptimizer-1.3.0.tgz ; package SHA1 e018628fede1763896ead324b09feecab1df71ff. Used locally by Python + Node only. Editable fitting, paint and export sources: pipeline/flight/. To regenerate, run python -B bake.py there with NumPy, Pillow, SciPy, OpenCV and Node.js. No other project files needed.
+
+The flight catalogue illustrations are posed renders of the above adaptations with a simplified static rotor silhouette. The artists and licences above also apply to these renders.

@@ -1,0 +1,281 @@
+"""[FICTIONAL] Check developer-only labels, editable data and linked project notes."""
+import hashlib
+import json
+from pathlib import Path
+import re
+from urllib.parse import unquote, urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+TAG = '[FICTIONAL]'
+
+
+def unique(items):
+    names = dict(items)
+    assert len(names) == len(items), 'Duplicate JSON field'
+    return names
+
+
+def main():
+    scripts = 0
+    for folder in ('code','art','audio'):
+        for path in (ROOT/folder).rglob('*'):
+            if path.suffix not in ('.gd','.gdshader','.gdshaderinc','.glsl'):
+                continue
+            scripts += 1
+            source = path.read_text(encoding='utf-8-sig')
+            marker = '#' if path.suffix=='.gd' else '//'
+            lines = [s.strip() for s in source.splitlines()]
+            assert any(line.startswith(marker) and TAG in line for line in lines), ('Missing simulation label',path)
+            for line in lines:
+                if 'fictional' not in line.lower() or line.startswith(marker):
+                    continue
+                # Only the sidecar metadata writer and parser use this as a string.
+                assert (path.name in ('book.gd','balance_editor.gd') and TAG in line and
+                        ('_notice' in line or 'balance_notice' in line)), (path,line)
+    for folder in ('ui','assets'):
+        for path in (ROOT/folder).rglob('*'):
+            if path.suffix in ('.svg','.tres','.tscn','.csv','.translation'):
+                assert TAG.encode() not in path.read_bytes(), ('Label in player-facing asset',path)
+    print('PASS developer labels and UI separation in',scripts,'runtime files')
+    # Asset sources and raw input readers do not simulate the game.
+    readers={'reference.py','atmos/sources.py','column/source.py','flight/source.py','growth/harvest.py','people/cmu.py'}
+    authored=0
+    pipeline=ROOT/'pipeline'
+    for name in ('pipeline','tests'):
+        base=ROOT/name
+        for path in base.rglob('*'):
+            if path.suffix not in {'.gd','.py','.osl','.cjs','.gdshader','.glsl','.gdshaderinc'}:
+                continue
+            if base==pipeline and path.relative_to(base).as_posix() in readers:
+                continue
+            assert TAG in path.read_text(encoding='utf-8-sig'),('Missing authoring or test label',path)
+            authored+=1
+    assert '; '+TAG in (ROOT/'project.godot').read_text(encoding='utf-8-sig')
+    assert TAG not in (ROOT/'main.tscn').read_text(encoding='utf-8-sig')
+    print('PASS',authored,'authoring and test labels, shader defaults and main scene')
+    config=json.loads((ROOT/'data/balance.json').read_text(encoding='utf-8-sig'),object_pairs_hook=unique)
+    assert config['_notice'].startswith(TAG)
+    print('PASS default balance metadata and unique fields')
+    links=0
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES'):
+        path=ROOT/'design'/(name+'.md')
+        text=path.read_text(encoding='utf-8-sig')
+        assert TAG in text, path
+        for href in re.findall(r'\]\(([^)]+)\)',text):
+            link=urlsplit(href.strip('<>'))
+            if link.scheme or not link.path:
+                continue
+            target=(path.parent / unquote(link.path)).resolve()
+            assert target.is_relative_to(ROOT) and target.is_file(),(path,href)
+            links+=1
+    print('PASS',links,'local documentation links')
+    viewer=ROOT/'design/Reference viewer.html'
+    html=viewer.read_text(encoding='utf-8-sig')
+    entries=json.JSONDecoder().raw_decode(html.split('const studies=',1)[1])[0]
+    for item in entries:
+        for key in ('poster','path'):
+            assert (viewer.parent/unquote(item[key])).is_file(),(item['title'],key)
+        assert item['source'].startswith('https://') and item['credit']
+    house=next(item for item in entries if item['path'].endswith('toledo-bend.jpg'))
+    record=(ROOT/'reference/aftermath/SOURCES.txt').read_text(encoding='utf-8-sig')
+    assert house['source'] in record and hashlib.sha256((viewer.parent/house['path']).read_bytes()).hexdigest() in record
+    assert len(entries)>=150 and any(item['path'].endswith('cinder.jpg') for item in entries)
+    credits=(ROOT/'reference/boundaries/SOURCES.txt').read_text(encoding='utf-8-sig')
+    boundary=[item for item in entries if item['path'].startswith('../reference/boundaries/')]
+    assert len(boundary)>=2 and 'https://creativecommons.org/licenses/by-sa/2.0/' in html
+    for item in boundary:
+        name=viewer.parent/item['path']
+        assert item['poster']==item['path'] and item['source'] in credits
+        assert 'CC BY-SA 2.0' in item['credit'] and item['credit'].split(' / ')[0] in credits
+        record=credits.split('\n'+name.name+'\n',1)[1].split('\n\n')[0]
+        assert hashlib.sha256(name.read_bytes()).hexdigest() in record
+    wheels=[entry for entry in entries if entry['subject']=='Wheel marks']
+    assert {Path(entry['path']).name for entry in wheels}=={'river-east.jpg','muddy_tracks_diff_2k.jpg'}
+    terrain=ROOT/'reference/terrain'
+    wheel_notes=(terrain/'SOURCES.txt').read_text(encoding='utf-8-sig')
+    photo_notes=(ROOT/'reference/aftermath/SOURCES.txt').read_text(encoding='utf-8-sig')
+    for tail,notes in [('new-snow.jpg',wheel_notes),('6842849.jpg',photo_notes),('3075356.jpg',photo_notes)]:
+        boot=next(entry for entry in entries if entry['path'].endswith(tail))
+        assert boot['source'] in notes and hashlib.sha256((viewer.parent/boot['path']).read_bytes()).hexdigest() in notes
+        if tail=='new-snow.jpg':
+            assert 'Th. Voekler / CC BY-SA 3.0'==boot['credit'] and 'https://creativecommons.org/licenses/by-sa/3.0/' in html
+            assert boot['poster']==boot['path']
+    for entry in wheels:
+        assert entry['source'] in wheel_notes and not entry['video']
+    for name in ['river-east.jpg','muddy_tracks_diff_2k.jpg','muddy_tracks_arm_2k.jpg',
+                 'muddy_tracks_disp_2k.png','muddy_tracks_nor_gl_2k.jpg']:
+        record=wheel_notes.split('\n'+name+'\n',1)[1].split('\n\n',1)[0]
+        assert hashlib.sha256((terrain/name).read_bytes()).hexdigest() in record
+    assert (ROOT/'assets/terrain/rut_grain.bin').stat().st_size==1024*1024*4
+    print('PASS',len(entries),'reference entries with local media, posters and credits')
+    review=(viewer.parent/'Art review.html').read_text(encoding='utf-8-sig')
+    catalogue=json.JSONDecoder().raw_decode(review.split('const catalogue=',1)[1])[0]
+    assert 'https://creativecommons.org/licenses/by-sa/2.0/' in review
+    decks,media=catalogue['decks'],catalogue['media']
+    assert len({deck['id'] for deck in decks})==len(decks)>=51
+    def credited_gallery(deck_id,folder,photos,bylines):
+        collection=next(deck for deck in decks if deck['id']==deck_id)
+        assert collection['refs'][:len(photos)]==photos and len(photos)==len(bylines)
+        sources=ROOT/'reference'/folder
+        notes=(sources/'SOURCES.txt').read_text(encoding='utf-8-sig')
+        for ref,(owner,license_id) in zip(photos,bylines):
+            item=media[ref]
+            local=sources/(ref+'.jpg')
+            record=notes.split('\n'+local.name+'\n',1)[1].split('\n\n')[0]
+            assert owner in item['credit'] and owner in record and not item['video']
+            assert item['path']==item['poster'] and item['source'] in record
+            assert hashlib.sha256(local.read_bytes()).hexdigest() in record
+            for target in (record,html,review):
+                assert owner in target
+                if license_id:
+                    assert 'https://creativecommons.org/'+license_id+'/' in target
+    credited_gallery('panelwork','panels',
+        ['folded-door','fender','bare-shell','peeling'],
+        [('Garitzko',None),('Shixart1985','licenses/by/2.0'),
+         ('Ibrahim Achiri','licenses/by-sa/4.0'),('Sillyputtyenemies','licenses/by-sa/3.0')])
+    credited_gallery('inhabited','rooms',
+        ['street-portrait','window-from-above','street-reflection','quebec','folder-shelf','board'],
+        [('rawpixel.com','publicdomain/zero/1.0'),
+         ('Tim Gouw','publicdomain/zero/1.0'),
+         ('Jerry Kiesewetter','publicdomain/zero/1.0'),
+         ('Wilfredo Rodríguez (Wilfredor)','licenses/by-sa/4.0'),
+         ('Alex Gorzen','licenses/by-sa/2.0'),
+         ('net_efekt','licenses/by/2.0')])
+    credited_gallery('bank','banks',
+        ['torn-crust','dry-bank','grass-lip','wet-bands','soil-profile'],
+        [('Dehaan','licenses/by/3.0'),
+         ('Mark Marathon','licenses/by-sa/4.0'),
+         ('Bob Forrest / Geograph','licenses/by-sa/2.0'),
+         ('El Grafo','licenses/by-sa/4.0'),
+         ('Sharon Loxton / Geograph','licenses/by-sa/2.0')])
+    stream=media['1023423']
+    assert stream['video'] and stream['start']==78 and 'Michael McCool' in stream['credit']
+    assert next(deck for deck in decks if deck['id']=='bank')['refs'][-1]=='1023423'
+    credited_gallery('lift','lift',
+        ['relay','tower','deck','distance','masonry','reach'],
+        [('Dominique Pineiro',None),('W. Bulach','licenses/by-sa/4.0'),
+         ('Henning Schlottmann','licenses/by-sa/4.0'),('National Park Service',None),
+         ('Eyibeauty Oyelowo','licenses/by-sa/4.0'),('Alexzander Petitt',None)])
+    stream=media['739964']
+    assert stream['video'] and stream['start']==21 and 'Marissa Vermeulen' in stream['credit']
+    assert next(deck for deck in decks if deck['id']=='lift')['refs'][-1]=='739964'
+    credited_gallery('facades','facades',
+        ["return","courses","damp","stepped","studs","spall","recess","laths","fibre","sheets","aggregate","lining"],
+        [("Shixart1985",'licenses/by/2.0'),("Tarasna0922",'licenses/by-sa/4.0'),("A S M Jobaer",'licenses/by-sa/4.0'),
+         ("Shixart1985",'licenses/by/2.0'),("Tomwsulcer",'publicdomain/zero/1.0'),("WJohnson",'licenses/by-sa/4.0'),
+         ("Jim Derby",'licenses/by-sa/3.0'),("CertainCilantro",'licenses/by-sa/4.0'),("Entomology, CSIRO",'licenses/by/3.0'),
+         ("chris whitehouse",'licenses/by-sa/2.0'),("Hammelmann Oelde",'licenses/by-sa/3.0'),("B137",'publicdomain/zero/1.0')])
+    stream=media['589237']
+    assert stream['video'] and stream['start']==5 and 'Lynette Hoke' in stream['credit']
+    assert next(deck for deck in decks if deck['id']=='facades')['refs'][-1]=='589237'
+    credited_gallery('driving','driving',
+        ["sunshield","split","quarter","yellow","profile","high-door","tilt","cuff","thumb"],
+        [("Gauthier DELECROIX - 郭天",'licenses/by/2.0'),("Khaoula1991",'licenses/by-sa/4.0'),("istolethetv",'licenses/by/2.0'),
+         ("Artem Svetlov",'licenses/by-sa/4.0'),("Theodorekanjo",'licenses/by-sa/4.0'),("Karl Theodor Gremmler",'publicdomain/zero/1.0'),
+         ("F. D. Richards",'licenses/by-sa/2.0'),("Shixart1985",'licenses/by/2.0'),("Vernon Chan",'licenses/by/2.0')])
+    stream=media['104479']
+    assert stream['video'] and stream['start']==103 and 'Matthew Bright' in stream['credit']
+    assert next(deck for deck in decks if deck['id']=='driving')['refs'][-1]=='104479'
+    credited_gallery('lamplight','lamplight',
+        ["red-water","mist-lamps","dim-tail","fluting","wet-lamp","bowl","old-lamp","rear-stack","shard"],
+        [("W.carter",'licenses/by-sa/4.0'),("Marek Ślusarczyk",'licenses/by/3.0'),("OregonDOT",'licenses/by/2.0'),
+         ("Raminagrobis",'licenses/by-sa/2.5'),("Shixart1985",'licenses/by/2.0'),("Shixart1985",'licenses/by/2.0'),
+         ("Nenad Stojkovic",'licenses/by/2.0'),("DL24",None),("Shixart1985",'licenses/by/2.0')])
+    assert next(deck for deck in decks if deck['id']=='lamplight')['refs'][-2:]==['660135','357134']
+    credited_gallery('weathering','weathering',
+        ["rivulets","slumping","pane-light","pinned","lenses","mirror-rain","film-wet","taxi-rain","roof-drips"],
+        [("Keven Law",'licenses/by-sa/2.0'),("a.dombrowski",'licenses/by-sa/2.0'),("Theactivistuk",'licenses/by-sa/4.0'),
+         ("Shixart1985",'licenses/by/2.0'),("Partonez",'licenses/by-sa/4.0'),("Gillfoto",'licenses/by-sa/4.0'),
+         ("Shixart1985",'licenses/by/2.0'),("Ala'a Najjar (علاء)",'licenses/by-sa/3.0'),("Sohelkhan139",'licenses/by-sa/4.0')])
+    for key,start,author in [('357134',31,'Raymond Flores'),('660135',10,'Noah Rudash'),('550091',29,'Erica Jaros')]:
+        assert media[key]['video'] and media[key]['start']==start and author in media[key]['credit']
+    assert next(deck for deck in decks if deck['id']=='weathering')['refs'][-3:]==['357134','660135','550091']
+    credited_gallery('woodland','woodland',
+        ['stump','rings','bow','willow','ribbons','fork'],
+        [('Chris Reynolds','licenses/by-sa/2.0'),('Bärbel Miemietz','licenses/by-sa/4.0'),
+         ('Smartse','licenses/by-sa/3.0'),('Herzi Pinki','licenses/by-sa/3.0'),
+         ('Jamie Letendre','licenses/by/2.0'),('Norbert Nagel','licenses/by-sa/3.0')])
+    film=media['1018178']
+    assert film['video'] and film['start']==32 and 'Andrew Avitt' in film['credit']
+    assert next(deck for deck in decks if deck['id']=='woodland')['refs'][-1]=='1018178'
+    credited_gallery('faces','faces',
+        ['brim','eyelid','iris','lashes','powder','temple'],
+        [('William Parsons',None),('Lourie Pieterse','licenses/by-sa/3.0'),
+         ('Rapidreflex','licenses/by-sa/4.0'),('Ivan Radic','licenses/by/2.0'),
+         ('Courtesy photo',None),('Patricia Dubiel',None)])
+    stream=media['947008']
+    assert stream['video'] and stream['start']==40 and 'Henry Liu' in stream['credit']
+    assert next(deck for deck in decks if deck['id']=='faces')['refs'][-1]=='947008'
+    glazing=next(deck for deck in decks if deck['id']=='glass')
+    photos=['wooden-sash','factory-lights','dark-reveal']
+    assert glazing['refs'][:3]==photos
+    sources=ROOT/'reference/structures'
+    notes=(sources/'SOURCES.txt').read_text(encoding='utf-8-sig')
+    for ref,owner in zip(photos,['Dmitry G','Titus Tscharntke','Ivan Radic']):
+        item=media[ref]
+        local=sources/(ref+'.jpg')
+        record=notes.split('\n'+local.name+'\n',1)[1].split('\n\n')[0]
+        assert owner in item['credit'] and owner in record and not item['video']
+        assert item['path']==item['poster'] and item['source'] in record
+        assert hashlib.sha256(local.read_bytes()).hexdigest() in record
+    for target in (notes,html,review):
+        assert 'https://creativecommons.org/licenses/by/2.0/' in target and 'Ivan Radic' in target
+    lenses=next(deck for deck in decks if deck['id']=='pools')
+    assert lenses['refs'][:3]==['puddles','rain-road','shallow']
+    rain={'puddles':('Secretlondon','by-sa/4.0',4),'rain-road':('Gnangarra','by/2.5/au',5),
+          'shallow':('B81161625','by/3.0',0)}
+    for ref,(owner,license_id,start) in rain.items():
+        item=media[ref]
+        name=Path(item['path']).name
+        src=wheel_notes.split('\n'+name+'\n',1)[1].split('\n\n',1)[0]
+        assert owner in item['credit'] and owner in src
+        assert item['source'] in src and hashlib.sha256((terrain/name).read_bytes()).hexdigest() in src
+        assert item['video']==(name.endswith('.webm')) and item['start']==start
+        assert item['video']==(item['poster']!=item['path'])
+        for target in [src,html,review]:
+            assert 'https://creativecommons.org/licenses/'+license_id+'/' in target
+            assert 'Photographs by Gnangarra...commons.wikimedia.org' in target or owner!='Gnangarra'
+    assert {ref for deck in decks for ref in deck['refs']}==set(media)
+    assert {entry['path'] for entry in entries}<={entry['path'] for entry in media.values()}
+    assert {f"unit-{i}" for i in range(16)}|{f"site-{i}" for i in range(9)}<={deck['id'] for deck in decks}
+    paths=set()
+    for deck in decks:
+        assert deck['refs'] and deck['note'] and deck['game'],deck['id']
+        if deck['house']:
+            assert len(deck['game'])==4
+        for group in (deck['game'] if deck['house'] else [deck['game']]):
+            assert group
+            for record in group:
+                paths.add(record['path'])
+                assert record['video']==record['path'].endswith('.mp4')
+    for ref in media.values():
+        paths.add(ref['path'])
+        if not ref['source'].startswith('https://'): paths.add(ref['source'])
+    for path in paths:
+        target=(viewer.parent/unquote(path)).resolve()
+        assert target.is_relative_to(ROOT) and target.is_file() and target.stat().st_size,path
+    for clip in ('Scout','Construction','Collapse','Crater','Wear','Cover','Tracks','Dust','Boots','Entry','Rain','Glass','Panel','Room','Bank','Lift','Portrait','Woodland','Showers','Headlights','Drivers','Walls'):
+        assert any(path.endswith(clip+'-study.mp4') for path in paths),clip
+    print('PASS',len(decks),'comparison subjects,',len(media),'sources,',len(paths),'local paths')
+    from PIL import Image, ImageStat
+    atlas=Image.open(ROOT/'assets/cards.bin')
+    assert atlas.size==(2000,1024)
+    cards=[f'unit-{f}-{k}' for f in range(4) for k in range(16)]+[f'site-{k}' for k in range(9)]
+    for index,card in enumerate(cards):
+        path='studies/'+card+'.png'
+        assert path in paths
+        art=Image.open(viewer.parent/path).convert('RGB')
+        assert art.size==(400,250)
+        # Catch off-line self shadowing of duplicate, reversed panels.
+        if card.startswith('site-'):
+            black=sum(art.convert('L').histogram()[:9])
+            assert black<1250,(card,'very dark pixels',black)
+        x,y=(index%10)*200+4,(index//10)*128+4
+        tile=atlas.crop((x,y,x+192,y+120))
+        assert tile.tobytes()==art.resize(tile.size,Image.Resampling.LANCZOS).tobytes(),card
+        assert min(ImageStat.Stat(tile).stddev)>7,card
+    print('PASS',len(cards),'production tiles match their full-sized studio images')
+
+
+if __name__=='__main__':
+    main()

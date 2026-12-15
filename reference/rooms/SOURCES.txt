@@ -1,0 +1,59 @@
+RAINSHADOW / Light through inhabited windows
+
+Unchanged Wikimedia Commons previews for the local reference gallery.
+All three Unsplash files were dedicated to the public domain under CC0 before the 2017 license change.
+The in-game scenery, characters and glass do not incorporate pixels from these photographs.
+
+street-portrait.jpg
+Man restaurant reflection
+rawpixel.com
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:Man_restaurant_reflection_%28Unsplash%29.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Man_restaurant_reflection_(Unsplash).jpg/960px-Man_restaurant_reflection_(Unsplash).jpg
+SHA-256 03c5682c1a1ce04be01d1a7d425f332bcccf188873df7c997363a5008d7a9e20
+A face stays readable beneath the pale reflection. The frame interrupts both at the same edge.
+
+window-from-above.jpg
+Busy people at a coffee shop
+Tim Gouw
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:Busy_people_at_a_coffee_shop_%28Unsplash%29.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Busy_people_at_a_coffee_shop_(Unsplash).jpg/960px-Busy_people_at_a_coffee_shop_(Unsplash).jpg
+SHA-256 d9005d11de18403f5015f8d9071adfdb71619f451ea05b9ec6d858de1119b06f
+The high view reveals the tabletop behind the sill. The overhead light leaves the street dark.
+
+street-reflection.jpg
+A Window on Urban Dining
+Jerry Kiesewetter
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:A_Window_on_Urban_Dining_%28Unsplash%29.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/A_Window_on_Urban_Dining_(Unsplash).jpg/960px-A_Window_on_Urban_Dining_(Unsplash).jpg
+SHA-256 ea470efd4b37b377839c576493be9c64b0b54fde248eac7c9886e0007a526420
+A row of reflections crosses the furniture. The closer tables shift against the far wall.
+
+quebec.jpg
+Office building facade with lit windows at night, Quebec City
+Wilfredo Rodríguez (Wilfredor)
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Office_building_facade_with_lit_windows_at_night%2C_Quebec_City.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Office_building_facade_with_lit_windows_at_night,_Quebec_City.jpg/960px-Office_building_facade_with_lit_windows_at_night,_Quebec_City.jpg
+SHA-256 8902ee2e7cfc03c5af3bd81cbe9cb17990b1c504bd9a7658d3ccfbc496e4b542
+Warm and cool pools alternate with dark openings. Bright ceilings appear above the crossbars.
+
+folder-shelf.jpg
+Shelves of file folders
+Alex Gorzen
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Shelves-of-file-folders.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Shelves-of-file-folders.jpg/960px-Shelves-of-file-folders.jpg
+SHA-256 7a063260e14d9a097286b90c790d11f975959c25061b6f0431a2f52c3db2d69b
+Uneven lines of bright tabs cross pale folds of paper. The top and bottom of each shelf fall into shade.
+
+board.jpg
+Cork board
+net_efekt
+CC BY 2.0 / https://creativecommons.org/licenses/by/2.0/
+https://commons.wikimedia.org/wiki/File:Cork_board.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Cork_board.jpg/960px-Cork_board.jpg
+SHA-256 76346944788075d0a91ad22a26b9d0b771ce55b4bc9c303eb0ede9e4545f0221
+Pale flecks interrupt the fine brown speckle. Notice the small changes in tone over a large area.

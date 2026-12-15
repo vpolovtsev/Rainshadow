@@ -1,0 +1,288 @@
+extends Node3D
+# [FICTIONAL] Isolated F4 display. Work, damage stages and shortened preview
+# timing have no connection to the wallet, ground ledger or live lots.
+const Book=preload("res://code/book.gd")
+const Passage=preload("res://code/hamlet/passage.gd")
+const Rooms=preload("res://code/sim/quarters.gd")
+const Hoist=preload("res://code/hamlet/hoist.gd")
+const Bags=preload("res://code/hamlet/quarters.gd")
+const WIDE=[34.,29.,32.,35.,21.,18.,7.,14.,11.]
+const HEIGHT=[3.65,2.21,2.72,2.86,1.5,.48,.34,.59,.61]
+const STEPS=["Build","Ready","Fortify","Damage","Entry"]
+const PURPOSE=["Command and income","Infantry production","Ground vehicle production","Air production",
+	"Field control","Earthwork","Field obstacle","Wire obstacle","Heavy obstacle"]
+var piece
+var subject
+var order=0
+var phase=0
+var dressing
+var room
+var rubble
+var fallen=false
+var released=0
+var detail_camera=false
+var glass_point=Vector3.ZERO
+var status=""
+var span:Vector2
+var construction_time=0.
+var bags_time=0.
+var party
+var people
+var passage
+var passage_tick=-1
+var party_unit
+var inside
+const BEAT=60
+const DEPART=BEAT*6
+const PERIOD=BEAT*12
+
+# [FICTIONAL] K follows a complete wall, N visits the street models.
+# Reuse the exact atlas, shelf survey and moving pieces from live play.
+const CIVIC=["adobe","byre","stone","timber","tin","flats","pine","plaza","chapel","birch","estate","lime","lodge","sand","shop","town","works"]
+const STREET_NAMES=["Courtyard house","Brick byre","Stone house","Timber cottage","Tin shed","Walk-up flats","Pine cabin","Plaza building","Chapel","Birch house","Housing block","Limewashed house","Lodge","Sand house","Corner shop","Town house","Workshop"]
+const FINISHES=["Brick","Plaster","Concrete","Sheet metal","Wood"]
+var wall_key=""
+var wall_title=""
+var wall_spot
+var wall_index=0
+var wall_angle=.0
+var wall_frame=24.
+
+func _wall(game,origin:Vector2,heading:float):
+	var hamlet=game.hamlet
+	hamlet.chips.prepare(hamlet._material)
+	wall_key="station%d"%order if wall_index==0 else CIVIC[wall_index-1]
+	wall_title=subject.spec.name if wall_index==0 else STREET_NAMES[wall_index-1]
+	piece=MeshInstance3D.new()
+	piece.mesh=hamlet._model(wall_key)
+	piece.material_override=hamlet._material
+	if wall_index==0:
+		var ratio=span/piece.mesh.get_meta("plot")
+		piece.scale=Vector3(ratio.x,1.,ratio.y)
+		piece.set_instance_shader_parameter(&"cloth",hamlet.COLORS[subject.faction])
+	else: span=piece.mesh.get_meta("plot")
+	piece.position=Vector3(origin.x,game.terrain.height(origin),origin.y)
+	piece.rotation.y=heading
+	add_child(piece)
+	wall_spot=hamlet.chips.choose(piece,0,null,.0,true)
+	var n=wall_spot.at.basis.z
+	wall_angle=atan2(n.x,n.z)
+	var box=piece.mesh.get_aabb()
+	wall_frame=maxf(19.,maxf(1.842*span.length(),2.99*box.size.y))
+
+func _wall_motion(game,t:float,clock:float):
+	var store=game.hamlet.chips
+	var part=floori(t/7.84)
+	var beat=fposmod(t,7.84)
+	if released!=part:
+		released=part
+		store.clear(piece)
+	if beat>=.79 and not piece.has_meta(&"wall_losses"):
+		store.apply(game.hamlet,piece,wall_spot,0,false,clock-beat+.79,false,part%3)
+	var state="INTACT" if beat<.79 else ("FALLING" if beat<1.98 else "EXPOSED")
+	status=FINISHES[wall_spot.kind].to_upper()+"    /    "+state+"    /    %d OF 3"%(1+part%3)
+
+func setup(game,index:int,step:int,faction:int,base:Vector2,heading:float):
+	order=index
+	phase=step
+	var spec=Book.BUILDINGS[index]
+	span=spec.size
+	subject={id=-300-index,building=true,air=false,kind=index,design=index,owner=0,team=0,
+		pos=base,yaw=heading,faction=faction,hp=float(spec.hp),max_hp=float(spec.hp),spec=spec,
+		progress=.02 if phase in [0,7] else 1.,queue=[],produced=0.,travel=0.,vel=Vector2.ZERO}
+	if phase==8:
+		_wall(game,base,heading)
+		return
+	piece=game.hamlet.spawn(subject,true)
+	piece.position=Vector3(base.x,game.terrain.height(base),base.y)
+	piece.rotation.y=heading
+	add_child(piece)
+	construction_time=clampf(spec.get("time",6.),3.,12.)
+	# [FICTIONAL] The inspection pass slows down the build so individual
+	# steps on the ladder and the two moving grips remain visible.
+	if phase==7: construction_time=16.
+	bags_time=clampf(Book.rules.fortification_time,2.,9.)
+	if phase==1 and order in [1,2,3]: subject.queue=[0]
+	if phase==2:
+		room={id=subject.id,box=Rect2(base-span*.5,span),span=span,yaw=heading,facility=order,progress=0.}
+		dressing=Bags.new()
+		add_child(dressing)
+	if phase==5:
+		# [FICTIONAL] Pick a ground-floor light above a ledge, or a
+		# workshop side bay. The focus point comes from the actual surface.
+		game.hamlet.glazing.prepare()
+		var goal=[Vector3(5.5,1.8,-4.3),Vector3(-2.,1.8,-2.5),
+			Vector3(-5.8,3.6,.0),Vector3(-7.,4.,-.6)][order]
+		var gap=INF
+		for bay in game.hamlet.glazing.frames["station%d"%order]:
+			var point=bay.pose*Vector3(.5,.585,.0)
+			if point.distance_squared_to(goal)<gap:
+				gap=point.distance_squared_to(goal)
+				glass_point=point
+	if phase==3:
+		rubble=game.hamlet.footing.place(self,span,false,"station%d"%index,-10.,true)
+		rubble.transform=Transform3D(Basis(Vector3.UP,heading).scaled_local(rubble.scale),piece.position)
+		rubble.visible=false
+
+	if phase in [4,6]:
+		room={id=subject.id,box=Rect2(base-span*.5,span),span=span,yaw=heading,facility=order}
+		Rooms.frontage(room)
+		people=game._artists[0]
+		var start=room.threshold+room.front*5.16
+		var role=11 if phase==4 else 10
+		party_unit={id=47,faction=faction,design=role,kind=0,spec=Book.unit(role,faction),yaw=heading+PI,
+			door=start,pos=start,vel=Vector2.ZERO}
+		party_unit.count=party_unit.spec.count
+		party=people.spawn(party_unit)
+		add_child(party)
+		party.position=Vector3(start.x,game.terrain.height(start),start.y)
+		party.rotation.y=heading+PI
+		if phase==6:
+			for person in party.members: person.hide()
+			var reader=party.members[0]
+			reader.sync_performance(fposmod(4.696-game._elapsed,6.4))
+			inside=game.company.inhabited.open(game.hamlet,piece,reader)
+			assert(inside)
+			glass_point=inside.layout.center
+
+func _pass(game,t:float,clock:float):
+	var target=floori(t*BEAT+.00001)
+	while passage_tick<target:
+		passage_tick+=1
+		var at=clock-t+float(passage_tick)/BEAT
+		var beat=passage_tick%PERIOD
+		if beat==0 or beat==DEPART:
+			if inside:
+				inside.close()
+				inside=null
+			if passage: passage.stop()
+			for member in party.members:
+				member.waiting=true
+				member.visible=beat==0
+			party.alignment=room.yaw+(PI if beat==0 else .0)
+			passage=Passage.new()
+			passage.begin(room,party,party_unit,piece,game.terrain,beat==0)
+		var dt=1./BEAT if beat!=0 and beat!=DEPART else 0.
+		if not passage.finished:
+			passage.advance(dt,at,7.)
+		elif beat<DEPART and order<4:
+			if not inside: inside=game.company.inhabited.open(game.hamlet,piece,party.members[0])
+			inside.pose(game.hamlet,dt,at,7.)
+		elif beat>=DEPART:
+			party.rotation.y=room.yaw
+			party_unit.yaw=room.yaw
+			people.pose(party,party_unit,game.terrain,dt,at,7.)
+	var going_in=passage.traveling_in
+	var total=party_unit.count
+	if passage.finished: status="GARRISONED" if going_in else "OUTSIDE"
+	else: status="%s    /    %d OF %d"%["ENTERING" if going_in else "LEAVING",passage.passed,total]
+
+func can_focus():
+	return phase in [0,2,4,5,6,7,8] or (phase==3 and order<4)
+
+func _rise():
+	var p=subject.progress
+	return smoothstep(.129,.388,p)*(1.-smoothstep(.704,.903,p))
+
+# [FICTIONAL] Ease past the front of the rail as the load comes in.
+# Keep any manual orbit or zoom as an offset from this moving viewpoint.
+func handoff_view():
+	if not detail_camera or phase!=7: return .0
+	var p=subject.progress
+	return smoothstep(.398,.574,p)*(1.-smoothstep(.676,.796,p))
+
+func frame_range():
+	if phase==8: return maxf(1.911,wall_spot.r*4.864) if detail_camera else wall_frame
+	if not detail_camera: return WIDE[order]
+	if phase==7: return lerpf(7.83,5.64,_rise())-1.98*handoff_view()
+	if phase==6: return [3.36,3.17,3.71,4.09][order]
+	if phase==5: return [4.78,4.45,5.36,6.06][order]
+	if phase==4: return 7.3 if order in [0,1] else 9.25
+	if phase==3: return [12.4,10.9,13.8,15.1][order]
+	return 8.3 if order<5 else 5.8
+
+func mark():
+	var point=piece.position
+	if phase==8: return piece.transform*(wall_spot.at.origin if detail_camera else piece.mesh.get_aabb().get_center())
+	if detail_camera:
+		if phase in [5,6]: return piece.transform*glass_point
+		if phase==7:
+			var rise=_rise()
+			var x=Hoist.X-1.285+1.285*rise
+			var anchor=Vector3(x,1.174+1.756*rise+.232*handoff_view(),-span.y*.5-Hoist.FRONT+.392-.261*rise)
+			return point+anchor.rotated(Vector3.UP,subject.yaw)
+		# [FICTIONAL] Keep a fixed point just behind the opening while the
+		# front drops, the edge becomes visible and the back settles.
+		if phase==4:
+			var aim=room.threshold+room.front*1.53
+			return Vector3(aim.x,point.y+1.14,aim.y)
+		if phase==3:
+			var edge=Vector3(-.23*span.x,[2.26,1.93,2.68,2.97][order],.62)
+			return point+edge.rotated(Vector3.UP,subject.yaw)
+		var offset=Vector3(-.66 if order<5 else 0.,1.03,-span.y*.5-1.32)
+		if phase==2: offset=Vector3(span.x*.35,.64,-span.y*.5-.52)
+		return point+offset.rotated(Vector3.UP,subject.yaw)
+	return point+Vector3.UP*HEIGHT[order]
+
+func pose(game,t:float,dt:float,clock:float):
+	if phase==8:
+		_wall_motion(game,t,clock)
+		return
+	var e=subject
+	match phase:
+		0,7:
+			var fraction=fposmod(t,construction_time+2.4)/construction_time
+			e.progress=clampf(fraction,.018,1.)
+			status="CONSTRUCTION    %d%%"%floori(e.progress*100.) if fraction<1. else "SITE COMPLETE"
+			if phase==7 and fraction<1.:
+				var stage="ASSEMBLY"
+				if fraction>=.106: stage="CLIMB"
+				if fraction>=.36: stage="LIFT"
+				if fraction>=.495: stage="GUIDING"
+				if fraction>=.635: stage="SET DOWN"
+				if fraction>=.684: stage="DESCENT"
+				if fraction>=.91: stage="CLEARING"
+				status="SCAFFOLD    /    "+stage
+		1:
+			e.produced=fposmod(t*.135,1.)
+			status="READY    /    "+("SHELTER" if order<5 else "FIELDWORK")
+		2:
+			room.progress=minf(1.,fposmod(t,bags_time+2.4)/bags_time)
+			dressing.show_work(room,game.terrain,game.terrain.earth_revision)
+			dressing.supply(room,game._artists[0],game.terrain,e.faction,2,dt,clock,game.camera.global_position)
+			status="FORTIFYING    %d%%"%floori(100.*room.progress) if room.progress<1. else "FORTIFIED"
+		5:
+			var beat=fposmod(t,6.8)
+			var wear=.64*smoothstep(.62,3.81,beat)
+			e.hp=e.max_hp*(1.-wear)
+			status="WINDOWS    /    %d%% SITE DAMAGE"%roundi(wear*100.)
+		6:
+			inside.pose(game.hamlet,dt,clock,4.)
+			status="OCCUPIED    /    "+("CROSSING" if inside.moving else ("READING" if inside.member.gear.focus>.52 else "AT REST"))
+		4: _pass(game,t,clock)
+		3:
+			var beat=fposmod(t,9.)
+			var breached=beat>=2.1 and order<4
+			fallen=beat>=5.
+			e.hp=e.max_hp*(.22 if breached else (1.-.53*smoothstep(.45,1.89,beat)))
+			var step=2 if fallen else (1 if breached else 0)
+			if step!=released:
+				released=step
+				if step>0:
+					var mode=game.hamlet.Pieces.FRONT if step==1 else (game.hamlet.Pieces.BACK if breached else game.hamlet.Pieces.ALL)
+					var start=clock-beat+(5. if fallen else 2.1)
+					if step==2:
+						game.hamlet.footing.release(rubble,start)
+						if order<4 and beat<5.5:
+							game.hamlet.glazing.burst(self,piece,game.terrain,start,piece.damage,1.)
+						if piece.wreck: game.hamlet.footing.retire(piece.wreck,start)
+					var released_panels=game.hamlet.panels.release(piece,start,mode,e.progress,-1.,1. if fallen else 1.-e.hp/e.max_hp,game.hamlet.COLORS[e.faction])
+					piece.set_instance_shader_parameter("fall_time",-10. if released_panels else start)
+			if fallen: game.hamlet.chips.clear(piece)
+			piece.set_instance_shader_parameter("demolish",fallen)
+			piece.visible=beat<6.56
+			if piece.contact: piece.contact.visible=beat<5.73
+			rubble.visible=beat>5.15
+			status="RUBBLE" if beat>=6.56 else ("COLLAPSE" if fallen else ("BREACH" if breached else "DAMAGE"))
+	game.company.pose_site(piece,e,dt,t,game.camera.global_position)
+	if piece.wreck and fallen: piece.wreck.visible=fposmod(t,9.)<5.73

@@ -1,0 +1,101 @@
+RAINSHADOW • GROUND COLUMN
+
+The 24 ground appearances are invented, nonfunctional exterior art. Names in the ledger are game labels; neither the scans nor the other art certify the exact vehicle variant, country or year. In particular the four area-pressure appearances are variations of two exterior studies, and the carriers are fictional utility and command vehicles. No author or institution endorses the game. No service, generation, licence fees or subscriptions required in play. All source assets were free to acquire.
+
+3D SOURCES — CREATIVE COMMONS ATTRIBUTION 4.0 INTERNATIONAL
+
+Licence for every model below, including textures distributed with it: https://creativecommons.org/licenses/by/4.0/ (copy in models/CC-BY-4.0.txt). Names and titles below are publisher credits. Original publisher files and API records in models/ are separate from the rebuilt artwork. Each GLB has embedded creator and licence metadata. oak, mesa and birch were obtained via the public Objaverse mirror (links below); the other seven are archived originals copied from the local Sketchfab download collection. Material derived from the individual models remains subject to credit to those creators.
+
+20 • m1-abrams-source.glb (record: sketchfab-model.json) — “M1 Abrams” by Artem Goyko
+https://sketchfab.com/3d-models/m1-abrams-2577a4eccbc74b2da6dba5bfd09b7511
+
+21 • type98.glb — “T98 Main Battle Tank” by Risama
+https://sketchfab.com/3d-models/t98-main-battle-tank-d75cdec1a34b417fadbb72656664b54a
+
+22 • oak.glb — “T-90” by alexxx_xarchenko
+https://sketchfab.com/3d-models/t-90-9bb8af8876a6478aa92089eff058d4db
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-121/9bb8af8876a6478aa92089eff058d4db.glb
+
+23 • t72.glb — “T-72” by jorasketch
+https://sketchfab.com/3d-models/t-72-44642db0628240a89c205e9a4c1e334b
+
+30 & 33 • lys.glb — “Howitzer Artillery Tank” by Mathias
+https://sketchfab.com/3d-models/howitzer-artillery-tank-3a3fe13e103a490f989e2192b1998d06
+
+31 & 32 • msta.glb — “2S19 MSTA-S (LOW POLY)” by LM3D
+https://sketchfab.com/3d-models/2s19-msta-s-low-poly-64f3ecce8fb747b08dc99d24b569f02d
+
+90 • mesa.glb — “HUMVEE(LOW POLY)” by LM3D
+https://sketchfab.com/3d-models/humveelow-poly-a6936c219966427c8f444d39ce87410e
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-025/a6936c219966427c8f444d39ce87410e.glb
+
+91 • komodo.glb — “Pindad Komodo 4x4 Command Varian” by haykal12321
+https://sketchfab.com/3d-models/pindad-komodo-4x4-command-varian-1b33904a4ff64a43ab528d2ec844680f
+
+92 • birch.glb — “Kamaz 5330” by Brout
+https://sketchfab.com/3d-models/kamaz-5330-e86a62f4b8c84e03b2c6e32c51474bc7
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-116/e86a62f4b8c84e03b2c6e32c51474bc7.glb
+
+93 • gaz.glb — “GAZ-66 Offroad Truck” by Yo.Ri
+https://sketchfab.com/3d-models/gaz-66-offroad-truck-1cc3374ed6874124991c8058ec79c3d3
+
+Changes: re-registered exterior meshes against the ground, rescaled and re-centred, removed display settings, original running surfaces and scene hierarchy; rebuilt vertex illumination, paint and weathering, retaining selected original colour, roughness and normal textures. New nonfunctional rolling artwork, tied stowage, fabric, carrier roof silhouettes, skirts and suspension animation. The scan also had its grass, pedestal and torn underside removed and the lower silhouette closed. Replaced the two planar freight covers with original draped and laced cloth, including an open delivery body. Reworked the other carriers' trim, racks and pane coordinates. Added separate luggage treatments, aprons, patchwork, glazing, shadowing and imaginary depot tags. The tags use the existing IBM Plex Mono Medium font (SIL Open Font License; ui/Plex-OFL.txt). None of the registration codes or signs were copied from the photos.
+
+Further exterior adaptations: repainted acquired insignia and lettering on studies 21 and 90, softened the projection on 91, added fictional cab visors, stepped grilles, wipers, hard-sided luggage, tied coils, layered rolls and folded tarpaulin corners. Luggage shapes, rooflines, trim and materials are original variations, not reproductions of the source vehicles.
+
+Additional adaptations for the illustrated roster. The original authors and Creative Commons Attribution 4.0 links above also cover the cab, glass, trim, texture and chassis donors in these variants. House order is NATO, China, Russia, Iran.
+130–133 • patrol, derived respectively from 90, 91, 93, 93.
+140–143 • closed freight, derived respectively from 92, 92, 92, 93.
+150–153 • recovery, derived respectively from 93, 92, 92, 93.
+The new outer bodies, closed cargo, roof fittings, frames, lamps, rolls, wraps, straps, spare equipment and paint changes are original game artwork. Rebuild those twelve bodies with python -B pipeline/column/specialists.py from the project root. All 24 bodies also appear in the production illustrations baked from these adaptations. The original artists retain attribution in these credits.
+
+Render-ready files: assets/units/column/bodyNN.glb, roller.glb, shoe.glb, tyre.glb, enamel.png, canvas.png, treeline.png and depot.png. Editable conversion/art source: pipeline/column/column.py, source.py, detail.py, drape.py, workshop.py, cab.py and export.py. Run python -B column.py with NumPy, SciPy and Pillow from that folder to recreate these files locally. No downloaded libraries are bundled with the game.
+
+CAMERA REFERENCES AND PRODUCTION PHOTOTEXTURES
+
+photos/01-front.jpg • DZGuymed, “XM1 Abrams Aberdeen FrontalView.JPG”. Author's public-domain dedication (PD-self). Original view, used for frontal proportion, clearance, dark underbody and edge wear, no pixels in production textures.
+https://commons.wikimedia.org/wiki/File:XM1_Abrams_Aberdeen_FrontalView.JPG
+https://upload.wikimedia.org/wikipedia/commons/archive/2/23/20130131080454%21XM1_Abrams_Aberdeen_FrontalView.JPG
+https://commons.wikimedia.org/wiki/Template:PD-self
+
+photos/02-front-right.jpg • DZGuymed, “XM1 Abrams Aberdeen Proving Grounds.JPG”. Author's public-domain dedication (PD-self). Original view, used for observer-height side proportions, stance and wheel occlusion; not composited into game art.
+https://commons.wikimedia.org/wiki/File:XM1_Abrams_Aberdeen_Proving_Grounds.JPG
+https://upload.wikimedia.org/wikipedia/commons/b/b4/XM1_Abrams_Aberdeen_Proving_Grounds.JPG
+https://commons.wikimedia.org/wiki/Template:PD-self
+
+photos/03-front-left.jpg • Yvonne Johnson, APG News (United States Army), “US Army 52537 M-1 Abrams.jpg”. U.S. federal public-domain photograph (PD-USGov-Military-Army). Original view; proportion and surface reference. Painted side panel crop supplies vertical water staining and enamel variation.
+https://commons.wikimedia.org/wiki/File:US_Army_52537_M-1_Abrams.jpg
+https://upload.wikimedia.org/wikipedia/commons/7/78/US_Army_52537_M-1_Abrams.jpg
+https://commons.wikimedia.org/wiki/Template:PD-USGov-Military-Army
+
+photos/wrigley.jpg • Staff Sgt. Richard Wrigley, U.S. Army, “Kings of battle keep the fire; 1-9 FA fires its last rounds” (140910-A-CW513-046), DVIDS 1694738. U.S. federal public-domain photograph. Publisher's 2000-pixel version. Stance, dust, warm paint and rolling-contact reference. Broad side paint crop used for dusty scuffs.
+https://www.dvidshub.net/image/1694738
+https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1412/1694738/2000w_q95.jpg
+https://commons.wikimedia.org/wiki/File:Kings_of_battle_keep_the_fire%3B_1-9_FA_fires_its_last_rounds_140910-A-CW513-046.jpg
+
+photos/truck.jpg • Alf van Beem, “Green old Unimog.JPG”, Netherlands, 10 July 2010. CC0 1.0 Universal public-domain dedication. Original photograph. Used for window reflections, the difference between the tensioned crown and loose lower edge of a cover, lacing, chipped enamel and rubber contact.
+https://commons.wikimedia.org/wiki/File:Green_old_Unimog.JPG
+https://upload.wikimedia.org/wikipedia/commons/5/56/Green_old_Unimog.JPG
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Production texture changes: selected plain areas of the Johnson, Wrigley and van Beem photographs, removed illumination gradients and edge seams, combined measured monochrome variation with fine synthetic grain and scratches, then derived differential relief and separate weathering and road-grit channels. The sand livery on study 20 also uses the Johnson paint sample as a broken wash over softened pigment, retaining the original scan's fine wear. Van Beem's covered cargo supplies cloth grain. A strip of foliage above that roof, blended with an unoccupied strip of cloud from the Wrigley photograph, supplies the filtered horizon reflected in the cab glass. No complete photograph, lettering, people or campaign markings reproduced from these references on the vehicle surfaces.
+
+Surface studies and atlas for damaged coatings
+The following two Poly Haven textures are available under CC0 1.0.
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Rust Coarse 01 by Dimitrios Savva (photography) and Rico Cilliers (processing)
+https://polyhaven.com/a/rust_coarse_01
+wear/rust_coarse_01_rough_2k.png
+https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rust_coarse_01/rust_coarse_01_rough_2k.png
+
+Rusty Metal 04 by Amal Kumar
+https://polyhaven.com/a/rusty_metal_04
+wear/rusty_metal_04_diff_2k.png
+wear/rusty_metal_04_disp_2k.png
+https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rusty_metal_04/rusty_metal_04_diff_2k.png
+https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rusty_metal_04/rusty_metal_04_disp_2k.png
+
+pipeline/column/wear.py derives grayscale variation, exposed undercoat and fine relief masks. The glass pattern is original procedural art. Only the combined masks in wear.bin ship. The textures guide surface breakup and have no connection to the game's performance values or outcomes.
+

@@ -1,0 +1,25 @@
+// [FICTIONAL] Apply the moving body's authored flake and gradient layers
+// using its original local coordinates. This is a Cycles lighting study.
+void read_panel(point here,vector facing,point centre,float radius,string map,
+        output vector roll,output float pulled,output float scoop) {
+    if (radius<=0.) return;
+    vector lateral=normalize(vector(centre[0]<0.?-1.:1.,clamp((centre[1]-1.25)*.56,-.23,.62),centre[2]*.12));
+    vector along=normalize(vector(-lateral[2],0.,lateral[0]));
+    vector up=cross(along,lateral);
+    vector relative=(here-centre)/(1.29*radius);
+    float u=dot(along,relative);
+    float v=dot(up,relative);
+    float inward=abs(dot(lateral,relative));
+    if (inward>=.47 || u*u+v*v>=.25) return;
+    float edge=(1.-smoothstep(.149,.47,inward))*(1.-smoothstep(.147,.25,u*u+v*v));
+    float cosine=dot(facing,lateral);
+    float paintloss=0.;
+    color sheet=texture(map,u+.5,v+.5,"alpha",paintloss,"wrap","clamp");
+    vector gradient=(along*(sheet[1]*255.-128.)+up*(sheet[2]*255.-128.))/72.;
+    roll+=gradient*(cosine*edge);
+    pulled=max(pulled,paintloss*edge*smoothstep(.12,.54,abs(cosine)));
+    scoop=max(scoop,edge*clamp((128.-255.*sheet[0])/123.,0.,1.));
+}
+vector studio_axis(vector d) {
+    return transform("object","common",vector(d[0],-d[2],d[1]));
+}

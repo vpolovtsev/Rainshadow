@@ -1,0 +1,103 @@
+extends SceneTree
+# [FICTIONAL] Procedural world, surface response and animation use authored game values.
+# Private staging project: --script pack.gd -- plates courtyard meshes finishes
+# after plates.py, architecture.py and finishes.py. Publish assets/structures only.
+const OUT = "res://assets/structures/"
+
+func _init():
+	var args = OS.get_cmdline_user_args()
+	DirAccess.make_dir_recursive_absolute(OUT)
+	if "plates" in args:
+		for atlas in ["stone", "relief"]:
+			_pack_dds(atlas)
+	if "courtyard" in args:
+		_pack_dds("courtyard", 4)
+	if "finishes" in args:
+		_pack_dds("finishes", 7)
+		_pack_dds("exposure", 21, 512)
+	if "entrances" in args:
+		var folder="res://.work/entrances/objects/"
+		var total=0
+		for file in DirAccess.get_files_at(folder):
+			if file.ends_with(".meshdata") and not file.get_basename() in ["court","supply","works"]:
+				if _pack_mesh(file,folder)<=0:
+					quit(1)
+					return
+				total+=1
+		print("Packed ",total," hinged house fronts")
+		if total!=18:
+			quit(1)
+			return
+	if "meshes" in args:
+		var total = 0
+		var tris = 0
+		for file in DirAccess.get_files_at("res://objects"):
+			if file.ends_with(".meshdata"):
+				tris += _pack_mesh(file)
+				total += 1
+		print("Saved %d unique meshes / %d triangles" % [total, tris])
+	quit()
+
+func _courtyard(i: int) -> Image:
+	# Keep a whole angular field for room rays, not a flat crop facing the camera.
+	# Outside reflections use only tree canopy and sky, above cars and pedestrians.
+	var file = ["small_empty_house", "machine_shop_01", "urban_street_01", "urban_street_01"][i]
+	var path = ProjectSettings.globalize_path("res://../../Hamlet/raw/%s.jpg" % file)
+	var im = Image.load_from_file(path)
+	if i >= 2:
+		var scale = float(im.get_width())/1500.
+		var crop = Rect2(120, 126, 347, 225) if i == 2 else Rect2(224, 139, 161, 122)
+		im = im.get_region(Rect2i(crop.position*scale, crop.size*scale))
+	im.resize(1024,1024,Image.INTERPOLATE_LANCZOS)
+	return im
+
+func _pack_dds(name: String, count: int = 16, size: int = 1024):
+	# Native DX10 texture arrays avoid atlas bleed in distant, anisotropic mips.
+	var path = OUT + name + ".dds"
+	var out = FileAccess.open(path, FileAccess.WRITE)
+	out.store_buffer("DDS ".to_ascii_buffer())
+	out.store_buffer(PackedInt32Array([
+		124, 0xA1007, size, size, size*size, 0, 11 if size==1024 else 10, 0,0,0,0,0,0,0,0,0,0,0,
+		32, 4, 0x30315844, 0,0,0,0,0, 0x401008, 0,0,0,0,
+		98, 3, 0, count, 0]).to_byte_array())
+	assert(out.get_position() == 148)
+	for i in count:
+		var im = _courtyard(i) if name == "courtyard" else Image.load_from_file("res://plates/%s%d.png" % [name, i])
+		assert(im.get_width()==size and im.get_height()==size)
+		im.convert(Image.FORMAT_RGBA8)
+		im.generate_mipmaps()
+		var error = im.compress(Image.COMPRESS_BPTC)
+		assert(error == OK and im.get_format() == Image.FORMAT_BPTC_RGBA)
+		out.store_buffer(im.get_data())
+	out.close()
+	var texture = load(path)
+	assert(texture is Texture2DArray and texture.get_layers() == count and texture.get_width() == size)
+	print(path, " : ", texture.get_layers(), " layers, BC7 mips")
+
+func _pack_mesh(file: String,folder="res://objects/") -> int:
+	var input = FileAccess.open(folder + file, FileAccess.READ)
+	var nv = input.get_32()
+	var ni = input.get_32()
+	var data = []
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX] = input.get_buffer(nv * 12).to_vector3_array()
+	data[Mesh.ARRAY_NORMAL] = input.get_buffer(nv * 12).to_vector3_array()
+	data[Mesh.ARRAY_TEX_UV] = input.get_buffer(nv * 8).to_vector2_array()
+	data[Mesh.ARRAY_TEX_UV2] = input.get_buffer(nv * 8).to_vector2_array()
+	data[Mesh.ARRAY_COLOR] = input.get_buffer(nv * 16).to_color_array()
+	data[Mesh.ARRAY_INDEX] = input.get_buffer(ni * 4).to_int32_array()
+	var mesh = ArrayMesh.new()
+	var plot = Vector2(input.get_float(), input.get_float())
+	if plot.x > 0:
+		mesh.set_meta("plot", plot)
+	var hinge = Vector2(input.get_float(), input.get_float())
+	if folder!="res://objects/":
+		if hinge==Vector2.ZERO: return -1
+		var previous=load(OUT+file.get_basename()+".res")
+		if previous.get_meta(&"plot")!=plot or previous.surface_get_array_index_len(0)!=ni: return -1
+	if hinge != Vector2.ZERO:
+		mesh.set_meta("hinge", hinge)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+	var error = ResourceSaver.save(mesh, OUT + file.get_basename() + ".res", ResourceSaver.FLAG_COMPRESS)
+	assert(error == OK)
+	return ni / 3

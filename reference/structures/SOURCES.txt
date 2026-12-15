@@ -1,0 +1,37 @@
+RAINSHADOW / Windows and glazing
+
+Art study photographs. These are the unchanged Wikimedia Commons previews, kept outside the player.
+No textures, geometry or character models were traced from these files. The interactive viewer uses the same photographs.
+See reference/hamlet/SOURCES.txt for room and street photography used as game textures.
+
+factory-lights.jpg
+Window cracked glass
+Titus Tscharntke
+Public domain dedication by the author
+https://commons.wikimedia.org/wiki/File:Window_cracked_glass.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Window_cracked_glass.jpg/1280px-Window_cracked_glass.jpg
+SHA-256 f2dc61c7053b78b716699e990574fa613cb69eb32aa4c998c3674e0b8cdc5a1c
+Remaining shards in an industrial frame and a run of adjacent empty lights.
+
+wooden-sash.jpg
+Broken glass in window
+Dmitry G
+Public domain dedication by the author
+https://commons.wikimedia.org/wiki/File:Broken_glass_in_window.JPG
+https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Broken_glass_in_window.JPG/960px-Broken_glass_in_window.JPG
+SHA-256 fc63a12c18750d669a3597bfdd2211b15223dd26d432ec21f3e7eafc07bb1698
+Kassisaba, Tallinn. The reflected building ends at the holes in the glass.
+
+dark-reveal.jpg
+Close-up of the broken window on an old building
+Ivan Radic
+CC BY 2.0 / https://creativecommons.org/licenses/by/2.0/
+https://commons.wikimedia.org/wiki/File:Close-up_of_the_broken_window_on_an_old_building_%2851142599059%29.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Close-up_of_the_broken_window_on_an_old_building_(51142599059).jpg/960px-Close-up_of_the_broken_window_on_an_old_building_(51142599059).jpg
+SHA-256 bc8f9774db608d3b0c96938549fa3662421985d9ccac4c90e8cfc476a1bca48e
+Thin hanging edges and the dark frame against a sunlit facade.
+
+Additional motion reference, online only. No frames or audio copied.
+Ultra slow-motion video of glass tea cup smashed on concrete floor
+Pittigrilli / CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Ultra_slow-motion_video_of_glass_tea_cup_smashed_on_concrete_floor.webm

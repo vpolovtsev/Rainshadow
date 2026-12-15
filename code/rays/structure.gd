@@ -1,0 +1,108 @@
+extends RefCounted
+# [FICTIONAL] Game environment and presentation model. Values are artistic approximations.
+
+# Render-thread half of the scene. The very same vertex and index buffers
+# supply traversal and the surface normal at the secondary hit.
+const INPUT = RenderingDevice.BUFFER_CREATION_DEVICE_ADDRESS_BIT | RenderingDevice.BUFFER_CREATION_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT
+const STRIDE = 32
+# Inline queries have no hit shader. Godot still requires a nonempty range:
+# one geometry per BLAS, record offset zero in the low 32 bits.
+const INLINE_RANGE = 1 << 32
+
+class Shape:
+	var vertices:RID
+	var indices:RID
+	var blas:RID
+	var positions:int
+	var triangles:int
+
+	func build(rd:RenderingDevice, mesh:Dictionary):
+		var geom = RDAccelerationStructureGeometry.new()
+		geom.vertex_count = mesh.vertices.size()
+		geom.vertex_stride = 12
+		geom.vertex_format = RenderingDevice.DATA_FORMAT_R32G32B32_SFLOAT
+		geom.index_count = mesh.indices.size()
+		geom.flags = RenderingDevice.ACCELERATION_STRUCTURE_GEOMETRY_OPAQUE_BIT
+		vertices = rd.vertex_buffer_create(geom.vertex_count*12,mesh.vertices.to_byte_array(),INPUT)
+		indices = rd.index_buffer_create(geom.index_count,RenderingDevice.INDEX_BUFFER_FORMAT_UINT32,mesh.indices.to_byte_array(),false,INPUT)
+		geom.vertex_buffer = vertices
+		geom.index_buffer = indices
+		blas = rd.blas_create([geom],RenderingDevice.ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT)
+		if not blas.is_valid() or rd.blas_build(blas)!=OK: return false
+		positions = rd.buffer_get_device_address(vertices)
+		triangles = rd.buffer_get_device_address(indices)
+		return true
+
+	func release(rd:RenderingDevice):
+		if blas.is_valid(): rd.free_rid(blas)
+		if vertices.is_valid(): rd.free_rid(vertices)
+		if indices.is_valid(): rd.free_rid(indices)
+
+var shapes = {}
+var tlas:RID
+var materials:RID
+var _capacity = 0
+var _instances:Array[RDAccelerationStructureInstance] = []
+var _data = PackedByteArray()
+var _colors = PackedColorArray()
+
+func _reserve(rd:RenderingDevice, count:int):
+	if count<=_capacity: return
+	if tlas.is_valid(): rd.free_rid(tlas)
+	if materials.is_valid(): rd.free_rid(materials)
+	_capacity = maxi(128,nearest_po2(count))
+	tlas = rd.tlas_create(_capacity,RenderingDevice.ACCELERATION_STRUCTURE_PREFER_FAST_BUILD_BIT)
+	materials = rd.storage_buffer_create(_capacity*STRIDE)
+	_data.resize(_capacity*STRIDE)
+	_colors.resize(_capacity)
+
+func update(rd:RenderingDevice, additions:Array, retired:Array, views:Array) -> bool:
+	for key in retired:
+		shapes[key].release(rd)
+		shapes.erase(key)
+	for mesh in additions:
+		var shape = Shape.new()
+		shapes[mesh.key] = shape
+		if not shape.build(rd,mesh): return false
+	var count = views.size()
+	if count==0: return true
+	_reserve(rd,count)
+	if not tlas.is_valid() or not materials.is_valid(): return false
+	var moved = _instances.size()!=count
+	var changed = false
+	if count<_instances.size(): _instances.resize(count)
+	for i in count:
+		var item = views[i]
+		var shape:Shape = shapes[item.key]
+		if i==_instances.size():
+			var fresh = RDAccelerationStructureInstance.new()
+			fresh.id = i
+			fresh.hit_sbt_range = INLINE_RANGE
+			_instances.append(fresh)
+		var ref = _instances[i]
+		if ref.blas!=shape.blas or ref.mask!=item.category:
+			ref.blas = shape.blas
+			ref.mask = item.category
+			_data.encode_u64(i*STRIDE,shape.positions)
+			_data.encode_u64(i*STRIDE+8,shape.triangles)
+			changed = true
+			moved = true
+		if ref.transform!=item.pose:
+			ref.transform = item.pose
+			moved = true
+		var color:Color = item.tint
+		color.a = item.category
+		if _colors[i]!=color:
+			_colors[i] = color
+			_data.encode_float(i*STRIDE+16,color.r)
+			_data.encode_float(i*STRIDE+20,color.g)
+			_data.encode_float(i*STRIDE+24,color.b)
+			_data.encode_float(i*STRIDE+28,color.a)
+			changed = true
+	if changed and rd.buffer_update(materials,0,count*STRIDE,_data)!=OK: return false
+	return not moved or rd.tlas_build(tlas,_instances)==OK
+
+func release(rd:RenderingDevice):
+	if tlas.is_valid(): rd.free_rid(tlas)
+	if materials.is_valid(): rd.free_rid(materials)
+	for shape in shapes.values(): shape.release(rd)

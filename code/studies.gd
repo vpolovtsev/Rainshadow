@@ -1,0 +1,840 @@
+extends Node3D
+# [FICTIONAL] Poses, appearance, damage and motion use authored game behavior.
+
+# The field catalogue has its own roster. Posing any number of subjects here
+# cannot place one in the player's match or change production or scouting.
+const Book = preload("res://code/book.gd")
+const Plate = preload("res://code/menu/plate.gd")
+const EarthStudy=preload("res://code/earth_study.gd")
+const SiteStudy=preload("res://code/site_study.gd")
+const RANGES = [8.3,8.3,18.7,22.,2.45,4.3,1.69,35.,36.,15.5]
+const TURNS = [8.6,8.6,8.6,8.6,31.,67.,8.6,142.,59.,8.6]
+const AIR_PACE = [0.,0.,0.,0.,8.5,19.5,8.2,57.,19.,0.]
+var game
+var model
+var stage
+var actor
+var panel = Plate.new("FIELD  /  MODEL STUDIES",688)
+var forces = []
+var roles = []
+var modes = []
+var categories=[]
+var steps=[]
+var focus_key
+var replay_key
+var help
+var portrait_key
+var member_key
+var member_index=-1
+var windscreen_key
+var lamp_key
+var lamp_view=0
+var lamp_side=0
+var lamp_clock=.0
+var action_key
+var windscreen=false
+var driver_view=0
+var seat_turn=Vector2.ZERO
+var seat_zoom=1.
+var pane_pose:Vector3
+var glass_hint
+var side=1.
+var squad_hint
+var site_mode=false
+var earth_mode=false
+var earth
+var site_index=2
+var next_wall
+var wall_help
+var wall_index=0
+var phase=0
+var site
+var preview_wear=0
+var wrecked=false
+var cabin=false
+var panel_index=-1
+var exterior:Vector3
+var nameplate
+var stats
+var ratings
+var pace_line
+var shell = 0
+var faction = 0
+var role = 0
+var playback = 2
+var stream = 0.
+var theta = 0.
+var zoom = 1.
+var rotating = false
+var clean = false
+var did_pose = false
+var provider
+var _start = Vector2.ZERO
+var _forward = Vector2.ZERO
+var _right = Vector2.ZERO
+var _reframe = true
+
+func setup(app):
+	game = app
+	_controls()
+	faction = app.cfg.faction
+	stage = game._libraries["match"].new()
+	stage.setup(app.sim.cfg)
+	game.company.visible = false
+	_change()
+
+func _controls():
+	var layer = CanvasLayer.new()
+	layer.layer = 7
+	add_child(layer)
+	layer.add_child(panel)
+	categories=panel.strip(Rect2(18,88,332,29),["Units","Structures","Terrain"],_section)
+	forces = panel.strip(Rect2(18,122,332,36),Book.FACTIONS,_force)
+	nameplate = panel.label(Rect2(18,164,332,35),"",25,Plate.PAPER)
+	stats = panel.label(Rect2(18,196,332,20),"",12,Plate.MINT,true)
+	ratings = panel.label(Rect2(18,215,332,20),"",12,Plate.SECONDARY,true)
+	pace_line = panel.label(Rect2(18,234,332,18),"",12,Plate.SECONDARY,true)
+	panel.rules.append(255)
+	for i in Book.UNITS.size():
+		var spec = Book.UNITS[i]
+		var cell = Rect2(18+(i%2)*168,265+floori(i/2.)*34,164,32)
+		var key = panel.key(cell,spec.name,_role.bind(i),Plate.CHOICE)
+		key.focus_mode = Control.FOCUS_NONE
+		roles.push_back(key)
+	steps=panel.strip(Rect2(18,445,332,35),SiteStudy.STEPS,_phase)
+	steps.append(panel.key(Rect2(186,401,66,32),"Windows",_phase.bind(5),Plate.CHOICE))
+	steps.append(panel.key(Rect2(254,401,52,32),"Room",_phase.bind(6),Plate.CHOICE))
+	steps.append(panel.key(Rect2(308,401,42,32),"Lift",_phase.bind(7),Plate.CHOICE))
+	steps.append(panel.key(Rect2(18,601,134,26),"Wall finish",_phase.bind(8),Plate.CHOICE,"K"))
+	wall_help=panel.label(Rect2(158,601,192,26),"",12,Plate.SECONDARY,true)
+	next_wall=panel.key(Rect2(158,601,192,26),"Next wall",_wall_cycle,Plate.BUTTON,"N")
+	replay_key=panel.key(Rect2(18,488,164,36),"Replay",_restart,Plate.BUTTON,"R")
+	focus_key=panel.key(Rect2(186,488,164,36),"Detail",_focus,Plate.BUTTON,"C")
+	earth=EarthStudy.new()
+	add_child(earth)
+	earth.controls(self)
+	panel.heading(545,"Playback","SPACE")
+	modes = panel.strip(Rect2(18,567,332,31),["Freeze","Half speed","Live"],_rate)
+	help=panel.label(Rect2(18,600,332,26),"",12,Plate.SECONDARY,true)
+	portrait_key=panel.key(Rect2(18,601,164,26),"Portrait",_focus,Plate.BUTTON,"C")
+	member_key=panel.key(Rect2(186,601,164,26),"Next member",_restart,Plate.BUTTON,"R")
+	windscreen_key=panel.key(Rect2(18,601,118,26),"Windscreen",_windscreen,Plate.BUTTON,"W")
+	lamp_key=panel.key(Rect2(140,601,99,26),"Lights",_lamp_view,Plate.BUTTON,"L")
+	action_key=panel.key(Rect2(243,601,107,26),"Damage",_glass_action,Plate.BUTTON,"D")
+	panel.rules.append(629)
+	panel.key(Rect2(18,639,332,36),"Deployment",_back,Plate.PRIMARY,"F4")
+	for k in panel.get_children(): k.focus_mode = Control.FOCUS_NONE
+	get_viewport().size_changed.connect(_resize)
+	_resize()
+
+func _choices():
+	earth.display(earth_mode)
+	for i in categories.size(): categories[i].set_choice(i==(2 if earth_mode else int(site_mode)))
+	for i in forces.size(): forces[i].set_choice(i==faction)
+	for i in roles.size():
+		roles[i].visible=not earth_mode and (not site_mode or i<Book.BUILDINGS.size())
+		if roles[i].visible:
+			var title=Book.BUILDINGS[i].name if site_mode else Book.UNITS[i].name
+			roles[i].caption="Anti-armor" if i==1 and not site_mode else title
+			roles[i].set_card(i,faction,site_mode)
+			roles[i].accessibility_name=title if site_mode else Book.title(i,faction)
+			roles[i].set_choice(i==(site_index if site_mode else role))
+	for i in steps.size():
+		steps[i].visible=site_mode and (i!=8 or site_index<4)
+		steps[i].set_choice(i==phase,(i==0 and site_index==0) or (i in [2,4] and site_index>4) or (i in [5,6,8] and site_index>3) or (i==7 and site_index not in [1,2,3]))
+	focus_key.visible=site_mode
+	replay_key.visible=site_mode
+	var faces=not (site_mode or earth_mode) and Book.CHASSIS[role]<2
+	portrait_key.visible=faces
+	member_key.visible=faces
+	_glass_controls()
+	var walls=site_mode and site_index<4
+	next_wall.visible=walls and phase==8
+	next_wall.disabled=phase!=8
+	wall_help.visible=walls and phase!=8
+	if walls:
+		help.visible=false
+		panel.fit_line(wall_help,"V Glass  U Room  D Damage" if site_index==0 else "V Glass  U Room  L Lift")
+	_rate(playback)
+	for widget in panel.get_children(): widget.focus_mode=Control.FOCUS_NONE
+
+func _site_title(entry):
+	panel.fit_line(nameplate, entry.name)
+	panel.fit_line(stats, ("%d CR  /  %d s  /  "%[entry.cost,entry.time] if site_index>0 else "STARTING SITE  /  ")+"%d HP"%entry.hp)
+	panel.fit_line(ratings, SiteStudy.PURPOSE[site_index].to_upper())
+	panel.fit_line(pace_line, "")
+	var keys="V Windows   U Room   D Damage   F3 Clean" if site_index<4 else "DRAG Orbit  WHEEL Zoom  TAB Terrain  F3 Clean"
+	if site_index in [1,2,3]: keys="V Windows   U Room   L Lift   D Damage   F3 Clean"
+	panel.fit_line(help,keys)
+
+func _unit_title(entry):
+	panel.fit_line(help, "DRAG Orbit  WHEEL Zoom  D Damage  F3 Clean" if Book.CHASSIS[role]>=2 else "DRAG Orbit  WHEEL Zoom  1–4 Force  F3 Clean")
+	panel.fit_line(nameplate, Book.title(role,faction))
+	panel.fit_line(ratings, Book.ratings(entry))
+	panel.fit_line(stats, "%d CR  /  %d s  /  %d HP  /  %s VIEW"%[entry.cost,entry.time,entry.hp,Book.points(entry.sight)])
+	panel.fit_line(pace_line, "ID +%d  MOVE %s  RANGE %s  CD %d"%[entry.contact,Book.points(entry.speed),Book.points(entry.reach),entry.cooldown])
+
+func _resize():
+	panel.reflow(get_viewport().get_visible_rect().size)
+	_reframe = true
+func _force(value):
+	faction = value
+	_change()
+func _role(value):
+	if site_mode:
+		site_index=value
+		wall_index=0
+		if phase in [2,4] and site_index>4: phase=1
+		if phase in [5,6,8] and site_index>3: phase=1
+		if phase==0 and site_index==0: phase=1
+		if phase==7 and site_index not in [1,2,3]: phase=1
+	else: role=value
+	_change()
+
+func _section(index):
+	if (2 if earth_mode else int(site_mode))==index: return
+	earth_mode=index==2
+	site_mode=index==1
+	_change()
+
+func _wall_cycle():
+	if not site_mode or phase!=8 or site_index>3: return
+	wall_index=(wall_index+1)%(SiteStudy.CIVIC.size()+1)
+	_change()
+
+func _phase(value):
+	if not site_mode or steps[value].disabled: return
+	phase=value
+	wall_index=0
+	_change()
+
+func _restart():
+	if earth_mode: earth.replay()
+	elif not site_mode and shell<2:
+		_member((member_index+1)%model.members.size())
+	elif lamp_view:
+		lamp_view=3-lamp_view
+		lamp_side=0
+		game.camera.cut()
+		_lamp_text()
+		_glass_controls()
+		_reframe=true
+	elif driver_view:
+		driver_view=driver_view%3+1
+		seat_turn=Vector2.ZERO
+		seat_zoom=1.
+		game.camera.cut()
+		_glass_controls()
+		_glass_text()
+		_reframe=true
+	elif windscreen:
+		side=-side
+		game.camera.cut()
+		_reframe=true
+	elif panel_index>=0:
+		_panel_view((panel_index+1)%preview_wear)
+	elif site_mode:
+		# Keep this framing on replay, including user orbit and magnification.
+		var detail=site.detail_camera
+		var pose=Vector3(theta,zoom,game.camera.elevation)
+		_change()
+		site.detail_camera=detail
+		focus_key.caption="Whole site" if detail else "Detail"
+		theta=pose.x
+		zoom=pose.y
+		game.camera.elevation=pose.z
+	elif wrecked:
+		model.scatter.replay(game.terrain)
+		game.atmos.wreck_preview(model,true)
+		_reframe=true
+
+# [FICTIONAL] Isolate one member of this same moving study section. Keep
+# updating everyone's animation behind the close view, including the map.
+func _member(value:int):
+	var cam=game.camera
+	if value<0:
+		theta=exterior.x
+		zoom=exterior.y
+		cam.elevation=exterior.z
+		cam.follow_min=1.66
+		portrait_key.caption="Portrait"
+		member_key.caption="Next member"
+		panel.fit_line(ratings,squad_hint)
+	else:
+		if member_index<0:
+			exterior=Vector3(theta,zoom,cam.elevation)
+			squad_hint=ratings.text
+			theta=.448
+			zoom=1.
+			cam.elevation=.037
+			cam.follow_min=.522
+		portrait_key.caption="Whole group"
+		member_key.caption="Next   %d / %d"%[value+1,model.members.size()]
+		panel.fit_line(ratings,"DRAG Orbit    WHEEL Zoom    F3 Clean")
+	member_index=value
+	model.isolate(value)
+	_reframe=true
+
+# [FICTIONAL] Each lens follows the cab on its moving carriage, including
+# when freeze is selected. Swapping panes never changes the unit or time.
+func _glass_controls():
+	var front=not (site_mode or earth_mode or wrecked) and Book.CHASSIS[role]==9
+	windscreen_key.visible=front
+	lamp_key.visible=front
+	action_key.visible=front
+	windscreen_key.caption="Whole" if windscreen else "Windscreen"
+	lamp_key.caption="Whole" if lamp_view else "Lights"
+	action_key.caption=["Pane" if windscreen else "Damage","Rear","Front"][lamp_view]
+	if driver_view: action_key.caption=["Angle","Inside","Front"][driver_view-1]
+	action_key.hint="R" if (windscreen or lamp_view) else "D"
+	help.visible=not (front or portrait_key.visible)
+
+func _glass_action():
+	if windscreen or lamp_view: _restart()
+	else: _wear()
+
+# [FICTIONAL] A separate circuit for light inspection. Both ends use
+# the sprung body, including when the user changes magnification on pause.
+func _lamp_view():
+	if site_mode or earth_mode or wrecked or shell!=9: return
+	if panel_index>=0: _panel_view(-1)
+	if windscreen: _windscreen()
+	var cam=game.camera
+	if lamp_view==0:
+		exterior=Vector3(theta,zoom,cam.elevation)
+		glass_hint=pace_line.text
+		lamp_view=1
+		lamp_side=0
+		lamp_clock=.0
+		theta=.0
+		zoom=1.
+		cam.elevation=.139
+		cam.follow_min=.741
+		_lamp_text()
+	else:
+		lamp_view=0
+		theta=exterior.x
+		zoom=exterior.y
+		cam.elevation=exterior.z
+		cam.follow_min=1.66
+		if preview_wear>0: _condition_line()
+		else: panel.fit_line(pace_line,glass_hint)
+	cam.cut()
+	_glass_controls()
+	_reframe=true
+
+func _lamp_text():
+	var end="HEADLIGHTS" if lamp_view==1 else "REAR LIGHTS"
+	var hint="D  Damage" if preview_wear==0 else "D  %d/4"%preview_wear
+	panel.fit_line(pace_line,end+"    WHEEL  Zoom    "+hint+"    F3 Clean")
+
+func _lamp_mark():
+	var pair=model.lamps.front if lamp_view==1 else model.lamps.rear
+	var center:Vector3=(pair[0]+pair[1])*.5
+	# A single aperture occupies the close view. Keeping the anchor on
+	# the wheel side of the optical axis avoids zooming into a blank grille.
+	center=center.lerp(pair[lamp_side],1.-smoothstep(.26,.88,zoom))
+	return model.body.to_global(center)
+
+func _lamp_strike():
+	var glass=model.lamps
+	var k=0 if lamp_view==1 else 2
+	# Show the other corner on a second press at the same end.
+	if glass.intact[k+lamp_side]<.1 and glass.intact[k+1-lamp_side]>.15:
+		lamp_side=1-lamp_side
+		game.camera.cut()
+	var pair=glass.front if lamp_view==1 else glass.rear
+	var p:Vector3=pair[lamp_side]
+	return Vector4(p.x,p.y,p.z,.427)
+
+static func _lamp_pace(t:float,speed:float) -> float:
+	var phase_s=fposmod(t,7.24)
+	var roll=1.-smoothstep(1.73,2.92,phase_s)+smoothstep(5.84,7.24,phase_s)
+	var reverse=smoothstep(3.64,4.14,phase_s)*(1.-smoothstep(4.95,5.5,phase_s))
+	return speed*roll-minf(2.31,speed*.53)*reverse
+
+func _windscreen():
+	if site_mode or earth_mode or wrecked or shell!=9: return
+	if panel_index>=0: _panel_view(-1)
+	if lamp_view: _lamp_view()
+	var cam=game.camera
+	windscreen=not windscreen
+	driver_view=0
+	if windscreen:
+		exterior=Vector3(theta,zoom,cam.elevation)
+		glass_hint=pace_line.text
+		side=-1.
+		theta=.0
+		zoom=1.
+		cam.elevation=.174
+		cam.follow_min=.701
+		_glass_text()
+	else:
+		theta=exterior.x
+		zoom=exterior.y
+		cam.elevation=exterior.z
+		cam.follow_min=1.66
+		if preview_wear>0: _condition_line()
+		else: panel.fit_line(pace_line,glass_hint)
+	cam.cut()
+	_glass_controls()
+	_reframe=true
+
+func _driver_lens():
+	if not windscreen or not model.driver: return
+	var cam=game.camera
+	if driver_view:
+		driver_view=0
+		theta=pane_pose.x
+		zoom=pane_pose.y
+		cam.elevation=pane_pose.z
+		cam.follow_min=.701
+	else:
+		pane_pose=Vector3(theta,zoom,cam.elevation)
+		driver_view=1
+		theta=.0
+		zoom=1.
+		cam.elevation=.041
+		cam.follow_min=1.231
+	_glass_text()
+	_glass_controls()
+	cam.cut()
+	_reframe=true
+
+# [FICTIONAL] Limit this orbit to the space between the two seats.
+# One vehicle has a centre divider, so its eye stays on the left.
+func _inside_view(cam):
+	var lens=model.driver.passenger(seat_turn,seat_zoom,clean)
+	cam.mounted(model.body.global_transform,lens.eye,lens.at,lens.width)
+
+func _driver_angle():
+	if driver_view==1: return PI+.149
+	# The narrow side cladding of the second body blocks a full profile.
+	if model.seat.donor==91: return PI+.418
+	return -PI*.5-.038
+
+func _glass_text():
+	if driver_view:
+		var label=["DRIVER    R  Angle","DRIVER    R  Inside","CAB    R  Front"][driver_view-1]
+		panel.fit_line(pace_line,label+"    C  Glass    F3  Clean")
+		return
+	var climate=Book.weather(game.sim.cfg)
+	var day=Book.WEATHER[climate].to_upper()
+	if climate==2 and model.wipers:
+		day+="   /   PARKED" if actor.hp<=.22*actor.max_hp else "   /   WIPERS"
+	panel.fit_line(pace_line,day+("   C  Driver" if not preview_wear else "   C  Mark")+"   D  Damage   F3 Clean")
+
+func _glass_mark():
+	if driver_view and model.driver:
+		return model.body.to_global(model.driver.eye_point()-Vector3.UP*.041)
+	var p=model.front_glass
+	return model.body.to_global(Vector3(p.x*side,p.y,p.z))
+
+func _focus():
+	if earth_mode:
+		earth.angle((earth.lens+1)%(4 if earth.fourth_view() else 3))
+		return
+	if not site_mode and shell<2:
+		_member(0 if member_index<0 else -1)
+		return
+	if windscreen and (driver_view or preview_wear==0):
+		_driver_lens()
+		return
+	if not site_mode and not wrecked and preview_wear>0 and not actor.air:
+		if windscreen: _windscreen()
+		if lamp_view: _lamp_view()
+		_panel_view(preview_wear-1 if panel_index<0 else -1)
+		return
+	if wrecked and model.salvage.has_meta(&"interior"):
+		cabin=not cabin
+		if cabin:
+			exterior=Vector3(theta,zoom,game.camera.elevation)
+			theta=0.
+			zoom=1.
+			game.camera.elevation=.114
+		else:
+			theta=exterior.x
+			zoom=exterior.y
+			game.camera.elevation=exterior.z
+		_wreck_keys()
+		_reframe=true
+		return
+	if not site or not site.can_focus(): return
+	site.detail_camera=not site.detail_camera
+	focus_key.caption="Whole site" if site.detail_camera else "Detail"
+	if site.detail_camera:
+		exterior=Vector3(theta,zoom,game.camera.elevation)
+		zoom=1.
+		theta=.30 if site.phase==3 else 0.
+		game.camera.elevation=.097 if site.phase==3 else .18
+		if site.phase==7:
+			theta=.806
+			game.camera.elevation=.176
+		if site.phase==6:
+			theta=.414 if site_index<2 else 1.958
+			game.camera.elevation=.047
+		if site.phase==8:
+			theta=.317
+			game.camera.elevation=.076
+		if site.phase==5:
+			theta=.275 if site_index<2 else 1.77
+			game.camera.elevation=.088
+	else:
+		theta=exterior.x
+		zoom=exterior.y
+		game.camera.elevation=exterior.z
+	_reframe=true
+
+# [FICTIONAL] Anchor the lens at a persistent visual mark, not at a fixed
+# offset from the vehicle origin. Suspension, cornering and yaw all carry it.
+func _panel_view(index:int):
+	if panel_index<0 and index>=0:
+		exterior=Vector3(theta,zoom,game.camera.elevation)
+	if index<0:
+		theta=exterior.x
+		zoom=exterior.y
+		game.camera.elevation=exterior.z
+	elif panel_index<0:
+		theta=0.
+		zoom=1.
+		game.camera.elevation=.102
+	panel_index=index
+	game.camera.cut()
+	_condition_line()
+	_reframe=true
+
+func _condition_line():
+	if panel_index>=0:
+		var cycle="    R  CYCLE" if preview_wear>1 else ""
+		panel.fit_line(pace_line,"MARK  %d/%d    C  OUT%s    D  NEXT"%[panel_index+1,preview_wear,cycle])
+		return
+	var close="    C  CLOSE" if not actor.air else ""
+	panel.fit_line(pace_line,"DAMAGE  %d%%%s    D  NEXT"%[roundi(100.-actor.hp/actor.max_hp*100.),close])
+
+func _wreck_keys():
+	var hint="WRECK   /   R  REPLAY"
+	if model.salvage.has_meta(&"interior"): hint+="   C  OUT" if cabin else "   C  CAB"
+	panel.fit_line(pace_line,hint+"   D  RESET")
+
+func _wear():
+	if earth_mode:
+		earth.advance()
+		return
+	if site_mode:
+		_phase(3)
+		return
+	if shell<2: return
+	if windscreen and preview_wear==3: _windscreen()
+	if lamp_view and preview_wear==3: _lamp_view()
+	preview_wear+=1
+	if preview_wear>(3 if actor.air else 4):
+		var angle=exterior.x if cabin else theta
+		var scale_before=exterior.y if cabin else zoom
+		_change()
+		theta=angle
+		zoom=scale_before
+		return
+	actor.strikes=preview_wear
+	actor.hp=actor.max_hp*game.company.damage.PREVIEW_HEALTH[preview_wear]
+	wrecked=preview_wear==4
+	if wrecked:
+		if panel_index>=0: _panel_view(-1)
+		game.company.damage.wreck(model,actor)
+		model.rest_on(game.terrain)
+		if playback==0: model.fall(10.)
+		game.atmos.wreck_preview(model,playback!=0)
+		actor.vel=Vector2.ZERO
+	elif lamp_view: game.company.damage.apply(model,actor,false,_lamp_strike())
+	else: game.company.damage.apply(model,actor)
+	if wrecked:
+		_glass_controls()
+		_wreck_keys()
+	elif windscreen: _glass_text()
+	elif lamp_view: _lamp_text()
+	elif panel_index>=0: _panel_view(preview_wear-1)
+	else: _condition_line()
+	_reframe=true
+func _rate(value):
+	playback = value
+	for i in modes.size(): modes[i].set_choice(i==value)
+func _back(): game.action("close")
+
+func _change():
+	earth.release()
+	if site:
+		site.hide()
+		site.queue_free()
+		site=null
+	elif model:
+		model.hide()
+		model.queue_free()
+		stage.entities.erase(actor.id)
+	model=null
+	actor=null
+	preview_wear=0
+	member_index=-1
+	portrait_key.caption="Portrait"
+	member_key.caption="Next member"
+	wrecked=false
+	windscreen=false
+	driver_view=0
+	lamp_view=0
+	lamp_clock=.0
+	cabin=false
+	panel_index=-1
+	stream = 0.
+	theta = 0.
+	zoom = 1.
+	did_pose = false
+	_reframe=true
+	_choices()
+	if earth_mode:
+		earth.start()
+		return
+	if site_mode:
+		_site_setup()
+		return
+	var facing = stage.home_yaw
+	var front = -stage.starts[0].normalized()
+	var right = Vector2(-front.y,front.x)
+	_forward = front
+	_right = right
+	_start = stage.starts[0]+front*25.-right*1.68
+	if role == 7:
+		_start += front*98. - right*72.
+	elif role == 8 or role == 5:
+		_start += front*41. - right*24.
+	stage.players[0].faction = faction
+	actor = stage.create(stage.players[0],role,false,_start,facing)
+	if actor.air:
+		# The catalogue shows a physical fly-past, not the map's compressed
+		# travel scale. Only the private study actor uses this presentation pace.
+		actor.pace = AIR_PACE[role]
+	shell = actor.kind
+	provider = game._artists[shell]
+	model = provider.spawn(actor)
+	add_child(model)
+	if role==10: model.members[0].sync_performance(fposmod(4.31-game._elapsed,6.4))
+	game.atmos.present(stage,{actor.id:model})
+	_unit_title(actor.spec)
+	var cam = game.camera
+	cam.setup(game.terrain,stage,false)
+	cam.bearing = facing+2.43
+	cam.elevation = [.096,.096,.113,.123,.119,.166,.139,.156,.069,.134][shell]
+	cam.follows = true
+	cam.range_m = _framing_range()
+	game.cue("ui")
+
+func _site_setup():
+	site=SiteStudy.new()
+	site.wall_index=wall_index
+	add_child(site)
+	site.setup(game,site_index,phase,faction,stage.starts[0],stage.home_yaw)
+	model=site.piece
+	actor=site.subject
+	shell=actor.kind
+	game.atmos.present(stage,{})
+	focus_key.caption="Detail"
+	focus_key.set_choice(false,not site.can_focus())
+	focus_key.focus_mode=Control.FOCUS_NONE
+	_site_title(actor.spec)
+	if phase==8:
+		panel.fit_line(nameplate,site.wall_title)
+		panel.fit_line(stats,"WALL FINISH    /    %02d OF 18"%(wall_index+1))
+		panel.fit_line(ratings,"K  Start    N  Next wall    R  Replay    F3  Clean")
+	var cam=game.camera
+	cam.setup(game.terrain,stage,false)
+	cam.bearing=actor.yaw+2.64
+	cam.elevation=.39 if site_index<5 else .53
+	cam.follows=true
+	if phase in [5,6,7,8]: _focus()
+	cam.range_m=site.frame_range()
+	game.cue("ui")
+
+func _site_view(dt,real_dt):
+	var cam=game.camera
+	var motion=game.gfx.motion and playback>0
+	site.pose(game,stream,dt,game._elapsed+dt)
+	var range_m=site.frame_range()*zoom
+	did_pose=true
+	if pace_line.text!=site.status: panel.fit_line(pace_line, site.status)
+	var mark=site.mark()
+	cam.range_m=range_m
+	cam.bearing=actor.yaw+2.64+theta+.821*site.handoff_view()
+	if phase==8: cam.bearing=actor.yaw+site.wall_angle+theta+(.0 if site.detail_camera else .47)
+	var offset=0. if clean else cam.next_range(real_dt,motion)*.105
+	var aim=Vector2(mark.x,mark.z)-Vector2(cos(cam.bearing),-sin(cam.bearing))*offset
+	cam.frame_at(aim,mark.y-game.terrain.height(aim),false)
+	cam.view(real_dt,false,motion,false,game.gfx.quality)
+
+func _framing_range():
+	if driver_view: return 2.263
+	if windscreen: return 2.043
+	if lamp_view: return 5.02
+	if member_index>=0: return .942
+	if panel_index>=0: return 3.48
+	if cabin: return 5.6
+	return RANGES[shell]*1.26 if role in [14,15] or (role==13 and faction>1) else RANGES[shell]
+
+# A stretch of road and two headland turns. The group can travel straight
+# without driving sideways, reversing abruptly or resetting on a loop.
+func _circuit(distance_m:float,pace:float):
+	var radius = TURNS[shell]
+	var run = 0. if actor.air and role != 6 else 15.4
+	var leg = run + PI*radius
+	var arc = fposmod(distance_m,2.*leg)
+	var away = arc < leg
+	var t = arc if away else arc - leg
+	var bend = maxf(0.,(t-run)/radius)
+	var along = minf(t,run)+radius*sin(bend)
+	var cross = radius*(1.-cos(bend))
+	if not away:
+		along = run-along
+		cross = 2.*radius-cross
+		bend += PI
+	actor.pos = _start + _forward*along + _right*cross
+	actor.vel = (_forward*cos(bend)+_right*sin(bend))*pace
+	actor.yaw = stage.home_yaw - bend
+	actor.travel = distance_m
+
+func update_view(real_dt:float):
+	var dt = real_dt * [0.,.5,1.][playback]
+	if playback == 0 and did_pose and not _reframe: return
+	_reframe = false
+	stream += dt
+	if earth_mode:
+		earth.view(dt,real_dt)
+		did_pose=true
+		return
+	if site_mode:
+		_site_view(dt,real_dt)
+		return
+	var pace=provider.study_pace(stream,actor.pace) if role==10 else actor.pace
+	if lamp_view:
+		lamp_clock+=dt
+		pace=_lamp_pace(lamp_clock,pace)
+	if not wrecked and (dt>0. or not did_pose): _circuit(actor.travel+pace*dt,pace)
+	elif wrecked: model.fall(dt)
+	var lift = game.company.ALTITUDE[shell]
+	model.position = Vector3(actor.pos.x,game.terrain.height(actor.pos)+lift,actor.pos.y)
+	model.rotation.y = actor.yaw
+	var cam = game.camera
+	cam.range_m = maxf(cam.follow_min,zoom*_framing_range())
+	var motion = game.gfx.motion and playback>0
+	var range_m = cam.next_range(real_dt,motion)
+	if (dt>0. or not did_pose) and not wrecked:
+		# The route restarts on a new subject; the shared wind, expression
+		# and breathing clock keeps its phase and freezes with playback.
+		var clock = game._elapsed+dt if shell<2 else stream
+		var support=game.company.footing if shell<2 else game.terrain
+		provider.pose(model,actor,support,dt,clock,range_m)
+		did_pose = true
+	if driver_view==3 and model.driver:
+		_inside_view(cam)
+		return
+	var mark = model.position + Vector3.UP*game.company.INSPECT[shell]
+	if actor.air:
+		# Track the sprung body rather than the route beneath it. A few
+		# centimetres of heave are prominent at macro viewing distances.
+		mark = model.get_child(0).global_position
+		if role == 8: mark.y += .48
+	if member_index>=0:
+		mark=model.members[member_index].eye_line()-Vector3.UP*.019
+	elif shell < 2:
+		for person in model.get_children():
+			if person.has_meta("member"):
+				# Keep the neckline in frame as the lens moves from the whole
+				# group to a portrait. Don't lock the camera to each head bob.
+				var close = 1.-smoothstep(2.1,5.6,range_m)
+				mark = person.global_position+Vector3.UP*lerpf(1.08,1.57*person.height_scale,close)
+				break
+	cam.bearing = actor.yaw + (2.05 if role == 8 else 2.43) + theta
+	if member_index>=0:
+		cam.bearing=model.members[member_index].heading+2.43+theta
+	elif panel_index>=0:
+		var v:Vector4=model.get_meta(&"surface_wear").marks[panel_index]
+		mark=model.body.to_global(Vector3(v.x,v.y,v.z))
+		var panel_side=1. if v.x>=0. else -1.
+		cam.bearing=actor.yaw+panel_side*(PI*.5-.19*clampf(v.z,-1.5,1.5))+theta
+	elif lamp_view:
+		mark=_lamp_mark()
+		var bias=.217 if lamp_side==0 else -.217
+		cam.bearing=actor.yaw+(PI+bias if lamp_view==1 else -bias)+theta
+	elif windscreen:
+		mark=_glass_mark()
+		cam.bearing=actor.yaw+(_driver_angle() if driver_view else PI-.244*side)+theta
+	elif cabin:
+		mark=model.body.to_global(model.salvage.get_meta(&"interior").get_meta(&"focus"))
+		cam.bearing=actor.yaw+1.93+theta
+	var framing = 0. if clean else range_m * .105
+	var aim = Vector2(mark.x,mark.z)-Vector2(cos(cam.bearing),-sin(cam.bearing))*framing
+	cam.frame_at(aim,mark.y-game.terrain.height(aim),false)
+	cam.view(real_dt,false,motion,false,game.gfx.quality)
+
+func _unhandled_input(event):
+	if game.mode!="study": return
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_F4,KEY_ESCAPE: _back()
+			KEY_F3:
+				clean = not clean
+				panel.visible = not clean
+				_reframe = true
+			KEY_SPACE: _rate(2 if playback==0 else 0)
+			KEY_TAB: _section(0 if earth_mode else (2 if site_mode else 1))
+			KEY_T: _section(2)
+			KEY_L:
+				if site_mode: _phase(7)
+				elif not earth_mode: _lamp_view()
+			KEY_V,KEY_U:
+				if site_mode: _phase(5 if event.keycode==KEY_V else 6)
+				else: return
+			KEY_K: _phase(8)
+			KEY_N: _wall_cycle()
+			KEY_W: _windscreen()
+			KEY_D: _wear()
+			KEY_R: _restart()
+			KEY_C: _focus()
+			KEY_LEFT,KEY_RIGHT:
+				if earth_mode:
+					earth.select(posmod(earth.profile+(-1 if event.keycode==KEY_LEFT else 1),16))
+					get_viewport().set_input_as_handled()
+					return
+				var count=Book.BUILDINGS.size() if site_mode else Book.UNITS.size()
+				var current=site_index if site_mode else role
+				_role(posmod(current+(-1 if event.keycode==KEY_LEFT else 1),count))
+			KEY_1,KEY_2,KEY_3,KEY_4: _force(event.keycode-KEY_1)
+			_: return
+	elif event is InputEventMouseButton:
+		if event.button_index==MOUSE_BUTTON_LEFT: rotating = event.pressed
+		elif event.pressed:
+			_reframe = true
+			if driver_view==3:
+				if event.button_index==MOUSE_BUTTON_WHEEL_UP: seat_zoom=maxf(.704,seat_zoom*.86)
+				if event.button_index==MOUSE_BUTTON_WHEEL_DOWN: seat_zoom=minf(1.38,seat_zoom/.86)
+				get_viewport().set_input_as_handled()
+				return
+			if event.button_index==MOUSE_BUTTON_WHEEL_UP:
+				if earth_mode:
+					zoom=maxf((1.66 if earth.lens==3 else 2.1)/earth.frame_range(),zoom*.86)
+				elif site_mode:
+					var minimum=1. if site.detail_camera else (site.span.length()*.51)
+					zoom=maxf(maxf(1.66,minimum)/site.frame_range(),zoom*.86)
+				else:
+					var minimum=.134 if lamp_view else (.20 if shell<2 else .30)
+					zoom = maxf(maxf(minimum,game.camera.follow_min/_framing_range()),zoom*.86)
+			if event.button_index==MOUSE_BUTTON_WHEEL_DOWN: zoom = minf(2.4,zoom/.86)
+	elif event is InputEventMouseMotion and rotating:
+		rotating = event.button_mask & MOUSE_BUTTON_MASK_LEFT != 0
+		if rotating:
+			_reframe = true
+			if driver_view==3:
+				var lim=Vector2(.071,.069)
+				seat_turn=(seat_turn+event.relative*Vector2(-.004,.004)).clamp(-lim,lim)
+				get_viewport().set_input_as_handled()
+				return
+			theta -= event.relative.x*.007
+			var floor_angle = -.28 if (actor and actor.air) or member_index>=0 else .03
+			game.camera.elevation = clampf(game.camera.elevation+event.relative.y*.004,floor_angle,1.48)
+	else: return
+	get_viewport().set_input_as_handled()

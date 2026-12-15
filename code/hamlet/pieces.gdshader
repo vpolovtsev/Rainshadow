@@ -1,0 +1,87 @@
+shader_type spatial;
+// [FICTIONAL] Short-lived, independently turning panels. Sample one rigid
+// transform per fragment from the same authored motion used by the studio.
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+
+#include "res://code/hamlet/glass.gdshaderinc"
+global uniform float field_time;
+global uniform float wetness;
+uniform sampler2DArray pigments : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D movement : filter_linear, repeat_disable;
+instance uniform float released=0.;
+instance uniform int part=0;
+instance uniform float completion=1.;
+instance uniform float opening=-1.;
+instance uniform float entry=0.;
+instance uniform vec2 pivot=vec2(0.);
+instance uniform vec4 banner : source_color = vec4(.3,.39,.45,1.);
+instance uniform float burned=.33;
+instance uniform float variant=0.;
+varying flat float layer;
+varying flat int group;
+varying vec3 finish;
+varying float grime;
+
+vec3 spin(vec4 q,vec3 p){
+	return p+2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);
+}
+
+void vertex(){
+	sash=floor(CUSTOM1*255.+.5);
+	address=glass_address(MODEL_MATRIX[3].xz);
+	layer=mod(UV2.x,16.);
+	group=int(UV2.y+.5);
+	bool front=UV2.x>=16.||group==12;
+	bool omit=(part==1&&!front)||(part==2&&front)||completion+.002<COLOR.a;
+	// Exposed core and broken rafters exist only on a previously opened shell.
+	if(group==26&&part!=2) omit=true;
+	if(group==7&&(completion<.126||completion>=.947)) omit=true;
+	finish=COLOR.rgb*COLOR.rgb;
+	if(group==4||group==12) finish*=banner.rgb;
+	if(group==3&&VERTEX.y<.44){
+		float slide=.16+.77*max(smoothstep(.18,.98,opening),entry);
+		VERTEX.y+=3.35*slide;
+		if(layer==10.) UV.y-=1.675*slide;
+	}
+	if(group==9||group==10){
+		float angle=max(smoothstep(.65,.96,opening)*1.22,entry*1.48);
+		mat2 rot=mat2(vec2(cos(angle),-sin(angle)),vec2(sin(angle),cos(angle)));
+		VERTEX.xz=pivot+rot*(VERTEX.xz-pivot);
+		NORMAL.xz=rot*NORMAL.xz;
+	}
+	float elapsed=clamp(field_time-released,0.,1.6);
+	// Columns are 50 Hz samples. Each adjacent pair of rows contains
+	// rotation and offset for one height and one of its 32 motion variants.
+	float row=CUSTOM0.w;
+	float level=floor(row/32.);
+	row=level*32.+mod(row+variant,32.);
+	vec2 base=vec2((50.*elapsed+.5)/81.,(2.*row+.5)/1024.);
+	vec4 q=normalize(textureLod(movement,base,0.));
+	vec4 travel=textureLod(movement,base+vec2(0.,1./1024.),0.);
+	VERTEX=CUSTOM0.xyz+travel.xyz+spin(q,VERTEX-CUSTOM0.xyz);
+	NORMAL=spin(q,NORMAL);
+	grime=clamp(.17+burned*.48+elapsed*.26+.16*fract(row*.618),.0,.92);
+	if(omit||travel.w<=.001) VERTEX=vec3(0.);
+}
+
+void fragment(){
+	vec3 base=texture(pigments,vec3(UV,layer)).rgb*finish;
+	bool pane=group==1||group==6||group==10||group==15||group==16;
+	vec2 du=dFdx(UV), dv=dFdy(UV);
+	if(pane) {
+		base=vec3(.073,.107,.138);
+		if(sash.x>.5 && layer==12.) {
+			vec4 loss=broken_glass(fract(UV*vec2(4.,2.)),du,dv,burned,sash,address);
+			if(loss.x>.52) discard;
+			base*=1.-.89*loss.y;
+			EMISSION=vec3(.69,.86,1.)*loss.z*.37;
+		}
+	}
+	if(!FRONT_FACING){
+		NORMAL=-NORMAL;
+		base*=vec3(.58,.53,.46);
+	}
+	ALBEDO=base*mix(vec3(.976),vec3(.229,.202,.174),grime)*(1.-.19*wetness);
+	ROUGHNESS=clamp((pane?.218:.74)+.174*grime-.29*wetness,.16,.98);
+	METALLIC=(layer==3.||layer==5.||layer==10.) ? .19 : .018;
+}

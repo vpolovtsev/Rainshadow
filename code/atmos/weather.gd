@@ -1,0 +1,410 @@
+extends Node3D
+# [FICTIONAL] Audio and visual effects use authored game timing and response curves.
+
+const CLOUD = preload("res://code/atmos/cloud.gdshader")
+const DEPOSIT = preload("res://code/atmos/deposit.gdshader")
+const FALL = preload("res://code/atmos/precipitation.gdshader")
+const Ruts=preload("res://code/terrain/ruts.gd")
+const N_DROP = [7600, 15200, 24600]
+const DUST = 0
+const SMOKE = 1
+const CINDER = 2
+const SPRAY = 3
+const FLAME = 4
+const FLASH = 5
+var glows = []
+const SOIL = ["b19a7d", "968472", "aaa29a", "c9a078", "b1afa7"]
+var sim
+var terrain
+var climate: int
+var quality = 1
+var rng = RandomNumberGenerator.new()
+var drops: MultiMeshInstance3D
+var ejecta=preload("res://code/atmos/spray.gd").new()
+var billows=preload("res://code/atmos/billows.gd").new()
+var particles: Batch
+var chips
+var trails: Batch
+var prints: Batch
+var scars: Batch
+var squalls = []
+var previous = {}
+var press = preload("res://code/growth/press.gd").new()
+var splash_left = 0.
+var sweep = 0
+# Match field_time, including the animated briefing before sim.time starts.
+var now = 0.
+var last_scan = -1.
+var next_sort = 0.
+var next_sweep = 0.
+var eye = Vector3.ZERO
+
+# Fixed-capacity ring; the shader integrates from the birth state. The renderer
+# gets one draw per active family, not a node, tween or timer per flake or boot.
+class Batch:
+	var mesh = MultiMesh.new()
+	var node = MultiMeshInstance3D.new()
+	var cursor = 0
+	var contacts={}
+	var expires = 0.0
+
+	func _init(parent, capacity, geometry, material, colored=false):
+		mesh.transform_format = MultiMesh.TRANSFORM_3D
+		mesh.use_custom_data = true
+		mesh.use_colors = colored
+		mesh.mesh = geometry
+		mesh.instance_count = capacity
+		mesh.visible_instance_count = 0
+		mesh.custom_aabb = AABB(Vector3(-760., -65., -760.), Vector3(1520., 210., 1520.))
+		node.multimesh = mesh
+		node.material_override = material
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(node)
+
+	func add(xform, data, tint=Color.WHITE):
+		mesh.set_instance_transform(cursor, xform)
+		mesh.set_instance_custom_data(cursor, data)
+		if mesh.use_colors: mesh.set_instance_color(cursor, tint)
+		if cursor >= mesh.visible_instance_count: mesh.visible_instance_count = cursor + 1
+		cursor = (cursor + 1) % mesh.instance_count
+		expires = maxf(expires, data.r + 1. / data.g)
+
+	func retire(t):
+		if mesh.visible_instance_count > 0 and t > expires:
+			cursor = 0
+			mesh.visible_instance_count = 0
+			contacts.clear()
+
+	func erase(at:Vector2,radius:float,span:Vector2,yaw:float):
+		for i in contacts.keys():
+			var delta=contacts[i]-at
+			if radius>0.:
+				if delta.length_squared()>radius*radius: continue
+			else:
+				var q=delta.rotated(yaw).abs()-span*.5
+				if maxf(q.x,q.y)>0.: continue
+			mesh.set_instance_custom_data(i,Color(0.,1.,0.,0.))
+			contacts.erase(i)
+
+func setup(game, field, weather):
+	sim = game
+	terrain = field
+	climate = weather
+	terrain.contact_erased.connect(_discard)
+	rng.seed = sim.cfg.seed + 6257
+	add_child(ejecta)
+	billows.bind(self,field,weather)
+	var quad = QuadMesh.new()
+	var cloud = ShaderMaterial.new()
+	cloud.shader = CLOUD
+	cloud.set_shader_parameter("sheet", preload("res://code/atmos/density.png"))
+	cloud.set_shader_parameter("earth", Color(SOIL[sim.cfg.region]))
+	cloud.set_shader_parameter("snowy", climate == 3)
+	cloud.render_priority = 1
+	particles = Batch.new(self, 1024, quad, cloud, true)
+	var film = ShaderMaterial.new()
+	film.shader = DEPOSIT
+	film.set_shader_parameter("sheet", preload("res://code/atmos/marks.png"))
+	film.render_priority = -2
+	var box = BoxMesh.new()
+	trails = Batch.new(self, 2048, box, film)
+	prints = Batch.new(self, 1024, box, Ruts.Sole.material())
+	scars = Batch.new(self, 128, box, film)
+	if climate == 2 or climate == 3:
+		var material = ShaderMaterial.new()
+		material.shader = FALL
+		material.set_shader_parameter("snow", climate == 3)
+		material.render_priority = 2
+		var mm = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = quad
+		mm.instance_count = N_DROP.back()
+		# Positions are computed from the world lattice and current camera in
+		# the shader. Initialize all transforms with one packed upload.
+		var data = PackedFloat32Array()
+		data.resize(mm.instance_count * 12)
+		for j in mm.instance_count:
+			data[12 * j] = 1.
+			data[12 * j + 5] = 1.
+			data[12 * j + 10] = 1.
+		mm.buffer = data
+		mm.custom_aabb = AABB(Vector3.ONE * -28., Vector3.ONE * 56.)
+		drops = MultiMeshInstance3D.new()
+		drops.multimesh = mm
+		drops.material_override = material
+		drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(drops)
+		level(quality)
+
+func level(tier):
+	quality = tier
+	billows.level(tier)
+	if drops:
+		drops.multimesh.visible_instance_count = N_DROP[tier]
+		drops.material_override.set_shader_parameter("density_gain", [1.39, 1.0, .79][tier])
+
+func _puff(kind, p, velocity, width, life, opacity):
+	var xform = Transform3D(Basis.from_scale(Vector3.ONE * width), p)
+	var data = Color(now, 1.0 / life, kind + rng.randf() * .999, opacity)
+	particles.add(xform, data, Color(velocity.x / 24. + .5, velocity.y / 24. + .5, velocity.z / 24. + .5))
+
+func _discard(at:Vector2,radius:float,span:Vector2,yaw:float):
+	trails.erase(at,radius,span,yaw)
+	prints.erase(at,radius,span,yaw)
+
+func _stamp(batch, center, yaw, size, tile, life, opacity):
+	if batch==prints or batch==trails:
+		batch.contacts[batch.cursor]=Vector2(center.x,center.z)
+	var basis = Basis(Vector3.UP, yaw).scaled_local(size)
+	batch.add(Transform3D(basis, center), Color(now, 1. / life, tile, opacity))
+
+func _ground(p):
+	return Vector3(p.x, terrain.height(p), p.y)
+
+func _wake(e, origin, state, pose):
+	var tracked=pose.belts!=null
+	var side=pose.global_basis.x*pose.half_width
+	# An idle vehicle still bends the stems between its actual axles.
+	if press.active and now>=state.next and eye.distance_squared_to(origin)<42.*42.:
+		var nose=origin+pose.global_basis.z*pose.front_station
+		var tail=origin+pose.global_basis.z*pose.back_station
+		var a=Vector2(nose.x,nose.z)
+		var b=Vector2(tail.x,tail.z)
+		var width=Vector2(side.x,side.z)
+		press.wheel(b+width,a+width,not tracked)
+		press.wheel(b-width,a-width,not tracked)
+		state.next=now+.42
+	var distance=eye.distance_to(origin)
+	var nearby=quality>0 and distance<94.
+	# Short strokes appear as the wheel rolls away. Keep temporary decals,
+	# airborne dust and grass swaths spaced at their own regular interval.
+	var stride=.18+.82*smoothstep(13.,32.,distance) if nearby else 1.
+	var strokes=Ruts.trace(terrain,pose,state,climate,nearby,stride)
+	pose.gather(strokes,climate,terrain._region)
+	for stroke in strokes:
+		if nearby and distance<34.:
+			if terrain.rain:
+				var wet=terrain.rain.roll(pose,stroke[2],e.vel,ejecta,now)
+				if wet&(terrain.Rain.REAR|terrain.Rain.ABOVE):
+					state[stroke[2]*3]=stroke[1]
+					continue
+			ejecta.cast_soil(terrain,stroke,state,e.vel,climate,now)
+			if chips: chips.crumbs.wheel(chips,stroke,pose.imprint_width,now)
+		var a=stroke[0]
+		var b=stroke[1]
+		var sign_value=stroke[2]
+		var road=stroke[3]
+		var slot=sign_value*3
+		if not state.has(slot): state[slot]=a
+		a=state[slot]
+		var path=b-a
+		if path.length_squared()<(.72*.72 if tracked else .59*.59): continue
+		state[slot]=b
+		if press.active: press.wheel(a,b,not tracked)
+		var p=_ground(a.lerp(b,.5))
+		var alpha=lerpf(.34 if climate==1 else .48,.145,road)
+		if nearby: alpha*=lerpf(.56,1.,road)
+		var size=Vector3(pose.imprint_width*1.14,.33,path.length()*1.065)
+		_stamp(trails,p,atan2(path.x,path.y),size,0 if tracked else 1,96.,alpha)
+		if quality==0 and sign_value<0.: continue
+		var speed=minf(e.vel.length()/5.2,1.)
+		var ground=p+Vector3.UP*.18
+		var roll=pose.global_basis.z*.62+side*(.17*sign_value)
+		roll.y=rng.randf_range(.28,.82)
+		var dust=lerpf(.09,.028,road)*(1.77 if sim.cfg.region==3 else 1.)
+		if climate==2: dust=.043
+		if not tracked: dust*=.71
+		_puff(DUST,ground,roll,rng.randf_range(1.06,2.05),.62 if climate==2 else 2.91,dust*speed)
+
+func _wash(origin, state):
+	if state.next > now: return
+	state.next = now + [.17, .098, .072][quality]
+	# Thin and close to the ground at hover height. Overlap intermittent
+	# lobes beyond the inner clear patch rather than drawing a circular ring.
+	var outward = Vector2.from_angle(rng.randf() * TAU)
+	var source = Vector2(origin.x, origin.z) + outward * rng.randf_range(2.8, 7.7)
+	var ground = _ground(source) + Vector3.UP * rng.randf_range(.14, .72)
+	var flow = Vector3(outward.x, rng.randf_range(.07, .38), outward.y) * rng.randf_range(3.3, 7.8)
+	var dry = sim.cfg.region == 3 and climate == 1
+	var amount = .165 if dry else (.057 if climate == 2 else .098)
+	amount *= 1. - terrain.road(source) * .57
+	_puff(DUST, ground, flow, rng.randf_range(3., 5.), rng.randf_range(1.25, 2.8), amount)
+
+func _boots(node, state, audio):
+	for k in node.get_child_count():
+		var member = node.get_child(k)
+		if not member.has_meta("member") or not member.visible: continue
+		if quality>0 and terrain.rain and eye.distance_squared_to(member.global_position)<35.*35.:
+			member.wade(terrain.rain,now)
+		# Both heels can strike in one accelerated or throttled pose.
+		_step(member.left,k*2,state,audio,member.height_scale)
+		_step(member.right,k*2+1,state,audio,member.height_scale)
+
+func _step(leg,slot:int,state,audio,size:float):
+	if press.active and leg.bearing: press.tread(leg.foot,1,4.8)
+	if chips and quality>0 and eye.distance_squared_to(leg.landing)<35.*35.:
+		chips.crumbs.boot(chips,leg,size,now)
+	var fresh = leg.strikes>state.get(slot,leg.strikes)
+	state[slot] = leg.strikes
+	if not fresh: return
+	var p:Vector3 = leg.contact
+	var point = Vector2(p.x,p.z)
+	if press.active: press.tread(point,1,4.8)
+	var road = terrain.road(point)
+	audio.contact(p,road,leg.side<0.)
+	if quality==0 or eye.distance_squared_to(p)>35.*35.: return
+	if absf(p.y-terrain.height(point))>.116: return
+	if terrain.rain: terrain.rain.touch(point,.72)
+	var mark=Ruts.Sole.new()
+	if mark.plant_leg(terrain,leg,size,climate):
+		mark.project(prints,now)
+	# A submerged slab can shed water even when it cannot take a print.
+	if eye.distance_squared_to(p)<22.*22.:
+		ejecta.cast_step(terrain,mark,now)
+
+func _observe(roots, audio):
+	var sort_now = now >= next_sort
+	if sort_now:
+		audio.begin_audition()
+		next_sort = now + .132
+	sweep += 1
+	for id in roots:
+		var e = sim.entities.get(id)
+		if e == null or e.building or e.room or not e.visible: continue
+		var node = roots[id]
+		var position3 = node.global_position
+		var d2 = eye.distance_squared_to(position3)
+		if sort_now and e.kind >= 2: audio.audition(e, d2)
+		if e.kind < 2:
+			if d2 > 52. * 52.: continue
+		elif e.kind in [2, 3, 8, 9]:
+			if d2 > 190. * 190.: continue
+		else: continue
+		var state = previous.get(id)
+		if state == null or state.seen != sweep - 1:
+			state = {next=0.0}
+			previous[id] = state
+		state.seen = sweep
+		if e.kind>=2 and e.hp>0. and e.hp<e.max_hp*.5 and now>=state.get("smoulder",0.):
+			state.smoulder = now+rng.randf_range(.16,.34)
+			var origin = preload("res://code/aftermath.gd").contact(node)
+			var amount = 1.-e.hp/e.max_hp*2.
+			if quality>0:
+				billows.smoulder(origin,now,amount)
+			else:
+				_puff(SMOKE,origin,Vector3(.48,1.48,-.32),1.1+amount*1.6,3.6,.22+.47*amount)
+				if amount>.48: _puff(FLAME,origin,Vector3(.14,1.36,-.11),.47,.42,.59)
+		if e.kind < 2: _boots(node, state, audio)
+		elif e.kind == 8: _wash(position3, state)
+		else: _wake(e, position3, state, node)
+	if sort_now: audio.finish_audition(roots)
+	if now > next_sweep:
+		next_sweep = now + 3.
+		for id in previous.keys():
+			if previous[id].seen != sweep: previous.erase(id)
+
+func disturb(ev, p):
+	var breach = ev.type == "breach"
+	var big = ev.type == "blast" or breach
+	var burning = ev.get("source","")=="vehicle"
+	var struck = ev.has("contact")
+	var departure = ev.type == "launch"
+	var radius = ev.get("radius", 4.) if big else (4.7 if departure else 1.1)
+	if big and not breach:
+		_stamp(scars, p, rng.randf() * TAU, Vector3(radius * 2., radius * .55, radius * 1.76), 3, 245., .83)
+	if eye.distance_squared_to(p) > 530. * 530.: return
+	if burning: p.y += 1.18
+	if big and not breach and ev.get("source","ground")=="ground":
+		billows.loft(terrain,ev.pos,radius,now)
+	if big and not breach or struck:
+		var power = radius if big else .4
+		var burst = p+Vector3.UP*(.13 if struck else .66)
+		_puff(FLASH,burst,Vector3.UP*.74,1.62*power,.15,.97)
+		if quality>0:
+			var glow = OmniLight3D.new()
+			glow.omni_range = power*2.54+1.5
+			glow.position = burst
+			glow.light_color = Color("ffb262")
+			add_child(glow)
+			glows.append({node=glow,at=now,power=power})
+		if struck:
+			for j in 5+quality*3:
+				var speed = Vector3(rng.randf_range(-3.7,3.7),rng.randf_range(.44,4.21),rng.randf_range(-3.7,3.7))
+				_puff(CINDER,p,speed,rng.randf_range(.032,.089),rng.randf_range(.18,.63),.94)
+	var n = (10 + quality * 4) if big or departure else 2
+	for i in n:
+		var direction = Vector2.from_angle(rng.randf() * TAU)
+		var v = Vector3(direction.x, rng.randf_range(.25, .98), direction.y) * radius * rng.randf_range(.41, 1.14)
+		var from = p + v * .17 + Vector3.UP * .22
+		if breach: from.y += rng.randf_range(.18,2.7)
+		if burning and i%2==0:
+			_puff(FLAME,from,v*.57,radius*rng.randf_range(.49,1.08),rng.randf_range(.31,.76),.91)
+		_puff(DUST, from, v, radius * rng.randf_range(.46, .98), rng.randf_range(.79, 1.51) * (1.95 if big else 1.), .63 if big else .28)
+		if big and quality > 0:
+			_puff(CINDER, from, v * 1.2, rng.randf_range(.052, .14), rng.randf_range(.14, .6), .92)
+	if big and burning and quality>0:
+		billows.ignition(p+Vector3.UP*.44,now,rng.randf_range(20.,32.))
+	elif (big and not breach) or departure:
+		if squalls.size() == 20: squalls.pop_front()
+		squalls.append({p=p, end=now + (4. if departure else (rng.randf_range(20.,32.) if burning else rng.randf_range(3.,6.))), next=0., start=now, departure=departure,burning=burning})
+
+func _smoke():
+	for i in range(squalls.size() - 1, -1, -1):
+		var s = squalls[i]
+		if now > s.end:
+			squalls.remove_at(i)
+			continue
+		if s.next > now: continue
+		s.next = now + ([.23,.106,.067][quality] if s.burning else [.49,.31,.21][quality])
+		var fraction = (now - s.start) / (s.end - s.start)
+		var p = s.p + Vector3(rng.randf_range(-.55, .55), .55, rng.randf_range(-.55, .55))
+		var rise = Vector3(rng.randf_range(.43, 1.17), rng.randf_range(.87, 2.73), rng.randf_range(-.65, .14))
+		if s.departure: p.y += 19. * fraction * fraction
+		if s.burning:
+			var fire = 1.-smoothstep(.14,.78,fraction)
+			if fire>.06:
+				_puff(FLAME,p,rise,rng.randf_range(.6,1.75)*fire,.63,.91*fire)
+			p.y += .74
+			rise.y += 1.4
+			_puff(SMOKE,p,rise,rng.randf_range(2.1,4.4),rng.randf_range(4.5,7.3),.71*(1.-fraction))
+			continue
+		_puff(DUST if s.departure else SMOKE, p, rise, rng.randf_range(2.5, 4.6), rng.randf_range(4., 8.), .59 * (1. - fraction))
+
+func update(camera, dt, roots, audio):
+	eye = camera.global_position
+	if drops: drops.global_position = eye
+	if dt <= 0.:
+		billows.draw(now,camera)
+		return
+	now += dt
+	for i in range(glows.size()-1,-1,-1):
+		var g = glows[i]
+		var age = (now-g.at)/.19
+		if age>=1.:
+			g.node.queue_free()
+			glows.remove_at(i)
+		else:
+			g.node.light_energy = g.power*9.6*(1.-age)*(1.-age)
+	if now - last_scan >= .032:
+		last_scan = now
+		press.begin(eye,now,quality)
+		_observe(roots, audio)
+		press.publish()
+		_smoke()
+		particles.retire(now)
+		ejecta.retire(now)
+		trails.retire(now)
+		prints.retire(now)
+		scars.retire(now)
+	billows.draw(now,camera)
+	# Complete on the next display tick without blocking play. A field
+	# cut or scene transition synchronizes with any outstanding copies.
+	terrain.ruts.focus=Vector2(eye.x,eye.z)
+	terrain.ruts.pump()
+	if climate == 2 and quality > 0 and eye.y < 30.:
+		var look = -camera.global_basis.z
+		splash_left += minf(dt, .1) * (74. if quality == 1 else 123.)
+		while splash_left >= 1.:
+			splash_left -= 1.
+			var p = Vector2(eye.x, eye.z) + Vector2(look.x, look.z) * 9. + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(.4, 10.)
+			_puff(SPRAY, _ground(p) + Vector3.UP * .015, Vector3.UP * .89, .068, .153, .53)

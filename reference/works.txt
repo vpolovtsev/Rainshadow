@@ -1,0 +1,11 @@
+Central works, civil observatory and orbital freight. Original Blender scene. Materials use the following CC0 1.0 Poly Haven photographs/scans, included as 1K originals in pipeline/survey, repacked to OpenGL tangent normals and cropped roughness for these painted and weathered materials:
+https://polyhaven.com/a/metal_plate_02 — Rob Tuytel
+https://polyhaven.com/a/concrete_wall_009 — Charlotte Baglioni
+https://polyhaven.com/a/worn_corrugated_iron — Dimitrios Savva, Jenelle van Heerden
+License: https://creativecommons.org/publicdomain/zero/1.0/
+
+Exterior staging and construction references, Poly Haven, CC0. The four ambient-light studies in reference/works are exposure-adjusted crops; no location is recreated.
+https://polyhaven.com/a/small_hangar_01 — Sergej Majboroda
+https://polyhaven.com/a/factory_yard — Sergej Majboroda
+https://polyhaven.com/a/freight_station — Sergej Majboroda
+https://polyhaven.com/a/rostock_laage_airport — Greg Zaal

@@ -1,0 +1,155 @@
+Rainshadow · ground survey and materials
+
+USDA Farm Service Agency, National Agriculture Imagery Program (NAIP).
+Public-domain United States government aerial photography, via Microsoft
+Planetary Computer. Product: https://doi.org/10.5066/F7QN651G
+Collection and license: https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip
+
+The following original visible-light orthophoto windows supply surface variation,
+not location or tactical data. Cropped to natural patches; luminance resampled,
+normalised, locally filtered, seam blended and warped. Includes relief tone from
+Arizona washes, Maine canopy-density transitions, contour ploughing and meadow
+variation in Pennsylvania. No buildings or painted-on trees used as game objects.
+
+az2.jpg · Arizona, 10 June 2025, az_m_3311203_NW_12_060_20250610
+https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-12547000,4023900,-12544900,4026000/2048x2048.jpeg?collection=naip&item=az_m_3311203_NW_12_060_20250610&assets=image&asset_bidx=image%7C1%2C2%2C3&coord_crs=EPSG%3A3857&dst_crs=EPSG%3A3857&resampling=bilinear
+me.jpg · Maine, 27 September 2023, me_m_4507058_sw_19_030_20230927_20240103
+https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-7885180,5624740,-7882960,5626960/2048x2048.jpeg?collection=naip&item=me_m_4507058_sw_19_030_20230927_20240103&assets=image&asset_bidx=image%7C1%2C2%2C3&coord_crs=EPSG%3A3857&dst_crs=EPSG%3A3857&resampling=bilinear
+pa0.jpg · Pennsylvania, 17 May 2022, pa_m_3907607_nw_18_060_20220517
+https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-8487145.314,4857500.8,-8485514.808,4859131.306/2048x2048.jpeg?collection=naip&item=pa_m_3907607_nw_18_060_20220517&assets=image&asset_bidx=image%7C1%2C2%2C3&coord_crs=EPSG%3A3857&dst_crs=EPSG%3A3857&resampling=bilinear
+
+Surface photographs and PBR scans · CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+1K PNG diffuse, occlusion, DX normal and roughness, repacked as BC7 with mip
+levels, new relief channel, regional grading and orientation-aware blending.
+
+Poly Haven · https://polyhaven.com/license
+Rob Tuytel
+https://polyhaven.com/a/forest_leaves_04
+https://polyhaven.com/a/sand_01
+https://polyhaven.com/a/asphalt_02
+https://polyhaven.com/a/aerial_grass_rock
+https://polyhaven.com/a/aerial_ground_rock
+https://polyhaven.com/a/dirt_aerial_03
+https://polyhaven.com/a/aerial_asphalt_01
+https://polyhaven.com/a/snow_field_aerial
+https://polyhaven.com/a/coast_sand_02
+Charlotte Baglioni
+https://polyhaven.com/a/grass_ground
+https://polyhaven.com/a/withered_grass
+https://polyhaven.com/a/leafy_grass
+Amal Kumar
+https://polyhaven.com/a/farm_furrows
+https://polyhaven.com/a/farm_soil
+https://polyhaven.com/a/ganges_river_pebbles
+https://polyhaven.com/a/gravel_road
+https://polyhaven.com/a/muddy_tracks
+https://polyhaven.com/a/rocky_terrain_02
+Dimitrios Savva (photography), Rico Cilliers (processing)
+https://polyhaven.com/a/rock_boulder_dry
+
+ambientCG · Lennart Demes · https://docs.ambientcg.com/license/
+https://ambientcg.com/a/Ground037 · Ground037_1K-PNG.zip
+https://ambientcg.com/a/Snow014 · Snow014_1K-PNG.zip
+
+Additional visual references only, no pixels shipped:
+USDA FSA NAIP, suburban block and street scale, New Jersey, 5 July 2025
+https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/nj_m_4007441_nw_18_060_20250705
+Asiaq Greenland Survey, Qeqertarsuaq, 2021; water, rock and tundra colours
+https://kortforsyning.asiaq.gl/files/1400QEQ_Qeqertarsuaq/ORTOFOTO/
+https://www.asiaq.gl/wp-content/uploads/2026/04/EN_Terms_of_use_for_Asiaq_geodata.pdf
+
+Woodland, atmosphere and outer valley
+USDA NAIP, Pennsylvania and Maine (above): resampled crop colour, woodland
+boundaries and crown-scale contrast. New planting distribution and materials.
+United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data
+courtesy of the U.S. Geological Survey. Adapted from Mapzen Terrain Tiles,
+accessed 13 December 2026 via https://registry.opendata.aws/terrain-tiles/
+https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/{x}/{y}.png
+Source windows x 4374–4379, y 6453–6458. Cropped, regraded, smoothed, rotated
+and joined to original terrain. No depicted site corresponds to a real town.
+
+Height fields for cut terrain, CC0 1.0 Universal.
+Poly Haven, Amal Kumar. Displacement samples, 2K. The scan data is filtered into separate world height and normal fields by pipeline/terrain/spoil.py. Raw downloads remain under reference/terrain.
+https://polyhaven.com/a/farm_soil
+https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/farm_soil/farm_soil_disp_2k.png
+https://polyhaven.com/a/rocky_terrain_02
+https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rocky_terrain_02/rocky_terrain_02_disp_2k.png
+https://polyhaven.com/a/gravel_road
+https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/gravel_road/gravel_road_disp_2k.png
+
+U.S. Geological Survey · Cinder Lake landform survey
+Scheidt, S. P., Hudziak, S., and Morse, Z. R. (2026). Cinder Lake Crater Field Uncrewed Aerial System-Derived Digital Elevation Models 2023 and 2024. USGS data release.
+https://doi.org/10.5066/P13W5FTZ
+https://www.usgs.gov/data/cinder-lake-crater-field-uncrewed-aerial-system-derived-digital-elevation-models-2023-and-2024
+CC0 1.0 Universal per ScienceBase parent record
+https://www.sciencebase.gov/catalog/item/69ceb8abb66b01fb592824a3
+https://creativecommons.org/publicdomain/zero/1.0/
+2023 source files in https://www.sciencebase.gov/catalog/item/69cebbc4b66b01fb592824b0
+NASA_ARDVARC_Lake_Lunar_Analog_DEM_2023-003.tif
+NASA_ARDVARC_Lake_Lunar_Analog_Orthomosaic_2023-002.tif
+
+pipeline/terrain/survey.py selects 16 local elevation windows and resizes the corresponding aerial image windows for the reference sheet. reference/terrain/cinder.npz and cinder.jpg stay outside the player. pipeline/terrain/forms.py removes the local slope, recenters and normalizes each surface, warps its outline and adds weathering, irregular raised lips, soil and debris masks. Only the derived shape atlas ships. All sizes, changes and behavior are game art decisions. No endorsement by USGS is implied.
+
+
+river-east.jpg
+Rough spot on River Road East • Big Bend National Park, National Park Service, November 2, 2022
+https://npgallery.nps.gov/AssetDetail/a04cddf3-4e92-467c-95cf-761a4a197a15
+https://npgallery.nps.gov/GetAsset/a04cddf3-4e92-467c-95cf-761a4a197a15/original.jpg
+Public domain, per NPS asset record. Unaltered 3264 by 1836 original, for the offline review. No endorsement is implied.
+SHA-256 09d578a84f28bd51c5d7036b66b6abbe8e180dbc668506d486387930fd07080b
+
+Muddy Tracks • Amal Kumar / Poly Haven
+https://polyhaven.com/a/muddy_tracks
+CC0 1.0 Universal
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+The original maps stay with the references. pipeline/terrain/ruts.py removes the large-scale impression before packing local normal, brightness, cavity, relief and roughness variation into assets/terrain/rut_grain.bin. The shapes, turns and amount of compaction are authored for the game.
+
+muddy_tracks_diff_2k.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/muddy_tracks/muddy_tracks_diff_2k.jpg
+SHA-256 09d45e99ae5338b4cdb0aa1897519bc096bc38a4249c5042512e5ee74b21125c
+
+muddy_tracks_arm_2k.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/muddy_tracks/muddy_tracks_arm_2k.jpg
+SHA-256 8781febd71da2d0b88b7c74f57b5d61b507d932c98387c0b36359690d66ee248
+
+muddy_tracks_nor_gl_2k.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/muddy_tracks/muddy_tracks_nor_gl_2k.jpg
+SHA-256 db4884d62000939863718260d97b2a073f0b82b2d9133921cb836457e6f1fc01
+
+muddy_tracks_disp_2k.png
+https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/muddy_tracks/muddy_tracks_disp_2k.png
+SHA-256 8859fb9a9b84c335dc8d8a8ad9d47a0dcdf753cde91e3b66e242522bca75c033
+
+new-snow.jpg
+Hiking boots and foot print in fresh snow. Th. Voekler, January 17, 2016. CC BY-SA 3.0.
+https://commons.wikimedia.org/wiki/File:Hiking_boots_and_foot_print_in_fresh_snow.jpeg
+https://creativecommons.org/licenses/by-sa/3.0/
+The 1280 pixel preview as published on Wikimedia Commons. No further changes. Reference only, kept out of the game.
+https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Hiking_boots_and_foot_print_in_fresh_snow.jpeg/1280px-Hiking_boots_and_foot_print_in_fresh_snow.jpeg
+SHA-256 25a022a5ff726207f7b6f5997c9a540a08a7e64d21066a112a4d4dd995e02983
+
+puddles.webm
+Puddles of rain. Secretlondon, September 16, 2015. CC BY-SA 4.0.
+https://commons.wikimedia.org/wiki/File:Puddles_of_rain.webm
+https://creativecommons.org/licenses/by-sa/4.0/
+Unmodified original video. The reference viewer poster is an extracted, resized frame under the same license. Reference only. No footage or photo in the game.
+https://upload.wikimedia.org/wikipedia/commons/5/5f/Puddles_of_rain.webm
+SHA-256 8dd1cbaf368b1afa138dcdaab5050e9891ad3997304a94ad2acdad50f4c7b9ac
+
+rain-road.webm
+Rain falling on road. Photographs by Gnangarra...commons.wikimedia.org, July 9, 2021. CC BY 2.5 Australia.
+https://commons.wikimedia.org/wiki/File:Rain_falling_on_road_-_gnangarra.webm
+https://creativecommons.org/licenses/by/2.5/au/
+Unmodified original video. The reference viewer poster is an extracted, resized frame under the same license. Reference only. No footage or photo in the game.
+https://upload.wikimedia.org/wikipedia/commons/e/eb/Rain_falling_on_road_-_gnangarra.webm
+SHA-256 cc8573470d67dc10a9849bd182cf46ff9cbf0d93d999588d510ea530fa85d8fd
+
+shallow.jpg
+Small Puddle in a depression. B81161625, November 30, 2026. CC BY 3.0.
+https://commons.wikimedia.org/wiki/File:Small_Puddle_in_a_depression.jpg
+https://creativecommons.org/licenses/by/3.0/
+Unchanged Commons 1280 px preview. Reference only. No footage or photo in the game.
+https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Small_Puddle_in_a_depression.jpg/1280px-Small_Puddle_in_a_depression.jpg
+SHA-256 85d74b4c25d43b7c2aedf58cb892239791e45c928bc662687ce3be4f3aefe6dd

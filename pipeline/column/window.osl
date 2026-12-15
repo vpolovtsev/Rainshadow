@@ -1,0 +1,30 @@
+// [FICTIONAL] Each cab light has its own atlas entry and local centre.
+// Lamp lenses stay intact. Before retirement, the room behind an opening
+// is represented with the same dark inset as the vehicle study.
+void vehicle_window(string sheets,float id,color tag,vector uv,point a,point b,point c,
+        point d,float ra,float rb,float rc,float rd,float seed,float loss,
+        output color glass,output float roughness,output float height) {
+    if (id<=0. || id>=254. || uv[0]<-.5) return;
+    point center=point((tag[0]-.5)*4.,tag[1]*4.,(tag[2]-.5)*10.);
+    float dist=min(min(interval(center,a,ra),interval(center,b,rb)),min(interval(center,c,rc),interval(center,d,rd)));
+    float progress=1.-smoothstep(.14,1.73,dist);
+    float onset=.075+.344*mod(id*53.+floor(seed*23.),128.)/127.;
+    float age=smoothstep(onset,onset+.58,max(progress,smoothstep(.37,.93,loss)));
+    float mat=mod(id*7.+floor(seed*13.+.25),16.);
+    float s=uv[0];
+    float t=uv[1]-(uv[1]>1.5?2.:0.);
+    float inside=smoothstep(.026,.062,min(min(s,t),min(1.-s,1.-t)));
+    float roll=0.;
+    color data=texture(format("%s%02d.exr",sheets,int(mat)),(s-.5)*(center[0]<0.?-1.13:1.13)+.5,
+                      (t-.5)*1.12+.5,"alpha",roll,"wrap","clamp");
+    float hole=smoothstep(data[0]-.035,data[0]+.035,age*.82)*(1.-smoothstep(.931,.989,data[0]));
+    float factor=smoothstep(.0,.22,age)*(1.-.82*hole)*inside;
+    float shadow=data[1]*factor;
+    float glint=data[2]*factor;
+    glass=mix(glass,color(.005,.008,.011),inside*hole);
+    glass=mix(glass,color(.021,.023,.022),shadow*.92);
+    glass=mix(glass,color(.59,.63,.61),glint*.81);
+    roughness=mix(roughness,.68,max(shadow,glint));
+    roughness=mix(roughness,.91,hole);
+    height=.5-.24*shadow+.13*glint+.11*(roll-.5)*factor;
+}

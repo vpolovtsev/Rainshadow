@@ -1,0 +1,442 @@
+extends Node3D
+# [FICTIONAL] Procedural world, surface response and animation use authored game values.
+
+const Book = preload("res://code/book.gd")
+const Streets = preload("res://code/hamlet/streets.gd")
+const Masonry = preload("res://code/hamlet/masonry.gdshader")
+const Pieces = preload("res://code/hamlet/pieces.gd")
+const Border=preload("res://code/hamlet/border.gd")
+const Ground=preload("res://code/sim/ground.gd")
+signal boundary_changed(previous:Mesh)
+const DATA = "res://assets/structures/"
+const START_HOUR = [6.7, 15.7, 18.25, 22.5]
+const COLORS = [Color("537490"), Color("a1392a"), Color("a0947a"), Color("447361")]
+
+class Facility extends MeshInstance3D:
+	var stage = 1.0
+	var damage = 0.0
+	var activity = -1.0
+	var wreck: MeshInstance3D
+	var contact: Decal
+	var lit = false
+	var porch: Vector3
+	var worksite: Node3D
+	var preview=false
+
+var obstacles: Array[Rect2] = []
+var _lots: Array = []
+var entrances={}
+var borders = []
+var toppled=preload("res://code/hamlet/topple.gd").new()
+var coping=preload("res://code/hamlet/coping.gd").new()
+var falling = []
+var panels=Pieces.new()
+var glazing=preload("res://code/hamlet/glass.gd").new()
+var chips=preload("res://code/hamlet/wall_losses.gd").new()
+var windows=preload("res://code/hamlet/window_marks.gd").new()
+var footing=preload("res://code/hamlet/rubble.gd").new()
+var clock = 0.
+var rubble = []
+var _material = ShaderMaterial.new()
+var _models = {}
+var _terrain
+var _sim
+var _lamps = PackedVector3Array()
+var _lights: Array[OmniLight3D] = []
+var _last_sun = -INF
+var _last_eye = Vector3.INF
+var _dark = 0.0
+var _excavated = {}
+var _services = {}
+var _porches = {}
+var _footprint: ImageTexture
+
+func setup(sim, terrain):
+	_sim = sim
+	glazing.prepare()
+	footing.setup(terrain,Book.weather(sim.cfg)==3)
+	_terrain = terrain
+	_material.shader = Masonry
+	_material.set_shader_parameter("fractures",preload("res://assets/structures/fractures.dds"))
+	_material.set_shader_parameter("pigments", preload("res://assets/structures/stone.dds"))
+	_material.set_shader_parameter("relief", preload("res://assets/structures/relief.dds"))
+	_material.set_shader_parameter("courtyard", preload("res://assets/structures/courtyard.dds"))
+	_material.set_shader_parameter("finishes", preload("res://assets/structures/finishes.dds"))
+	_material.set_shader_parameter("exposure_maps", preload("res://assets/structures/exposure.dds"))
+	_material.set_shader_parameter("frost", Book.weather(sim.cfg) == 3)
+	# Load once per local model during setup. Avoid reading any geometry on impact.
+	for key in Streets.COLLECTIONS[sim.cfg.region]: panels.prime(key)
+	for i in 6: panels.prime("station%d"%i)
+	Streets.new().layout(self, sim, terrain)
+	windows.prepare(_material,_lots.size())
+	chips.prepare(_material)
+	# Flush pavers stay after demolition. Service drops belong only to the
+	# initial pair, never to a new facility built elsewhere on the field.
+	for home in sim.starts:
+		var forward = -home.normalized()
+		var right = Vector2(-forward.y, forward.x)
+		var quarters = home + right*18.0 + forward*4.0
+		var yaw = atan2(-forward.x,-forward.y)
+		var grade = terrain.height(home)
+		var walk = furnish("court", home, yaw, grade)
+		walk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var service = {hq=home, barracks=quarters, span=furnish("supply", home, yaw, grade, 348.0)}
+		service.span.visible = false
+		service.present = {}
+		_services[home] = service
+		_services[quarters] = service
+	for i in 6:
+		var light = OmniLight3D.new()
+		light.light_color = Color("ffd6a4")
+		light.omni_range = 12.0
+		light.omni_attenuation = 1.42
+		light.visible = false
+		add_child(light)
+		_lights.append(light)
+
+func _model(key: String) -> ArrayMesh:
+	if not _models.has(key):
+		_models[key] = load(DATA + key + ".res")
+	return _models[key]
+
+func plot(key: String) -> Vector2:
+	return _model(key).get_meta("plot")
+
+func street_mesh(mesh: Mesh) -> MeshInstance3D:
+	var obj = MeshInstance3D.new()
+	obj.material_override = _material
+	obj.mesh = mesh
+	add_child(obj)
+	return obj
+
+func furnish(key: String, p: Vector2, yaw: float, height: float, fade: float = 0.0) -> MeshInstance3D:
+	var obj = street_mesh(_model(key))
+	obj.position = Vector3(p.x, height, p.y)
+	obj.rotation.y = yaw
+	if fade > 0.0:
+		obj.visibility_range_end = fade
+		obj.visibility_range_end_margin = 12.0
+	if key == "picket":
+		var axis = Vector2(cos(yaw),-sin(yaw))*obj.mesh.get_aabb().size.x*.5
+		# Preserve the actual walk between the two leaves on a narrow cut.
+		if not obj.mesh.has_meta("walk_half"):
+			var gap=INF
+			for v in obj.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				gap=minf(gap,absf(v.x))
+			obj.mesh.set_meta("walk_half",gap)
+		border(obj,p-axis,p+axis,false,2,obj.mesh.get_meta("walk_half"))
+	if key == "light":
+		_lamps.append(obj.transform * Vector3(0.0, 6.16, -1.82))
+	return obj
+
+func _contact(parent: Node3D, size: Vector2) -> Decal:
+	# A ground-facing, irregular penumbra, shared by all building plots.
+	# No terrain or navigation writes. Only the surviving half casts it.
+	if not _footprint:
+		var shade = Image.create(96,96,false,Image.FORMAT_RGBA8)
+		for y in 96:
+			for x in 96:
+				var across = minf(x,95-x)
+				var along = minf(y,95-y)
+				var rim = minf(across,along)
+				var wear = .89+.068*sin(x*.61+y*.713)+.042*sin(x*2.37-y*1.93)
+				var spread = 7.3+.83*sin(x*.22+y*.17)+.47*sin(x*.419-y*.37)
+				var penumbra = smoothstep(.0,spread,rim)*smoothstep(.0,8.,maxf(across,along))
+				shade.set_pixel(x,y,Color(.063,.051,.035,.74*wear*penumbra))
+		shade.generate_mipmaps()
+		_footprint = ImageTexture.create_from_image(shade)
+	var mark = Decal.new()
+	mark.texture_albedo = _footprint
+	mark.normal_fade = .67
+	mark.size = Vector3(size.x+2.07,1.51,size.y+1.947)
+	mark.position.y = -.218
+	mark.distance_fade_enabled = true
+	mark.distance_fade_begin = 132.
+	mark.distance_fade_length = 56.
+	parent.add_child(mark)
+	return mark
+
+func _shorten(mark: Decal, depth: float, split: bool):
+	mark.size.z = (depth*.5 if split else depth)+1.947
+	mark.position.z = depth*.25 if split else 0.
+
+func register_lot(obj: MeshInstance3D, rect: Rect2, face: Vector2, car: bool):
+	# Indices stay paired through breach, obstruction removal and remeshing.
+	var contact: Decal
+	if not car:
+		var size = obj.mesh.get_meta("plot")
+		contact = _contact(obj,size)
+		_porches[obj] = obj.transform * Vector3(.79,2.22,-size.y*.5-1.03)
+	var room = 0 if car else _sim.quarters.register_room(rect,obj.rotation.y,0,-1,obj.mesh.get_meta("plot"),clampf(obj.mesh.get_aabb().end.y*.85,2.,16.),-1,obj.mesh.resource_path.get_file()=="works.res")
+	if room:
+		entrances[room]=obj
+		if obj.mesh.has_meta(&"hinge"): obj.set_instance_shader_parameter(&"hinge",obj.mesh.get_meta(&"hinge"))
+	var key = _sim.ground.register_plot(rect,face,obj.mesh.get_meta("plot"),room,car)
+	_lots.append({node=obj, key=key, car=car, breached=false, contact=contact,room=room})
+	obstacles.append(rect)
+
+func border(obj,a,b,stone,bays=1,opening=0.):
+	var strip=_sim.ground.register_border(a,b,stone,bays,opening)
+	var wall={node=obj,source=obj.mesh,strip=strip,seen=strip.spans.duplicate()}
+	borders.append(wall)
+	coping.place(obj,wall,wall.seen,_material.get_shader_parameter(&"frost")==true)
+
+func _break_border(wall,p,radius,quiet):
+	var strip=wall.strip
+	if p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,strip.a,strip.b))>radius*radius:
+		return false
+	var split=Ground.break_spans(strip,wall.seen,p,radius)
+	if split.is_empty(): return false
+	var node=wall.node
+	var old=node.mesh
+	var mask=PackedByteArray()
+	mask.resize(wall.seen.size())
+	var middle=Vector2.ZERO
+	var sources=PackedVector3Array()
+	for bay in split:
+		mask[bay]=1
+		for fragment in Border.release(wall,bay,mask):
+			var fallen=toppled.drop(self,fragment,node,strip,bay,p,quiet)
+			coping.place(fallen,wall,mask,_material.get_shader_parameter(&"frost")==true,fragment.trim)
+			var start=toppled.pieces.back().center
+			sources.append(start)
+			middle+=Vector2(start.x,start.z)
+		mask[bay]=0
+	var dist=clampf(strip.pitch*split.size()*.64,.78,2.6)
+	rubble.append({p=middle/sources.size(),radius=dist,stone=strip.protection<.8,
+		family="timber" if strip.opening>0. else ("stone" if strip.protection<.8 else "leaves"),sources=sources})
+	var gone=not wall.seen.has(1)
+	if gone:
+		node.hide()
+		node.queue_free()
+	else:
+		node.mesh=Border.new().build(wall,wall.seen)
+		coping.place(node,wall,wall.seen,_material.get_shader_parameter(&"frost")==true)
+	boundary_changed.emit(old)
+	return gone
+
+func _fall(node, whole:bool, quiet:bool, breached=false, completion=1., opening=-1., burn=.62, coat=null):
+	if quiet:
+		if whole: node.queue_free()
+		return
+	var part=Pieces.FRONT if not whole else (Pieces.BACK if breached else Pieces.ALL)
+	var detached=panels.release(node,clock,part,completion,opening,burn,coat)
+	# A detached face moves in the secondary mesh. Keep the original delay
+	# on short walls and roadside props that have no separate panel asset.
+	node.set_instance_shader_parameter("fall_time",-10. if detached else clock)
+	node.set_instance_shader_parameter("demolish",whole)
+	if whole: node.set_meta("collapsing",true)
+	if whole: falling.append({node=node,until=clock+1.58})
+
+# Show only edits released to this observer. Rules, cover and paths already
+# changed in the same tick as the impact, even for a distant unobserved lot.
+func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
+	toppled.resettle(_terrain,p,radius)
+	for i in range(borders.size()-1,-1,-1):
+		if _break_border(borders[i],p,radius,quiet): borders.remove_at(i)
+	windows.nearby(self,p,radius,quiet,cuts)
+	if cuts.is_empty(): return false
+	var changed = false
+	for i in range(_lots.size()-1, -1, -1):
+		var lot = _lots[i]
+		if not cuts.has(lot.key): continue
+		changed = true
+		var cut = cuts[lot.key]
+		var house = lot.node
+		entrances.erase(lot.room)
+		if _porches.erase(house):
+			_last_eye = Vector3.INF
+		var size: Vector2 = house.mesh.get_meta("plot")
+		rubble.append({p=cut.center,radius=size.length()*.34,stone=not lot.car,car=lot.car})
+		var model=house.mesh.resource_path.get_file().get_basename()
+		if lot.car:
+			footing.car(self,house)
+			house.queue_free()
+			_lots.remove_at(i)
+			obstacles.remove_at(i)
+			continue
+		if not quiet:
+			glazing.burst(self,house,_terrain,clock,.91 if lot.breached else .0,1. if cut.gone else .91,1.,lot.get("panes",PackedByteArray()))
+		chips.clear(house,not cut.gone)
+		if cut.gone:
+			var remains=footing.place(self,size,false,model,-10. if quiet else clock)
+			for child in house.get_children():
+				if child.has_meta("partial"): footing.retire(child,clock)
+			remains.position = house.position
+			remains.rotation.y = house.rotation.y
+			_fall(house,true,quiet,lot.breached,1.,-1.,1.)
+			_lots.remove_at(i)
+			obstacles.remove_at(i)
+		else:
+			# [FICTIONAL] Local Z=0 remains the edge of the walk. The
+			# broken courses cut farther into the surviving half.
+			lot.breached = true
+			_fall(house,false,quiet,false,1.,-1.,.91)
+			if panels.openings.has(model): house.mesh=panels.openings[model]
+			house.set_instance_shader_parameter("distress", .91)
+			_shorten(lot.contact,size.y,true)
+			footing.place(house,size,true,model,-10. if quiet else clock)
+			obstacles[i] = cut.box
+	return changed
+
+func spawn(e,preview=false) -> Node3D:
+	var node = Facility.new()
+	node.preview=preview
+	if not preview:
+		footing.clear_plot(e.pos,Book.BUILDINGS[e.kind].size,e.yaw)
+		toppled.clear_plot(e.pos,Book.BUILDINGS[e.kind].size,e.yaw)
+		if _terrain and _terrain.has_method(&"prepare_plot"):
+			_terrain.prepare_plot(e.pos,Book.BUILDINGS[e.kind].size,e.yaw)
+	node.mesh = _model("station%d" % e.kind)
+	node.material_override = _material
+	var size = Book.BUILDINGS[e.kind].size
+	var ratio = size / node.mesh.get_meta("plot")
+	node.scale = Vector3(ratio.x, 1.0, ratio.y)
+	node.set_instance_shader_parameter("cloth", COLORS[e.faction])
+	if e.kind <= 4:
+		node.contact = _contact(node,size)
+		var at = e.pos+Vector2(.0,-size.y*.5-.343).rotated(-e.yaw)
+		node.porch = Vector3(at.x,_terrain.height(e.pos)+[2.09,2.05,3.4,4.31,2.17][e.kind],at.y)
+		if not preview:
+			node.tree_entered.connect(_fixtures.bind(node,e.id,e.pos,false))
+			node.visibility_changed.connect(_fixtures.bind(node,e.id,e.pos,false))
+			node.tree_exiting.connect(_fixtures.bind(node,e.id,e.pos,true))
+	if e.kind in [0,1]:
+		node.set_instance_shader_parameter("hinge", node.mesh.get_meta("hinge"))
+	if not preview and e.kind == 5 and not _excavated.has(e.id):
+		_excavated[e.id] = true
+		var axis = Vector2(cos(e.yaw),-sin(e.yaw))
+		for j in range(-4,5):
+			_terrain.stamp(e.pos + axis*(j*size.x*.106), 1.37, .456)
+	pose(node, e, 0.0)
+	return node
+
+# The pole span and pooled warm lights belong to the world, not the
+# facility's subtree. Follow visibility through study mode and eliminations.
+func _fixtures(node:Facility, id:int, p:Vector2, leaving:bool):
+	var shown = not leaving and node.is_visible_in_tree() and not node.is_queued_for_deletion()
+	if shown and node.lit:
+		_porches[id] = node.porch
+	else:
+		_porches.erase(id)
+	_last_eye = Vector3.INF
+	var service = _services.get(p)
+	if service:
+		if shown: service.present[p] = true
+		else: service.present.erase(p)
+		service.span.visible = service.present.size()==2
+
+func pose(node, e, _dt: float):
+	if e.progress != node.stage:
+		node.stage = e.progress
+		node.set_instance_shader_parameter("built", node.stage)
+	var active = -1.0 if e.queue.is_empty() else e.produced
+	if active != node.activity:
+		node.activity = active
+		node.set_instance_shader_parameter("loadout", active)
+	var damage = 0.0 if e.progress < 1.0 else clampf(1.0 - e.hp/e.max_hp, 0.0, 1.0)
+	if node.contact and not node.preview:
+		var lit = node.stage >= .92 and damage < .65
+		if lit != node.lit:
+			node.lit = lit
+			_fixtures(node,e.id,e.pos,false)
+	if damage != node.damage:
+		var crossing=node.damage<.65 and damage>=.65
+		if e.kind<4 and _dt>0. and damage>node.damage and (node.preview or _sim.time>0.):
+			var parent=node.get_parent() if node.preview else self
+			glazing.burst(parent,node,_terrain,clock+_dt,node.damage,damage,node.stage)
+		if e.kind<4 and (node.damage>=.65)!=(damage>=.65):
+			var key="station%d"%e.kind
+			if crossing:
+				panels.prime(key)
+				node.mesh=panels.openings[key]
+			else: node.mesh=_model(key)
+		if e.kind<4 and node.is_inside_tree():
+			var quiet=_dt<=.0 or (not node.preview and (not _sim or _sim.time<=.0))
+			chips.facility(self,node,damage,node.damage,quiet,clock+_dt)
+		node.damage = damage
+		node.set_instance_shader_parameter("distress", damage)
+		if e.kind < 4 and (damage >= .65) != (node.contact.position.z > 0.):
+			_shorten(node.contact,Book.BUILDINGS[e.kind].size.y,damage >= .65)
+		if crossing and e.kind<4:
+			var moving=node.preview or (_sim.time>0. and _dt>0.)
+			var start=clock if moving else -10.
+			if not node.wreck:
+				node.wreck=footing.place(node,Book.BUILDINGS[e.kind].size,true,"station%d"%e.kind,start,node.preview)
+			else:
+				footing.release(node.wreck,start)
+				footing.retire(node.wreck,1.e7)
+			if moving and not node.preview: _fall(node,false,false,false,e.progress,active,damage,COLORS[e.faction])
+		if node.wreck:
+			node.wreck.visible = damage >= .65
+
+func ruin(e, original=null):
+	if original and original.visible and e.kind<=5:
+		var shell = street_mesh(original.mesh)
+		shell.transform = original.global_transform
+		shell.set_meta(&"entry_snapshot",Pieces.Passage.open_at(original))
+		shell.set_instance_shader_parameter("distress",original.damage)
+		shell.set_instance_shader_parameter("built",original.stage)
+		var breached=original.wreck!=null and original.wreck.visible
+		if breached:
+			# Carry the first pile into the transition until the settled heap replaces it.
+			original.wreck.reparent(shell,true)
+			footing.retire(original.wreck,clock)
+		if e.kind<4:
+			glazing.burst(self,shell,_terrain,clock,original.damage,1.,original.stage)
+		_fall(shell,true,false,breached,original.stage,original.activity,1.,COLORS[e.faction])
+	if _porches.erase(e.id):
+		_last_eye = Vector3.INF
+	if e.kind <= 1 and _services.has(e.pos):
+		var service = _services[e.pos]
+		service.span.queue_free()
+		_services.erase(service.hq)
+		_services.erase(service.barracks)
+	var debris=footing.place(self,Book.BUILDINGS[e.kind].size,false,"station%d"%e.kind,
+		clock if original and original.visible and e.kind<=5 else -10.)
+	debris.rotation.y = e.yaw
+	debris.position = Vector3(e.pos.x, _terrain.height(e.pos), e.pos.y)
+
+func update_view(camera, _dt: float):
+	panels.update(clock)
+	glazing.update(clock)
+	chips.update(clock)
+	windows.publish()
+	toppled.update(clock)
+	footing.update(clock)
+	for i in range(falling.size()-1,-1,-1):
+		if clock>=falling[i].until:
+			falling[i].node.queue_free()
+			falling.remove_at(i)
+	var eye = camera.global_position
+	if absf(_sim.time-_last_sun) >= .24:
+		_last_sun = _sim.time
+		var hour = START_HOUR[_sim.cfg.light] + _sim.time*.05
+		_dark = 1.0-smoothstep(-.12,.11,sin((hour-6.37)*TAU/24.0))
+		_material.set_shader_parameter("dusk", _dark)
+		if chips.exposed: chips.exposed.set_shader_parameter("dusk",_dark)
+		for light in _lights:
+			light.light_energy = _dark*4.1
+			if _dark <= 0.0:
+				light.visible = false
+	if _dark <= 0.0:
+		_last_eye = Vector3.INF
+		return
+	if eye.distance_squared_to(_last_eye) < 36.0:
+		return
+	_last_eye = eye
+	# Pool actual warm pools of light in the inspection view, not hundreds of
+	# point lights for tiny, emissive bulbs at tactical viewing distances.
+	var near: Array[Vector3] = []
+	for pos in _lamps:
+		if eye.distance_squared_to(pos) < 10000.0:
+			near.append(pos)
+	for key in _porches:
+		var pos: Vector3 = _porches[key]
+		if eye.distance_squared_to(pos) < 10000.0:
+			near.append(pos)
+	near.sort_custom(func(a,b): return eye.distance_squared_to(a) < eye.distance_squared_to(b))
+	for i in _lights.size():
+		_lights[i].visible = i < near.size()
+		if i < near.size():
+			_lights[i].position = near[i]

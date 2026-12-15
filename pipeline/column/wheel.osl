@@ -1,0 +1,35 @@
+// [FICTIONAL] Dry rotating sidewall detail for the offline panel study.
+void dry_wheel(point here,color tint,color enamel,float weather,float loss,string detail,
+               output color pigment,output float roughness,output float metal,output float height) {
+    float mask=0.;
+    color grain=texture(detail,(here[2]+here[0]*.51)*.83,(here[1]-.79*here[0])*.83,
+                        "wrap","periodic","alpha",mask);
+    float radius=sqrt(here[1]*here[1]+here[2]*here[2]);
+    float grit=grain[2];
+    float rub=smoothstep(.56,.82,grit);
+    float steel=smoothstep(.058,.131,tint[0]);
+    float patch=smoothstep(.448,.756,mask+.079*weather);
+    float border=1.-smoothstep(.006,.026,abs(radius-.54));
+    float edge=1.-smoothstep(.011,.035,abs(radius-.887));
+    float outer=smoothstep(.54,.653,radius);
+    float strip=smoothstep(.873,1.,radius);
+    float burnish=steel*(border*.69+.164*rub);
+    color finish=mix(tint,enamel*(tint[0]*4.8),steel*.76);
+    finish*=1.+.41*edge-.314*border;
+    finish*=.73+.27*smoothstep(.27,.486,here[0]);
+    finish=mix(finish,color(.267,.235,.189),burnish);
+    float dust=(.048+.073*weather+patch*(.286+.215*outer))*(1.-.43*strip);
+    color earth=mix(color(.071,.048,.035),color(.205,.147,.098),patch);
+    float burn=smoothstep(.47,1.,loss);
+    color ash=color(.016,.014,.012)*(.46+grit);
+    ash=mix(ash,color(.103,.089,.074),steel*(.09+.57*patch));
+    if (burn>.95) {
+        float rust=smoothstep(.26,.73,grit+.28*weather-.16);
+        ash=mix(color(.009,.008,.007),mix(color(.046,.039,.034),color(.112,.068,.037),rust),steel);
+        ash*=.87+.42*grit;
+    }
+    pigment=mix(mix(finish,earth,dust)*(.615+.712*grit)*.874,ash,burn*.93);
+    roughness=mix(mix(.837-.163*rub-.132*strip,.592-.321*burnish,steel)+dust*.178,.93,burn);
+    metal=(.093*steel+.677*burnish)*(1.-dust);
+    height=.82*grit-.17*border+.19*edge+.19*patch;
+}

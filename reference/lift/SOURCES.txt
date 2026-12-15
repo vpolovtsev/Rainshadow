@@ -1,0 +1,59 @@
+RAINSHADOW / Upper deck
+
+Unmodified previews from Wikimedia Commons and DVIDS, for offline reference only.
+The game uses its own crews, gestures and structures. No endorsement is implied.
+The roof installation film is credited in reference/aftermath/SOURCES.txt.
+
+tower.jpg
+00 0354 Baustellenaufzug
+W. Bulach
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:00_0354_Baustellenaufzug.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/00_0354_Baustellenaufzug.jpg/960px-00_0354_Baustellenaufzug.jpg
+SHA-256 ebe796c52a4a183a49192b88227b87dcc242eb5cb5779f4293834ea36f00bbdc
+See how the vertical carrier occupies a single bay. Compare the bright corners against the many thin uprights.
+
+deck.jpg
+Construction scaffold 9156
+Henning Schlottmann (User:H-stt)
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Construction_scaffold_9156.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Construction_scaffold_9156.jpg/960px-Construction_scaffold_9156.jpg
+SHA-256 74d7abf399411b648e9b88562b82293068030c1be52c87324ba91db5f39a78e9
+The boards form a dark band and the open rails read as finer lines above them.
+
+distance.jpg
+25.Jason_4-30-21_0010, Gettysburg, April 30, 2021
+National Park Service via NPGallery
+Public domain, U.S. National Park Service
+https://commons.wikimedia.org/wiki/File:Preservation_crews_begin_erecting_scaffolding_around_the_house_to_access_the_roof_and_upper_levels_for_masonry_repairs._%28eda0b348-8160-4f0f-a5b0-64e773926192%29.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Preservation_crews_begin_erecting_scaffolding_around_the_house_to_access_the_roof_and_upper_levels_for_masonry_repairs._(eda0b348-8160-4f0f-a5b0-64e773926192).jpg/960px-Preservation_crews_begin_erecting_scaffolding_around_the_house_to_access_the_roof_and_upper_levels_for_masonry_repairs._(eda0b348-8160-4f0f-a5b0-64e773926192).jpg
+SHA-256 07102c8f38f44fb8e521aa494950f1ef3e88dc59ece1097dbca0e45b727cb953
+At house scale the windows remain legible through the lattice. Orange mesh runs along the ground.
+
+masonry.jpg
+Bricklayers on site, Kwara State, Nigeria
+Eyibeauty Oyelowo
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Bricklayers_on_site%2C_Kwara_State%2C_Nigeria.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Bricklayers_on_site,_Kwara_State,_Nigeria.jpg/960px-Bricklayers_on_site,_Kwara_State,_Nigeria.jpg
+SHA-256 db79691af08cb70d95ba279b36ccc54a1d060f93f83a48f34013a6de5acf877f
+Compare the scattered workers against the taller wall and unfinished edges. Some bodies disappear behind the slab.
+
+relay.jpg
+Contract Japanese workers remove scaffolding, March 19, 2010, VIRIN 100319-N-3283P-001
+Seaman Dominique Pineiro, U.S. Navy via DVIDS
+Public domain / https://www.dvidshub.net/about/copyright
+https://www.dvidshub.net/image/261513/contract-japanese-workers-remove-scaffolding
+https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1003/261513/1000w_q95.jpg
+SHA-256 9ecddfabef949695e954d261a352bb482589bcb91d934b880206e3c4801ebcce
+Compare the spacing of the crew between levels and how two workers reach toward the same board.
+
+reach.jpg
+Seabees conduct construction training exercise, June 17, 2020, VIRIN 200617-N-YA315-1001
+Seaman Alexzander Petitt, U.S. Navy via DVIDS
+Public domain / https://www.dvidshub.net/about/copyright
+https://www.dvidshub.net/image/6245392/seabees-conduct-construction-training-exercise
+https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/2006/6245392/1000w_q95.jpg
+SHA-256 3e88f3e1bbe99ce8e972c01c20a57d283a9cd0a19cd56b5bd106a290b1ab2368
+Follow the lowered shoulder and bent knee toward the working hand at the edge of the boards.

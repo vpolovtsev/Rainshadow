@@ -1,0 +1,50 @@
+RAINSHADOW / Earth at a cut bank
+
+Unmodified Wikimedia Commons previews and originals for the offline reference gallery.
+No pixels from these images go into game materials or height data.
+Terrain scan attributions and derivations live in reference/terrain/SOURCES.txt.
+
+torn-crust.jpg
+Soil erosion with roots
+Dehaan
+CC BY 3.0 / https://creativecommons.org/licenses/by/3.0/
+https://commons.wikimedia.org/wiki/File:Soil_Erosion_With_Roots.JPG
+https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Soil_Erosion_With_Roots.JPG/960px-Soil_Erosion_With_Roots.JPG
+SHA-256 bd59d5c7726762be0baf8d3b319efb6215a604943d280adb5871653c337602a3
+A tuft grips a wedge of fine earth. Loose crumbs gather at the base. A few pale roots bridge the crack.
+
+dry-bank.jpg
+Pedestalling
+Mark Marathon
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Pedestalling.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Pedestalling.jpg/960px-Pedestalling.jpg
+SHA-256 d9971efbc4a5803039aa81152b48c491814c693e7f16e51ba08131d84e604b2d
+Small angular stones form clusters. Sun reaches the tops, while sheltered pockets stay dark beneath the ledges.
+
+grass-lip.jpg
+Stream erosion
+Bob Forrest / Geograph
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Stream_erosion_-_geograph.org.uk_-_297897.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Stream_erosion_-_geograph.org.uk_-_297897.jpg/960px-Stream_erosion_-_geograph.org.uk_-_297897.jpg
+SHA-256 a7cbf2727adfe90b2171a83aa4cca426dca1446969558f674e316d32e7930b51
+The grass ends unevenly above the soil. Tufts turn over and hang beneath the edge.
+
+wet-bands.jpg
+Stream bank erosion
+El Grafo
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Stream_bank_erosion.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Stream_bank_erosion.jpg/960px-Stream_bank_erosion.jpg
+SHA-256 fb885995d151ca135472a4469cabdde7ae8635f2926d1be7d65fcb8cf5f741fa
+Thin horizontal bands in the bank break around sharp turns. Darker, smoother soil follows the water.
+
+soil-profile.jpg
+Soil profile
+Sharon Loxton / Geograph
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Soil_profile_-_geograph.org.uk_-_220083.jpg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Soil_profile_-_geograph.org.uk_-_220083.jpg/960px-Soil_profile_-_geograph.org.uk_-_220083.jpg
+SHA-256 7c7c40864b54809d209b7732e9af89a741459db43b25734ac27ab77a6c837d67
+A pale seam lies below the turf. The next band is thicker and warmer, broken into shelves in the shade.

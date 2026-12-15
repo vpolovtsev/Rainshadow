@@ -1,0 +1,292 @@
+extends Node3D
+# [FICTIONAL] Poses, appearance, damage and motion use authored game behavior.
+
+const Book = preload("res://code/book.gd")
+const ALTITUDE = [0.,0.,0.,0.,34.,22.,5.5,82.,19.5,0.]
+const INSPECT = [1.03,1.05,1.41,1.7,.17,.13,.14,.95,1.22,1.34]
+const MAX_REMAINS = 34
+var sim
+var hamlet
+var terrain
+var footing
+var sources = []
+var roots = {}
+var frames = {}
+var sites = {}
+var remains = []
+var damage = preload("res://code/aftermath.gd").new()
+var rigged = 0
+const Passage=preload("res://code/hamlet/passage.gd")
+const Construction = preload("res://code/hamlet/worksite.gd")
+var inhabited=preload("res://code/hamlet/inhabited.gd").new()
+var garrisons = preload("res://code/hamlet/quarters.gd").new()
+
+func setup(game, buildings, field, artists):
+	sim = game
+	hamlet = buildings
+	terrain = field
+	footing = buildings.footing if buildings else field
+	if buildings and not footing.field: footing.setup(field)
+	sources = artists
+	add_child(garrisons)
+	snapshot()
+
+func _spawn(e):
+	var grade = terrain.height(e.pos) if e.building else 0.
+	var source = hamlet if e.building else sources[e.kind]
+	var root = source.spawn(e)
+	root.name = ("Site_" if e.building else "Group_") + str(e.id)
+	roots[e.id] = root
+	add_child(root)
+	if not e.building and e.kind>=2: damage.apply(root,e)
+	if e.building and e.kind<5: sites[e.id] = e.get("breached",e.box)
+	frames[e.id] = {node=root,grade=grade,previous=e.pos,angle=e.yaw,pace=e.travel,sample=e.duplicate(),
+		pos=e.pos,yaw=e.yaw,travel=e.travel,room=e.room,passage=null,room_view=null,prev_vel=e.vel,vel=e.vel,delta=0.,fresh=true,active=true,stale=false,
+		strikes=e.get("strikes",0),wear_health=e.hp}
+	return frames[e.id]
+
+func settle(p:Vector2, radius:float):
+	for root in remains:
+		var at = Vector2(root.position.x,root.position.z)
+		if at.distance_to(p)>radius*1.54+8.: continue
+		if root.has_method("rest_on"):
+			root.rest_on(footing)
+			continue
+		var floor_y = footing.height(at)
+		var spread = root.get_meta("spread")
+		for axis in [Vector2.RIGHT,Vector2.DOWN]:
+			for sign_value in [-1.,1.]:
+				floor_y = maxf(floor_y,footing.height(at+axis.rotated(-root.rotation.y)*spread*sign_value)-.13)
+		root.position.y = floor_y+root.get_meta("sink")
+
+func lost(event,quiet=false):
+	if event.building:
+		hamlet.ruin(event,null if quiet else roots.get(event.id))
+		return
+	if event.kind<2: return
+	var root = roots.get(event.id)
+	if not root:
+		root = sources[event.kind].spawn(event)
+		root.name = "Remains_"+str(event.id)
+		add_child(root)
+	root.visible = true
+	var pos = event.pos
+	var e = event
+	root.set_meta("spread",.13 if e.air and e.kind<7 else 2.92)
+	root.set_meta("sink",(.08 if e.kind<7 else .55) if e.air else -.065)
+	root.position = Vector3(pos.x,footing.height(pos),pos.y)
+	root.rotation = Vector3(.04+sin(event.id*3.18)*.12,event.yaw,.13*cos(event.id*2.6)) if e.air else Vector3(0.,event.yaw,0.)
+	if not e.air and root.first: root.place({vel=Vector2.ZERO},footing,0.,4.)
+	damage.wreck(root,e)
+	root.process_mode = Node.PROCESS_MODE_DISABLED
+	remains.push_back(root)
+	settle(pos,0.)
+	if quiet and root.has_method("fall"): root.fall(10.)
+	if remains.size()>MAX_REMAINS: remains.pop_front().queue_free()
+	roots.erase(event.id)
+	frames.erase(event.id)
+
+func refresh_damage(frame,e):
+	if frame.strikes==e.get("strikes",0) and frame.wear_health==e.hp: return
+	frame.strikes=e.get("strikes",0)
+	frame.wear_health=e.hp
+	damage.apply(frame.node,e)
+
+func _vacate(frame):
+	if frame.get("room_view"):
+		frame.room_view.close()
+		frame.room_view=null
+
+func _release(frame):
+	_vacate(frame)
+	if frame.passage:
+		frame.passage.stop()
+		frame.passage=null
+
+func _cross(frame,e):
+	var next:int=e.room
+	var prev:int=frame.room
+	frame.room=next
+	var old=frame.passage
+	if old and prev>0 and not sim.quarters.rooms.has(prev) and is_instance_valid(old.site):
+		# Remember the hinge pose until the matching damaged shell is drawn.
+		old.site.set_meta(&"entry_snapshot",Passage.open_at(old.site))
+	var carry=old.open if old and old.frame.id==(next if next else prev) else -1.
+	_release(frame)
+	if not hamlet or not frame.active or not e.visible or e.kind>=2: return
+	var id:int=next if next else prev
+	var room=sim.quarters.rooms.get(id)
+	if not room or not Passage.aligned(room,e.door):
+		if not next:
+			for person in frame.node.members: person.waiting=true
+		return
+	var site=roots.get(id) if id>0 else hamlet.entrances.get(id)
+	if not is_instance_valid(site) or not site.is_visible_in_tree(): return
+	frame.passage=Passage.new()
+	frame.passage.begin(room,frame.node,e,site,footing,next!=0,carry)
+	frame.delta=0.
+	frame.fresh=true
+
+func snapshot():
+	# Advance endpoints only on a simulation step. Art gets its own shallow
+	# view so interpolated motion can never affect a later simulation tick.
+	for id in frames.keys():
+		if not sim.entities.has(id):
+			_release(frames[id])
+			roots[id].queue_free()
+			roots.erase(id)
+			frames.erase(id)
+			sites.erase(id)
+	for e in sim.entities.values():
+		var frame = frames.get(e.id)
+		if not e.visible:
+			if frame != null:
+				_release(frame)
+				frame.room=e.room
+				frame.node.visible = false
+				frame.active = false
+				frame.fresh = true
+				frame.delta = 0.
+				sites.erase(e.id)
+			continue
+		if frame == null:
+			_spawn(e)
+			continue
+		if frame.room!=e.room:
+			_cross(frame,e)
+			frame.active=false
+		if not e.building and e.kind>=2: refresh_damage(frame,e)
+		frame.previous = frame.pos if frame.active else e.pos
+		frame.angle = frame.yaw if frame.active else e.yaw
+		frame.pace = frame.travel if frame.active else e.travel
+		frame.prev_vel = frame.vel if frame.active else e.vel
+		frame.vel = e.vel
+		frame.pos = e.pos
+		frame.yaw = e.yaw
+		frame.travel = e.travel
+		frame.stale = true
+		if e.building and e.kind<5: sites[e.id] = e.get("breached",e.box)
+		frame.node.visible = true
+		frame.active = true
+
+func place(alpha:float):
+	for frame in frames.values():
+		if not frame.active: continue
+		var e = frame.sample
+		if frame.stale:
+			e.merge(sim.entities[e.id],true)
+			frame.stale = false
+		var root = frame.node
+		e.pos = frame.previous.lerp(frame.pos,alpha)
+		e.yaw = lerp_angle(frame.angle,frame.yaw,alpha)
+		e.travel = lerpf(frame.pace,frame.travel,alpha)
+		e.vel = frame.prev_vel.lerp(frame.vel,alpha)
+		var height = frame.grade if e.building else (terrain.height(e.pos) if e.air else footing.height(e.pos))+ALTITUDE[e.kind]
+		root.position = Vector3(e.pos.x,height,e.pos.y)
+		root.rotation.y = e.yaw
+
+# [FICTIONAL] One real member can be seen beyond the near window while
+# the rest of the section stays hidden. The two delivery roles are reserved
+# as a pair while work is underway, even before their first bag arrives.
+func _indoors(frame,e,dt:float,clock:float,distance:float):
+	var view=frame.get("room_view")
+	var room=sim.quarters.rooms.get(e.room)
+	var index=2 if room and room.working else 0
+	var use_room=hamlet and room and room.facility!=4 and room.occupant==e.id and index<e.count
+	if use_room and distance>(inhabited.FAR if view else inhabited.NEAR): use_room=false
+	var site
+	if use_room:
+		site=roots.get(e.room) if e.room>0 else hamlet.entrances.get(e.room)
+		use_room=is_instance_valid(site) and site.is_visible_in_tree() and not site.is_queued_for_deletion()
+	if view and (not use_room or view.site!=site or view.member!=frame.node.members[index]):
+		_vacate(frame)
+	if use_room and not frame.room_view:
+		frame.room_view=inhabited.open(hamlet,site,frame.node.members[index])
+	for child in frame.node.members:
+		if frame.room_view and child==frame.room_view.member: continue
+		child.visible=false
+		child.waiting=true
+	if frame.room_view: frame.room_view.pose(hamlet,minf(dt,.25),clock,distance)
+
+func _pose(frame, dt:float, clock:float, distance:float):
+	var e = frame.sample
+	if frame.passage:
+		var path=frame.passage
+		if distance<154. and sim.quarters.rooms.has(path.frame.id):
+			path.advance(frame.delta if dt>0. else 0.,clock,distance)
+			if dt>0.: frame.delta=0.
+			frame.fresh=false
+			if not path.finished: return
+		elif not e.room:
+			for person in frame.node.members: person.waiting=true
+		_release(frame)
+	if e.room:
+		_indoors(frame,e,frame.delta if dt>0. else 0.,clock,distance)
+		frame.fresh=false
+		frame.delta = 0.
+		return
+	sources[e.kind].pose(frame.node,e,footing,frame.delta if dt>0. else 0.,clock,distance)
+	if dt>0.: frame.delta = 0.
+	frame.fresh = false
+
+# The camera follows a moving child (a person or suspended cabin), not
+# yesterday's local offset transformed by the new parent pose.
+func pose_subject(id:int, dt:float, clock:float, distance:float) -> int:
+	var frame = frames.get(id)
+	if not frame or not frame.active or frame.sample.building: return 0
+	frame.delta += dt
+	_pose(frame,dt,clock,distance)
+	return id
+
+func pose_site(root,e,dt:float,clock:float,lens:Vector3):
+	hamlet.pose(root,e,dt)
+	if e.progress<1.:
+		if not root.worksite:
+			var site = Construction.new()
+			root.add_child(site)
+			site.scale = Vector3.ONE/root.scale
+			site.setup(sources[0],e)
+			if root.preview: site.cycle=0.
+			root.worksite = site
+		root.worksite.advance(e,terrain,dt,clock,lens)
+	elif root.worksite:
+		root.worksite.queue_free()
+		root.worksite = null
+
+func animate(camera,dt:float,clock:float,posed:int):
+	if dt>0.:
+		for root in remains:
+			if root.has_method("fall"): root.fall(dt)
+	garrisons.sync(sim,terrain,sources[0],dt,clock,camera.global_position,frames)
+	var lens = camera.global_position
+	var axis = -camera.global_basis.z
+	var cosine = cos(atan(tan(deg_to_rad(camera.fov*.5))*sqrt(1.+pow(camera.get_viewport().get_visible_rect().size.aspect(),2.))))
+	rigged = 1 if posed else 0
+	for frame in frames.values():
+		if not frame.active: continue
+		var root = frame.node
+		var e = frame.sample
+		if e.id == posed: continue
+		if e.building:
+			pose_site(root,e,dt,clock,lens)
+			continue
+		var ray = root.position - lens
+		var distance = ray.length()
+		frame.delta += dt
+		if not frame.fresh and dt > 0.:
+			if ray.dot(axis)+18. < distance*cosine and frame.delta<.24: continue
+			if distance>275. and frame.delta<.048: continue
+		_pose(frame,dt,clock,distance)
+		rigged += 1
+
+func subject(id:int,member_index:int) -> Vector3:
+	var e = frames[id].sample
+	var root = roots[id]
+	if e.building or e.room: return root.position+Vector3.UP*1.95
+	if e.air:
+		return root.get_child(0).global_position + (Vector3.UP*.48 if e.kind==8 else Vector3.ZERO)
+	if e.kind < 2 and member_index>=0 and member_index<root.get_child_count():
+		var person = root.get_child(member_index)
+		if person is Node3D and person.has_meta("member") and person.visible:
+			return person.global_position + Vector3.UP*1.06
+	return root.position+Vector3.UP*INSPECT[e.kind]

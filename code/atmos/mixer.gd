@@ -1,0 +1,365 @@
+extends Node
+# [FICTIONAL] Audio and visual effects use authored game timing and response curves.
+
+# Each match owns its buses. Overlapping scene teardown must not change the
+# next field's levels, or the enclosing application's Master bus.
+const LOOP = ["air", "gust", "rain", "city", "dawn", "night", "diesel", "tracks", "tyres", "rotor", "drone", "turbine"]
+const START = [6.7, 15.7, 18.25, 22.5]
+const RANGE = [0., 0., 22., 20., 11., 11., 7., 57., 43., 15.]
+const PROFILE = ["", "", "diesel", "diesel", "drone", "drone", "drone", "turbine", "rotor", "diesel"]
+const TONE = [1., 1., .85, .79, .86, 1.02, 1.23, .94, 1., 1.03]
+const N_MOTORS = 8
+const BUS = ["Mix", "Ambience", "Motion", "Interface", "Encounters"]
+var sim
+var terrain
+var climate: int
+var rng = RandomNumberGenerator.new()
+var clips = preload("res://audio/field.gd").STREAMS
+var buses = {}
+var air = {}
+var world = []
+var desk = []
+var steps = []
+var panes=[]
+var next_glass=[-INF,-INF]
+var previous_step={}
+var strikes = []
+var engines = []
+var thunder: AudioStreamPlayer
+var next_roll = 0.0
+var last = {}
+var paused = false
+var muted = false
+var short_list = []
+var ranking = []
+var ended = false
+var lowpass = AudioEffectLowPassFilter.new()
+var highpass = AudioEffectHighPassFilter.new()
+
+func setup(game, field, weather):
+	sim = game
+	terrain = field
+	climate = weather
+	rng.seed = sim.cfg.seed + 30211
+	for channel in BUS:
+		var index = AudioServer.bus_count
+		AudioServer.add_bus()
+		var key = StringName("Valley.%s.%s" % [get_instance_id(), channel])
+		AudioServer.set_bus_name(index, key)
+		buses[channel] = key
+		if channel != "Mix": AudioServer.set_bus_send(index, buses.Mix)
+	var ceiling = AudioEffectHardLimiter.new()
+	ceiling.ceiling_db = -1.4
+	AudioServer.add_bus_effect(_index("Mix"), ceiling)
+	lowpass.cutoff_hz = 3780.0
+	highpass.cutoff_hz = 295.0
+	AudioServer.add_bus_effect(_index("Interface"), lowpass)
+	AudioServer.add_bus_effect(_index("Interface"), highpass)
+	for key in LOOP:
+		clips[key].loop = true
+	for i in 4: desk.append(_flat("Interface"))
+	for i in 8: steps.append(_local("Motion"))
+	for i in 6: panes.append(_local("Encounters"))
+	for i in 12: strikes.append(_local("Encounters"))
+	for i in N_MOTORS:
+		engines.append({id=0, motor=_local("Motion"), ground=_local("Motion"), gain=0., phase=0., fading=false})
+	for layer in ["air", "gust", "rain", "dawn", "night", "city"]:
+		if layer == "rain" and climate != 2: continue
+		if layer == "city" and sim.cfg.region != 2: continue
+		if layer in ["dawn", "night"] and (sim.cfg.region == 4 or climate == 3): continue
+		var sound = _flat("Ambience")
+		sound.stream = clips[layer]
+		sound.volume_db = -60.0
+		sound.play(rng.randf() * sound.stream.get_length())
+		air[layer] = sound
+	if climate == 2:
+		thunder = _flat("Ambience")
+		thunder.stream = clips.thunder
+		next_roll = rng.randf_range(36.0, 84.0)
+
+func _exit_tree():
+	for player in world: player.stop()
+	for player in desk: player.stop()
+	for i in range(BUS.size() - 1, -1, -1):
+		if buses.has(BUS[i]): AudioServer.remove_bus(_index(BUS[i]))
+
+func _index(channel):
+	return AudioServer.get_bus_index(buses[channel])
+
+func settings(gfx):
+	muted = gfx.volume <= 0.
+	var radio = gfx.bank == 1
+	AudioServer.set_bus_mute(_index("Mix"), muted)
+	AudioServer.set_bus_volume_db(_index("Mix"), linear_to_db(maxf(.0001, gfx.volume)))
+	AudioServer.set_bus_volume_db(_index("Ambience"), -10.0 if radio else 0.0)
+	AudioServer.set_bus_volume_db(_index("Motion"), -5.5 if radio else 0.0)
+	AudioServer.set_bus_volume_db(_index("Encounters"), -5.0 if radio else 0.0)
+	AudioServer.set_bus_volume_db(_index("Interface"), 3.0 if radio else 0.0)
+	for i in 2: AudioServer.set_bus_effect_enabled(_index("Interface"), i, radio)
+
+func _flat(channel):
+	var player = AudioStreamPlayer.new()
+	add_child(player)
+	player.bus = buses[channel]
+	if channel != "Interface": world.append(player)
+	return player
+
+func _local(channel):
+	var player = AudioStreamPlayer3D.new()
+	add_child(player)
+	player.bus = buses[channel]
+	player.attenuation_filter_cutoff_hz = 4200.0
+	player.attenuation_filter_db = -14.0
+	player.panning_strength = .84
+	world.append(player)
+	return player
+
+func pause_world(frozen):
+	if paused == frozen: return
+	paused = frozen
+	for sound in world: sound.stream_paused = frozen
+
+func _volume(player, db):
+	# Inverse distance is capped at the authored near-field level, even if
+	# the lens crosses the source. Godot low-passes the distant tail.
+	player.volume_db = db
+	player.max_db = db
+
+func _place(player, stream, p, size, db, pitch, loop=false):
+	player.stream = stream
+	player.global_position = p
+	player.pitch_scale = pitch
+	player.unit_size = size
+	player.max_distance = size * 14.0
+	_volume(player, db)
+	player.play(rng.randf() * stream.get_length() if loop else 0.0)
+
+func _available(pool):
+	for sound in pool:
+		if not sound.playing: return sound
+	return null
+
+func _permit(group, ms):
+	var now = Time.get_ticks_msec()
+	if now < last.get(group, 0): return false
+	last[group] = now + ms
+	return true
+
+func _desk(key, gap, db, group=""):
+	if not _permit(group if group != "" else key, gap): return
+	var sound = _available(desk)
+	if sound == null: sound = desk.back()
+	sound.stream = clips[key]
+	sound.volume_db = db
+	sound.pitch_scale = rng.randf_range(.95, 1.05) if key == "ui" else 1.0
+	sound.play()
+
+func _positional(key, p, size, db):
+	if paused: return
+	var source = _available(strikes)
+	if source == null: return
+	_place(source, clips[key], p, size, db, rng.randf_range(.9, 1.09))
+
+# [FICTIONAL] The visible water surface selects the splash. A dry step on
+# a raised porch above the same point still uses the ordinary ground set.
+func step_bank(p:Vector3,road:float,field,weather:int):
+	if field and field.rain:
+		var point=Vector2(p.x,p.z)
+		var level=field.rain.depth_at(point)
+		if level>.014 and absf(p.y-field.height(point))<.116:
+			return "edge" if level<.127 else "wade"
+	if weather==3 or sim.cfg.region==4: return "frost"
+	if weather==2 and road<.83: return "wet"
+	return "hard" if road>.62 else "dry"
+
+func step_take(surface):
+	var bank=clips[surface]
+	var previous=previous_step.get(surface,-1)
+	var pick=rng.randi_range(0,bank.size()-(2 if previous>=0 else 1))
+	if previous>=0 and pick>=previous: pick+=1
+	previous_step[surface]=pick
+	return bank[pick]
+
+func stop_steps():
+	for player in steps: player.stop()
+	last.erase("step_l")
+	last.erase("step_r")
+
+func contact(p, road, left:bool,field=null,weather=-1):
+	if muted or paused or not _permit("step_l" if left else "step_r",38): return
+	var source = _available(steps)
+	if source == null: return
+	var surface=step_bank(p,road,field if field else terrain,weather if weather>=0 else climate)
+	_place(source,step_take(surface),p,4.8,rng.randf_range(-9.,-5.),rng.randf_range(.91,1.08))
+
+# [FICTIONAL] A close break has a short onset and a separate impact.
+# Each group uses the field clock. Pausing or replaying the study therefore
+# cannot dump a backlog of tiny hits into the next scene.
+func glass(point:Vector3,time:float,count:int,landed:bool,raised:bool):
+	if paused or muted or count<1: return
+	var group=int(landed)
+	if time<next_glass[group]: return
+	var player=_available(panes)
+	if not player: return
+	var key="slivers" if landed else ("splinter" if count>=9 else "pane")
+	var strength=clampf(sqrt(float(count)/27.),.12,1.)
+	var level=lerpf(-20.,-8.,strength)
+	var rate=rng.randf_range(.878,1.066)
+	if landed:
+		level-=3.9 if raised else 2.3
+		rate*=.91 if raised else 1.045
+	_place(player,step_take(key),point,5.8,level,rate)
+	next_glass[group]=time+(.256 if landed else (.311 if count>=9 else .168))
+
+func stop_glass():
+	for voice in panes: voice.stop()
+	next_glass=[-INF,-INF]
+
+func event(ev, p, entity):
+	if muted: return
+	match ev.type:
+		"ui": _desk("ui", 60, -16.)
+		"confirm": _desk("confirm", 112, -7.)
+		"reject": _desk("reject", 145, -5.)
+		"move", "order":
+			if ev.has("linked"):
+				if sim.time > .5: _desk("connected" if ev.linked else "isolated", 4000, -10., "link")
+			elif ev.has("contested"):
+				if ev.contested:
+					for s in sim.sectors:
+						if s.pos == ev.pos and s.team == 0:
+							_desk("contest", 4200, -7.)
+							break
+			elif ev.has("phase"):
+				if sim.orbit.team == 0:
+					if ev.phase in ["blocked", "interrupted"]: _desk("contest", 1300, -6.)
+					else: _desk("confirm", 112, -7.)
+			elif ev.get("delayed", false): _desk("isolated", 1400, -9., "link")
+			else: _desk("confirm", 112, -7.)
+		"build":
+			_positional("assembly", p, 25., -8.)
+			if entity != null and entity.owner == 0: _desk("confirm", 112, -7.)
+		"spawn", "finish":
+			if ev.has("winner"):
+				if not ended: _desk("won" if ev.winner == 0 else "defeat", 2500, -4.)
+				ended = true
+			elif ev.has("phase"):
+				if sim.orbit.team == 0: _desk("uplink" if ev.phase == "active" else "ready", 700, -6.)
+			else:
+				if entity != null and entity.owner == 0: _desk("ready", 850, -8.)
+				_positional("assembly", p, 19., -11.)
+		"capture":
+			if ev.get("team", -1) == 0: _desk("capture", 1250, -6.)
+		"launch":
+			_positional("depart", p, 95., -4.)
+			if sim.orbit.team == 0: _desk("uplink", 3000, -6.)
+		"lost":
+			if ev.get("owner", -1) == 0:
+				if ev.building and ev.kind == 0:
+					_desk("defeat", 2500, -4.)
+					ended = true
+				else: _desk("lost", 2800, -8.)
+		"hit":
+			if _permit("hit", 69):
+				var key = "metal" if entity != null and not entity.building and entity.kind > 1 else ("stone" if terrain.road(ev.pos) > .48 else "contact")
+				_positional(key, p, 24., -5.)
+		"blast":
+			if _permit("blast", 108):
+				_positional("settle" if ev.get("radius", 4.) > 4.5 else "break", p, 57., -3.)
+
+func _level(sound, db, follow):
+	sound.volume_db = lerpf(sound.volume_db, db, follow)
+
+func update_air(eye, dt):
+	var hour = START[sim.cfg.light] + sim.time * .05
+	var day = smoothstep(-.15, .24, sin((hour - 6.37) * TAU / 24.))
+	var above = smoothstep(12., 160., eye.y)
+	var exposed = sim.cfg.region in [3, 4] or climate == 3
+	var f = 1.0 - exp(-dt * 3.6)
+	_level(air.air, -8.0 - 5.0 * above - (4.0 if climate == 2 else 0.), f)
+	_level(air.gust, (-14. if exposed else -21.) + 8. * above, f)
+	if air.has("city"): _level(air.city, -16. - 5. * above, f)
+	if air.has("dawn"):
+		var hush = (9.0 if climate == 2 else 0.0) + (9.0 if sim.cfg.region == 3 else 0.) + 15.0 * above
+		_level(air.dawn, lerpf(-55., -13. if sim.cfg.region == 1 else -17., day) - hush, f)
+		_level(air.night, lerpf(-21., -53., day) - hush, f)
+	if climate == 2:
+		_level(air.rain, -7.5 - 6.0 * above, f)
+		if sim.time > next_roll and not thunder.playing:
+			thunder.volume_db = rng.randf_range(-16., -12.)
+			thunder.pitch_scale = rng.randf_range(.84, .98)
+			thunder.play()
+			next_roll = sim.time + rng.randf_range(72., 184.)
+
+func begin_audition():
+	short_list.clear()
+	ranking.clear()
+
+func audition(e, d2):
+	if muted: return
+	var r = RANGE[e.kind]
+	var cost = d2 / (r * r)
+	if cost > 130.: return
+	if not e.air and e.vel.length_squared() < .16: cost *= 3.6
+	for v in engines:
+		if v.id == e.id:
+			cost *= .76
+			break
+	if ranking.size() == N_MOTORS and cost >= ranking.back(): return
+	var slot = ranking.bsearch(cost)
+	ranking.insert(slot, cost)
+	short_list.insert(slot, e.id)
+	if ranking.size() > N_MOTORS:
+		ranking.pop_back()
+		short_list.pop_back()
+
+func finish_audition(roots):
+	for v in engines:
+		if v.id == 0: continue
+		v.fading = not short_list.has(v.id)
+		if not v.fading: short_list.erase(v.id)
+	for v in engines:
+		if short_list.is_empty(): break
+		if v.id != 0: continue
+		var id = short_list.pop_front()
+		var e = sim.entities[id]
+		var p = roots[id].global_position
+		v.id = id
+		v.phase = TONE[e.kind] * rng.randf_range(.95, 1.05)
+		v.gain = 0.
+		v.fading = false
+		_place(v.motor, clips[PROFILE[e.kind]], p, RANGE[e.kind], -60., v.phase, true)
+		if not e.air:
+			_place(v.ground, clips.tyres if e.kind == 9 else clips.tracks, p, RANGE[e.kind] * .72, -60., v.phase, true)
+
+func _release(v):
+	v.motor.stop()
+	v.ground.stop()
+	v.id = 0
+
+func update_motors(eye, dt, roots):
+	var ease = 1. - exp(-8.5 * dt)
+	for v in engines:
+		if v.id == 0: continue
+		var e = sim.entities.get(v.id)
+		if muted or e == null or not e.visible or not roots.has(v.id):
+			_release(v)
+			continue
+		var p = roots[v.id].global_position + Vector3.UP * (.12 if e.air else .82)
+		v.gain = move_toward(v.gain, 0. if v.fading else 1., dt * 6.2)
+		if v.fading and v.gain == 0.:
+			_release(v)
+			continue
+		var speed = minf(1., e.vel.length() / maxf(1., e.pace))
+		var doppler = clampf(Vector3(e.vel.x, 0., e.vel.y).dot(p.direction_to(eye)) / 343., -.085, .085)
+		var rpm = v.phase * (1. + doppler + (.055 if e.air else .29) * speed)
+		v.motor.global_position = p
+		v.motor.pitch_scale = lerpf(v.motor.pitch_scale, rpm, ease)
+		var db = linear_to_db(maxf(.001, v.gain))
+		if e.air:
+			_volume(v.motor, db - (5.5 if e.kind >= 7 else 11.))
+		else:
+			_volume(v.motor, db + lerpf(-16., -7.5, speed))
+			v.ground.global_position = p - Vector3.UP * .61
+			v.ground.pitch_scale = lerpf(v.ground.pitch_scale, .59 + speed * .67, ease)
+			_volume(v.ground, db - 11. + linear_to_db(maxf(.001, speed)))

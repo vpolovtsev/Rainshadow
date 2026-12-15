@@ -1,0 +1,109 @@
+extends RefCounted
+# [FICTIONAL] Presentation rig, movement and surface response use game values.
+
+const Walker = preload("res://code/people/walker.gd")
+const DIRECTORY = "res://assets/units/people/"
+const FIVE = [Vector2(.01,-.94), Vector2(-1.11,-.52), Vector2(1.16,.05), Vector2(-.81,.71), Vector2(.39,1.06)]
+const THREE = [Vector2(.0,-.7), Vector2(-.89,.39), Vector2(.85,.56)]
+
+# [FICTIONAL] Four rows of five. Use linear eye colors here so studio
+# lighting and the field use the same pigmentation beneath the cornea.
+const IRIS=[
+	Vector3(.163,.216,.232), Vector3(.153,.079,.038), Vector3(.196,.120,.062), Vector3(.132,.085,.059),
+	Vector3(.176,.220,.168), Vector3(.142,.097,.064), Vector3(.140,.206,.212), Vector3(.113,.046,.023),
+	Vector3(.092,.041,.024), Vector3(.159,.079,.036), Vector3(.081,.044,.026), Vector3(.116,.158,.135),
+	Vector3(.219,.169,.084), Vector3(.104,.059,.037), Vector3(.105,.048,.029), Vector3(.143,.186,.192),
+	Vector3(.125,.049,.029), Vector3(.158,.078,.036), Vector3(.205,.254,.237), Vector3(.119,.063,.029)
+]
+
+static func identity(unit_id:int,member:int):
+	return posmod(unit_id*7+member*4,IRIS.size())
+
+class Section extends Node3D:
+	var alignment: float
+	var members: Array = []
+	var featured=-1
+	func isolate(index:int):
+		featured=index
+		for i in members.size(): members[i].visible=index<0 or index==i
+
+	func _notification(what: int):
+		if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+			# A hidden section may reappear in an entirely different street.
+			for actor in members:
+				actor.waiting = true
+
+var sources = {}
+var fabrics = {}
+
+func cloth(faction: int, shade: int) -> ShaderMaterial:
+	var index = faction*IRIS.size() + shade
+	if not fabrics.has(index):
+		var m = ShaderMaterial.new()
+		m.shader = preload("res://code/people/cloth.gdshader")
+		m.set_shader_parameter("print_map", load(DIRECTORY+"cloth_%d.png" % faction))
+		m.set_shader_parameter("fibres", preload("res://assets/units/people/fibre.png"))
+		m.set_shader_parameter("finish", preload("res://assets/units/people/finish.png"))
+		m.set_shader_parameter("dye", [Color(.97,.965,.95),Color(.86,.88,.87),Color(1.,.98,.93),Color(.96,.91,.88),Color(.89,.91,.87)][shade%5])
+		m.set_shader_parameter("portraits", preload("res://assets/units/people/portraits.png"))
+		m.set_shader_parameter("skin_map", preload("res://assets/units/people/skin.png"))
+		m.set_shader_parameter("iris_dye", IRIS[shade])
+		m.set_shader_parameter("portrait", float(shade))
+		fabrics[index] = m
+	return fabrics[index]
+
+func spawn(e: Dictionary) -> Node3D:
+	if not sources.has(e.faction):
+		sources[e.faction] = load(DIRECTORY + "crew_%d.glb" % e.faction)
+	var group = Section.new()
+	group.alignment = e.yaw
+	var rng = RandomNumberGenerator.new()
+	rng.seed = e.id * 491 + e.faction*773 + e.kind*367
+	var heavy = e.kind == 1
+	var slots = THREE if e.spec.count==3 else FIVE
+	for i in e.spec.count:
+		var actor = Walker.new()
+		var shift = Vector2(rng.randf_range(-.104,.104),rng.randf_range(-.126,.126))
+		var size = ([1,2,2] if heavy else [0,1,0,0,1])[i]
+		if e.design<0: size=-1
+		var shades = posmod(e.id+i*3+e.faction,5) < 2
+		# Without replacement within a section. Neither role nor complexion is
+		# tied to faction. Stagger the opening strides, then pace by distance.
+		var face = identity(e.id,i)
+		actor.carriage = i
+		actor.fit(sources[e.faction].instantiate(), cloth(e.faction, face), slots[i]+shift, size, shades, heavy, rng)
+		actor.gear.fit(actor,e.design,e.faction)
+		actor.cycle = fposmod(e.id*.369 + i*.39 + actor.cycle*.068, 1.0)
+		actor.visible = i < e.count
+		group.add_child(actor)
+		group.members.append(actor)
+	return group
+
+# [FICTIONAL] A pause for the map reader on the display circuit. The
+# skirmish always uses the movement and stop orders from the match.
+static func study_pace(clock:float,pace:float):
+	var t=fposmod(clock,12.8)
+	var approach=1.-smoothstep(1.44,2.42,t)
+	var restart=smoothstep(5.66,6.85,t)
+	var settle=smoothstep(10.25,12.62,t)
+	var stroll=minf(1.38,pace)
+	return approach*stroll+restart*lerpf(minf(3.2,pace),stroll,settle)
+
+func pose(node: Node3D, e: Dictionary, terrain, dt: float, clock: float, distance: float):
+	var group: Section = node
+	var origin = Vector2(node.global_position.x, node.global_position.z)
+	var yaw = node.global_rotation.y
+	# A reversal changes facing, not everybody's place in line. Fold an about
+	# turn into the nearest equivalent stance so paths never cross at the centre.
+	var error = wrapf(yaw-group.alignment, -PI*.5, PI*.5)
+	var pace: float = e.vel.length()
+	var slew = dt*1.3*smoothstep(.26, 1.94, pace)
+	group.alignment += clampf(error, -slew, slew)
+	for i in group.members.size():
+		var actor = group.members[i]
+		if i >= e.count:
+			actor.hide()
+			continue
+		actor.visible = group.featured<0 or group.featured==i
+		var goal = origin + actor.offset.rotated(-group.alignment)
+		actor.advance(goal, yaw, pace, terrain, dt, clock, distance)
