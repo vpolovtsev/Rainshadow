@@ -39,7 +39,7 @@ SCENES = {
     'winter': (1280, 720, 30, '--winter --short'),
     'winter-1080': (1920, 1080, 30, '--winter'),
     'winter-2160': (3840, 2160, 30, '--winter'),
-    'winter-film': (1920, 1080, 30, '--winter --motion'),
+    'winter-film': (1920, 1080, 30, '--winter --motion --record-mix'),
     'yards': (1280, 720, 30, '--yards --short'),
     'yards-1080': (1920, 1080, 30, '--yards'),
     'yards-2160': (3840, 2160, 30, '--yards'),

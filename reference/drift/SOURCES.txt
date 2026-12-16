@@ -1,0 +1,74 @@
+RAINSHADOW / Broken snow, fall and settling
+All photographs and video clips are for offline observation. None ship in the game. The authors, releases and source file pages are listed below. The game uses original art and animation.
+
+guard.jpg
+Dachlawine.jpg
+de:Benutzer:PhHertzog
+CC BY-SA 3.0 / https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Dachlawine.jpg
+https://upload.wikimedia.org/wikipedia/commons/6/69/Dachlawine.jpg
+SHA-256 b12face722b3420e5edc9d0c6850ccf8d9501fb162528ed1e9387771f18d1a90
+
+shoulder.jpg
+Roof_avalanche_01.JPG
+Basotxerri
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Roof_avalanche_01.JPG
+https://upload.wikimedia.org/wikipedia/commons/e/e4/Roof_avalanche_01.JPG
+SHA-256 27311142d8d3509a5fa994fe3775356af0dcc5f1472357a95efb25059feaa53f
+
+blocks.jpg
+Small_glide_snow_avalanche.jpg
+Tadeáš Gregor
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Small_glide_snow_avalanche.jpg
+https://upload.wikimedia.org/wikipedia/commons/4/42/Small_glide_snow_avalanche.jpg
+SHA-256 d507171c42179b66674e076ba9398feb1bf714d4dba0bed7823aceb8b58ba7d8
+
+slush.jpg
+Dirty_snow_and_ice_02.jpg
+Kritzolina
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Dirty_snow_and_ice_02.jpg
+https://upload.wikimedia.org/wikipedia/commons/e/e7/Dirty_snow_and_ice_02.jpg
+SHA-256 257ed4e189ce7445627fffaadac625f4baa3abf94153d407b083969c31aecf65
+
+slabs.jpg
+Avalanche_debris_caused_by_glide-snow_avalanche.jpg
+Tadeáš Gregor
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Avalanche_debris_caused_by_glide-snow_avalanche.jpg
+https://upload.wikimedia.org/wikipedia/commons/1/1f/Avalanche_debris_caused_by_glide-snow_avalanche.jpg
+SHA-256 9bf8428c79d6af521439d2592621ff335950e1016f0bc0c90c1598caf38a3de6
+
+plow.jpg
+Plowed_snow.jpg
+User:KeepOnTruckin
+CC BY-SA 3.0 / https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Plowed_snow.jpg
+https://upload.wikimedia.org/wikipedia/commons/a/a1/Plowed_snow.jpg
+SHA-256 7c3d7ce2d87fa75fd04693fea44f225dc5e7393061cae921578cef2b4952f3dd
+
+floe.jpg
+Eislawine_Wrangelstraße.JPG
+Michelvoss
+CC BY-SA 3.0 / https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Eislawine_Wrangelstra%C3%9Fe.JPG
+https://upload.wikimedia.org/wikipedia/commons/3/3a/Eislawine_Wrangelstra%C3%9Fe.JPG
+SHA-256 3cfabde3ffcb5df151ecbe94f3436ed401dc10448c8739bf437f7010d4830b9f
+
+powder.webm
+Avalanche_on_Mount_Rainier.webm
+U.S. National Park Service
+Public domain (US) / National Park Service employee work, see file page
+https://commons.wikimedia.org/wiki/File:Avalanche_on_Mount_Rainier.webm
+https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e0/Avalanche_on_Mount_Rainier.webm/Avalanche_on_Mount_Rainier.webm.480p.vp9.webm
+SHA-256 6b4a53b05ef20177544d08f3f9e919d8209811255c37bf955a613400d49f56d3
+
+drizzle.webm
+Snowfall-240fps.webm
+Cody Logan
+CC BY 3.0 / https://creativecommons.org/licenses/by/3.0/
+https://commons.wikimedia.org/wiki/File:Snowfall-240fps.webm
+https://upload.wikimedia.org/wikipedia/commons/transcoded/3/36/Snowfall-240fps.webm/Snowfall-240fps.webm.480p.vp9.webm
+SHA-256 39d12e0056cd078e29a5c7af64f3943e537deee16d1191c910f4fff39bc62fc6

@@ -423,17 +423,22 @@ def main():
         assert 'commons.wikimedia.org/wiki/File:' in attribution
         assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
     print('PASS forty-five yard photos and seven movement studies')
-    frost=ROOT/'reference/frost'
-    record=(frost/'SOURCES.txt').read_text(encoding='utf-8')
-    inputs=[block.split('\n',1) for block in record.strip().split('\n\n')[1:]]
-    names={name for name,_ in inputs}
-    assert len(names)==len(inputs)==11 and sum(n.endswith('.webm') for n in names)==2
-    for filename,attribution in inputs:
-        assert re.fullmatch(r'[\w.]+\.(?:jpe?g|webm)',filename)
-        assert hashlib.sha256((frost/filename).read_bytes()).hexdigest() in attribution,filename
-        assert 'commons.wikimedia.org/wiki/File:' in attribution
-        assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
-    print('PASS nine winter studies and two views of snow in motion')
+    # Split visual studies share the same local record format.
+    def study_media(folder,still_count,movie_count):
+        where=ROOT/'reference'/folder
+        record=(where/'SOURCES.txt').read_text(encoding='utf-8')
+        inputs=[block.split('\n',1) for block in record.strip().split('\n\n')[1:]]
+        names={name for name,_ in inputs}
+        assert len(names)==len(inputs)==still_count+movie_count,folder
+        assert sum(n.endswith('.webm') for n in names)==movie_count,folder
+        for filename,attribution in inputs:
+            assert re.fullmatch(r'[\w.]+\.(?:jpe?g|webm)',filename)
+            assert hashlib.sha256((where/filename).read_bytes()).hexdigest() in attribution,filename
+            assert 'commons.wikimedia.org/wiki/File:' in attribution
+            assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
+        print('PASS',folder,still_count,'reference photos and',movie_count,'clips')
+    study_media('frost',9,2)
+    study_media('drift',7,2)
     cinders=ROOT/'reference/cinders'
     record=(cinders/'SOURCES.txt').read_text(encoding='utf-8')
     items=[block.split('\n',1) for block in record.strip().split('\n\n')[1:]]

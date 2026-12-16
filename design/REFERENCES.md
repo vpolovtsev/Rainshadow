@@ -1,6 +1,6 @@
 # Rainshadow visual reference book
 
-**[FICTIONAL] Roof snow and ice.** [Nine photographs and two moving studies](../reference/frost/SOURCES.txt) show the underside of a snow lip, separate caps above fixtures, clumps of ice and the wind picking up powder. [Roofs in winter](WINTER.md) gives frame times, notes and the connection to falling roofs.
+**[FICTIONAL] Roof snow and ice.** [Nine photographs and two moving studies](../reference/frost/SOURCES.txt) show the underside of a snow lip, separate caps above fixtures, clumps of ice and the wind picking up powder. [Seven more photographs and two films](../reference/drift/SOURCES.txt) cover ploughed piles, exposed slate, scattered fragments and the fine cloud above a moving mass. [Roofs in winter](WINTER.md) gives frame times, observation notes and the connection to falling roofs.
 
 **[FICTIONAL] Sparks, flakes and sound.** [Seven photographs, two video clips and one CC0 recording](../reference/cinders/SOURCES.txt) cover curved streaks, groups bending with a gust, pale folded edges, fallen ash and the rhythm of a fire. [Wind through the fire](CINDERS.md) includes observation times and the process for the recorded sounds.
 

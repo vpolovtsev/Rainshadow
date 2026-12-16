@@ -96,6 +96,12 @@ func _track(node):
 	current[key]=entry
 	node.tree_exiting.connect(_forget.bind(key),CONNECT_ONE_SHOT)
 
+# [FICTIONAL] The model viewer has separate hidden and visible piles.
+# Index each visible surface once, outside the match's spatial bins.
+func track_preview(node:MeshInstance3D):
+	if not node or not node.is_visible_in_tree() or current.has(node.get_instance_id()): return
+	_track(node)
+
 func update(t:float):
 	clock=t
 	if pending.is_empty(): return
@@ -115,7 +121,7 @@ func clear_plot(at:Vector2,span:Vector2,yaw:float):
 		var d=(entry.at-at).rotated(yaw).abs()
 		if d.x<span.x*.51 and d.y<span.y*.51: entry.node.queue_free()
 
-func _sample(entry,q:Vector2) -> float:
+func _sample(entry,q:Vector2,when:float) -> float:
 	var a:PackedFloat32Array=entry.grade
 	if a.is_empty(): return 0.
 	var p:Vector3=entry.inverse*Vector3(q.x,0.,q.y)
@@ -125,9 +131,9 @@ func _sample(entry,q:Vector2) -> float:
 	var i=floori(u)+65*floori(v)
 	var k=u-floorf(u)
 	var h=lerpf(lerpf(a[i],a[i+1],k),lerpf(a[i+65],a[i+66],k),v-floorf(v))
-	var age=clock-float(entry.node.get_meta("deposited",-10.))
+	var age=when-float(entry.node.get_meta("deposited",-10.))
 	var buried=float(entry.node.get_meta("buried",1.e7))
-	return h*entry.lift*smoothstep(.22,.71,age)*(1.-smoothstep(.22,.71,clock-buried))
+	return h*entry.lift*smoothstep(.22,.71,age)*(1.-smoothstep(.22,.71,when-buried))
 
 # A pile can rise, settle, be concealed or be retired independently.
 # Keep fitting through the whole animation when any cell under the
@@ -143,6 +149,11 @@ func support_revision(p:Vector2) -> Vector2i:
 	return field.support_revision(p)
 
 func height(p:Vector2) -> float:
+	return height_at(p,clock)
+
+# [FICTIONAL] A falling flake samples the growing pile at its arrival.
+# Only the ordinary clock determines the ground under a moving actor.
+func height_at(p:Vector2,when:float) -> float:
 	var ground=field.tread_height(p) if soft else field.height(p)
 	if bins.is_empty(): return ground
 	var local=bins.get(_cell(p))
@@ -150,5 +161,5 @@ func height(p:Vector2) -> float:
 	var top=0.
 	for entry in local.values():
 		if not entry.node.is_visible_in_tree() or entry.node.is_queued_for_deletion(): continue
-		top=maxf(top,_sample(entry,p))
+		top=maxf(top,_sample(entry,p,when))
 	return ground+top

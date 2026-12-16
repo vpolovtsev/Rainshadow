@@ -35,11 +35,17 @@ void vertex(){
     float stripe=dot(place.xz,vec2(-.304,.953));
     float swirl=sin(1.19*stripe+2.31*seed)+.52*cos(1.63*mounting.x+.217*stripe+seed);
     float wind=dot(mounting.xz,vec2(MODEL_MATRIX[0].x,MODEL_MATRIX[2].x));
-    float bank=.98+.176*sin(seed)+.098*swirl+.071*wind;
-    float packing=clamp(fall*bank,.34,1.44);
+    float bank=1.026+.137*sin(seed)+.093*swirl+.239*tanh(.247*wind);
+    float packing=clamp(fall*bank,.38,1.44);
     float thin=smoothstep(-.37,.97,swirl*.78-.27*wind+cos(3.27*seed));
-    float scour=CUSTOM1.w*(.155+.157*thin+.112*(1.-fall));
     vec3 offset=CUSTOM1.xyz*packing;
+    // A fixed subtraction over a shallow patch exposes an entire row
+    // of slate. Remove a fraction of actual cover on a frozen roof.
+    // Only thaw can strip it right back to the surface.
+    float thaw=1.-smoothstep(.43,.68,fall);
+    float dry=max(.0,offset.y)*(.081+.396*thin*thin);
+    float melt=.044+.117*thin+.021*swirl;
+    float scour=CUSTOM1.w*mix(dry,melt,thaw);
     vec3 right=vec3(1.,0.,0.);
     vec3 back=vec3(0.,0.,1.);
     // Ice uses the same mounting point as the rolled edge. A thin
@@ -49,6 +55,8 @@ void vertex(){
         vec3 pivot=(MODEL_MATRIX*vec4(CUSTOM0.xyz,1.)).xyz;
         float far_ice=1.-smoothstep(52.,84.,distance(pivot,CAMERA_POSITION_WORLD));
         if(far_ice<.002) gone=true;
+        // Extend the ends below the drip rail without shifting a root.
+        offset.y-=UV.x*(.037+.107*COLOR.r)*smoothstep(.37,.812,fall);
         offset.y*=far_ice;
     }
     VERTEX=mounting+offset;
@@ -63,8 +71,13 @@ void vertex(){
         vec2 base=vec2((50.*t+.5)/columns,(2.*row+.5)/1024.);
         vec4 q=normalize(textureLod(movement,base,0.));
         vec4 travel=textureLod(movement,base+vec2(0.,1./1024.),0.);
-        float crumble=smoothstep(.173,.96,age);
-        VERTEX.y-=crumble*max(.0,offset.y)*.43;
+        // Thin the plate as it tilts. The detached crust travels
+        // independently. Dark slate and wood come back through the gaps.
+        float crumble=smoothstep(.105,1.07,age);
+        float channel=.5+.5*sin(2.3*mounting.x+4.1*mounting.z+1.61*swirl);
+        float loss=crumble*(.28+.26*channel);
+        VERTEX-=loss*offset;
+        VERTEX.y-=crumble*(.008+.021*thin);
         VERTEX=CUSTOM0.xyz+travel.xyz+swivel(q,VERTEX-CUSTOM0.xyz);
         NORMAL=swivel(q,NORMAL);
         right=swivel(q,right);
@@ -77,6 +90,18 @@ void vertex(){
     if(gone) VERTEX=vec3(0.);
 }
 
+// Fixed local coordinates keep a hole still when a moving panel turns.
+float fracture(vec2 p){
+    vec2 cell=floor(p);
+    vec2 f=fract(p);
+    f=f*f*(3.-2.*f);
+    vec4 n=dot(cell,vec2(1.,137.))+vec4(0.,1.,137.,138.);
+    vec4 h=fract(vec4(.1031)*n);
+    h*=h+33.33;
+    h=fract(h*(h+h));
+    return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
+}
+
 void fragment(){
     vec3 geo=normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));
     if(dot(geo,VIEW)<.0) geo=-geo;
@@ -86,13 +111,17 @@ void fragment(){
     if(frost_kind>1.5){
         // Irregular transverse ridges catch narrow reflections. The
         // shadowed side carries a little of the sky and sunlit face.
-        float rings=sin(surface.y*168.7+14.9*surface.z+COLOR.r*4.58);
-        n=normalize(.69*n+.31*geo+mat3(VIEW_MATRIX)*vec3(.0,.159*rings,.0));
+        float phase=surface.y*189.7+14.9*surface.z+COLOR.r*4.58;
+        float rings=sin(phase+.58*sin(.46*phase))*(1.-smoothstep(.85,3.41,fwidth(phase)));
+        n=normalize(.84*n+.16*geo+mat3(VIEW_MATRIX)*vec3(.0,.22*rings,.0));
         float rim=1.-clamp(dot(VIEW,n),0.,1.);
         float through=pow(max(.0,dot(-VIEW,key)),5.)*ridge_sun.w;
         ALBEDO=mix(vec3(.22,.29,.353),vec3(.454,.571,.646),UV.x)*UV.y;
         ALBEDO*=.84+.126*COLOR.g+.14*rings;
-        EMISSION=ridge_fill.rgb*(.174+.232*rim)+ridge_key.rgb*.022*through;
+        vec3 mirror=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,n);
+        float sky=smoothstep(-.16,.27,mirror.y);
+        EMISSION=ridge_fill.rgb*(.064+.319*rim*rim+.188*sky)+ridge_key.rgb*.022*through;
+        ALBEDO*=.62+.29*sky+.13*rim;
         ROUGHNESS=.083+.106*abs(rings);
         METALLIC=.083;
         SPECULAR=.63;
@@ -100,6 +129,19 @@ void fragment(){
     }else{
         float near_view=1.-smoothstep(29.,79.,length(VERTEX));
         vec2 p=(surface.xz+surface.y*vec2(.182,-.236))*.339;
+        // A fixed patch of crust erodes in place instead of dissolving
+        // every panel to the same rectangle. It never affects an intact roof.
+        float fringe_loss=.0;
+        if(film.z>.001){
+            vec2 r=p*2.92;
+            vec2 crack=textureLod(detail,vec3(r*.74,4.),1.).rg-.5;
+            r+=.37*crack;
+            float wind=fracture(r*.872)*.47+fracture(r*2.471)*.31+fracture(r*6.93)*.19;
+            wind+=.195*(textureLod(detail,vec3(r.yx*.57,4.),1.).w-.5)+crack.y*.18;
+            float intact=clamp(wind,.048,.995)-film.z*1.116;
+            if(intact<.0) discard;
+            fringe_loss=1.-smoothstep(.0,.096,intact);
+        }
         vec4 tone=texture(photos,vec3(p,4.));
         vec4 granules=texture(detail,vec3(p,4.));
         vec2 relief=granules.xy*2.-1.;
@@ -118,8 +160,11 @@ void fragment(){
         white=mix(white,tone.rgb*(.94+.06*tone.a),.326*near_view);
         vec3 albedo=white*mix(vec3(1.),vec3(.69,.794,.903),fringe);
         albedo*=mix(.79,1.,UV.y)*(.88+.124*COLOR.g)*(.92+.062*film.x);
-        albedo*=1.-.84*film.y-.143*wetness;
-        ALBEDO=mix(albedo,albedo*vec3(.566,.538,.511),film.z);
+        albedo*=1.-.657*film.y-.18*wetness;
+        // Blue fill settles under each rounded lip and behind bumps.
+        float exposed=smoothstep(.18,.834,lee);
+        albedo*=mix(vec3(.737,.831,.90),vec3(.956,.974,.99),exposed);
+        ALBEDO=albedo*(1.-.216*film.z-.227*fringe_loss);
         float scatter=pow(max(dot(-VIEW,key),0.),3.)*ridge_sun.w;
         EMISSION=ridge_fill.rgb*vec3(.018,.023,.03)*lee+ridge_key.rgb*scatter*fringe*.013;
         AO=clamp((.64+.36*tone.a)*UV.y+.049,.3,1.);

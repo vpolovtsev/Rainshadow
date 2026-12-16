@@ -109,9 +109,96 @@ func dust():
 	expect(exact and checked==63,"Settling snow aligns with the timed clip and terrain, "+str(total)+" clouds across 63 releases")
 	expect(replay,"Replay restores every cloud and leaves the other wind cues alone")
 
+# [FICTIONAL] A rising test pile acts independently from the later cut.
+var cut=.0
+
+func height_at(p:Vector2,when:float):
+	return height(p)+.62*smoothstep(1.53,2.71,when)+cut
+
+func loose():
+	var stage=Node3D.new()
+	root.add_child(stage)
+	var fx=preload("res://code/atmos/billows.gd").new()
+	fx.ground=self
+	fx.quality=2
+	var pool=fx.drift
+	pool.bind(stage,self,null)
+	expect(pool.pool.is_empty() and not stage.get_child_count(),"No additional draws in a warm field")
+	var skin=Roof.new()
+	var library=preload("res://code/hamlet/pieces.gd").new()
+	library.prime("lodge")
+	skin.bind(library,null,3,1)
+	pool.bind(stage,self,skin.skin)
+	var source=MeshInstance3D.new()
+	stage.add_child(source)
+	source.position=Vector3(-33.,2.03,12.)
+	source.rotation.y=1.34
+	skin.place(source,"lodge")
+	var snow=source.get_node("SnowCap")
+	var event={started=1.23,part=1,variant=14,progress=1.}
+	var eye=source.position+Vector3.UP*4.
+	var signature=[]
+	var precise=true
+	var replay=true
+	var changed=0
+	for take in 2:
+		fx.clear()
+		fx._shed(snow,event,library.moves,10.)
+		var b=pool.pool[0]
+		pool.draw(event.started,eye)
+		var data=[]
+		precise=precise and not b.node.visible and b.pieces.size()>28 and b.pieces.size()<=pool.CAP
+		for chip in b.pieces:
+			data.append([chip.from,chip.velocity,chip.start,chip.resting,chip.size])
+			var first=pool.pose(chip,chip.start,b.origin)
+			var mid=pool.pose(chip,chip.start+chip.span*.54,b.origin)
+			var touch=pool.pose(chip,chip.start+chip.span,b.origin)
+			var last=pool.pose(chip,chip.start+chip.span+chip.hop+.001,b.origin)
+			var at=Vector2(chip.resting.x,chip.resting.z)
+			var y=height_at(at,chip.start+chip.span+chip.hop)+chip.size.y*.29
+			precise=precise and first.origin.is_equal_approx(chip.from-b.origin) and first.basis.determinant()>0.
+			precise=precise and mid.origin.y>first.origin.lerp(touch.origin,.54).y
+			precise=precise and touch.origin.distance_to(chip.contact-b.origin)<.001 and last.origin.distance_to(chip.resting-b.origin)<.001
+			precise=precise and absf(last.origin.y+b.origin.y-y)<.001 and is_finite(chip.span)
+		if take==0: signature=data
+		else: replay=data==signature
+		pool.draw(1.84,eye)
+		var snapshot=b.mesh.buffer
+		precise=precise and b.node.visible and b.mesh.visible_instance_count>0
+		pool.draw(1.84,eye+Vector3.RIGHT*200.)
+		precise=precise and not b.node.visible
+		pool.draw(1.84,eye)
+		precise=precise and b.node.visible and snapshot==b.mesh.buffer
+		pool.draw(6.,eye)
+		precise=precise and b.mesh.visible_instance_count==b.pieces.size()
+		var original=b.pieces[0].resting.y
+		cut=-.463
+		pool.resettle(Vector2(eye.x,eye.z),4.,6.)
+		pool.draw(6.,eye)
+		if absf(b.pieces[0].resting.y-original-cut)<.001: changed+=1
+		pool.draw(7.,eye)
+		cut=.0
+		pool.draw(7.+pool.HOLD,eye)
+		precise=precise and not b.node.visible and not b.mesh.visible_instance_count and b.pieces.is_empty()
+	expect(precise,"Loose crust has a continuous release, ballistic arc, skip, contact and held clock")
+	expect(replay and changed==2,"Repeat %d pieces, settle on a rising pile and refit immediately to a held cut"%signature.size())
+	fx.clear()
+	for i in pool.LIMIT+3:
+		event.started+=.17
+		event.part=1+i%2
+		fx._shed(snow,event,library.moves,12.)
+	pool.draw(event.started+5.,eye)
+	expect(pool.pool.size()==pool.LIMIT and pool.cursor==3 and pool.pool[2].first==event.started and is_equal_approx(pool.pool[3].first,event.started-.17*(pool.LIMIT-1)),"Bounded overlap and oldest group reuse")
+	fx.level(0)
+	var empty=true
+	for b in pool.pool: empty=empty and b.pieces.is_empty() and not b.node.visible
+	expect(empty,"Fast tier and reset discard all loose snow")
+	stage.free()
+
 func exercise():
 	survey()
 	dust()
+	loose()
 	var roof=Roof.new()
 	var panel=Carrier.new()
 	panel.material.shader=Roof.CAP

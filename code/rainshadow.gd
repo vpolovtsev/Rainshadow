@@ -306,6 +306,7 @@ func _load_field(brief:bool, sandbox:bool=false):
 	atmos.setup(sim,terrain)
 	company.wreck_ready.connect(atmos.watch_debris)
 	company.site_sound.connect(atmos.mix.construction)
+	atmos.effects.billows.drift.bind(atmos.effects,hamlet.footing,hamlet.winter.skin)
 	hamlet.panels.released.connect(atmos.effects.billows.collapse)
 	hamlet.chips.released.connect(atmos.effects.billows.flake)
 	hamlet.glazing.heard.connect(atmos.mix.glass)
@@ -586,6 +587,7 @@ func _events():
 				if hamlet.impact(event.pos,radius,event.get("quiet",false),event.plots): _obstacles()
 				var quiet = event.get("quiet",false)
 				atmos.chips.resettle(event.pos,radius)
+				atmos.effects.billows.drift.resettle(event.pos,radius,_elapsed)
 				var family = {"ground":"earth","structure":"stone","vehicle":"metal","cover":"timber"}[source]
 				atmos.chips.scatter(event.pos,radius,family,_elapsed,gfx.quality,quiet)
 				for debris in hamlet.rubble:

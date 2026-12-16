@@ -9,7 +9,7 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 ### Snow over the eaves
 
-[FICTIONAL] [Roofs in winter](WINTER.md) adds a visible layer over the actual roof panels and their raised fixtures. Follow the edge from below in Tundra. In **F8**, damage one end of a house and step through the fall. The ice and the load over the moving panels follow them. The standing end retains its own cap. The powder takes the wind when it breaks loose. Weather changes the surface and the profile. Occupation, cover and income keep their existing rules.
+[FICTIONAL] [Roofs in winter](WINTER.md) adds a visible layer over the actual roof panels and their raised fixtures. Follow the edge from below in Tundra. In **F8**, damage one end of a house and step through the fall. The ice first travels with the panels. Clumps come loose, turn and skip onto the growing pile. The standing end retains its own cap. The wind carries the finer powder. Holding an edit keeps the contact sound until the clock advances. Weather changes the surface and the profile. Occupation, cover and income keep their existing rules.
 
 ### Under the smoke
 

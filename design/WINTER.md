@@ -21,6 +21,10 @@ The [source record](../reference/frost/SOURCES.txt) gives the file pages, credit
 | flurry | Check the fence and dark foliage at 0, 8.34, 16.68, 25.01, 33.35 and 41.69 seconds. Small bursts cross the field at different rates. | Vary the release points and carry powder away from the falling edge. |
 | drift | Check the roofs against the sky each second from 0 through 5 seconds. Dark chimneys keep the long bright line legible. | Keep the installed profile continuous across joints and leave the openings visible. |
 
+The [loose snow record](../reference/drift/SOURCES.txt) adds seven photographs and two clips. Look at the hanging edge in *shoulder* and the much thinner line stopped by the rail in *guard*. Compare broken patches in *blocks* and *slabs* with the rounded, uneven pile in *plow*. *Floe* shows how little remains visible on a dark road. In *slush*, grit lies in pockets in a brighter surface.
+
+In the [Mount Rainier footage](https://commons.wikimedia.org/wiki/File:Avalanche_on_Mount_Rainier.webm) the larger pieces in the foreground are visible around 16.68–27.78 seconds. Watch the separate, lighter veil move above the tree line at 33.37–44.46 seconds and billow over the darker foreground at 55.56–61.14 seconds. The scale and pace of a mountain avalanche do not transfer to this building. The useful detail is the contrast between clumps and an expanding cloud. In [Cody Logan’s snowfall](https://commons.wikimedia.org/wiki/File:Snowfall-240fps.webm), compare near and distant flakes at one-second intervals through 5 seconds against dark trees. A few near pieces dominate the image.
+
 ## [FICTIONAL] Where the snow goes
 
 The [baker](../pipeline/hamlet/snow.py) reads the same loose-panel survey as the [building pieces](../code/hamlet/pieces.gd). It projects upper faces onto a plan grid, checks glass and raised surfaces, rounds edges and stores every vertex with its parent panel's pivot, animation row, installation stage and side. The rim also has a return underneath so it can be seen from below.
@@ -28,6 +32,14 @@ The [baker](../pipeline/hamlet/snow.py) reads the same loose-panel survey as the
 The [runtime](../code/hamlet/winter.gd) loads one mesh per eligible model in a cold field. A warm landscape skips the material and the additional draws. The [shader](../code/hamlet/snowcap.gdshader) uses the same movement texture as the loose panels. The two halves have independent start times. A later edit can release the rear while the first piece is still falling. A reset clears both clocks. The roof below still supplies the solid shape for ray queries. The thin cover receives and casts raster shadows. The ice is opaque with a view-dependent highlight. It does not trace refraction.
 
 Extra dust starts from a small set of points distributed over that mesh. The turning points sample the rotation and displacement on the actual panel film. The lower bursts use that film's landing frame and the height of the current ground. Warm dust and snow have separate colour ranges. Their animation uses the existing effect clock, including hold, frame step and replay.
+
+### Crust and the underlying pile
+
+At the start of the fall, an irregular patch of the snow coating recedes on the moving panel. Separate [loose pieces](../code/atmos/drift.gd) start at surveyed points. A group samples the panel orientation and its motion on either side of the release frame. Some clumps separate a few frames later. They turn in the air, skip on first contact and come to rest along the local slope. A separate random stream keeps the smoke unchanged.
+
+[Deposits](../code/hamlet/rubble.gd) grow beneath the pieces. The survey checks their height at the estimated arrival time. After a second cut, the supported pieces settle again during the transition. The workshop viewer keeps its own pile index and clears its snow on both manual and automatic restart. A long hold costs no additional flight calculations. Each group shares one mesh with a cap of 144 instances. Eight groups can overlap. They age out on the field clock after 92 seconds. A warm field skips all eight draws. Fast hides this detail and the fine powder.
+
+Like the visible rubble, loose snow is an approximation. The clumps use the height field. They can overlap each other, pass through a small plank or disappear into a crevice. Their arcs use field time, so a held frame gives the same result from either side. Only the main roof and debris contribute solid shapes to the ray scene. The snow has no gameplay value.
 
 ### Geometry budget
 

@@ -21,6 +21,8 @@ var phase=0
 var dressing
 var room
 var rubble
+var snow_floor
+var full_heap=false
 var fallen=false
 var released=0
 var detail_camera=false
@@ -131,6 +133,10 @@ func setup(game,index:int,step:int,faction:int,base:Vector2,heading:float):
 		rubble=game.hamlet.footing.place(self,span,false,"station%d"%index,-10.,true)
 		rubble.transform=Transform3D(Basis(Vector3.UP,heading).scaled_local(rubble.scale),piece.position)
 		rubble.visible=false
+		if game.hamlet.winter.skin:
+			snow_floor=preload("res://code/hamlet/rubble.gd").new()
+			snow_floor.field=game.terrain
+			snow_floor.soft=game.hamlet.footing.soft
 
 	if phase in [4,6]:
 		room={id=subject.id,box=Rect2(base-span*.5,span),span=span,yaw=heading,facility=order}
@@ -344,7 +350,9 @@ func pose(game,t:float,dt:float,clock:float):
 			var step=2 if fallen else (1 if breached else 0)
 			if step!=released:
 				released=step
-				if step==0: game.hamlet.winter.repair(piece)
+				if step==0:
+					game.hamlet.winter.repair(piece)
+					if snow_floor: game.atmos.effects.billows.drift.clear()
 				if step>0:
 					var mode=game.hamlet.Pieces.FRONT if step==1 else (game.hamlet.Pieces.BACK if breached else game.hamlet.Pieces.ALL)
 					var start=clock-beat+(5. if fallen else 2.1)
@@ -366,3 +374,14 @@ func pose(game,t:float,dt:float,clock:float):
 			status="RUBBLE" if beat>=settled else ("COLLAPSE" if fallen else ("BREACH" if breached else "DAMAGE"))
 	game.company.pose_site(piece,e,dt,t,game.camera.global_position)
 	if piece.wreck and fallen: piece.wreck.visible=fposmod(t,DAMAGE_CYCLE)<5.73
+	if snow_floor:
+		var drift=game.atmos.effects.billows.drift
+		drift.preview=snow_floor
+		if fallen and rubble.visible:
+			if not full_heap:
+				snow_floor.track_preview(rubble)
+				drift.resettle(e.pos,span.length()*.5,clock)
+				full_heap=true
+		else:
+			full_heap=false
+			if piece.wreck: snow_floor.track_preview(piece.wreck)

@@ -35,6 +35,7 @@ class Cloud:
 	var source
 
 var volume=preload("res://code/atmos/plume.gd").new()
+var drift=preload("res://code/atmos/drift.gd").new()
 var ash=preload("res://code/atmos/ash.gd").new()
 var sift=preload("res://code/atmos/sift.gd").new()
 var plumes:Array[Cloud]=[]
@@ -97,6 +98,7 @@ func bind(parent,field,weather):
 func clear():
 	sift.clear()
 	ash.clear()
+	drift.clear()
 	volume.clear()
 	plumes.clear()
 	columns.clear()
@@ -256,6 +258,7 @@ func _shed(sheet,batch,film:Image,distance:float):
 	rng.seed=125201+batch.variant*427+batch.part*53
 	var limit=(5 if quality==1 else 8) if distance<70. else 3
 	var emitted=0
+	var bank
 	var first=rng.randi_range(0,points.size()-1)
 	var packed=sheet.material_override.get_shader_parameter(&"fall")
 	for i in points.size():
@@ -266,6 +269,9 @@ func _shed(sheet,batch,film:Image,distance:float):
 		row=(row & ~31)+((row+batch.variant)&31)
 		var hit=_landing(film,row)
 		var key=clampi(roundi(50.*hit.y*rng.randf_range(.13,.45)),0,film.get_width()-1)
+		if distance<drift.REACH:
+			if not bank: bank=drift.begin(pose,batch.started,batch.part*57+batch.variant*133)
+			drift.shed(bank,pose,site,film,row,key,packed,18 if distance<63. else 8)
 		var turn=film.get_pixel(key,row*2)
 		var q=Quaternion(turn.r,turn.g,turn.b,turn.a).normalized()
 		var delta=film.get_pixel(key,row*2+1)
@@ -359,6 +365,7 @@ func draw(now:float,camera):
 	eye=camera.global_position
 	if quality==0: return
 	ash.draw(ground,now,eye,climate)
+	drift.draw(now,eye)
 	volume.begin()
 	for i in range(columns.size()-1,-1,-1):
 		var s=columns[i]
