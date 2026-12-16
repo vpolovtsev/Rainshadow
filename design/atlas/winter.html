@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" class="roadside">
+<!-- [FICTIONAL] Snow on buildings, the motion of loose material and sound. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Roofs in winter</title>
+<link rel="stylesheet" href="comparison.css">
+<link rel="stylesheet" href="reel.css">
+<link rel="stylesheet" href="native.css">
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Roofs in winter</h1></div><span class="meta">High &nbsp; · &nbsp; Seed 17091 &nbsp; · &nbsp; 3840 × 2160</span></header>
+<main>
+<section>
+<nav aria-label="View mode"></nav>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<img id="macro" alt="">
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Current</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+<div class="help">
+<button id="zoom" aria-pressed="false">See detail</button>
+<div id="map" hidden role="group" tabindex="0" aria-label="Image navigator. Drag or use the arrow keys to move the crop."><img alt="" draggable="false"><span id="bounds"></span></div>
+<p id="hint">Drag the divider to compare. Double-click an area to inspect it at one image pixel per CSS pixel.</p>
+</div>
+<details id="reel">
+<summary>Play with field sound &nbsp; · &nbsp; 17.9 s, stereo</summary>
+<div id="clips"><button data-time="0">Ice &nbsp; 0:00</button><button data-time="3.2">Ridge &nbsp; 0:03</button><button data-time="6.066667">Front &nbsp; 0:06</button><button data-time="10.133333">Rear &nbsp; 0:10</button><button data-time="14.733333">Ground &nbsp; 0:14</button></div>
+<video id="release" controls preload="metadata" playsinline aria-label="Snow slides off a breaking roof. After two impacts the camera comes down to the rubble." src="winter/fall.mp4"></video>
+</details>
+</section>
+<aside>
+<div id="scenes" aria-label="Rooflines, moving snow and construction"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit"><strong>In the game</strong> &nbsp; Choose Tundra and open F8. Shift-click to hold an edit. Step with period, then press K to hear the rest.</p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener"></a> &nbsp; <a id="rightFile" target="_blank" rel="noopener"></a> &nbsp; <a id="photoFile" target="_blank" rel="noopener" hidden></a></p>
+</aside>
+</main>
+<footer><p>1–9 View &nbsp; · &nbsp; Hold B for the first image &nbsp; · &nbsp; Z Detail</p><a href="cinders.html">Wind through the fire</a><a href="tyres.html">Off the rim</a><a href="index.html">Landscapes</a><a href="../WINTER.md">Sources and field notes</a></footer>
+<script>
+const folder='winter',files=[0,1],modes=['Split','Bare','Snow','Detail','Detail','Detail']
+const views=[
+ ["ice","Ice","A line of meltwater","Look just below the lip. The longest strands catch a thin line of sky. Short drops gather around the brackets.",.431,.412],
+ ["lodge","Lodge","Over the dormers","Small caps follow each dormer. Hold B to check the dark courses left beneath the main slope.",.44,.24],
+ ["church","Bell tower","A break in the ridge","Follow the edge where the square tower meets the roof. A thin cap sits on the chimney. At the front the snow curls over the brickwork.",.463,.338],
+ ["court","Courtyard","The lee of the parapet","Look next to the glazed opening and around the top of the stairwell. A strip of snow follows the inside of the parapet.",.533,.369],
+ ["eaves","Cabin","In the trees","Compare the two roof windows. Exposed glass and the chimney break up the snow above this wooded lane.",.504,.56],
+ ["thaw","Thaw","The last white stripe","Rain has exposed the ribs of the metal. Check along the drip rail and above the little porch roof.",.448,.427],
+ ["fall","Release","Twelve frames apart","Watch the two rows of windows as the near half starts to turn. The cover thins, then separate clumps fall through the open edge.",.436,.382],
+ ["bank","Ground","Snow on the rubble","The camera follows a resting piece. Hold B to hide the loose snow. The terrain, broken building and weather stay in place.",.5,.5],
+ ["built","Workshop","From the first boards to the last","Compare the roof just after installation with the start of its collapse. The garage doors stay up as the near roof starts to break.",.492,.433]
+]
+const pairs=views.slice(0,6).map(([id])=>[id+'-plain',id,'Bare roof','With snow'])
+pairs.push(['peel','fall','Held','+12 frames'],['bank-plain','bank','No clumps','Settled'],['built','works-front','Built','Opening'])
+const angles={
+ 0:[["tips","Tips","Close to the timber","Single points hang at different heights below the face of the rail.",.269,.377],
+    ["glow","Evening","The low sun","A warmer hour on the same boards. Look for the bright edge on the shaded side.",.413,.393],
+    ["rim","Lip","Along the veranda","The return along the edge keeps its thickness where it meets the gable.",.554,.323]],
+ 1:[["ridge","Ridge","At the top","Sunlight picks out a short stack and a row of exposed tiles on the ridge.",.504,.44],
+    ["pass","Above","A bend in the road","From the air the long winter roof is part of a larger drift, with the road cutting across the slope.",.48,.471]],
+ 2:[["steps","Louvres","Above the trees","Two separate caps rise above the roof. The chimney catches a thicker layer than the slatted tower.",.374,.58]],
+ 3:[["chimney","Tank","At the perimeter","The rusty tank sits on the next block. Watch the thin ridge on top of the parapet beneath it.",.34,.36]],
+ 4:[["cabin","Windows","From above","Dark trunks frame the roof windows. Look where the snow meets the chimney on the right.",.633,.454]],
+ 6:[["powder","Powder","A second into the fall","Watch the cloud separate from the bright material on the turning timber.",.462,.462],
+    ["fracture","Rooms","After the front opens","Light reaches the newly exposed floor. Dust hangs low over the street.",.395,.413],
+    ["partial","Rear","The far half","The rear section stays on the wall as the last of the powder drifts away.",.429,.397]],
+ 7:[["fold","Turn","The second release","The remaining section folds over the first debris.",.441,.384],
+    ["clear","Pile","After both edits","The structure has gone. Pick out the new pale pieces among the boards, then come down for a closer look.",.416,.646]],
+ 8:[["timber","Site","Before the roof","The crew works beside the slab. The first uprights mark the corners of the workshop.",.468,.658],
+    ["works-back","Back","The last panels","Dust spreads over the floor below the final moving boards.",.479,.471],
+    ["restored","Reset","On the next pass","After a restart the roof and both skylights are back.",.457,.389]]
+}
+const section=i=>['Tundra · Drip edge','Tundra · Lodge','Village · Snow','City · Snow','Forest · Snow','Tundra · Rain','Tundra · First edit','Tundra · Second edit','F4 · Construction'][i]
+const dividers=[32,54,57,39,48,44,47,52,46]
+</script>
+<script src="pairs.js"></script>
+<script src="comparison.js"></script>
+<script src="native.js"></script>
+<script src="reel.js"></script>
+</html>

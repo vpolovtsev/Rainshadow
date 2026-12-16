@@ -6,6 +6,8 @@ Choose **Sandbox** or press **F8** at deployment for an open test field. Use Uni
 
 Use **C** after a Sandbox edit to inspect the point you clicked. Press it again to see the surroundings and once more to return. **K** holds a column of smoke still while you orbit. **F9** moves the sun and **F7** switches automatic night vision. [Watch the fire rise](design/atlas/plumes/lift.mp4), [compare the 4K views](design/atlas/plumes.html) or [read the notes](design/PLUMES.md).
 
+[Watch snow slide from a lodge](design/atlas/winter/fall.mp4) and [compare the 4K views](design/atlas/winter.html). In **Tundra** choose **Clear** for the ice along the eaves or **Rain** for the thaw. In **F4** press **Tab** for Structures and **D** to follow the roof through two collapses. [Winter notes](design/WINTER.md) include sources and replay instructions.
+
 [Watch the fire with stereo sound](design/atlas/cinders/air.mp4) or [compare the sparks and ash](design/atlas/cinders.html). Choose **Wind**, select **See detail** and hold **B**. The turning ash disappears while the bright streak beside it remains. The [capture notes](design/CINDERS.md) explain the controls and recording.
 
 To inspect a recorded animation, open [Under the smoke](design/atlas/plumes.html) from a local checkout and expand **Watch the smoke rise**. The bar under the film lets you step in either direction or play at quarter, half or full speed. With the film or its controls focused, use **comma** and **period** to step. The highlighted chapter follows the shot as you scrub.

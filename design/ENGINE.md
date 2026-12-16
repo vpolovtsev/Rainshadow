@@ -106,6 +106,18 @@ During the loading screen the game submits the real stone, asphalt and exposed s
 
 With the same native settings as above, the uninstrumented source run `captures/clean77-native-tyres` had peaks of 16.35, 15.21 and 15.66 ms. The 140-frame medians were 11.44, 13.36 and 11.24 ms. In `captures/clean77-trace-impact`, the first click interval was 22.00 ms including 17.48 ms up to the end of input. That timing includes the preceding trace sample. Two frames later the 14.85 ms interval includes the changed geometry and six new surface pipelines. A single sub-budget pass is insufficient evidence of a reliably smooth first frame.
 
+#### Packaged release 77a
+
+Three more native 4K launches used the same settings and player hash `0F43D665A507EC4297818074C5AC8893FA507C233BF9C3BB81064A2859321E91`. Each launch had a fresh process. The middle one used the diagnostic trace. Other Rainshadow builds, tests and encoders were idle during these windows.
+
+| Capture | First input ms | Truck peak | Truck p95 | Crossing peak | Crossing p95 | Van peak | Van p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `fresh77a-native-tyres` | 4.52 | 19.10 | 13.00 | 16.54 | 15.41 | 12.80 | 12.74 |
+| `fresh77a-trace-impact` | 2.52 | 14.29 | 13.98 | 15.84 | 17.56 | 15.48 | 13.21 |
+| `repeat77a-native-tyres` | 23.18 | 39.65 | 13.73 | 18.15 | 15.42 | 15.91 | 13.83 |
+
+The peak covers 18 frames and p95 covers the following 140. The packages still dropped frames. In the middle run the first visible change took 10.02 ms in process and 4.15 ms from pre-draw to return. Six surface pipelines appeared with 29 specializations. The GPU measurement near that frame was 10.04 ms and may reflect an earlier frame. System commit headroom fell to 4.54 GiB in the final test. The 23.18 ms input interval includes the simulated pointer move, button down and release. There is no evidence here to assign all of it to any one step.
+
 ### Working memory
 
 The [inspection runner](../pipeline/inspect_player.py) records the hidden child process’s peak commit and samples available system commit in `memory.txt`. Add `--reserve-mb 2304` to stop that replay if the sampled margin falls below 2,304 MiB. The optional check does not change the display or the player's settings. Allocation errors that occur before the game writes its log are now reported using the engine log. Two development runs reached the Windows commit limit. Neither counts as a successful capture. All final comparison images and the film came from complete, separate packaged runs.

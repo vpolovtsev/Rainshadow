@@ -2,6 +2,8 @@
 
 **[FICTIONAL]** The depth, scouring, thaw, colour, movement and powder in this study are art direction. Weather affects presentation. The profile carries no value for cover, collision, occupation, damage or income.
 
+[Compare the 4K views](atlas/winter.html) or [watch the field replay with sound](atlas/winter/fall.mp4). Open the HTML from a local checkout.
+
 ## Try it
 
 At deployment pick **Tundra** and **Clear**, open **F8** and look across the front of a lodge. Bring the camera down until the line of the roof is against the sky. Turn the light with **F9** and watch the thin lines on the ice. **Regional** gives Tundra fresh snowfall. **Rain** leaves a thinner, darker shelf. Try **Snow** over a village church or a city block for different roof shapes.
@@ -50,3 +52,23 @@ The 21 surveys contain 260,842 shared vertices, 54 caps on upper fixtures and 1,
 The checked-in `assets/structures/winter/*.bin` files go straight into the export. To change the shapes, prepare the matching `.work/cards/loose/*.panel` source from [the panel builder](../pipeline/hamlet/pieces.py) and run `python -B pipeline/hamlet/snow.py` with NumPy and SciPy. A model key selects a single roof. The header contains the ICE2 signature, vertex count, three index counts and uncompressed payload size. Each vertex uses 88 bytes across the position, normal, UV, side, kind, colour, pivot and offset streams. Zlib compresses the streams and three index lists together.
 
 Run the winter, shader and billow checks after any bake. Use the 720p and moving replays to check the clocks. Use the 4K comparison for edges in motion. Headless tests can verify ownership and timing but cannot verify reflections, colour, shadows or level transitions.
+
+## Repeating the review
+
+Use [the capture host](../pipeline/inspect_player.py) with a built player and an available secondary display. Give each run a new prefix. Here it is `review`. Keep a large memory margin for 4K. Run each command after the previous one has exited.
+
+```powershell
+python -B tests/check.py --only winter shaders billows rubble sites audio winter-720 winter-film --replay player
+python -B pipeline/inspect_player.py winter-2160 --name review-winter-2160 --reserve-mb 4608
+python -B pipeline/inspect_player.py winter-film --name review-winter-film --reserve-mb 4608
+python -B pipeline/hamlet/winter_atlas.py review --verify-only
+python -B pipeline/hamlet/winter_atlas.py review
+python -B pipeline/atmos/field_reel.py winter captures/review-winter-film --quality 20.4
+```
+
+[The still check](../pipeline/hamlet/winter_atlas.py) needs Pillow and NumPy. It compares seven disabled layers with their restored versions. The last two steps replace the published artwork. Both accept `--encoder` with the path to FFmpeg. The [film assembler](../pipeline/atmos/field_reel.py) takes 13 measurements per shot to match the captured audio clock to the in-game images. It rejects ambiguous cuts, silent channels, clipping, incomplete frame sets and channel drift on decode. `--audio-only` writes the selected 48 kHz stereo timeline in the capture folder without encoding a film.
+
+For a quick review open the [offline comparison](atlas/winter.html) in your checkout. **B** holds the left image, **Z** opens the native crop and **1–9** change scenes. In the film, jump to **Front** or **Rear**. Use **,** and **.** with playback paused to follow the snow one frame at a time. Closing the film stops playback.
+
+
+The release 77a comparison uses a fixed 3840 × 2160 High field. Seven layers returned to their starting views within 0.014 mean display levels after box filtering to 960 × 540. Switching a layer off changed 16,169 to 117,924 samples by more than 14 in at least one channel. The moving survey has 536 frames at 30 fps and 857,600 stereo sample pairs. The lowest correlation between a source channel and its decoded counterpart in any shot was 0.99696.

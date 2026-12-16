@@ -241,6 +241,16 @@ def main():
         movie=f.read(65536)
         assert b'mp4a' in movie and b'soun' in movie
     print('PASS four matching views, five isolated layers, six details and the stereo replay')
+    def stereo_reel(folder,name,frames,details):
+        inspect_movie(folder,[],{name:frames},details,(1920,1080))
+        with (atlas_dir/folder/(name+'.mp4')).open('rb') as stream:
+            header=stream.read(65536)
+            assert b'mp4a' in header and b'soun' in header,folder
+        print('PASS',folder,len(details),'4K views and',frames,'frames with stereo sound')
+    isolated=[key+suffix for key in 'ice lodge church court eaves thaw bank'.split() for suffix in ('-plain','')]
+    isolated+=('tips glow rim ridge pass steps chimney cabin peel fall powder fracture '
+               'partial fold clear built works-front timber works-back restored').split()
+    stereo_reel('winter','fall',536,isolated)
     import wave
     import struct
     import sys
