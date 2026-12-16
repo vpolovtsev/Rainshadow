@@ -451,7 +451,8 @@ func sandbox_click(at:Vector2,repeat:bool,ground:bool):
 	elif tool=="fire":
 		var mark=preload("res://code/sandbox_pick.gd").mark(self,at,p,ground)
 		var origin=0 if ids.is_empty() else ids[0]
-		var problem=lab.fire(sim,mark.pos,mark.id,origin,mark.contact)
+		var grade=nodes[mark.id].global_position.y if mark.id and nodes.has(mark.id) else .0
+		var problem=lab.fire(sim,mark.pos,mark.id,origin,mark.contact,mark.lot,grade)
 		if not problem.is_empty():
 			accept(problem,"")
 			return
@@ -580,25 +581,24 @@ func _events():
 				atmos.test_trace(event)
 				continue
 			"blast":
-				var radius = event.radius
+				var radius = event.get("street",event.radius)
 				var source = event.get("source","ground")
 				var scale_depth = {"structure":.33,"ground":1.,"vehicle":.51,"cover":.61}[source]
-				terrain.stamp(event.pos,radius,minf(1.21,radius*.228)*scale_depth)
+				if radius>.0: terrain.stamp(event.pos,radius,minf(1.21,radius*.228)*scale_depth)
 				if event.has("remains"): company.lost(event.remains,true)
-				company.settle(event.pos,radius)
-				growth.impact(event.pos,radius,_elapsed,event.get("quiet",false))
+				if radius>.0: company.settle(event.pos,radius)
+				if radius>.0: growth.impact(event.pos,radius,_elapsed,event.get("quiet",false))
 				if hamlet.impact(event.pos,radius,event.get("quiet",false),event.plots): _obstacles()
 				var quiet = event.get("quiet",false)
-				atmos.chips.resettle(event.pos,radius)
-				atmos.effects.billows.drift.resettle(event.pos,radius,_elapsed)
+				if radius>.0: atmos.chips.resettle(event.pos,radius)
+				if radius>.0: atmos.effects.billows.drift.resettle(event.pos,radius,_elapsed)
 				var family = {"ground":"earth","structure":"stone","vehicle":"metal","cover":"timber"}[source]
-				atmos.chips.scatter(event.pos,radius,family,_elapsed,gfx.quality,quiet)
+				if radius>.0: atmos.chips.scatter(event.pos,radius,family,_elapsed,gfx.quality,quiet)
 				for debris in hamlet.rubble:
 					atmos.chips.scatter_deposit(debris,_elapsed,gfx.quality,quiet)
 				hamlet.rubble.clear()
 				if quiet: continue
 			"breach":
-				event.pos += Vector2(0.,-Book.BUILDINGS[event.kind].size.y*.31).rotated(-event.yaw)
 				atmos.chips.scatter(event.pos,4.1,"stone",_elapsed,gfx.quality)
 			"hit":
 				var target = sim.entities.get(event.id)

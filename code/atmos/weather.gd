@@ -311,12 +311,15 @@ func disturb(ev, p):
 	var struck = ev.has("contact")
 	var departure = ev.type == "launch"
 	var radius = ev.get("radius", 4.) if big else (4.7 if departure else 1.1)
-	if big and not breach:
-		_stamp(scars, p, rng.randf() * TAU, Vector3(radius * 2., radius * .55, radius * 1.76), 3, 245., .83)
+	var street=ev.get("street",radius)
+	if big and not breach and street>.0:
+		var surface=p
+		if struck: surface.y=terrain.height(ev.pos)
+		_stamp(scars, surface, rng.randf() * TAU, Vector3(street * 2., street * .55, street * 1.76), 3, 245., .83)
 	if eye.distance_squared_to(p) > 530. * 530.: return
 	if burning: p.y += 1.18
 	if big and not breach and ev.get("source","ground")=="ground":
-		billows.loft(terrain,ev.pos,radius,now)
+		if street>.0: billows.loft(terrain,ev.pos,street,now)
 	if big and not breach or struck:
 		var power = radius if big else .4
 		var burst = p+Vector3.UP*(.13 if struck else .66)

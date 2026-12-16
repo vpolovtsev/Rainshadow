@@ -1,6 +1,7 @@
 extends RefCounted
-# [FICTIONAL] Per-model rubble was settled in the offline authoring project.
+# [FICTIONAL] Live structural deposits and fallback heaps for minor props.
 # Units walk over the sampled surface. Deposits never close a cleared route.
+const Deposit=preload("res://code/hamlet/deposit.gd")
 const Surface=preload("res://code/hamlet/rubble.gdshader")
 const DIRECTORY="res://assets/structures/loose/"
 const SMALL=["station4","station5","station6","station7","station8"]
@@ -68,6 +69,43 @@ func place(parent:Node3D,span:Vector2,split:bool,theme:String,when:float,preview
 	if not preview: pending.append(pile)
 	return pile
 
+# A permanent mesh uses the same cut geometry as the moving draw.
+# Its transform is independent of the building node and survives removal.
+func receive(parent,source,batch,material,quiet):
+	var pile=source.get_meta(&"pieces_pile",null) if source.has_meta(&"pieces_pile") else null
+	if not is_instance_valid(pile) or pile.is_queued_for_deletion():
+		pile=MeshInstance3D.new()
+		pile.name="SettledPanels"
+		var data=Deposit.new(batch.graph)
+		var surface:ShaderMaterial=material.duplicate()
+		surface.set_shader_parameter(&"movement",data.final)
+		surface.set_shader_parameter(&"resting",true)
+		if field.has_method("bind_relief"): field.bind_relief(surface)
+		pile.mesh=batch.node.mesh
+		pile.material_override=surface
+		pile.set_meta(&"deposit",data)
+		pile.set_meta(&"partial",false)
+		pile.set_meta(&"foundation",true)
+		pile.set_meta(&"shader_debris",true)
+		pile.extra_cull_margin=6.25
+		pile.visibility_range_end=259.
+		pile.visibility_range_end_margin=20.
+		parent.add_child(pile)
+		pile.global_transform=source.global_transform
+		for name in [&"entry",&"pivot",&"opening",&"completion",&"burned",&"banner"]:
+			var value=batch.node.get_instance_shader_parameter(name)
+			if value!=null: pile.set_instance_shader_parameter(name,value)
+		source.set_meta(&"pieces_pile",pile)
+		_track(pile)
+	var data=pile.get_meta(&"deposit")
+	data.collect(batch,field,pile.global_transform)
+	batch.deposit=data
+	if quiet:
+		data.settle(batch)
+	else:
+		batch.node.reparent(pile,false)
+	return pile
+
 func _cell(p:Vector2):
 	return Vector2i((p/CELL).floor())
 
@@ -85,6 +123,9 @@ func _track(node):
 	var key=node.get_instance_id()
 	var entry={node=node,at=pos,inverse=transform.affine_inverse(),lift=transform.basis.y.length(),
 		grade=node.mesh.get_meta("grade",PackedFloat32Array()),cells=[],extent=size.length()}
+	if node.has_meta(&"deposit"):
+		entry.deposit=node.get_meta(&"deposit")
+		entry.extent=entry.deposit.reach.length()*maxf(transform.basis.x.length(),transform.basis.z.length())
 	var first=_cell(pos-Vector2.ONE*entry.extent)
 	var last=_cell(pos+Vector2.ONE*entry.extent)
 	for z in range(first.y,last.y+1):
@@ -122,6 +163,9 @@ func clear_plot(at:Vector2,span:Vector2,yaw:float):
 		if d.x<span.x*.51 and d.y<span.y*.51: entry.node.queue_free()
 
 func _sample(entry,q:Vector2,when:float) -> float:
+	if entry.has("deposit"):
+		var pt=entry.inverse*Vector3(q.x,.0,q.y)
+		return entry.deposit.sample(pt.x,pt.z,when)
 	var a:PackedFloat32Array=entry.grade
 	if a.is_empty(): return 0.
 	var p:Vector3=entry.inverse*Vector3(q.x,0.,q.y)

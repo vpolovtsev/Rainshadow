@@ -88,6 +88,61 @@ static func _wheel(out:Dictionary,root,id:int) -> bool:
 		out.azimuth=fposmod(atan2(hit.position.z,hit.position.y)/TAU,1.)
 	return found
 
+# [FICTIONAL] A hole in a building stays open to the next click, including
+# a cut through a balcony above a surviving ground floor. Only test
+# triangles on surviving pieces whose bounds intersect this segment.
+static func _building(out:Dictionary,node:MeshInstance3D,id:int=0,stage=1.):
+	var inv=node.global_transform.affine_inverse()
+	var ray:Vector3=inv*out.eye
+	var direction:Vector3=inv.basis*out.dir
+	var mesh=node.mesh
+	if mesh.get_aabb().intersects_ray(ray,direction)==null: return
+	var remaining=node.get_meta(&"held_panels",PackedByteArray())
+	if stage>=1.:
+		var key=mesh.resource_path.get_file().get_basename()
+		var graph=preload("res://code/sim/contacts.gd").fetch(key)
+		var exact=graph.aim(ray,ray+direction*sqrt(out.nearest),remaining,mesh if remaining else null)
+		if exact==null: return
+		out.contact=node.to_global(exact)
+		out.nearest=out.eye.distance_squared_to(out.contact)
+		out.skin=Vector3.INF
+		out.id=id
+		out.lot=0
+		out.pos=Vector2(out.contact.x,out.contact.z)
+		return
+	var owner=node
+	if owner.get_meta(&"pick_stage",-1.)!=stage:
+		var a=mesh.surface_get_arrays(0)
+		var indices:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+		var xyz:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+		var data:PackedVector2Array=a[Mesh.ARRAY_TEX_UV2]
+		var color:PackedColorArray=a[Mesh.ARRAY_COLOR]
+		var visible=PackedInt32Array()
+		for k in range(0,indices.size(),3):
+			var v=indices[k]
+			var group=roundi(data[v].y)
+			if color[v].a>stage+.002 or group==26 or (group==7 and (stage<.126 or stage>=.947)): continue
+			visible.append(v)
+			visible.append(indices[k+1])
+			visible.append(indices[k+2])
+		if visible.is_empty(): return
+		var stream=[]
+		stream.resize(Mesh.ARRAY_MAX)
+		stream[Mesh.ARRAY_VERTEX]=xyz
+		stream[Mesh.ARRAY_INDEX]=visible
+		var surface=ArrayMesh.new()
+		surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,stream)
+		owner.set_meta(&"pick_stage",stage)
+		owner.set_meta(&"pick_surface",surface.generate_triangle_mesh())
+	var hit=owner.get_meta(&"pick_surface").intersect_segment(ray,ray+direction*sqrt(out.nearest))
+	if hit.is_empty(): return
+	out.contact=node.to_global(hit.position)
+	out.nearest=out.eye.distance_squared_to(out.contact)
+	out.skin=Vector3.INF
+	out.id=id
+	out.lot=0
+	out.pos=Vector2(out.contact.x,out.contact.z)
+
 static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 	var cam=app.camera
 	var eye:Vector3=cam.project_ray_origin(screen)
@@ -107,6 +162,8 @@ static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 				for person in root.get_children():
 					if person is Node3D and person.visible and person.has_meta("member"):
 						_check(out,_bounds(SPAN[0]),person.global_transform,id)
+		elif e.building and e.kind<=5:
+			_building(out,root,id,e.progress)
 		elif e.building:
 			var box:Rect2=e.get("breached",e.box)
 			_check(out,AABB(Vector3(box.position.x,root.global_position.y-.25,box.position.y),
@@ -124,7 +181,8 @@ static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 	for lot in (nearby[pointer.Group.HOUSE] if nearby else town._lots):
 		var house=lot.node
 		var before=out.nearest
-		_check(out,house.mesh.get_aabb(),house.global_transform)
+		if lot.car: _check(out,house.mesh.get_aabb(),house.global_transform)
+		else: _building(out,house)
 		if out.nearest<before:
 			# A projecting roof or balcony still belongs to this plot.
 			var rect=lot.area
@@ -150,7 +208,7 @@ static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 			_check(out,_bounds(Vector3(2.*r,h,2.*r)),Transform3D(Basis.IDENTITY,pose.origin),0,true)
 	# A distant unit can be smaller than a cursor. Keep its normal selection
 	# affordance, without letting an actor hidden by a nearer roof take the hit.
-	if raycast and not out.id and not out.contact.is_finite():
+	if raycast and not out.id and not out.contact.is_finite() and not app.sim.entities[raycast].building:
 		var node=app.nodes[raycast]
 		var at=node.global_position
 		if eye.distance_to(at)<sqrt(out.nearest)+3.:

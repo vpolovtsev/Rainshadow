@@ -2,6 +2,8 @@ extends RefCounted
 
 # [FICTIONAL] Game rules and numeric assumptions. Unit ratings and economy are in data/balance.json.
 
+const Frame=preload("res://code/sim/structure.gd")
+var district=0
 const Book = preload("res://code/book.gd")
 const CELL = 2.5
 const BORDER_CELL = 12.
@@ -96,6 +98,7 @@ var spokes = PackedVector4Array()
 var yards = PackedVector4Array()
 
 func setup(size: float, starts: Array, region:int=0, seed_value:int=0):
+	district=seed_value
 	stock.clear()
 	_stock_number=0
 	plots.clear()
@@ -131,30 +134,52 @@ static func hard(kind: int) -> bool:
 
 # Streets register the survey before the port is added. Keep stable lot IDs
 # while rendering catches up with edits hidden in unexplored neighbourhoods.
-func register_plot(rect:Rect2,face:Vector2,size:Vector2,room:int,car:bool) -> int:
+func register_plot(rect:Rect2,face:Vector2,size:Vector2,room:int,car:bool,model="adobe",grade=.0,yaw=NAN) -> int:
 	_parcel_number+=1
-	plots.append({id=_parcel_number,box=rect,face=face,size=size,room=room,car=car,breached=false})
+	var center=rect.get_center()
+	var angle=-Vector2.UP.angle_to(face) if is_nan(yaw) else yaw
+	plots.append({id=_parcel_number,box=rect,region=rect,face=face,size=size,room=room,car=car,breached=false,
+		model=model,origin=Vector3(center.x,grade,center.y),yaw=angle,structure=null,blocks=[]})
 	return _parcel_number
 
-func strike(game,p:Vector2,radius:float) -> Dictionary:
+# [FICTIONAL] An edit on the upper storeys stays above the street.
+# Only the part near the base can disturb paving and adjacent props.
+func street_radius(radius:float,contact:Vector3,aimed:int):
+	if aimed<=0 or not contact.is_finite(): return radius
+	for lot in plots:
+		if lot.id!=aimed or lot.car: continue
+		return radius*(1.-smoothstep(.37,maxf(1.32,radius*.813),contact.y-lot.origin.y))
+	return radius
+
+func strike(game,p:Vector2,radius:float,contact=Vector3.INF,aimed=0,drift=Vector3.ZERO,street=-1.) -> Dictionary:
 	var changed = {}
-	var r2 = radius*radius
+	var r2 = (radius*radius if street<.0 else street*street)
 	for i in range(plots.size()-1,-1,-1):
 		var lot=plots[i]
-		var box:Rect2=lot.box
-		if p.distance_squared_to(p.clamp(box.position,box.end))>r2: continue
+		var box:Rect2=lot.region
+		var direct=lot.id==aimed
+		if not direct and (r2<=.001 or p.distance_squared_to(p.clamp(box.position,box.end))>r2): continue
+		if lot.car:
+			plots.remove_at(i)
+			changed[lot.id]={gone=true,box=box,center=box.get_center()}
+			continue
+		if not lot.structure:
+			lot.structure=Frame.new(lot.model,lot.origin,lot.yaw,lot.size,hash([district,lot.id,lot.origin]))
+		var point=contact if contact.is_finite() and (direct or not aimed) else Vector3(p.x,lot.origin.y+.61,p.y)
+		var near=p.distance_to(box.get_center())<radius*.69
+		var clear=radius>=7.95 and (direct or near)
+		var release=lot.structure.cut(point,radius,clear,game.tick,drift)
+		if release.is_empty(): continue
 		if lot.room: game.quarters.remove(game,lot.room)
-		var gone=lot.car or lot.breached or radius>=lot.size.length()*.67
-		if gone:
+		if release.whole:
 			plots.remove_at(i)
 		else:
-			# Authored civilian sections split along local Z=0.
 			lot.breached=true
-			var remaining=box.size-lot.face.abs()*(lot.size.y*.5)
-			var center=box.get_center()-lot.face*(lot.size.y*.25)
-			lot.box=Rect2(center-remaining*.5,remaining)
-		changed[lot.id]={gone=gone,box=lot.box,center=box.get_center()}
+			lot.box=release.box
+			lot.blocks=release.blocks
+		changed[lot.id]={gone=release.whole,box=release.box,center=box.get_center(),fracture=release}
 	for key in stock.keys():
+		if r2<=.001: break
 		var rect:Rect2=stock[key]
 		if p.distance_squared_to(p.clamp(rect.position,rect.end))>r2: continue
 		stock.erase(key)
@@ -172,12 +197,20 @@ func rebuild(actors: Dictionary):
 	houses.append_array(stock.values())
 	houses.append_array(permanent)
 	grid.fill_solid_region(grid.region, false)
-	for rect in houses:
-		_block(rect)
+	for lot in plots:
+		if lot.breached:
+			for strip in lot.blocks: _block(strip,1.24)
+		else:
+			_block(lot.box)
+	for rect in stock.values(): _block(rect)
+	for rect in permanent: _block(rect)
 	for id in actors:
 		var e = actors[id]
 		if e.building and hard(e.kind):
-			_block(e.get("breached",e.box))
+			if e.has("shell"):
+				for strip in e.shell.blocks: _block(strip,1.24)
+			else:
+				_block(e.get("breached",e.box))
 	revision += 1
 
 func add(e):
@@ -185,8 +218,8 @@ func add(e):
 		_block(e.box)
 		revision += 1
 
-func _block(rect: Rect2):
-	var padded = rect.grow(MARGIN)
+func _block(rect: Rect2,padding=MARGIN):
+	var padded = rect.grow(padding)
 	var a = Vector2i((padded.position / CELL).ceil())
 	var b = Vector2i((padded.end / CELL).floor())
 	var area = Rect2i(a, b - a + Vector2i.ONE).intersection(grid.region)

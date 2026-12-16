@@ -3,6 +3,8 @@
 // All Godot resources remain on the game thread. One RefCounted owns one map.
 #include "gdextension_interface.h"
 #include "surface.hpp"
+#include "collapse.hpp"
+#include "loads.hpp"
 #include <new>
 
 namespace {
@@ -36,11 +38,14 @@ struct Interface {
     GDExtensionInterfaceStringNameNewWithLatin1Chars name;
     GDExtensionInterfaceStringNewWithLatin1Chars string;
     GDExtensionInterfacePackedByteArrayOperatorIndexConst index;
+    GDExtensionInterfacePackedByteArrayOperatorIndex write;
+    GDExtensionPtrConstructor make_bytes;
+    GDExtensionPtrBuiltInMethod resize;
     GDExtensionInterfaceVariantGetType type;
     GDExtensionInterfaceVariantNewNil nil;
     GDExtensionInterfaceVariantGetPtrBuiltinMethod builtin;
     GDExtensionTypeFromVariantConstructorFunc unpack[GDEXTENSION_VARIANT_TYPE_VARIANT_MAX];
-    GDExtensionVariantFromTypeConstructorFunc pack_bool, pack_float;
+    GDExtensionVariantFromTypeConstructorFunc pack_bool, pack_float, pack_bytes;
     GDExtensionPtrDestructor drop_name, drop_string, drop_bytes;
     GDExtensionPtrBuiltInMethod length;
     GDExtensionMethodBindPtr notify;
@@ -77,7 +82,7 @@ GDExtensionObjectPtr construct(void *, GDExtensionBool notify) {
 }
 void release(void *, void *instance) { delete static_cast<Surface *>(instance); }
 
-enum class Op { Prepare, Append, Height, Edge, Depth };
+enum class Op { Prepare, Append, Height, Edge, Depth, Collapse, Loads };
 struct Method {
     Op op;
     const char *name;
@@ -92,6 +97,8 @@ Method methods[] = {
     {Op::Append, "append_cut", flag, 2, {integer, record}, {"cell", "mark"}},
     {Op::Height, "height", real, 1, {point}, {"position"}},
     {Op::Edge, "verge", real, 1, {point}, {"position"}},
+    {Op::Loads, "floor_load", array, 2, {array, array}, {"network", "wear"}},
+    {Op::Collapse, "fallen_panels", array, 3, {array, array, array}, {"structure", "release", "shelves"}},
     {Op::Depth, "cut_depth", real, 1, {point}, {"position"}},
 };
 
@@ -105,7 +112,29 @@ template<class T> T read(Arg p) {
 void invoke(void *user, void *instance, const Arg *args, void *result) {
     auto &s = *static_cast<Surface *>(instance);
     auto &m = *static_cast<Method *>(user);
-    if (m.result == real) {
+    if (m.op == Op::Collapse || m.op == Op::Loads) {
+        if (!result) return;
+        api.make_bytes(result,nullptr);
+        try {
+            Bytes source=buffer(args[0]), force=buffer(args[1]);
+            bool frames=m.op == Op::Collapse;
+            int64_t length=frames?rubble::bytes(source,force):support::bytes(source,force);
+            if (!length) return;
+            Arg size[] = {&length};
+            int64_t status=0;
+            api.resize(result,size,&status,1);
+            if (status!=0 || buffer(result).size!=length) return;
+            auto *dst=api.write(result,0);
+            bool ready=frames?rubble::run(source,force,buffer(args[2]),dst):support::run(source,force,dst);
+            if (!ready) {
+                length=0;
+                api.resize(result,size,&status,1);
+            }
+        } catch (const std::bad_alloc &) {
+            api.drop_bytes(result);
+            api.make_bytes(result,nullptr);
+        }
+    } else if (m.result == real) {
         Point at = read<Point>(args[0]);
         double y = m.op == Op::Height ? s.height(at) : (m.op == Op::Edge ? s.edge(at) : s.depth(at));
         if (result) std::memcpy(result, &y, sizeof(y));
@@ -162,11 +191,14 @@ void variant_call(void *user, void *instance, const GDExtensionConstVariantPtr *
         api.unpack[m.types[i]](&data[i], const_cast<void *>(args[i]));
         values[i] = &data[i];
     }
-    GDExtensionBool ok = false;
-    invoke(user, instance, values, &ok);
+    Storage produced{};
+    invoke(user, instance, values, &produced);
     for (int i = 0; i < m.count; ++i)
         if (m.types[i] == array) api.drop_bytes(&data[i]);
-    api.pack_bool(out, &ok);
+    if (m.result==array) {
+        api.pack_bytes(out,&produced);
+        api.drop_bytes(&produced);
+    } else api.pack_bool(out,&produced);
 }
 
 void init(void *, GDExtensionInitializationLevel level) {
@@ -176,7 +208,9 @@ void init(void *, GDExtensionInitializationLevel level) {
     // and Object. Leave the class unregistered if a different ABI is loaded.
     api.length = api.builtin(array, size, 3173160232LL);
     api.notify = api.lookup(object, notice, 4023243586LL);
-    if (!api.length || !api.notify) return;
+    Name resize("resize");
+    api.resize=api.builtin(array,resize,848867239LL);
+    if (!api.length || !api.notify || !api.resize) return;
     GDExtensionClassCreationInfo6 descriptor{};
     descriptor.is_exposed = true;
     descriptor.create_instance_func = construct;
@@ -237,6 +271,11 @@ extern "C" __declspec(dllexport) GDExtensionBool rainshadow_grade(
     LOAD(api.name, "string_name_new_with_latin1_chars");
     LOAD(api.string, "string_new_with_latin1_chars");
     LOAD(api.index, "packed_byte_array_operator_index_const");
+    LOAD(api.write, "packed_byte_array_operator_index");
+    GDExtensionInterfaceVariantGetPtrConstructor constructor;
+    LOAD(constructor, "variant_get_ptr_constructor");
+    api.make_bytes=constructor(array,0);
+    if (!api.make_bytes) return false;
     LOAD(api.type, "variant_get_type");
     LOAD(api.nil, "variant_new_nil");
     LOAD(api.builtin, "variant_get_ptr_builtin_method");
@@ -246,6 +285,7 @@ extern "C" __declspec(dllexport) GDExtensionBool rainshadow_grade(
 #undef LOAD
     for (auto kind : {point, record, integer, real, array}) api.unpack[kind] = unpack(kind);
     api.pack_bool = pack(flag);
+    api.pack_bytes = pack(array);
     api.pack_float = pack(real);
     api.drop_name = drop(name_type);
     api.drop_string = drop(text_type);

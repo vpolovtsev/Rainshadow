@@ -8,12 +8,14 @@ const Masonry = preload("res://code/hamlet/masonry.gdshader")
 const Pieces = preload("res://code/hamlet/pieces.gd")
 const Border=preload("res://code/hamlet/border.gd")
 const Ground=preload("res://code/sim/ground.gd")
+signal structure_changed
 signal boundary_changed(previous:Mesh,node:MeshInstance3D)
 const DATA = "res://assets/structures/"
 const SkyClock=preload("res://code/sky_clock.gd")
 const COLORS = [Color("537490"), Color("a1392a"), Color("a0947a"), Color("447361")]
 
 class Facility extends MeshInstance3D:
+	var processed=0
 	var stage = 1.0
 	var damage = 0.0
 	var activity = -1.0
@@ -24,6 +26,8 @@ class Facility extends MeshInstance3D:
 	var worksite: Node3D
 	var preview=false
 
+var facades={}
+var site_piles={}
 var obstacles: Array[Rect2] = []
 var _lots: Array = []
 var entrances={}
@@ -231,7 +235,8 @@ func register_lot(obj: MeshInstance3D, rect: Rect2, face: Vector2, car: bool):
 	if room:
 		entrances[room]=obj
 		if obj.mesh.has_meta(&"hinge"): obj.set_instance_shader_parameter(&"hinge",obj.mesh.get_meta(&"hinge"))
-	var key = _sim.ground.register_plot(rect,face,obj.mesh.get_meta("plot"),room,car)
+	var key = _sim.ground.register_plot(rect,face,obj.mesh.get_meta("plot"),room,car,
+		obj.mesh.resource_path.get_file().get_basename(),obj.position.y,obj.rotation.y)
 	_lots.append({node=obj, key=key, car=car, breached=false, contact=contact,room=room,area=rect})
 	if pointer: pointer.add(pointer.Group.HOUSE,_lots.back())
 	obstacles.append(rect)
@@ -279,6 +284,48 @@ func _break_border(wall,p,radius,quiet):
 	boundary_changed.emit(old,node)
 	return gone
 
+# [FICTIONAL] The low contact shadow follows solid courses, including a
+# partial corner. Fade the shadow through nearby cells to soften the rim.
+func _trace(mark,cut,span):
+	if not mark: return
+	if cut.whole:
+		mark.visible=false
+		return
+	var density=Image.create(36,36,false,Image.FORMAT_RGBA8)
+	for z in 36:
+		for x in 36:
+			var i=clampi(floori((x-1)/3.76),0,8)
+			var j=clampi(floori((z-1)/3.76),0,8)
+			var r=minf(minf(x,35-x),minf(z,35-z))
+			var ink=smoothstep(.0,3.6,r)*(.18+.59*float(cut.floor_grid[i+j*9]))
+			density.set_pixel(x,z,Color(.064,.049,.035,ink))
+	density.generate_mipmaps()
+	mark.texture_albedo=ImageTexture.create_from_image(density)
+	mark.size=Vector3(span.x+2.07,1.51,span.y+1.947)
+
+func _fracture(node,record,quiet,completion=1.,opening=-1.,burn=.72,coat=null):
+	var pile=panels.scatter(self,node,record,clock,footing,quiet,completion,opening,burn,coat)
+	if record.whole:
+		# Moving panels belong to the pile, so an earlier release continues
+		# even after the last standing fragment has gone.
+		node.set_meta(&"collapsing",true)
+		node.visible=false
+		if quiet: node.queue_free()
+		else: falling.append({node=node,until=clock+Pieces.Solver.COLUMNS*.02})
+	else:
+		node.set_meta(&"last_rupture",clock if not quiet else -10.)
+		panels.standing(node,record,_material)
+		winter.pin(node,record)
+		node.set_instance_shader_parameter(&"distress",burn)
+		if not facades.has(node):
+			facades[node]=true
+			node.tree_exiting.connect(_retire_front.bind(node),CONNECT_ONE_SHOT)
+	structure_changed.emit()
+	return pile
+
+func _retire_front(node):
+	facades.erase(node)
+
 func _fall(node, whole:bool, quiet:bool, breached=false, completion=1., opening=-1., burn=.62, coat=null):
 	var exterior=node.get_node_or_null("Exterior")
 	if exterior:
@@ -301,23 +348,25 @@ func _fall(node, whole:bool, quiet:bool, breached=false, completion=1., opening=
 # Show only edits released to this observer. Rules, cover and paths already
 # changed in the same tick as the impact, even for a distant unobserved lot.
 func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
-	aprons.impact(self,p,radius)
-	kerb.impact(p,radius,-1. if quiet else clock)
-	furniture.impact(self,p,radius,quiet)
-	toppled.resettle(_terrain,p,radius)
-	var changed=yards.impact(self,p,radius,quiet,cuts)
-	parking.settle(p,radius,clock,quiet)
-	if not borders.is_empty():
-		# Keep reverse creation order for falling parts and sound cues.
-		var nearby=_sim.ground.borders_in(p,radius).keys()
-		nearby.sort()
-		for i in range(nearby.size()-1,-1,-1):
-			var wall=_wall_by_strip.get(nearby[i])
-			if wall and _break_border(wall,p,radius,quiet):
-				_wall_by_strip.erase(nearby[i])
-				if pointer: pointer.remove(wall.node)
-				borders.erase(wall)
-	windows.nearby(self,p,radius,quiet,cuts)
+	var changed=false
+	if radius>.0:
+		aprons.impact(self,p,radius)
+		kerb.impact(p,radius,-1. if quiet else clock)
+		furniture.impact(self,p,radius,quiet)
+		toppled.resettle(_terrain,p,radius)
+		changed=yards.impact(self,p,radius,quiet,cuts)
+		parking.settle(p,radius,clock,quiet)
+		if not borders.is_empty():
+			# Keep reverse creation order for falling parts and sound cues.
+			var nearby=_sim.ground.borders_in(p,radius).keys()
+			nearby.sort()
+			for i in range(nearby.size()-1,-1,-1):
+				var wall=_wall_by_strip.get(nearby[i])
+				if wall and _break_border(wall,p,radius,quiet):
+					_wall_by_strip.erase(nearby[i])
+					if pointer: pointer.remove(wall.node)
+					borders.erase(wall)
+		windows.nearby(self,p,radius,quiet,cuts)
 	if cuts.is_empty(): return changed
 	for i in range(_lots.size()-1, -1, -1):
 		var lot = _lots[i]
@@ -329,8 +378,9 @@ func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
 		if _porches.erase(house):
 			_last_eye = Vector3.INF
 		var size: Vector2 = house.mesh.get_meta("plot")
-		rubble.append({p=cut.center,radius=size.length()*.34,stone=not lot.car,car=lot.car})
-		var model=house.mesh.resource_path.get_file().get_basename()
+		var where=cut.center if lot.car or cut.gone else p
+		var reach=size.length()*.34 if lot.car or cut.gone else minf(radius,size.length()*.29)
+		if radius>.0: rubble.append({p=where,radius=reach,stone=not lot.car,car=lot.car})
 		if pointer and (lot.car or cut.gone): pointer.remove(house)
 		if lot.car:
 			var wreck=parking.crush(self,house,p,radius,clock,quiet)
@@ -342,29 +392,24 @@ func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
 			_lots.remove_at(i)
 			obstacles.remove_at(i)
 			continue
+		var release=cut.fracture
+		var last=lot.get("weathering",.0)
+		var now=1. if cut.gone else clampf(.21+.79*(1.-release.weight),.28,.89)
 		if not quiet:
-			glazing.burst(self,house,_terrain,clock,.91 if lot.breached else .0,1. if cut.gone else .91,1.,lot.get("panes",PackedByteArray()))
-		chips.clear(house,not cut.gone)
+			glazing.burst(self,house,_terrain,clock,last,now,1.,lot.get("panes",PackedByteArray()))
+		chips.clear(house)
+		_trace(lot.contact,release,size)
+		_fracture(house,release,quiet,1.,-1.,now)
 		if cut.gone:
-			var remains=footing.place(self,size,false,model,-10. if quiet else clock)
-			for child in house.get_children():
-				if child.has_meta("partial"): footing.retire(child,clock)
-			remains.position = house.position
-			remains.rotation.y = house.rotation.y
-			_fall(house,true,quiet,lot.breached,1.,-1.,1.)
 			_lots.remove_at(i)
 			obstacles.remove_at(i)
 		else:
-			# [FICTIONAL] Local Z=0 remains the edge of the walk. The
-			# broken courses cut farther into the surviving half.
-			lot.breached = true
-			_fall(house,false,quiet,false,1.,-1.,.91)
-			if panels.openings.has(model): house.mesh=panels.openings[model]
-			house.set_instance_shader_parameter("distress", .91)
-			_shorten(lot.contact,size.y,true)
-			footing.place(house,size,true,model,-10. if quiet else clock)
-			obstacles[i] = cut.box
-			lot.area=cut.box
+			lot.breached=true
+			lot.weathering=now
+			lot.held=release.remaining
+			lot.blocks=release.blocks
+			obstacles[i]=cut.box
+			# Keep elevated overhangs in the broad picker.
 	return changed
 
 func spawn(e,preview=false) -> Node3D:
@@ -440,6 +485,19 @@ func pose(node, e, _dt: float):
 		if e.kind<4 and _dt>0. and damage>node.damage and (node.preview or _sim.time>0.):
 			var parent=node.get_parent() if node.preview else self
 			glazing.burst(parent,node,_terrain,clock+_dt,node.damage,damage,node.stage)
+		if e.has("fractures") and not node.preview:
+			chips.clear(node)
+			while node.processed<e.fractures.size():
+				var result=e.fractures[node.processed]
+				if result.whole: break
+				var old=not result.visible or _sim.tick-result.tick>2
+				_trace(node.contact,result,Book.BUILDINGS[e.kind].size)
+				node.wreck=_fracture(node,result,old,e.progress,active,damage,COLORS[e.faction])
+				node.processed+=1
+				site_piles[e.id]={pile=node.wreck,processed=node.processed}
+			node.damage=damage
+			node.set_instance_shader_parameter(&"distress",damage)
+			return
 		if e.kind<4 and (node.damage>=.65)!=(damage>=.65):
 			var key="station%d"%e.kind
 			if crossing:
@@ -468,8 +526,44 @@ func pose(node, e, _dt: float):
 		if node.wreck:
 			node.wreck.visible = damage >= .65
 
+func _lost_site(e,original):
+	var visible_now=original and original.visible
+	var shell=street_mesh(_model("station%d"%e.kind))
+	var previous=0
+	var production=-1.
+	var soot=.0
+	if visible_now:
+		shell.transform=original.global_transform
+		shell.set_meta(&"entry_snapshot",Pieces.Passage.open_at(original))
+		if is_instance_valid(original.wreck): shell.set_meta(&"pieces_pile",original.wreck)
+		var cap=original.get_node_or_null("SnowCap")
+		if cap: cap.reparent(shell,false)
+		previous=original.processed
+		production=original.activity
+		soot=original.damage
+	elif original:
+		shell.transform=original.global_transform
+		previous=original.processed
+		if is_instance_valid(original.wreck): shell.set_meta(&"pieces_pile",original.wreck)
+	else:
+		shell.position=Vector3(e.pos.x,_terrain.height(e.pos),e.pos.y)
+		shell.rotation.y=e.yaw
+		# A previously seen loss can be hidden again before the last cut.
+		# Find the deposit left under it, without re-releasing old pieces.
+		var prior=site_piles.get(e.id)
+		if prior and is_instance_valid(prior.pile):
+			previous=prior.processed
+			shell.set_meta(&"pieces_pile",prior.pile)
+	site_piles.erase(e.id)
+	if visible_now and e.kind<4: glazing.burst(self,shell,_terrain,clock,soot,1.,e.stage)
+	for j in range(previous,e.fractures.size()):
+		var cut=e.fractures[j]
+		_fracture(shell,cut,not visible_now or not cut.visible,e.stage,production,1.,COLORS[e.faction])
+
 func ruin(e, original=null):
-	if original and original.visible and e.kind<=5:
+	if e.has("fractures"):
+		_lost_site(e,original)
+	elif original and original.visible and e.kind<=5:
 		var shell = street_mesh(original.mesh)
 		shell.transform = original.global_transform
 		shell.set_meta(&"entry_snapshot",Pieces.Passage.open_at(original))
@@ -492,6 +586,7 @@ func ruin(e, original=null):
 		service.span.queue_free()
 		_services.erase(service.hq)
 		_services.erase(service.barracks)
+	if e.has("fractures"): return
 	var debris=footing.place(self,Book.BUILDINGS[e.kind].size,false,"station%d"%e.kind,
 		clock if original and original.visible and e.kind<=5 else -10.)
 	debris.rotation.y = e.yaw
@@ -517,6 +612,7 @@ func update_view(camera, _dt: float):
 		var hour = SkyClock.hour(_sim.cfg,_sim.time)
 		_dark = 1.0-smoothstep(-.12,.11,sin((hour-6.37)*TAU/24.0))
 		_material.set_shader_parameter("dusk", _dark)
+		for node in facades: node.material_override.set_shader_parameter(&"dusk",_dark)
 		if chips.exposed: chips.exposed.set_shader_parameter("dusk",_dark)
 		for light in _lights:
 			light.light_energy = _dark*4.1

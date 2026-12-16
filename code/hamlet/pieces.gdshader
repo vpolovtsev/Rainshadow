@@ -1,14 +1,16 @@
 shader_type spatial;
-// [FICTIONAL] Short-lived, independently turning panels. Sample one rigid
-// transform per fragment from the same authored motion used by the studio.
+// [FICTIONAL] Rigid pieces turn on the field clock, then rest on the grade.
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
+#include "res://code/terrain/relief.gdshaderinc"
 #include "res://code/hamlet/glass.gdshaderinc"
 #include "res://code/hamlet/district.gdshaderinc"
 #include "res://code/hamlet/furnish.gdshaderinc"
 global uniform float field_time;
 global uniform float wetness;
 uniform sampler2DArray pigments : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool physical=false;
+uniform bool resting=false;
 uniform sampler2D movement : filter_linear, repeat_disable;
 instance uniform float released=0.;
 instance uniform int part=0;
@@ -52,18 +54,31 @@ void vertex(){
 		NORMAL.xz=rot*NORMAL.xz;
 	}
 	float columns=float(textureSize(movement,0).x);
-	float elapsed=clamp(field_time-released,0.,(columns-1.)*.02);
-	// Columns are 50 Hz samples. Each adjacent pair of rows contains
-	// rotation and offset for one height and one of its 32 motion variants.
+	float rows=float(textureSize(movement,0).y);
+	float elapsed=resting?4.:clamp(field_time-released,0.,(columns-1.)*.02);
+	// [FICTIONAL] An impact owns its motion image. Every custom ID
+	// addresses the two rows for this exact piece, including the last
+	// pair. The studio loop also accepts the old demonstration strip.
 	float row=CUSTOM0.w;
-	float level=floor(row/32.);
-	row=level*32.+mod(row+variant,32.);
-	vec2 base=vec2((50.*elapsed+.5)/columns,(2.*row+.5)/1024.);
-	vec4 q=normalize(textureLod(movement,base,0.));
-	vec4 travel=textureLod(movement,base+vec2(0.,1./1024.),0.);
-	VERTEX=CUSTOM0.xyz+travel.xyz+spin(q,VERTEX-CUSTOM0.xyz);
+	row=physical ? CUSTOM2.x : (floor(row/32.)*32.+mod(row+variant,32.));
+	vec2 base=vec2((resting?.5:50.*elapsed+.5)/columns,(2.*row+.5)/rows);
+	vec4 travel=textureLod(movement,base+vec2(0.,1./rows),0.);
+	vec4 q=textureLod(movement,base,0.);
+	q=dot(q,q)>.001 ? normalize(q) : vec4(0.,0.,0.,1.);
+	vec3 relative=spin(q,VERTEX-CUSTOM0.xyz);
 	NORMAL=spin(q,NORMAL);
-	grime=clamp(.17+burned*.48+elapsed*.15+.16*fract(row*.618),.0,.92);
+	if(physical){
+		bool upstairs=resting && travel.w>1.01;
+		float thickness=max(.45,upstairs ? travel.w-1. : travel.w);
+		relative.y*=thickness;
+		NORMAL=normalize(vec3(NORMAL.x,NORMAL.y/thickness,NORMAL.z));
+		if(resting && !upstairs && travel.w>.001 && !omit){
+			vec2 world=(MODEL_MATRIX*vec4(CUSTOM0.xyz+travel.xyz,1.)).xz;
+			travel.y+=relief(world)-MODEL_MATRIX[3].y;
+		}
+	}
+	VERTEX=CUSTOM0.xyz+travel.xyz+relative;
+	grime=clamp(.076+burned*.26+min(1.6,elapsed)*.242+.16*fract(row*.618),.0,.82);
 	if(omit||travel.w<=.001) VERTEX=vec3(0.);
 }
 

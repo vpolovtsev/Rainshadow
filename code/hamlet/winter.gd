@@ -1,6 +1,6 @@
 extends RefCounted
 # [FICTIONAL] Additional geometry rests on the same surveyed panel as its
-# roof. Staging and both halves share the original sampled motion.
+# roof. Each patch can stay attached or move with its own piece.
 const CAP=preload("res://code/hamlet/snowcap.gdshader")
 const FUTURE=1.e7
 const DIRECTORY="res://assets/structures/winter/"
@@ -37,6 +37,20 @@ static func read(key:String) -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR]=data.slice(n*40,n*56).to_color_array()
 	arrays[Mesh.ARRAY_CUSTOM0]=data.slice(n*56,n*72).to_float32_array()
 	arrays[Mesh.ARRAY_CUSTOM1]=data.slice(n*72,n*88).to_float32_array()
+	var chart=preload("res://code/sim/contacts.gd").fetch(key)
+	var own=PackedFloat32Array()
+	var base:PackedFloat32Array=arrays[Mesh.ARRAY_CUSTOM0]
+	own.resize(n)
+	var last=Vector3.INF
+	var id=-1
+	for j in n:
+		var anchor=Vector3(base[j*4],base[j*4+1],base[j*4+2])
+		if anchor!=last:
+			id=chart.location.get(anchor,-1)
+			assert(id>=0,"Unknown snow surface "+key+" "+str(anchor))
+			last=anchor
+		own[j]=id
+	arrays[Mesh.ARRAY_CUSTOM2]=own
 	var near_end=n*88+k*4
 	var mid_end=near_end+middle*4
 	arrays[Mesh.ARRAY_INDEX]=data.slice(n*88,near_end).to_int32_array()
@@ -46,6 +60,7 @@ static func read(key:String) -> ArrayMesh:
 			.0395:data.slice(mid_end).to_int32_array()}
 	var mesh=ArrayMesh.new()
 	var flags=(Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)|(Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	flags|=Mesh.ARRAY_CUSTOM_R_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],levels,flags)
 	mesh.set_meta(&"survey_indices", Vector3i(k,middle,distant))
 	mesh.resource_name=key+" / Snow"
@@ -119,11 +134,34 @@ func open_front(source:MeshInstance3D):
 			timing.x=-100.
 			layer.set_instance_shader_parameter(&"release_clock",timing)
 
+func pin(source,cut):
+	if not skin: return
+	var layer=source.get_node_or_null("SnowCap")
+	if not layer: return
+	var face:ShaderMaterial=skin.duplicate()
+	face.set_shader_parameter(&"pinned",true)
+	face.set_shader_parameter(&"pins",source.material_override.get_shader_parameter(&"intact"))
+	layer.material_override=face
+	layer.set_meta(&"attached",cut.remaining)
+
 func separate(batch,_frames:Image):
 	var source=batch.node.get_parent()
 	var layer=source.get_node_or_null("SnowCap")
 	if not layer: return
 	var timing=layer.get_instance_shader_parameter(&"release_clock")
+	if batch.has("cut"):
+		var active=MeshInstance3D.new()
+		active.mesh=layer.mesh
+		active.name="SnowSlide"
+		active.extra_cull_margin=6.25
+		active.set_meta(&"shader_debris",true)
+		var falling:ShaderMaterial=skin.duplicate()
+		falling.set_shader_parameter(&"physical",true)
+		falling.set_shader_parameter(&"movement",batch.node.material_override.get_shader_parameter(&"movement"))
+		active.material_override=falling
+		active.set_instance_shader_parameter(&"release_clock",Vector4(batch.started,batch.started,.0,batch.progress))
+		batch.node.add_child(active)
+		return
 	# Part 1 is the front. A second loss must leave the original fall
 	# in flight rather than bringing the first half back to the ridge.
 	if batch.part!=2: timing.x=batch.started

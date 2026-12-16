@@ -154,11 +154,14 @@ func collapse(batch,film:Image):
 	if shapes.shapes.is_empty(): shapes.open()
 	if not shapes.shapes.has(batch.key): return
 	var t:PackedFloat32Array=shapes.shapes[batch.key]
+	var physical=batch.has("cut")
+	if physical: touch.clear()
 	var rnd=roundi(pose.origin.x*71.+pose.origin.z*31.)+batch.variant*103
-	rng.seed=rnd+batch.part*37+409
+	rng.seed=batch.cut.seed if physical else rnd+batch.part*37+409
 	var spacing=1.73 if quality==1 else 1.28
 	var cap=15 if quality==1 else 23
 	if distance>95.: cap=7
+	if physical: cap=mini(cap,2+roundi(sqrt(batch.cut.travel.size())))
 	var cells={}
 	var first_key=serial
 	var dry=.54 if climate==2 else 1.
@@ -176,18 +179,26 @@ func collapse(batch,film:Image):
 		var pivot=Vector3(t[i],t[i+1],t[i+2])
 		if pivot.y<.33: continue
 		var row=int(t[i+3])
-		row=(row & ~31)+((row+batch.variant)&31)
+		if physical:
+			row=batch.graph.location.get(pivot,-1)
+			if row<0 or batch.cut.delay[row]<.0 or film.get_pixel(0,row*2+1).a<.001: continue
+		else: row=(row & ~31)+((row+batch.variant)&31)
 		var hit:Vector3=_landing(film,row)
 		var local=pivot+Vector3(hit.x,0.,hit.z)
 		var cell=Vector2i(roundi(local.x/spacing),roundi(local.z/spacing))
 		if cells.has(cell): continue
 		cells[cell]=true
 		var outward=Vector3(local.x,0.,local.z)
+		if physical: outward-=Vector3(batch.cut.hit.x,.0,batch.cut.hit.z)
 		if batch.part==1: outward.z-=1.2
 		outward=(pose.basis*outward).normalized().rotated(Vector3.UP,rng.randf_range(-.45,.45))
 		var center=pose*local
 		center.y=ground.height(Vector2(center.x,center.z))+.29
+		if physical:
+			var offset=film.get_pixel(clampi(roundi(hit.y*50.)+1,0,film.get_width()-1),2*row+1)
+			center.y=maxf(center.y,pose.origin.y+pivot.y+offset.g+.071)
 		var strength=clampf(.53+pivot.y*.1,.61,1.29)
+		if physical: strength*=clampf(sqrt(batch.cut.travel.size())*.061,.39,1.04)
 		var lift=rng.randf_range(.59,1.83)*(.51+.642*strength)
 		var at=batch.started+hit.y
 		var flow=outward*rng.randf_range(.86,2.29)+Vector3.UP*lift
@@ -198,7 +209,7 @@ func collapse(batch,film:Image):
 			# A thin shedding layer follows the loose faces on the way down.
 			var p=pose*pivot
 			var drift=outward*.67+Vector3.DOWN*minf(4.48,pivot.y*.63)
-			_cloud(1,p,batch.started+hit.y*.198,1.34+.414*hit.y,spread*.618,.61*dry,drift)
+			_cloud(1,p,batch.started+maxf(hit.y*.198,batch.cut.delay[row] if physical else .0),1.34+.414*hit.y,spread*.618,.61*dry,drift)
 		if batch.part==2 and cells.size()%3==2 and distance<110.:
 			# The second fall joins the two piles, displacing dust back over
 			# the former opening and into the gaps between the loose panels.
@@ -211,7 +222,7 @@ func collapse(batch,film:Image):
 			_cloud(0,center,at+.045,3.37*life,8.7*strength,.735*dry,outward*3.85+Vector3.UP*.46)
 			plumes.back().shape=.54
 		if cells.size()>=cap: break
-	if batch.part!=2 and distance<110. and not cells.is_empty():
+	if not physical and batch.part!=2 and distance<110. and not cells.is_empty():
 		# [FICTIONAL] Thin curtains at the front of the break. The first
 		# loose lower courses disturb the floor before the upper slabs
 		# reach the ground. The floor and outside skirts meet here.
@@ -246,6 +257,7 @@ func collapse(batch,film:Image):
 	if distance<125. and batch.node.get_parent():
 		var sheet=batch.node.get_parent().get_node_or_null("SnowCap")
 		if sheet: _shed(sheet,batch,film,distance)
+	if physical: touch.clear()
 
 # [FICTIONAL] The advancing edge sheds a short, cool veil as it turns.
 # Let the heavier fragments displace powder again at ground contact.
@@ -266,9 +278,13 @@ func _shed(sheet,batch,film:Image,distance:float):
 		if (batch.part==1 and not site[3]) or (batch.part==2 and site[3]): continue
 		if batch.progress+.002<site[4]: continue
 		var row=int(site[2])
-		row=(row & ~31)+((row+batch.variant)&31)
+		if batch.has("cut"):
+			row=batch.graph.location.get(site[1],-1)
+			if row<0 or batch.cut.delay[row]<.0 or film.get_pixel(0,row*2+1).a<.001: continue
+		else: row=(row & ~31)+((row+batch.variant)&31)
 		var hit=_landing(film,row)
 		var key=clampi(roundi(50.*hit.y*rng.randf_range(.13,.45)),0,film.get_width()-1)
+		if batch.has("cut"): key=maxi(key,ceili(batch.cut.delay[row]*50.)+1)
 		if distance<drift.REACH:
 			if not bank: bank=drift.begin(pose,batch.started,batch.part*57+batch.variant*133)
 			drift.shed(bank,pose,site,film,row,key,packed,18 if distance<63. else 8)
@@ -283,6 +299,9 @@ func _shed(sheet,batch,film:Image,distance:float):
 		if emitted%2==0:
 			var landing=pose*(site[1]+Vector3(hit.x,.0,hit.z))
 			landing.y=ground.height(Vector2(landing.x,landing.z))+.42
+			if batch.has("cut"):
+				var fall=film.get_pixel(clampi(roundi(hit.y*50.)+1,0,film.get_width()-1),2*row+1)
+				landing.y=maxf(landing.y,pose.origin.y+site[1].y+fall.g+.083)
 			_cloud(1,landing,batch.started+hit.y,2.8,5.57,.82*packed,side*1.74+wind+Vector3.UP*1.11)
 			plumes.back().color=rng.randf_range(3.13,3.69)
 			plumes.back().shape=.64

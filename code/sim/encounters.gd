@@ -87,11 +87,13 @@ static func _pressure(game, e, at: Vector2, target):
 		points *= 1.08
 	if target != null:
 		var bonus = 1.65 if not e.building and kind == 1 and not target.building and target.spec.tracked else 1.0
-		game.damage(target,resolve(e,target,points*bonus*target.cover,game.tick))
+		var incoming=e.pos.direction_to(target.pos)
+		game.damage(target,resolve(e,target,points*bonus*target.cover,game.tick),Vector3.INF,Vector3(incoming.x,.0,incoming.y))
 	if target == null or not e.building and e.design in [3,14]:
 		for other in game.intel.nearby(at, 12.0):
 			if other.team != e.team and (target == null or other.id != target.id) and other.pos.distance_squared_to(at) <= 100.0:
-				game.damage(other,resolve(e,other,points*other.cover*(.62 if target!=null else 1.),game.tick))
+				var outward=at.direction_to(other.pos)
+				game.damage(other,resolve(e,other,points*other.cover*(.62 if target!=null else 1.),game.tick),Vector3.INF,Vector3(outward.x,.0,outward.y))
 		game.blast(at, 4.0)
 	elif target.visible:
 		game.events.append({type="hit", pos=at, id=target.id})

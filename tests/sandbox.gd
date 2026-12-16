@@ -79,9 +79,11 @@ func _initialize():
 	check(game.ground.plots.size()==1 and not game.ground.plots[0].breached,"Light surface damage preserves a civilian shell")
 	lab.impact=1
 	lab.fire(game,place)
-	check(game.ground.plots[0].breached and game.ground.plots[0].box.size.y==5.,"Partial civilian shell survives a heavy hit")
+	var hit=game.ground.plots[0]
+	check(hit.breached and hit.structure.left>0 and hit.structure.left<hit.structure.graph.count and hit.box==hit.structure.box,"Partial civilian shell uses surviving physical supports")
+	lab.impact=2
 	lab.fire(game,place)
-	check(game.ground.plots.is_empty() and game.ground.open(place) and not game.ground.scars.is_empty() and game.unseen_cuts.is_empty(),"Second hit reopens the plot and publishes terrain damage immediately")
+	check(game.ground.plots.is_empty() and game.ground.open(place) and not game.ground.scars.is_empty() and game.unseen_cuts.is_empty(),"Ruin clears the remaining plot and publishes terrain damage immediately")
 	var count=lab.shots
 	check(not lab.fire(game,Vector2.INF).is_empty() and lab.shots==count,"Shooting into sky does not make a crater")
 	game.setup(START)

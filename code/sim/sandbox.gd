@@ -111,7 +111,7 @@ func place(game,pos:Vector2,yaw:float) -> String:
 
 # Any visible location can receive an effect. A selected actor contributes
 # a visual cue only. Ground, scenery, formation and cover edits are persistent.
-func fire(game,p:Vector2,target_id:int=0,source_id:int=0,contact=Vector3.INF) -> String:
+func fire(game,p:Vector2,target_id:int=0,source_id:int=0,contact=Vector3.INF,lot:int=0,grade=.0) -> String:
 	if not p.is_finite() or maxf(absf(p.x),absf(p.y))>game.half:
 		return "Choose a point on the field"
 	var target = game.entities.get(target_id)
@@ -125,12 +125,14 @@ func fire(game,p:Vector2,target_id:int=0,source_id:int=0,contact=Vector3.INF) ->
 	last_contact=contact
 	lens=0
 	return_to={}
+	var heading=origin.pos.direction_to(p) if origin and origin.id!=target_id else Vector2.ZERO
+	var drift=Vector3(heading.x,0.,heading.y)
 	if target:
-		game.damage(target,target.max_hp*LOSS[impact])
+		game.damage(target,target.max_hp*LOSS[impact],contact-Vector3.UP*grade,drift)
 		var hit = {type="hit",pos=p,id=target_id}
 		if contact.is_finite(): hit.contact=contact
 		game.events.append(hit)
 	else:
-		game.blast(p,CUT[impact],"ground",null,impact==0)
-		if contact.is_finite(): game.events.append({type="hit",pos=p,id=0,contact=contact})
+		game.blast(p,CUT[impact],"ground",null,impact==0 and not lot,contact,lot,drift)
+		if not lot and contact.is_finite(): game.events.append({type="hit",pos=p,id=0,contact=contact})
 	return ""

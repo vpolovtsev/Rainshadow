@@ -170,6 +170,7 @@ func run(app):
 	if "--tyres" in args: await preload("res://code/inspection/tyres.gd").new().run(self)
 	if "--scrap" in args: await preload("res://code/inspection/scrap.gd").new().run(self)
 	if "--sampling" in args: await preload("res://code/inspection/sampling.gd").new().run(self)
+	if "--fracture" in args: await preload("res://code/inspection/fracture.gd").new().run(self)
 	if "--winter" in args: await preload("res://code/inspection/winter.gd").new().run(self)
 	if "--yards" in args: await preload("res://code/inspection/yards.gd").new().run(self)
 	if "--skyline" in args: await preload("res://code/inspection/skyline.gd").new().run(self)
@@ -207,7 +208,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--sampling" in args or "--winter" in args or "--plumes" in args or "--tyres" in args or "--yards" in args or "--skyline" in args or "--corners" in args or "--streets" in args or "--tailoring" in args or "--lenses" in args or "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
+		elif "--sampling" in args or "--fracture" in args or "--winter" in args or "--plumes" in args or "--tyres" in args or "--yards" in args or "--skyline" in args or "--corners" in args or "--streets" in args or "--tailoring" in args or "--lenses" in args or "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:
@@ -2543,4 +2544,3 @@ func _operations():
 	check(p.hectares>prior+.32 and patrol.pos.distance_to(departure)>24. and is_equal_approx(p.income,p.hectares*g.Book.rate),"advancing the front increased income")
 	record("Opening %.3f ha   /   current %.3f ha   /   %.2f credits per second"%[opening,p.hectares,p.income])
 	await shot("16-expanded-front")
-

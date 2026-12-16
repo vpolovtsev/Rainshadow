@@ -53,6 +53,25 @@ def panels(path):
         stage=paint[tri[dominant],3]
         assert np.all((tags[tri[faces],0]>=16.)==front)
         span=np.maximum(.034, (hi-lo)*[.89,.87,.89])
+        # A multi-storey box may stand above an inclined face. A ray
+        # leaving snow then darkens the entire box footprint. Fit a thin
+        # occluder to the largest upward fragment and inset its upper face.
+        roof=faces[(tags[tri[faces],1]>=64)&(np.abs(normal[faces,1])>area[faces]*.61)]
+        if len(roof) and area[roof].sum()>.017:
+            winner=roof[area[roof].argmax()]
+            above=normal[winner]/max(1.e-12,2.*area[winner])
+            if above[1]<0: above=-above
+            across=np.cross(above,np.eye(3)[np.abs(above).argmin()])
+            across/=np.linalg.norm(across)
+            axes=np.array([across,above,np.cross(across,above)])
+            plane=points[tri[winner]]
+            selected=np.abs((points[tri[roof]]-plane)@above)<.037
+            surface=(points[tris[roof[selected]].ravel()]-pivot[:3])@axes.T
+            middle=(surface.min(axis=0)+surface.max(axis=0))*.5
+            middle[1]=(plane-pivot[:3])@above-.134
+            center=middle@axes
+            span=np.maximum(.037,np.ptp(surface,axis=0)*.814)
+            span[1]=.123
         scale=(axes*span[:,None]).ravel()
         row=np.r_[pivot, center, stage, scale, float(front), size, 0.]
         assert len(row)==20 and np.isfinite(row).all() and np.linalg.det(scale.reshape(3,3))>0.

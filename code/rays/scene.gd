@@ -26,6 +26,8 @@ var _deposits = {}
 var _furniture = {}
 var _falling = preload("res://code/rays/falling.gd").new()
 var _ruins = []
+var _partial={}
+var _landed=[]
 var _levels = {}
 var _terrain
 var _clock = 0.
@@ -71,6 +73,7 @@ func gather(game, include_ground:bool) -> void:
 		if _near(item.node): instances.append(_masonry(item.node))
 	_preview_edges(game.studies.earth.rows if game.studies and game.studies.earth_mode else null)
 	_falling.gather(self,game.hamlet.panels,_clock)
+	_falling.settled(self,_landed)
 	for heap in _ruins:
 		if is_instance_valid(heap) and _near(heap): _deposit(heap)
 	for prop in _ranged:
@@ -113,7 +116,7 @@ func _study(study):
 
 func _building(site):
 	_architecture(instances,site,site.damage>=.65,site.stage,site.activity)
-	if site.wreck and site.wreck.is_visible_in_tree():
+	if is_instance_valid(site.wreck) and not site.wreck.has_meta(&"deposit") and site.wreck.is_visible_in_tree():
 		_deposit(site.wreck)
 	if site.worksite:
 		var job=site.worksite
@@ -542,6 +545,7 @@ func _bind(hamlet) -> void:
 	_falling.open()
 	hamlet.child_entered_tree.connect(_street_child)
 	hamlet.child_exiting_tree.connect(_street_child)
+	hamlet.structure_changed.connect(_invalidate)
 	hamlet.boundary_changed.connect(_changed_edge)
 	hamlet.furniture.changed.connect(_edited_prop)
 	for service in hamlet._services.values():
@@ -555,6 +559,7 @@ func _neighborhood(hamlet) -> void:
 	_fronts = []
 	_ranged = []
 	_ruins = []
+	_landed=[]
 	var breached = {}
 	for lot in hamlet._lots:
 		# Lots may arrive after binding, including on a held frame.
@@ -565,6 +570,9 @@ func _neighborhood(hamlet) -> void:
 	var works = hamlet._models.get("works")
 	for node: MeshInstance3D in hamlet.find_children("*", "MeshInstance3D", true, false):
 		if not node.is_visible_in_tree() or node.is_queued_for_deletion() or node.get_parent().is_queued_for_deletion(): continue
+		if node.has_meta(&"deposit"):
+			_landed.append(node)
+			continue
 		if node.has_meta("loose_panels") or node.has_meta("collapsing") or node.has_meta("downed_edge") or node.has_meta(&"shader_debris"): continue
 		if node.has_meta(&"downed_post") and hamlet.furniture.falling.has(node.get_meta(&"street_fitting")): continue
 		# Street and path batches can have off-centre world-space vertices.
@@ -661,7 +669,7 @@ class Course:
 	var top = 0.
 	var key = 0
 
-func _plan(mesh: Mesh, broken: bool, building: bool) -> Array:
+func _plan(mesh: Mesh, broken: bool, building: bool,mask=PackedByteArray()) -> Array:
 	var data = mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
 	var index: PackedInt32Array = data[Mesh.ARRAY_INDEX]
@@ -676,7 +684,9 @@ func _plan(mesh: Mesh, broken: bool, building: bool) -> Array:
 	var shell = PackedInt32Array()
 	for i in range(0, index.size(), 3):
 		var a = index[i]
-		if broken and tags[a].x >= 16.: continue
+		if mask:
+			if not mask[roundi(data[Mesh.ARRAY_CUSTOM2][a])] or roundi(tags[a].y)==26: continue
+		elif broken and tags[a].x >= 16.: continue
 		var group = roundi(tags[a].y)
 		if group == 12 or (group == 7 and not building): continue
 		if group == 10: group = 9
@@ -715,14 +725,33 @@ func _plan(mesh: Mesh, broken: bool, building: bool) -> Array:
 		courses[0] = fixed
 	return courses.values()
 
+func _release_courses(id:int):
+	if not _partial.has(id): return
+	for course in _partial[id].courses:
+		if course.key: _old_edges.append(course.key)
+	_partial.erase(id)
+
 func _architecture(target: Array, node: MeshInstance3D, broken: bool, stage = 1., activity = -1.) -> void:
 	var mesh = node.mesh
 	if not _plans.has(mesh): _plans[mesh] = {}
 	var plans: Dictionary = _plans[mesh]
 	var entry=Passage.open_at(node)
 	var state = int(broken) + (2 if stage < 1. else 0)
-	if not plans.has(state): plans[state] = _plan(mesh, broken, stage < 1.)
-	for course: Course in plans[state]:
+	var courses:Array
+	if node.has_meta(&"held_panels"):
+		var id=node.get_instance_id()
+		var mask:PackedByteArray=node.get_meta(&"held_panels")
+		if not _partial.has(id) or _partial[id].mask!=mask:
+			_release_courses(id)
+			_partial[id]={mask=mask,courses=_plan(mesh,false,false,mask)}
+			var cleanup=_release_courses.bind(id)
+			if not node.tree_exiting.is_connected(cleanup):
+				node.tree_exiting.connect(cleanup,CONNECT_ONE_SHOT)
+		courses=_partial[id].courses
+	else:
+		if not plans.has(state): plans[state]=_plan(mesh,broken,stage<1.)
+		courses=plans[state]
+	for course: Course in courses:
 		if stage + .002 < course.stage: continue
 		if course.group==7 and (stage<.126 or stage>=.947): continue
 		if not course.key:

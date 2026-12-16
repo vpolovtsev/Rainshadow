@@ -12,6 +12,9 @@ uniform sampler2DArray photos : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2DArray detail : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D movement : filter_linear, repeat_disable;
 uniform float fall=1.;
+uniform bool physical=false;
+uniform bool pinned=false;
+uniform sampler2D pins : filter_nearest, repeat_disable;
 instance uniform vec4 release_clock=vec4(1.e7,1.e7,.0,1.);
 varying flat float frost_kind;
 varying vec3 surface;
@@ -26,6 +29,7 @@ vec3 swivel(vec4 q,vec3 v){
 void vertex(){
     bool front=UV2.x>.5;
     bool gone=release_clock.w+.002<COLOR.a;
+    if(pinned) gone=gone || texelFetch(pins,ivec2(int(CUSTOM2.x+.5),0),0).r<.001;
     float released=front?release_clock.x:release_clock.y;
     float age=field_time-released;
     frost_kind=UV2.y;
@@ -67,10 +71,12 @@ void vertex(){
         float columns=float(textureSize(movement,0).x);
         float t=min(age,(columns-1.)*.02);
         float row=CUSTOM0.w;
-        row=floor(row/32.)*32.+mod(row+release_clock.z,32.);
-        vec2 base=vec2((50.*t+.5)/columns,(2.*row+.5)/1024.);
-        vec4 q=normalize(textureLod(movement,base,0.));
-        vec4 travel=textureLod(movement,base+vec2(0.,1./1024.),0.);
+        float rows=float(textureSize(movement,0).y);
+        row=physical ? CUSTOM2.x : (floor(row/32.)*32.+mod(row+release_clock.z,32.));
+        vec2 base=vec2((50.*t+.5)/columns,(2.*row+.5)/rows);
+        vec4 q=textureLod(movement,base,0.);
+        q=dot(q,q)>.001 ? normalize(q) : vec4(0.,0.,0.,1.);
+        vec4 travel=textureLod(movement,base+vec2(0.,1./rows),0.);
         // Thin the plate as it tilts. The detached crust travels
         // independently. Dark slate and wood come back through the gaps.
         float crumble=smoothstep(.105,1.07,age);
@@ -78,7 +84,9 @@ void vertex(){
         float loss=crumble*(.28+.26*channel);
         VERTEX-=loss*offset;
         VERTEX.y-=crumble*(.008+.021*thin);
-        VERTEX=CUSTOM0.xyz+travel.xyz+swivel(q,VERTEX-CUSTOM0.xyz);
+        vec3 piece=swivel(q,VERTEX-CUSTOM0.xyz);
+        if(physical) piece.y=piece.y*max(.43,travel.w)-.63*(1.-travel.w);
+        VERTEX=CUSTOM0.xyz+travel.xyz+piece;
         NORMAL=swivel(q,NORMAL);
         right=swivel(q,right);
         back=swivel(q,back);

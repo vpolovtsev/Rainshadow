@@ -67,12 +67,13 @@ func exercise():
 	expect(g.unseen_cuts.size()==1 and g.events.is_empty(),"hidden damage is silent")
 	expect(section.room==0 and not section.fortified and g.ground.open(section.pos),"garrison evacuated immediately")
 	expect(not g.quarters.rooms.has(address) and not g.quarters.projects.has(address),"room and work order withdrawn")
-	expect(is_equal_approx(g.ground.houses[0].size.y,size.y*.5) and g.ground.houses[0].get_center().y>pos.y,"correct surviving half")
+	var sectioned=g.ground.plots[0]
+	expect(sectioned.breached and sectioned.box==g.ground.houses[0] and sectioned.structure.left>0 and sectioned.structure.left<sectioned.structure.graph.count,"only grounded material supports the remaining plan")
 	bags.sync(g,self)
 	expect(bags.signs.has(address) and not city._lots[0].breached,"no remote visual change under fog")
-	g.blast(pos+Vector2(0.,1.),2.)
+	g.blast(pos+Vector2(0.,1.),8.)
 	g.blast(pos+Vector2(21.,0.),1.)
-	expect(g.ground.open(pos) and g.ground.open(pos+Vector2(21.,0.)),"second impact opens street and parked car clears")
+	expect(g.ground.open(pos) and g.ground.open(pos+Vector2(21.,0.)),"street opens after the remaining shell and parked car clear")
 	expect(g.ground.houses.size()==2 and not g.ground.open(second_pos),"adjacent lot survives")
 	g.intel._observe({pos=pos,team=0},30.)
 	g.step(0.)
@@ -91,13 +92,22 @@ func exercise():
 	g.blast(second_pos,1.5)
 	var visible=g.events[0]
 	city.impact(visible.pos,visible.radius,false,visible.plots)
-	expect(city._lots[0].breached and city.obstacles[0]==g.ground.houses[0] and is_equal_approx(city.obstacles[0].size.x,size.y*.5),"rotated visible breach agrees with the grid")
-	expect(block.mesh==city.panels.openings["lodge"] and block.mesh.get_aabb().position.z>=-.0001,"visible room uses the open shell")
-	g.blast(second_pos,2.)
+	var broken=g.ground.plots[0]
+	expect(city._lots[0].breached and city.obstacles[0]==g.ground.houses[0] and broken.blocks==broken.structure.blocks,"rotated visible breach agrees with the grid")
+	var first=city.panels.active[0]
+	expect(block.mesh==city.panels.prepared["lodge"] and block.get_meta("held_panels")==first.cut.remaining and first.motion.get_height()==first.graph.count*2,"visible room and motion use the exact graph cut")
+	var deposit=first.deposit
+	g.blast(second_pos,8.)
 	visible=g.events[1]
 	city.impact(visible.pos,visible.radius,false,visible.plots)
 	expect(city.obstacles.is_empty() and city.falling.size()==1 and g.ground.houses==[fixed],"live collapse falls and retains spaceport paths")
-	expect(city.panels.active.size()==2 and city.panels.active[0].part==1 and city.panels.active[1].part==2,"consecutive visible cuts release complementary geometry")
+	var last=city.panels.active.back()
+	var exclusive=last.cut.whole and first.cut.remaining!=last.cut.remaining and first.deposit==last.deposit
+	for j in first.graph.count:
+		if int(last.cut.delay[j]>=.0)!=first.cut.remaining[j]: exclusive=false
+	expect(city.panels.active.size()==2 and exclusive,"consecutive visible cuts release complementary geometry on one pile")
+	city.panels.update(5.)
+	expect(city.panels.active.is_empty() and deposit.settled==deposit.joined and deposit.settled==first.graph.count,"both batches settle and surrender their moving draws")
 	bags.free()
 	city.free()
 	print("END failures=",failures)

@@ -19,6 +19,9 @@ uniform sampler2D window_marks : filter_nearest, repeat_disable;
 instance uniform int window_row=-1;
 // [FICTIONAL] A single near bay can be drawn in true depth with transparent glass.
 instance uniform int viewed_frame=0;
+uniform vec4 opening_bias=vec4(0.);
+uniform bool sectional=false;
+uniform sampler2D intact : filter_nearest, repeat_disable;
 uniform bool frost;
 uniform float dusk;
 instance uniform vec4 cloth : source_color = vec4(.3,.39,.45,1.);
@@ -102,6 +105,11 @@ void vertex() {
 	}
 	// The pennant straddles the authored cut. Release the whole cloth together.
 	bool missing = (UV2.x >= 16.0 || group==12) && distress >= .65;
+	if(sectional) {
+		// [FICTIONAL] The last rupture records which structural pieces
+		// still have a path to the ground. One byte per exact mesh ID.
+		missing=group==26 || texelFetch(intact,ivec2(int(CUSTOM2.x+.5),0),0).r<.001;
+	}
 	// [FICTIONAL] Build in courses. Windows, wall faces, upper trim and
 	// temporary rails settle independently before their respective handoff.
 	float phase_in = built+.002-COLOR.a;
@@ -211,7 +219,13 @@ void fragment() {
 	float stain = weather.r;
 	float streak = weather.g;
 	float damp = street ? 0. : (1.-smoothstep(-.09,.26+.87*stain+.27*streak,local.y))*(1.-.73*exposed);
-	float charred = smoothstep(.12,1.02,distress*(1.47-.59*stain)*(.9-.04*local.z));
+	float burn=distress;
+	if(sectional) {
+		float distance_to_cut=length(local-opening_bias.xyz);
+		float broken=1.-smoothstep(.73,1.75,distance_to_cut/(opening_bias.w+.47*stain+.18));
+		burn=max(.62*burn,.76*broken);
+	}
+	float charred = smoothstep(.12,1.02,burn*(1.47-.59*stain)*(.9-.04*local.z));
 	float soot = 1.-.862*charred;
 	vec2 shelter = vec2(0.);
 	if (facade || group>=64) {

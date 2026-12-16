@@ -2,6 +2,24 @@
 
 **Open `F:\Vibe Coding Projects\Rainshadow` as the workspace.** This is the active game, built afresh. `F:\Vibe Coding Projects\VoxelGame` is the retired predecessor, not the working directory, source tree or build target. This handoff is in `design\HANDOFF.md`. It does not require the previous chat, Python kernel or agent tools.
 
+## Paused work on codex/structural-destruction
+
+**[FICTIONAL] Structural destruction checkpoint, 16 December 2026.** This branch is a source checkpoint based on e47bc05. Main and the installed Windows player remain at release 79. Do not treat this as a shipped build. The user asked to pause after the three-view check.
+
+The same lodge now loses different panels for opposite corners and a roof hit. Support uses persistent wear and a graph of grounded contacts. The render solver uses 50 Hz steps over four seconds, ground relief, multi-storey slab contacts and per-piece impacts. Upper debris can restart if its support falls. Snow, fittings, light blockers, contact shadows, cut edges, dust, navigation and repeat picking use the live IDs. The F4 studio loop still uses the historical split. All strength, movement and timing values are artistic game values.
+
+### Verification at pause
+
+- Source-only Godot 4.8 tests in tests/fracture.gd passed with the Windows extension and with --script-ground. The tests cover 23 models, 11,348 pieces, 61,553 links, 49,366 exposed edge candidates, 1,380,290 triangles, and follow-up hits after 0.58 and 4.31 seconds. Rerun after the final fittings edits. Source shader, destruction and Sandbox checks passed. Portable rigid motion is simpler and does not couple neighbours.
+- The final hidden secondary-display Vulkan inspection passed with TAA and hardware ray queries at 1920 x 1080. See local captures/bonds83c-fracture-1080/run.txt and the left, right and ridge PNG sequences. Use pipeline/inspect_player.py fracture-1080 --source with a new --name. Preserve the desktop restrictions below.
+- Build the extension with pipeline/grade/build.cmd and import the project headlessly before testing in a fresh checkout. Shares the terrain extension. If rebuilding art from .work/cards/loose/*.panel, run pipeline/hamlet/bonds.py, plates.py, tears.py and shadows.py, then bonds.gd and fasten.gd headlessly after the glazing pass. The generated assets are in this branch.
+
+### Resume here
+
+1. Review the 1080 captures and profile cold first use, the ray refresh and the largest full collapse. The native support pass improved markedly, but complete motion generation and the deposit still run synchronously. Check repeated full building losses, elevated debris and sample additional regional architecture.
+2. Update legacy inspection assumptions in winter, scenery, bays, district views and plumes that expect a front half and a guaranteed second clear. Use explicit Ruin where a full loss is required. Register tests/fracture.gd and the new inspection in tests/check.py, import UIDs, run all headless and visual regressions, add the reference records and project notes, and verify a packaged build before merging. Preserve player preferences and balance. Source photographs and clips are local in .work/struct83, not distributed. Review the assumptions about F4 before changing it.
+3. The next separate user request is vehicle run-over interactions with roadside props, foliage, parked cars and boundaries. No run-over pass was included in this checkpoint. Further local work on reactions and vehicle cloth is separate. Do not add those files accidentally.
+
 ## Current handoff · December 2026
 
 The Windows RTS now has 16 orders per faction, connected territory income, occupation and fortification, working crews, illustrated production and revised terrain and damage systems. [Rainshadow.md](Rainshadow.md) is the project book. [BALANCE.md](BALANCE.md) explains the editor and game data. [REFERENCES.md](REFERENCES.md) maps art to photos, clips and attribution records. The former player, code and handoff are preserved under `.work/ship18-backup`. The ship18 performance table below is historical.

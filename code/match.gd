@@ -224,23 +224,17 @@ func order(ids: Array, cmd: String, p: Vector2, target_id: int = 0) -> String:
 		pos=center if cmd == "stop" else p, delayed=delayed, cmd=cmd})
 	return ""
 
-func damage(e, points: float):
+func damage(e, points: float,contact=Vector3.INF,direction=Vector3.ZERO):
 	if e.hp <= 0.0:
 		return
 	e.hp = maxf(0.0, e.hp - points)
 	if not e.building and e.kind >= 2 and points > 0.:
 		e.strikes = e.get("strikes",0)+1
-	if e.building and e.kind < 4 and e.progress >= 1. and e.hp > 0. and e.hp <= .35*e.max_hp and not e.has("breached"):
-		# The mesh compiler removes the local -Z half. Keep the original
-		# plot for production and placement, but free that half for movement.
-		var span = Book.BUILDINGS[e.kind].size
-		var center = e.pos+Vector2(0.,span.y*.25).rotated(-e.yaw)
-		span.y *= .5
-		var bounds = span*absf(cos(e.yaw))+Vector2(span.y,span.x)*absf(sin(e.yaw))
-		quarters.remove(self,e.id)
-		e.breached = Rect2(center-bounds*.5,bounds)
-		ground.rebuild(entities)
-		if e.visible: events.append({type="breach",pos=e.pos,id=e.id,kind=e.kind,yaw=e.yaw})
+	if e.building and e.kind<=5 and points>.0:
+		var destroyed=e.hp<=.0
+		var opening=e.kind<4 and e.progress>=1. and e.hp<=.35*e.max_hp
+		if destroyed or opening and e.get("next_break",INF)>=e.hp:
+			_break_site(e,contact,direction,destroyed)
 	if e.hp <= 0.0:
 		if not sandbox and e.building and e.kind == 0:
 			# Losing the house ends this player's commands immediately, even
@@ -251,11 +245,54 @@ func damage(e, points: float):
 	elif not e.building and e.kind <= 1:
 		e.count = ceili(e.spec.count * e.hp / e.max_hp)
 
-func blast(p: Vector2, radius: float, source="ground", remains=null, surface_only:bool=false):
+# [FICTIONAL] On a live structure, damage carries an actual contact or
+# a direction of arrival. Height is relative to the placed foundation.
+# Presentation can be deferred or stepped independently of this state.
+func _break_site(e,at:Vector3,heading:Vector3,whole:bool):
+	if not e.has("shell"):
+		e.shell=Ground.Frame.new("station%d"%e.kind,Vector3(e.pos.x,0.,e.pos.y),e.yaw,e.spec.size,hash([cfg.seed,e.id]))
+		e.fractures=[]
+	var frame=e.shell
+	if not at.is_finite():
+		var front=frame.base.basis.inverse()*(-heading)
+		var offset=Vector2(front.x,front.z)
+		if offset.length_squared()<.01: offset=Vector2.UP
+		var u=offset.normalized()/(frame.span*.5)
+		var point=offset.normalized()*.83/maxf(absf(u.x),absf(u.y))
+		at=frame.base*Vector3(point.x,1.21,point.y)
+	var strength=6.5 if whole else (3.74 if e.fractures.is_empty() else 2.24)
+	var fracture=frame.cut(at,strength,whole,tick,heading)
+	if fracture.is_empty() and e.fractures.is_empty() and not whole:
+		# A point inside a hollow room should load its closest wall.
+		var closest=frame.base.affine_inverse()*at
+		var length=INF
+		for q in frame.graph.points:
+			var sq=closest.distance_squared_to(q)
+			if sq<length:
+				length=sq
+				at=frame.base*q
+		fracture=frame.cut(at,strength,false,tick,heading)
+	if fracture.is_empty(): return
+	fracture.visible=e.visible
+	fracture.tick=tick
+	e.fractures.append(fracture)
+	if fracture.whole:
+		e.hp=.0
+		return
+	e.next_break=e.hp-.087*e.max_hp
+	quarters.remove(self,e.id)
+	e.breached=fracture.box
+	ground.rebuild(entities)
+	if e.visible: events.append({type="breach",pos=Vector2(at.x,at.z),id=e.id,kind=e.kind,yaw=e.yaw})
+
+func blast(p: Vector2, radius: float, source="ground", remains=null, surface_only:bool=false,contact=Vector3.INF,aimed=0,drift=Vector3.ZERO):
 	if radius<=0.: return
-	ground.mark(p, radius)
-	var cuts = {} if surface_only else ground.strike(self,p,radius)
-	var event = {type="blast",pos=p,radius=radius,source=source,plots=cuts}
+	var street=ground.street_radius(radius,contact,aimed)
+	if street<.12: street=.0
+	ground.mark(p, street)
+	var cuts = {} if surface_only else ground.strike(self,p,radius,contact,aimed,drift,street)
+	var event = {type="blast",pos=p,radius=radius,street=street,source=source,plots=cuts}
+	if aimed and contact.is_finite(): event.contact=contact
 	# Keep unobserved scenery with the same deferred ground change. Never
 	# retain a full entity, its orders, or the live formation in the fog.
 	if remains!=null: event.remains=remains
@@ -283,6 +320,9 @@ func _purge():
 		var lost={type="lost",id=e.id,owner=e.owner,pos=e.pos,kind=e.kind,
 			building=e.building,design=e.design,faction=e.faction,yaw=e.yaw,
 			air=e.air,strikes=e.get("strikes",0)}
+		if e.has("fractures"):
+			lost.fractures=e.fractures
+			lost.stage=e.progress
 		if e.visible: events.append(lost)
 		if e.building or e.kind > 1:
 			var effect = "vehicle" if not e.building else ("structure" if e.kind<=4 else "cover")
