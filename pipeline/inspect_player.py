@@ -36,6 +36,9 @@ SCENES = {
     'tyres-1080': (1920, 1080, 30, '--tyres'),
     'tyres-2160': (3840, 2160, 30, '--tyres'),
     'tyres-film': (1920, 1080, 30, '--tyres --motion'),
+    'sampling': (1280, 720, 30, '--sampling --short'),
+    'sampling-1080': (1920, 1080, 30, '--sampling'),
+    'sampling-2160': (3840, 2160, 30, '--sampling'),
     'winter': (1280, 720, 30, '--winter --short'),
     'winter-1080': (1920, 1080, 30, '--winter'),
     'winter-2160': (3840, 2160, 30, '--winter'),
@@ -114,6 +117,8 @@ SCENES = {
     'gloss-2160': (3840, 2160, 30, '--gloss'),
     'light-720': (1280, 720, 30, '--lighting'),
     'light-2160': (3840, 2160, 30, '--lighting'),
+    'native-edges': (3840, 2160, 0, '--performance --follow --edges'),
+    'native-fidelity': (3840, 2160, 0, '--performance --follow --fidelity'),
     'native-rt': (3840, 2160, 0, '--performance --follow'),
     'native-yards': (3840, 2160, 0, '--yards --time-yards'),
     'native-cuts': (3840, 2160, 0, '--corners --time-cuts'),
@@ -125,6 +130,8 @@ SCENES = {
     'native-fast': (3840, 2160, 0, '--performance --fast --follow'),
     'native-full': (3840, 2160, 0, '--performance --full --follow'),
     'native-hybrid': (3840, 2160, 0, '--performance --hybrid --follow'),
+    'native-cinema-edges': (3840, 2160, 0, '--performance --cinematic --hybrid --full --follow --edges'),
+    'native-cinema-fidelity': (3840, 2160, 0, '--performance --cinematic --hybrid --full --follow --fidelity'),
     'native-cinema': (3840, 2160, 0, '--performance --cinematic --hybrid --full --follow'),
     'native-ten': (3840, 2160, 0, '--performance --stress'),
     'release': (1920, 1080, 30, '--roster --motion'),
@@ -196,7 +203,7 @@ def replay(scene, name, source=False, reserve_mb=0, timeout=None):
         if '--record-mix' in switches:
             command += ['--write-movie', str(dest / 'mix.avi')]
         command += ['--', '--inspect-field', '--set=' + name, *switches.split()]
-        deadline = time.monotonic() + (360 if '--winter' in switches or '--plumes' in switches or '--tyres' in switches or '--yards' in switches or '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
+        deadline = time.monotonic() + (360 if '--sampling' in switches or '--winter' in switches or '--plumes' in switches or '--tyres' in switches or '--yards' in switches or '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
         if timeout is not None:
             deadline = time.monotonic() + timeout
         start = lowest = api.GlobalMemoryStatusEx()['AvailPageFile']

@@ -251,6 +251,17 @@ def main():
     isolated+=('tips glow rim ridge pass steps chimney cabin peel fall powder fracture '
                'partial fold clear built works-front timber works-back restored').split()
     stereo_reel('winter','fall',536,isolated)
+    samples=atlas_dir/'sampling'
+    metrics=json.loads((samples/'survey.js').read_text(encoding='utf8').split('const metrics = ')[1],object_pairs_hook=unique)
+    assert set(metrics)=={a+'-'+b for a in ('edges','temporal','fidelity') for b in ('roof','field')}
+    for key,series in metrics.items():
+        with (samples/(key+'.webp')).open('rb') as f:
+            raw=f.read(25)
+        assert raw[8:16]==b'WEBPVP8L' and raw[20]==47,key
+        spec=int.from_bytes(raw[21:25],'little')
+        assert ((spec&16383)+1,((spec>>14)&16383)+1)==(424*4,256*10),key
+        assert len(series)==5 and min(series)>=0 and series[2]>0,key
+    print('PASS six synchronized lossless 40-frame samplers and five metrics per run')
     import wave
     import struct
     import sys

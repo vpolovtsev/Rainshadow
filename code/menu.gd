@@ -9,7 +9,7 @@ const Handbook = preload("res://code/menu/handbook.gd")
 const LEFT = Plate.PAD
 const RIGHT = Plate.WIDTH + LEFT
 const W = Plate.INNER
-const SAMPLING = ["FXAA", "2× MSAA", "4× MSAA"]
+const Sampling=preload("res://code/sampling.gd")
 const SkyClock=preload("res://code/sky_clock.gd")
 const TEAMS = ["1 v 1", "2 v 2", "3 v 3", "4 v 4", "5 v 5"]
 const FREE = ["2", "4", "6", "8", "10"]
@@ -202,10 +202,13 @@ func _options():
 	plate.label(Rect2(192, 376, 158, 20), "NIGHT VISION  F7", 13, Plate.SECONDARY, true)
 	_choice("motion", 400, ["Still", "Drift"], [false, true], LEFT, 158)
 	_choice("night_vision", 400, ["Off", "Auto"], [false, true], 192, 158)
-	plate.heading(446, "Sound mix", "F2")
-	_choice("bank", 470, ["Field", "Radio"])
-	labels.gain = plate.heading(516, "Master volume")
-	volume = plate.fader(Rect2(LEFT, 540, W, 32))
+	labels.algorithm=plate.heading(446,"Anti-aliasing")
+	_choice("sampling",470,Sampling.TITLES)
+	plate.label(Rect2(LEFT,516,158,20),"SOUND MIX  F2",13,Plate.SECONDARY,true)
+	plate.label(Rect2(192,516,100,20),"VOLUME",13,Plate.SECONDARY,true)
+	labels.gain=plate.label(Rect2(287,516,63,20),"",13,Plate.MINT,true,HORIZONTAL_ALIGNMENT_RIGHT)
+	_choice("bank",540,["Field","Radio"],[],LEFT,158)
+	volume = plate.fader(Rect2(192,540,158,32))
 	volume.drag_started.connect(func(): adjusting = true)
 	volume.drag_ended.connect(_finish_fade)
 	volume.value_changed.connect(_gain)
@@ -267,7 +270,7 @@ func _sync():
 		var inactive = false
 		match field:
 			"bounce", "sun_rays": inactive = fast or not model.ray_capable
-			"reflections", "mist", "optics": inactive = fast
+			"reflections", "mist", "optics", "sampling": inactive = fast
 		# Show the effective Off position without overwriting the saved choice.
 		var current = 0
 		if not inactive:
@@ -275,10 +278,15 @@ func _sync():
 		var unsupported = field=="reflections" and not model.ray_capable
 		if unsupported and current==2: current=1
 		for i in strip.buttons.size():
-			strip.buttons[i].set_choice(i==current, inactive or (unsupported and i==2))
+			strip.buttons[i].set_choice(i==current and not (inactive and field=="sampling"), inactive or (unsupported and i==2))
 	if screen == "options":
 		prior_ray_capable = model.ray_capable
-		labels.sampling.text = SAMPLING[settings.quality]
+		labels.sampling.text = Sampling.label(settings.quality,settings.sampling)
+		labels.algorithm.text = "FXAA in Fast" if fast else "Native"
+		for i in Sampling.HINTS.size():
+			var button=strips.sampling.buttons[i]
+			button.tooltip_text="Use High or Cinematic to choose a mode." if fast else Sampling.HINTS[i]
+			button.accessibility_name="Anti-aliasing "+Sampling.TITLES[i]
 		labels.bypass.visible = fast
 		labels.lighting.text = "Use High or Cinematic to edit effects." if fast else "Fast skips these effects and keeps your choices."
 		var tracing = model.ray_capable and not fast and (settings.bounce > 0 or settings.sun_rays or settings.reflections==2)

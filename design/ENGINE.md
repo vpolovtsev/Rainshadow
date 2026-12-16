@@ -238,13 +238,13 @@ Of 21 paired 4K player views, 14 were byte-identical, including both settled cut
 
 **Indirect light** and **Sun shadows** switch independently of reflections. Balanced uses one diffuse direction per covered pixel. Full uses three. A depth and normal filter integrates this incoming light. Standard sun shadows still cover distant terrain. The separate fog control changes scattering in the atmosphere.
 
-| Profile | Geometry edge treatment | Lighting |
+| Profile | Native anti-aliasing | Lighting |
 | --- | --- | --- |
 | Fast | FXAA | Raster with the optional effects bypassed |
-| High | 2× MSAA | Independent controls, Balanced indirect by default |
-| Cinematic | 4× MSAA | The same controls, finer terrain and surface detail |
+| High | TAA by default, FSR 2 or 2× MSAA | Independent controls, Balanced indirect by default |
+| Cinematic | TAA by default, FSR 2 or 4× MSAA | The same controls, finer terrain and surface detail |
 
-The game requests native scale with temporal antialiasing, frame generation and reconstruction off. The camera adds grain only through active night vision. Screen capture compression can still obscure fine motion. Compare with native play.
+The [moving image test](SAMPLING.md) measures shimmer while the lens moves at less than one pixel per frame. The input and output sizes stay equal. Both temporal modes can soften fine details. MSAA keeps the frame independent of its predecessors. No setting generates frames. The camera adds grain only through active night vision. Screen capture compression can still obscure fine motion. Compare with native play.
 
 ## How the renderer works
 

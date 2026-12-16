@@ -169,6 +169,7 @@ func run(app):
 	elif "--plumes" in args: await preload("res://code/inspection/plumes.gd").new().run(self)
 	if "--tyres" in args: await preload("res://code/inspection/tyres.gd").new().run(self)
 	if "--scrap" in args: await preload("res://code/inspection/scrap.gd").new().run(self)
+	if "--sampling" in args: await preload("res://code/inspection/sampling.gd").new().run(self)
 	if "--winter" in args: await preload("res://code/inspection/winter.gd").new().run(self)
 	if "--yards" in args: await preload("res://code/inspection/yards.gd").new().run(self)
 	if "--skyline" in args: await preload("res://code/inspection/skyline.gd").new().run(self)
@@ -206,7 +207,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--winter" in args or "--plumes" in args or "--tyres" in args or "--yards" in args or "--skyline" in args or "--corners" in args or "--streets" in args or "--tailoring" in args or "--lenses" in args or "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
+		elif "--sampling" in args or "--winter" in args or "--plumes" in args or "--tyres" in args or "--yards" in args or "--skyline" in args or "--corners" in args or "--streets" in args or "--tailoring" in args or "--lenses" in args or "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:
@@ -1808,6 +1809,11 @@ func _orbit_lens(offset:Vector2):
 	button(center+offset,MOUSE_BUTTON_LEFT,false)
 	await draw(6)
 
+const Sampling=preload("res://code/sampling.gd")
+
+func _native_profile():
+	return Sampling.matches(viewport,game.gfx.quality,game.gfx.sampling)
+
 func _journey():
 	await key(KEY_F5)
 	check(game.mode=="options","F5 opens options")
@@ -1815,7 +1821,7 @@ func _journey():
 	for tier in [0,2,1]:
 		var choice = game.menu.strips.quality.buttons[tier]
 		await click(choice.get_global_rect().get_center())
-		check(game.gfx.quality==tier and viewport.msaa_3d==tier and viewport.scaling_3d_scale==1.,"native detail tier %d"%tier)
+		check(game.gfx.quality==tier and _native_profile(),"native detail tier %d"%tier)
 	for lens in [0,1]:
 		var choice = game.menu.strips.motion.buttons[lens]
 		await click(choice.get_global_rect().get_center())
@@ -2120,7 +2126,7 @@ func _lighting():
 	await choose("Restore defaults")
 	await choose("Restore")
 	await draw(6)
-	check(game.gfx==game.DEFAULTS and viewport.msaa_3d==1 and rays.enabled==rays.capable,"reset restores native profile")
+	check(game.gfx==game.DEFAULTS and _native_profile() and rays.enabled==rays.capable,"reset restores native profile")
 	await choose("Done")
 	await choose("Unit viewer")
 	await key(KEY_F3)
@@ -2154,6 +2160,8 @@ func _options():
 
 func _performance():
 	await key(KEY_F5)
+	if "--edges" in args: await _option("sampling",Sampling.EDGES)
+	if "--fidelity" in args: await _option("sampling",Sampling.FIDELITY)
 	if "--fast" in args: await _option("quality",0)
 	elif "--raster" in args:
 		if game.lighting.rays.capable:
@@ -2167,7 +2175,9 @@ func _performance():
 	await _option("limit",0)
 	await choose("Done")
 	await draw(28)
-	check(Engine.max_fps==0 and viewport.scaling_3d_scale==1. and not viewport.use_taa,"native timing with frame cap off")
+	var expected=Sampling.EDGES if "--edges" in args else (Sampling.FIDELITY if "--fidelity" in args else Sampling.DEFAULT)
+	check(game.gfx.sampling==expected,"Sampling "+Sampling.label(game.gfx.quality,game.gfx.sampling))
+	check(Engine.max_fps==0 and _native_profile(),"native timing with frame cap off")
 	if "--crowd" in args:
 		await _crowd()
 		return

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<!-- [FICTIONAL] Matched camera studies from an in-game replay. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Anti-aliasing in motion</title>
+<link rel="stylesheet" href="sampling.css">
+<header><img width="44" height="44" src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Anti-aliasing in motion</h1></div><a href="index.html">Landscapes</a></header>
+<main>
+<div class="strip"><nav aria-label="View"><button data-place="roof" aria-pressed="true">Lodge</button><button data-place="field" aria-pressed="false">Field</button></nav><span>3840 × 2160 &nbsp; · &nbsp; High &nbsp; · &nbsp; 30 fps</span></div>
+<p id="hint" aria-live="polite">Watch the diagonal railing as the camera turns. Select a view to inspect it at twice the size.</p>
+<section id="panels" aria-label="Matched crops"></section>
+<div class="controls">
+<button id="play" class="action" disabled>Play</button>
+<button id="back" aria-label="Previous frame" disabled>‹</button>
+<input id="frames" type="range" min="0" max="39" value="9" step="1" aria-label="Frame" disabled>
+<button id="forward" aria-label="Next frame" disabled>›</button>
+<output id="counter" for="frames">10 / 40</output>
+<label>Speed<select id="rate"><option value="1">1×</option><option selected value=".5">½×</option><option value=".25">¼×</option></select></label>
+</div>
+<div class="detail" hidden><div><strong id="caption"></strong><button id="close">Close</button></div><canvas id="large" width="424" height="256"></canvas></div>
+<p id="status" role="status">Reading lossless frames…</p>
+<div class="read">
+<section><h2>Where to look</h2><p>Frame 10 is the last still. Advance one frame at a time, then play the pan. Look at the rails and the edges of windows on the lodge. In the field, follow individual branches against the snow.</p><p>These are native crops from one held game scene. The field and the camera position stay fixed. Only the angle changes. The sequence repeats after frame 40.</p></section>
+<section><h2>What the numbers mean</h2><p>The flicker measurement follows the same points as the camera turns. Smaller values mean less change between frames. Soft edges also reduce flicker, so compare the detail that stays visible. The measurements use a larger area than the crops above.</p><p>Use <b>F5 → Anti-aliasing</b> in the game. All three settings keep the original render size. <a href="../SAMPLING.md">See the method and timing results</a>.</p></section>
+</div>
+</main>
+<footer>Space &nbsp; Play or pause &nbsp; · &nbsp; ← → &nbsp; Step &nbsp; · &nbsp; 1–3 &nbsp; Enlarge &nbsp; · &nbsp; Esc &nbsp; Close</footer>
+<script src="sampling/survey.js"></script>
+<script src="sampling.js"></script>
+</html>

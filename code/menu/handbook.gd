@@ -50,7 +50,7 @@ const PAGES = [
 		["07   Launch", "The team benefit takes effect after arrival and launch, not at purchase. Check orbital operations for the active benefit."],
 	],
 	[
-		["F5   /   Graphics", "Fast uses FXAA, High uses 2× MSAA and Cinematic uses 4× MSAA. All three render at native resolution."],
+		["F5   /   Graphics", "High and Cinematic use TAA to calm shimmer. For sharper edges, try FSR 2 or MSAA. Fast uses FXAA. All run at native resolution."],
 		["O   /   Lens", "Clear keeps every distance sharp. Field uses short exposures. Cinema softens backgrounds. Fast always uses Clear."],
 		["Hardware tracing", "Ray tracing powers indirect light, sun shadows and Hybrid reflections. Unavailable choices are dimmed."],
 		["Indirect light", "Light picks up color as it bounces off surfaces. Try Balanced before Full to save GPU time."],

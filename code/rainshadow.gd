@@ -5,7 +5,8 @@ const Book = preload("res://code/book.gd")
 const Optics=preload("res://code/optics.gd")
 const SkyClock=preload("res://code/sky_clock.gd")
 const STEP = 1./30.
-const DEFAULTS = {quality=1,bounce=1,sun_rays=true,reflections=1,mist=true,
+const Sampling=preload("res://code/sampling.gd")
+const DEFAULTS = {quality=1,sampling=Sampling.DEFAULT,bounce=1,sun_rays=true,reflections=1,mist=true,
 	night_vision=true,vsync=false,fullscreen=false,fps=false,limit=120,volume=.72,bank=0,motion=true,optics=Optics.FIELD}
 const MODULES = ["terrain","hamlet","growth","people","column","flight","drones","atmos","port","daylight","survey","menu","desk","reticle","company","match","controls","camera"]
 var cfg = {faction=0,region=0,weather=1,light=1,day_minutes=SkyClock.DEFAULT,seed=17091,players=2,ffa=false}
@@ -94,6 +95,7 @@ func _ready():
 	if not _scripted and saved.load(_preferences)==OK:
 		for k in gfx: gfx[k] = saved.get_value("display",k,gfx[k])
 		# On older installations false/true means Off/Screen.
+		gfx.sampling = Sampling.saved(gfx.sampling)
 		gfx.reflections = reflection_mode(gfx.reflections)
 		gfx.optics = Optics.saved(gfx.optics)
 	_window()
@@ -238,7 +240,8 @@ func _settings(patch):
 		lighting.shutter.profile=gfx.optics
 		camera.refresh_lens(gfx.quality)
 	if "fullscreen" in patch or "vsync" in patch or "limit" in patch: _window()
-	if "quality" in patch or "bounce" in patch or "sun_rays" in patch or "reflections" in patch or "mist" in patch:
+	if patch.has("sampling"): gfx.sampling=Sampling.saved(gfx.sampling)
+	if "sampling" in patch or "quality" in patch or "bounce" in patch or "sun_rays" in patch or "reflections" in patch or "mist" in patch:
 		lighting.quality(gfx)
 	if patch.has("quality") or patch.has("reflections"):
 		terrain.quality(gfx.quality,gfx.reflections>0)
@@ -691,8 +694,8 @@ func _process(raw_delta:float):
 			if not ids.is_empty(): posed = company.pose_subject(ids[0],delta,_elapsed,camera.next_range(dt,gfx.motion))
 			controls.follow(false)
 		camera.view(dt if moving else 0.,_brief,gfx.motion,playing,gfx.quality,held)
-	# Only the moving inspection lens pays for a velocity pass. A pause,
-	# clean still, or normal command overview must remain tack sharp.
+	# The inspection lens adds shutter blur independently of any motion
+	# vectors used for the temporal resolve. Hold it off for static shots.
 	var tracing = studies.playback > 0 if studies else playing and camera.follows and not held
 	var expose_motion = gfx.motion and gfx.quality > 0 and tracing and camera.can_expose()
 	if lighting.shutter.enabled != expose_motion:
@@ -709,6 +712,7 @@ func _process(raw_delta:float):
 	port.update_view(delta)
 	lighting.present(self)
 	atmos.update_view(camera,delta,held)
+	survey.lens.set_shader_parameter(&"restore_detail",get_viewport().use_taa)
 	survey.expose(sim,camera,dt,_brief or hidden or sim.sandbox!=null,lighting,gfx.night_vision)
 	reticle.tick(dt)
 	if _message_time > 0. and moving:

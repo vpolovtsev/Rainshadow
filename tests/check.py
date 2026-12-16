@@ -30,6 +30,7 @@ REPLAYS = {
     'plumes-film': ('--plumes --motion', '1920x1080', 30),
     'tyres-720': ('--tyres --short', '1280x720', 30),
     'tyres-film': ('--tyres --motion', '1920x1080', 30),
+    'sampling': ('--sampling --short', '1280x720', 30),
     'winter-720': ('--winter', '1280x720', 30),
     'winter-film': ('--winter --motion', '1920x1080', 30),
     'yards-720': ('--yards --short', '1280x720', 30),

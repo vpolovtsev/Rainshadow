@@ -49,6 +49,7 @@ const NEEDED={
 	"code/hamlet/mortar.gdshader":["mortar","grit","pigments","relief","landings","scale_y","grimed","released","flight_row"],
 	"code/hamlet/masonry.gdshader":["viewed_frame","window_marks","window_row","fractures","entry","hinge","pigments","distress","built","demolish","fall_time","powder"],
 	"code/people/cloth.gdshader":["page_focus","water_marks","twill","gloves","canvas","strap_swing","boom_follow","hairline","tissue_field","follicles","irides"],
+	"art/emulsion.gdshader":["iris","gain","restore_detail"],
 	"code/fieldwork.gdshader":["work","seating","pigment","weave","thread","sawn","enamel","timber","rings","handoff","cloth_pivot","webbing"]
 }
 

@@ -143,6 +143,7 @@ func quality(gfx:Dictionary):
 	env.volumetric_fog_enabled = detailed and gfx.mist
 	if shade.drifts!=env.volumetric_fog_enabled: last_update=-INF
 	shade.drifts=env.volumetric_fog_enabled
+	preload("res://code/sampling.gd").apply(get_viewport(),gfx.quality,gfx.sampling)
 	if level==gfx.quality: return
 	level = gfx.quality
 	env.ssao_enabled = true
@@ -156,12 +157,6 @@ func quality(gfx:Dictionary):
 	RenderingServer.sub_surface_scattering_set_scale(.01,0.)
 	RenderingServer.sub_surface_scattering_set_quality([RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_DISABLED,
 		RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM,RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_HIGH][level])
-	var port = get_viewport()
-	port.scaling_3d_scale = 1.0
-	port.msaa_3d = [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][level]
-	port.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if level==0 else Viewport.SCREEN_SPACE_AA_DISABLED
-	port.use_taa = false
-	port.use_debanding = false
 
 func expose(cfg, clock:float, camera):
 	hour = SkyClock.hour(cfg,clock)
