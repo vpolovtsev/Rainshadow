@@ -85,6 +85,7 @@ func install(parent,key:String,p:Vector2,yaw:float,inside:Rect2=Rect2()):
 		shade.modulate=Color(1,1,1,.58 if key!="stops" else .384)
 		item.mark=shade
 	items.append(item)
+	if parent.get("pointer"): parent.pointer.add(parent.pointer.Group.YARD,item,5.13)
 	return item
 
 func _mesh(item,mask:int):
@@ -180,6 +181,7 @@ func _retire(parent,item):
 	if not is_instance_valid(item.node): return
 	var old=item.node.mesh
 	if old!=item.mesh: _faces.erase(old)
+	if parent.get("pointer"): parent.pointer.remove(item.node)
 	item.node.hide()
 	item.node.queue_free()
 	parent.boundary_changed.emit(old,item.node)
@@ -237,10 +239,10 @@ func _collision(model:Mesh) -> TriangleMesh:
 	_faces[model]=shape
 	return shape
 
-func pick(out:Dictionary):
+func pick(out:Dictionary,nearby=null):
 	# Keep a clear ray through the frame of a canopy and the space under
 	# the cable spool. Torn items use the geometry still on the plot.
-	for item in items:
+	for item in (items if nearby==null else nearby):
 		var node=item.node
 		var diff=out.eye-node.global_position
 		var reach=diff.dot(out.dir)

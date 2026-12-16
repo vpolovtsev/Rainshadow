@@ -8,6 +8,12 @@ var start=0
 var render=0
 var prior:Vector3i
 var rows=[]
+var tap=PackedInt64Array()
+
+# The preceding counter read happens after the draw callback. Log it
+# separately so it cannot be mistaken for time spent handling input.
+func mark():
+	tap.append(Time.get_ticks_usec())
 
 func _frame():
 	start=Time.get_ticks_usec()
@@ -37,6 +43,11 @@ func finish(rig,tag:String):
 	RenderingServer.frame_pre_draw.disconnect(_render)
 	RenderingServer.viewport_set_measure_render_time(view,false)
 	var aligned=true
+	rig.check(tap.size()==5,"Trace complete pointer dispatch "+tag)
+	if tap.size()==5:
+		var intervals=[]
+		for i in 4: intervals.append((tap[i+1]-tap[i])*.001)
+		rig.record(("TAP "+tag+" previous sample %.3f / motion %.3f / down %.3f / up %.3f")%intervals)
 	rig.record("TRACE "+tag+" frame from edit / total / before process / process to draw / draw to return / setup / renderer CPU / renderer GPU / surface, draw, specialization")
 	for row in rows:
 		var residual=row[1]-row[2]-row[3]-row[4]

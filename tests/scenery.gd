@@ -16,6 +16,27 @@ func expect(ok,label):
 func height(p): return slope*p.x
 func _initialize(): call_deferred("exercise")
 
+func all_present(town):
+	var db=town.pointer
+	var count=0
+	for key in db.addresses:
+		var record=db.addresses[key]
+		var branch=record[2]
+		if not is_instance_valid(branch.node): return false
+		var box:AABB=branch.node.global_transform*branch.node.mesh.get_aabb()
+		for i in 8:
+			var goal=box.get_endpoint(i)
+			var origin=goal+Vector3(32.,22.,-49.)
+			var reach=origin.distance_to(goal)
+			var seen=db.along(origin,origin.direction_to(goal),reach)
+			if seen[record[1]].count(branch)!=1: return false
+		var actual=db.along(box.get_center()+Vector3.UP*20.,Vector3.DOWN,25.)
+		if branch not in actual[record[1]]: return false
+		count+=1
+	for i in town._lots.size():
+		if town._lots[i].area!=town.obstacles[i]: return false
+	return count==town._lots.size()+town.borders.size()+town.yards.items.size()+town.furniture.items.size()
+
 func exercise():
 	var setup={faction=0,region=3,weather=1,light=1,seed=17091,players=2,ffa=false}
 	var sim=Match.new()
@@ -24,6 +45,7 @@ func exercise():
 	root.add_child(village)
 	village._terrain=self
 	village._sim=sim
+	village.pointer=preload("res://code/hamlet/pointer.gd").new()
 	village._material.shader=Hamlet.Masonry
 	village.footing.setup(self)
 	village.glazing.prepare()
@@ -74,6 +96,7 @@ func exercise():
 		expect(ok,"Rotated footprints, links, unique cards and collision for region "+str(region))
 	expect(items.size()==23 and slots.size()==23 and lab.placed==23 and sim.tick==0,"All 23 distinct pieces work at a frozen instant")
 	expect(village._lots.size()==20 and village.obstacles.size()==20 and village.borders.size()==3 and sim.entities.size()==4,"Three cars, 17 shells, three covers and no extra formations")
+	expect(all_present(village),"Every added roof, vehicle and fence survives diagonal and vertical queries")
 	slope=.2
 	lab.props.select_region(0)
 	lab.props.choice=lab.props.slots.find("chapel")
@@ -104,6 +127,7 @@ func exercise():
 			lab.fire(sim,p)
 			for event in sim.events:
 				if event.type=="blast": village.impact(event.pos,event.radius,true,event.plots)
+			expect(all_present(village),"Indexed street and obstruction list agree after cut "+str(i))
 			if i==0:
 				expect(not group.room and not group.fortified and not sim.quarters.rooms.has(room.id) and not village.entrances.has(room.id) and village._lots.size()==20,"Breach evacuates the room and keeps its back half")
 		expect(sim.ground.open(p) and village._lots.size()==19 and village.obstacles.size()==19,"Second hit opens the plot")
@@ -112,6 +136,9 @@ func exercise():
 		sim.ground.mark(site,1.1)
 		village.impact(site,1.1,true,{})
 		expect(border.strip.intact and border.seen==border.strip.spans and border.seen.has(0) and sim.ground.protection(site)==1.,"Cover cut agrees with its remaining visible bays")
+		expect(all_present(village),"The opened fence stays reachable")
+		village.impact(site,17.,true,{})
+		expect(not village.borders.has(border) and all_present(village),"Cleared spans leave every occupied cell")
 	village.free()
 	sim.setup(setup)
 	var unknown=Vector2(102.,88.)

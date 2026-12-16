@@ -27,6 +27,40 @@ func _aim(part,i:int) -> Vector2:
 	var aim=wheel.origin+wheel.basis.x*.443+(up*.213+face.cross(up)*.732)*part.hubs[i].w
 	return game.camera.unproject_position(aim)
 
+# [FICTIONAL] Use the same pixel against the complete lists and the
+# Sandbox index. Include nearby and overhead clicks, before and after a cut.
+func _compare_pointer(label:String,n:int):
+	var town=game.hamlet
+	var db=town.pointer
+	var extent=game.camera.get_viewport().get_visible_rect().size
+	var rand=RandomNumberGenerator.new()
+	rand.seed=348318
+	var hits=0
+	var missed=0
+	var costs=[[],[]]
+	for i in n:
+		var at=Vector2(rand.randf(),rand.randf())*extent
+		var floor_point=game.camera.ground_at(at)
+		var samples=[{},{}]
+		for k in 2:
+			var fast=(i+k)%2
+			town.pointer=db if fast else null
+			var t=Time.get_ticks_usec()
+			samples[fast]=Pick.mark(game,at,floor_point,false)
+			costs[fast].append(Time.get_ticks_usec()-t)
+		town.pointer=db
+		if samples[0].contact.is_finite(): hits+=1
+		if samples[0]!=samples[1]:
+			if missed<2: rig.record("Different picks %s %s"%[samples[0],samples[1]])
+			missed+=1
+	var aligned=town._lots.size()==town.obstacles.size()
+	for i in town._lots.size(): aligned=aligned and town._lots[i].area==town.obstacles[i]
+	var count=town._lots.size()+town.borders.size()+town.furniture.items.size()+town.yards.items.size()
+	for series in costs: series.sort()
+	rig.record("POINTER %s   hits %d / %d   objects %d   full %d / %d   nearby %d / %d us"%[
+		label,hits,n,count,costs[0][n/2],costs[0][floori(.95*n)],costs[1][n/2],costs[1][floori(.95*n)]])
+	rig.check(db!=null and aligned and db.addresses.size()==count and missed==0,"All candidate sets agree "+label)
+
 func _shoot(part,id:int,i:int,power:int):
 	var pt=_aim(part,i)
 	var seen=Pick.mark(game,pt,game.camera.ground_at(pt),false)
@@ -68,6 +102,7 @@ func _case(scene):
 	var center=Vector3(side*1.34,hub.y+.093,hub.z)
 	await _look(plot,center,3.52,.166)
 	if not movie or tag=="axle": await _still(tag+"-first")
+	if rig.logic_only and not movie: _compare_pointer(tag,80)
 	await _turn(tag+"-approach",10)
 	if not await _shoot(root,id,i,1): return
 	await _turn(tag+"-low",24)
@@ -175,8 +210,12 @@ func _measure(scene):
 	var stamp=Time.get_ticks_usec()
 	for f in times.size():
 		if f==32:
-			_tap(pixel,2)
-			send=(Time.get_ticks_usec()-stamp)*.001
+			var prior_input=Time.get_ticks_usec()
+			if trace:
+				trace.tap.append(stamp)
+				trace.tap.append(prior_input)
+			_tap(pixel,2,trace)
+			send=(Time.get_ticks_usec()-prior_input)*.001
 		await rig.draw()
 		var now=Time.get_ticks_usec()
 		times[f]=(now-stamp)*.001
@@ -304,6 +343,11 @@ func run(review):
 		for scene in CUTS: await _case(scene)
 		rig.check(lab.shots==6 and lab.placed==3,"Three sets of edits")
 		if not movie: await _dish()
+		if rig.logic_only and not movie:
+			for layout in [[112.,.392],[224.,1.374],[415.,.831]]:
+				rig._district_view(Vector2.ZERO,3.,layout[0],1.307,layout[1])
+				await rig.draw(5)
+				_compare_pointer(str(layout[0]),192)
 	game.cfg=original
 	await game._load_field(true)
 	await rig.draw(5)

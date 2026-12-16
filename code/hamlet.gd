@@ -29,6 +29,7 @@ var _lots: Array = []
 var entrances={}
 var borders = []
 var _wall_by_strip={}
+var pointer
 var toppled=preload("res://code/hamlet/topple.gd").new()
 var coping=preload("res://code/hamlet/coping.gd").new()
 var falling = []
@@ -61,6 +62,7 @@ var _footprint: ImageTexture
 
 func setup(sim, terrain):
 	_sim = sim
+	if sim.get("sandbox"): pointer=preload("res://code/hamlet/pointer.gd").new()
 	glazing.prepare()
 	var snow=Book.weather(sim.cfg)==3 or sim.cfg.region==4
 	footing.setup(terrain,snow)
@@ -230,7 +232,8 @@ func register_lot(obj: MeshInstance3D, rect: Rect2, face: Vector2, car: bool):
 		entrances[room]=obj
 		if obj.mesh.has_meta(&"hinge"): obj.set_instance_shader_parameter(&"hinge",obj.mesh.get_meta(&"hinge"))
 	var key = _sim.ground.register_plot(rect,face,obj.mesh.get_meta("plot"),room,car)
-	_lots.append({node=obj, key=key, car=car, breached=false, contact=contact,room=room})
+	_lots.append({node=obj, key=key, car=car, breached=false, contact=contact,room=room,area=rect})
+	if pointer: pointer.add(pointer.Group.HOUSE,_lots.back())
 	obstacles.append(rect)
 
 func border(obj,a,b,stone,bays=1,opening=0.):
@@ -239,6 +242,7 @@ func border(obj,a,b,stone,bays=1,opening=0.):
 	var wall={node=obj,source=obj.mesh,strip=strip,seen=strip.spans.duplicate()}
 	borders.append(wall)
 	_wall_by_strip[strip.serial]=wall
+	if pointer: pointer.add(pointer.Group.WALL,wall)
 	coping.place(obj,wall,wall.seen,_material.get_shader_parameter(&"frost")==true)
 
 func _break_border(wall,p,radius,quiet):
@@ -311,6 +315,7 @@ func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
 			var wall=_wall_by_strip.get(nearby[i])
 			if wall and _break_border(wall,p,radius,quiet):
 				_wall_by_strip.erase(nearby[i])
+				if pointer: pointer.remove(wall.node)
 				borders.erase(wall)
 	windows.nearby(self,p,radius,quiet,cuts)
 	if cuts.is_empty(): return changed
@@ -326,6 +331,7 @@ func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
 		var size: Vector2 = house.mesh.get_meta("plot")
 		rubble.append({p=cut.center,radius=size.length()*.34,stone=not lot.car,car=lot.car})
 		var model=house.mesh.resource_path.get_file().get_basename()
+		if pointer and (lot.car or cut.gone): pointer.remove(house)
 		if lot.car:
 			var wreck=parking.crush(self,house,p,radius,clock,quiet)
 			if not quiet:
@@ -358,6 +364,7 @@ func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
 			_shorten(lot.contact,size.y,true)
 			footing.place(house,size,true,model,-10. if quiet else clock)
 			obstacles[i] = cut.box
+			lot.area=cut.box
 	return changed
 
 func spawn(e,preview=false) -> Node3D:

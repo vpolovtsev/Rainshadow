@@ -39,6 +39,7 @@ func install(parent,key:String,node:MeshInstance3D) -> int:
 	var spot=Vector2(node.position.x,node.position.z)
 	items[_id]={home=node.transform,node=node,key=key,spot=spot,lamps=lamps,down=false,damage=damage,landed=false,
 		height=node.mesh.get_aabb().end.y,links=[]}
+	if parent.get("pointer"): parent.pointer.add(parent.pointer.Group.POST,items[_id],items[_id].height+2.38)
 	return _id
 
 func join_posts(parent,first:int,second:int):
@@ -212,6 +213,7 @@ func clear_plot(parent,area:Rect2):
 		item.node.hide()
 		item.node.queue_free()
 		falling.erase(id)
+		if parent.get("pointer"): parent.pointer.remove(item.node)
 		items.erase(id)
 	for link in spans:
 		var a=link.strokes[0].start
@@ -227,10 +229,10 @@ func clear_plot(parent,area:Rect2):
 		link.draw.queue_free()
 	changed.emit(null)
 
-func pick(out:Dictionary):
+func pick(out:Dictionary,nearby=null):
 	# Query triangles only after a coarse reject. The space below a
 	# shade, beside a stem or inside a rail remains a clear click.
-	for item in items.values():
+	for item in (items.values() if nearby==null else nearby):
 		var node:MeshInstance3D=item.node
 		if not node.is_visible_in_tree() or node.is_queued_for_deletion(): continue
 		var pose=node.global_transform

@@ -49,11 +49,14 @@ func _hold(name:String,n:int):
 	if movie: await rig._clip(name,n)
 	else: await rig.draw(n)
 
-func _tap(point:Vector2,power:int):
+func _tap(point:Vector2,power:int,trace=null):
 	lab.impact=power
 	rig.point(point)
+	if trace: trace.mark()
 	rig.button(point,MOUSE_BUTTON_LEFT,true)
+	if trace: trace.mark()
 	rig.button(point,MOUSE_BUTTON_LEFT,false)
+	if trace: trace.mark()
 
 func _subject(scene:Dictionary):
 	lab.force=scene.force

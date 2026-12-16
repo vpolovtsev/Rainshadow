@@ -118,20 +118,22 @@ static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 			var box=_bounds(SPAN[e.kind])
 			if e.air: box.position.y-=box.size.y*.5
 			_check(out,box,root.global_transform,id)
-	for i in app.hamlet._lots.size():
-		var lot=app.hamlet._lots[i]
+	var town=app.hamlet
+	var pointer=town.pointer
+	var nearby=pointer.along(eye,dir,sqrt(out.nearest)) if pointer else null
+	for lot in (nearby[pointer.Group.HOUSE] if nearby else town._lots):
 		var house=lot.node
 		var before=out.nearest
 		_check(out,house.mesh.get_aabb(),house.global_transform)
 		if out.nearest<before:
 			# A projecting roof or balcony still belongs to this plot.
-			var rect=app.hamlet.obstacles[i]
+			var rect=lot.area
 			out.pos=out.pos.clamp(rect.position,rect.end)
 			out.lot=lot.key
-	for wall in app.hamlet.borders:
+	for wall in (nearby[pointer.Group.WALL] if nearby else town.borders):
 		_check(out,wall.node.mesh.get_aabb(),wall.node.global_transform)
-	app.hamlet.furniture.pick(out)
-	app.hamlet.yards.pick(out)
+	town.furniture.pick(out,nearby[pointer.Group.POST] if nearby else null)
+	town.yards.pick(out,nearby[pointer.Group.YARD] if nearby else null)
 	for batch in app.growth.stands.blocks.values():
 		if batch.kind==Stands.STONE or batch.kind==Stands.HEDGE: continue
 		# Reject whole groves beyond the closest hard surface or off this pixel.
