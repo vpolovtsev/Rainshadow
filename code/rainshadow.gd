@@ -256,6 +256,8 @@ func _obstacles():
 	camera.blocks(hamlet,port.obstacles)
 	return camera.obstacles
 
+var _pending_fragments=true
+
 func _load_field(brief:bool, sandbox:bool=false):
 	busy = true
 	daybar.reset()
@@ -310,6 +312,9 @@ func _load_field(brief:bool, sandbox:bool=false):
 	atmos.effects.press.bind(growth.sod)
 	growth.timber.powder=atmos.effects.billows
 	atmos.settings(gfx)
+	if _pending_fragments and DisplayServer.get_name()!="headless":
+		_pending_fragments=false
+		await atmos.chips.prepare(camera)
 	survey = _attach("survey",world)
 	survey.setup(camera,sim)
 	reticle.setup(self)
@@ -563,7 +568,9 @@ func action(key:String,value=null):
 
 func _events():
 	hamlet.clock = _elapsed
+	var following=0
 	for event in sim.events:
+		following+=1
 		match event.type:
 			"test_trace":
 				atmos.test_trace(event)
@@ -595,7 +602,11 @@ func _events():
 					company.refresh_damage(company.frames[event.id],target)
 					if node.has_meta("last_hit"): event.contact = company.damage.contact(node)
 			"lost":
-				company.lost(event)
+				# The next edit refits every nearby piece on the new
+				# grade. A deferred or unseen edit may arrive much later.
+				var after=sim.events[following] if following<sim.events.size() else null
+				var paired=after!=null and after.type=="blast" and after.pos==event.pos
+				company.lost(event,false,paired)
 				if event.owner==0: _message("Lost   /   "+(Book.BUILDINGS[event.kind].name if event.building else Book.title(event.get("design",event.kind),event.get("faction",cfg.faction))))
 			"quarters": _message(event.notice)
 			"move","order":

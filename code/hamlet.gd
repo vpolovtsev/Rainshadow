@@ -28,6 +28,7 @@ var obstacles: Array[Rect2] = []
 var _lots: Array = []
 var entrances={}
 var borders = []
+var _wall_by_strip={}
 var toppled=preload("res://code/hamlet/topple.gd").new()
 var coping=preload("res://code/hamlet/coping.gd").new()
 var falling = []
@@ -237,6 +238,7 @@ func border(obj,a,b,stone,bays=1,opening=0.):
 	var strip=_sim.ground.register_border(a,b,stone,bays,opening)
 	var wall={node=obj,source=obj.mesh,strip=strip,seen=strip.spans.duplicate()}
 	borders.append(wall)
+	_wall_by_strip[strip.serial]=wall
 	coping.place(obj,wall,wall.seen,_material.get_shader_parameter(&"frost")==true)
 
 func _break_border(wall,p,radius,quiet):
@@ -301,8 +303,15 @@ func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
 	toppled.resettle(_terrain,p,radius)
 	var changed=yards.impact(self,p,radius,quiet,cuts)
 	parking.settle(p,radius,clock,quiet)
-	for i in range(borders.size()-1,-1,-1):
-		if _break_border(borders[i],p,radius,quiet): borders.remove_at(i)
+	if not borders.is_empty():
+		# Keep reverse creation order for falling parts and sound cues.
+		var nearby=_sim.ground.borders_in(p,radius).keys()
+		nearby.sort()
+		for i in range(nearby.size()-1,-1,-1):
+			var wall=_wall_by_strip.get(nearby[i])
+			if wall and _break_border(wall,p,radius,quiet):
+				_wall_by_strip.erase(nearby[i])
+				borders.erase(wall)
 	windows.nearby(self,p,radius,quiet,cuts)
 	if cuts.is_empty(): return changed
 	for i in range(_lots.size()-1, -1, -1):

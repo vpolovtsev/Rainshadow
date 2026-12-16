@@ -4,6 +4,7 @@ extends RefCounted
 
 const Book = preload("res://code/book.gd")
 const CELL = 2.5
+const BORDER_CELL = 12.
 const MARGIN = 2.9
 const DAMAGE_CELL = 6.0
 
@@ -12,6 +13,7 @@ var houses: Array = []
 var scars = {}
 var revision = 0
 var shelter = {}
+var _border_number=0
 var plots = []
 var permanent = []
 var _parcel_number = 0
@@ -30,11 +32,12 @@ func register_border(a:Vector2,b:Vector2,stone:bool,bays:int=1,opening:float=0.)
 	var spans=PackedByteArray()
 	spans.resize(maxi(1,bays))
 	spans.fill(1)
-	var record = {a=a,b=b,intact=true,protection=.76 if stone else .88,
+	_border_number+=1
+	var record = {serial=_border_number,a=a,b=b,intact=true,protection=.76 if stone else .88,
 		spans=spans,axis=a.direction_to(b),pitch=maxf(.001,a.distance_to(b)/spans.size()),opening=opening}
 	var zone = Rect2(a,b-a).abs().grow(2.35)
-	var first = Vector2i((zone.position/12.).floor())
-	var last = Vector2i((zone.end/12.).floor())
+	var first = Vector2i((zone.position/BORDER_CELL).floor())
+	var last = Vector2i((zone.end/BORDER_CELL).floor())
 	for z in range(first.y,last.y+1):
 		for x in range(first.x,last.x+1):
 			var key = Vector2i(x,z)
@@ -64,9 +67,22 @@ static func break_spans(strip,standing:PackedByteArray,p:Vector2,r:float) -> Pac
 		broken.append(j)
 	return broken
 
+# [FICTIONAL] A long strip crosses several cells. Return it only once.
+# Observers can still be catching up after the last live bay has gone.
+func borders_in(p:Vector2,radius:float) -> Dictionary:
+	var found={}
+	if shelter.is_empty(): return found
+	var first=Vector2i(((p-Vector2.ONE*radius)/BORDER_CELL).floor())
+	var last=Vector2i(((p+Vector2.ONE*radius)/BORDER_CELL).floor())
+	for x in range(first.x,last.x+1):
+		for y in range(first.y,last.y+1):
+			for wall in shelter.get(Vector2i(x,y),[]):
+				found[wall.serial]=wall
+	return found
+
 func protection(p:Vector2) -> float:
 	var result = 1.
-	for border in shelter.get(Vector2i((p/12.).floor()),[]):
+	for border in shelter.get(Vector2i((p/BORDER_CELL).floor()),[]):
 		if not border.intact: continue
 		if p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,border.a,border.b)) < 2.35*2.35:
 			var x=(p-border.a).dot(border.axis)
@@ -102,6 +118,7 @@ func setup(size: float, starts: Array, region:int=0, seed_value:int=0):
 		yards.append(Vector4(start.x,start.y,0.,48.))
 	scars.clear()
 	shelter.clear()
+	_border_number=0
 
 static func footprint(kind: int, pos: Vector2, yaw: float) -> Rect2:
 	# Match the world X,Z rectangles reported by the civilian architecture.
@@ -238,14 +255,9 @@ func route(a: Vector2, b: Vector2) -> PackedVector2Array:
 
 func mark(p: Vector2, radius: float):
 	if radius<=0.: return
-	if not shelter.is_empty():
-		var first = Vector2i(((p-Vector2.ONE*radius)/12.).floor())
-		var last = Vector2i(((p+Vector2.ONE*radius)/12.).floor())
-		for x in range(first.x,last.x+1):
-			for y in range(first.y,last.y+1):
-				for wall in shelter.get(Vector2i(x,y),[]):
-					if wall.intact and not break_spans(wall,wall.spans,p,radius).is_empty():
-						wall.intact=wall.spans.has(1)
+	for wall in borders_in(p,radius).values():
+		if wall.intact and not break_spans(wall,wall.spans,p,radius).is_empty():
+			wall.intact=wall.spans.has(1)
 	var reach = Vector2.ONE*radius*1.22
 	var lo = Vector2i(((p-reach)/DAMAGE_CELL).floor())
 	var hi = Vector2i(((p+reach)/DAMAGE_CELL).floor())

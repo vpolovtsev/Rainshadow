@@ -124,6 +124,35 @@ func _casing(unit):
 			return false
 	return true
 
+func _prime(unit):
+	var scene=Rays.new()
+	scene._eye=unit.global_position+Vector3.RIGHT*80.
+	scene._request_plates(unit)
+	var ok=scene._plate_queue.is_empty()
+	scene._eye=unit.global_position
+	scene._request_plates(unit)
+	var expected=scene._plate_queue.size()
+	scene._request_plates(unit)
+	ok=ok and expected>4 and expected==scene._plate_queue.size()
+	for i in 5: scene.additions.append({})
+	scene._prime_plates()
+	ok=ok and scene._plate_first==0
+	scene.additions.clear()
+	var early=scene._plate_queue[2]
+	var key=scene._surface(early[0],early[1])
+	var built=1
+	for i in expected:
+		scene.additions.clear()
+		scene._prime_plates()
+		ok=ok and scene.additions.size()<=3 and scene.instances.is_empty()
+		built+=scene.additions.size()
+		if scene._plate_queue.is_empty(): break
+	scene.additions.clear()
+	scene._request_plates(unit)
+	ok=ok and scene._plate_queue.is_empty() and built==expected
+	ok=ok and scene._surface(early[0],early[1])==key and scene.additions.is_empty()
+	expect(ok,"Bounded preparation, early demand and no ghost instances for %d plates"%expected)
+
 func exercise():
 	var fleet=Factory.new()
 	var damage=Damage.new()
@@ -172,6 +201,7 @@ func exercise():
 			for n in counts.values(): transferred=transferred and n==0
 			var start=unit.carriage.global_transform
 			if id==130:
+				_prime(unit)
 				view._rigid(unit)
 				expect(view._mobile.has(unit.get_instance_id()),"live geometry in scene cache")
 			damage.wreck(unit,e)

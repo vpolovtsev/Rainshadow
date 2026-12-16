@@ -66,7 +66,7 @@ func settle(p:Vector2, radius:float):
 				floor_y = maxf(floor_y,footing.height(at+axis.rotated(-root.rotation.y)*spread*sign_value)-.13)
 		root.position.y = floor_y+root.get_meta("sink")
 
-func lost(event,quiet=false):
+func lost(event,quiet=false,refit_next=false):
 	if event.building:
 		hamlet.ruin(event,null if quiet else roots.get(event.id))
 		return
@@ -87,7 +87,7 @@ func lost(event,quiet=false):
 	damage.wreck(root,e)
 	root.process_mode = Node.PROCESS_MODE_DISABLED
 	remains.push_back(root)
-	settle(pos,0.)
+	if not refit_next or quiet: settle(pos,0.)
 	if root.has_method("fall"):
 		if quiet: root.fall(10.)
 		elif root.scatter: wreck_ready.emit(root.scatter)

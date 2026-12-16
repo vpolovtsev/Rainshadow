@@ -268,3 +268,29 @@ func scatter(p:Vector2, radius:float, family:String, clock:float, quality:int, q
 		var oldest=patches.pop_front()
 		crumbs.retire(oldest)
 		oldest.node.queue_free()
+
+# [FICTIONAL] Draw the actual fragment layouts once behind the valley
+# loading screen. Material creation alone misses the multimesh formats.
+func prepare(eye:Camera3D):
+	var stage=Node3D.new()
+	add_child(stage)
+	stage.global_transform=eye.global_transform.translated_local(Vector3(0.,0.,-7.))
+	var shapes=[shape,asphalt.mesh(),asphalt.seal.mesh()]
+	for i in shapes.size():
+		var mm=MultiMesh.new()
+		mm.mesh=shapes[i]
+		mm.transform_format=MultiMesh.TRANSFORM_3D
+		mm.use_custom_data=true
+		mm.use_colors=i==0
+		mm.instance_count=1
+		mm.set_instance_transform(0,Transform3D(Basis.IDENTITY,Vector3(i-1.,0.,0.)))
+		mm.set_instance_custom_data(0,Color(-10.,.4,.7,.72))
+		if i==0: mm.set_instance_color(0,Color.WHITE)
+		var node=MultiMeshInstance3D.new()
+		node.multimesh=mm
+		node.material_override=material if i==0 else asphalt.finish
+		node.custom_aabb=AABB(Vector3(-4.,-3.,-3.),Vector3(8.,6.,6.))
+		stage.add_child(node)
+		if i==0: node.set_instance_shader_parameter(&"born",-10.)
+	await RenderingServer.frame_post_draw
+	stage.queue_free()

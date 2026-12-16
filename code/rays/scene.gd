@@ -91,6 +91,7 @@ func gather(game, include_ground:bool) -> void:
 			_actor(frame.node, frame.sample)
 	for root in company.remains:
 		if _near(root): _rigid(root)
+	_prime_plates()
 
 func _study(study):
 	if study.earth_mode:
@@ -317,6 +318,19 @@ func _parts(root: Node3D) -> Array:
 		root.tree_exiting.connect(_forget.bind(id), CONNECT_ONE_SHOT)
 	return parts
 
+# [FICTIONAL] A chain of tread sections reuses one closed
+# box in the query scene. The eight corners have no UV or normal seams.
+func _tread_surface():
+	if _tread_key: return
+	var points=PackedVector3Array()
+	for i in 8:
+		points.append(Vector3(i&1,(i>>1)&1,(i>>2)&1)-Vector3(.5,.5,.5))
+	var indices=PackedInt32Array([
+		0,1,2, 2,1,3, 4,6,5, 5,6,7,
+		0,2,4, 4,2,6, 1,5,3, 3,5,7,
+		0,4,1, 1,4,5, 2,3,6, 6,3,7])
+	_tread_key=_publish(points,indices)
+
 func _rigid(root: Node3D) -> void:
 	if root.has_meta(&"changed_geometry"):
 		root.remove_meta(&"changed_geometry")
@@ -341,17 +355,51 @@ func _rigid(root: Node3D) -> void:
 	if not tread or not tread.is_visible_in_tree() or not tread.ready_pose: return
 	var distance=_eye.distance_squared_to(root.global_position)
 	if distance>108.*108.: return
-	if not _tread_key:
-		var box=BoxMesh.new()
-		box.size=Vector3.ONE
-		var data=box.get_mesh_arrays()
-		_tread_key=_publish(data[Mesh.ARRAY_VERTEX],data[Mesh.ARRAY_INDEX])
+	_tread_surface()
 	var pose=tread.global_transform
 	for frame in tread.chords(distance>34.*34.):
 		instances.append({key=_tread_key,pose=pose*frame,tint=Color(.029,.024,.021),category=HARD})
 
+# [FICTIONAL] Prime only geometry of nearby, visible vehicle variants.
+# A surface can be resident without a transform in the current scene.
+# Its first real use keeps the very same key, even during queue drain.
+const Ride=preload("res://code/column/ride.gd")
+const Metal=preload("res://code/column/metal.gd")
+var _plate_requests={}
+var _plate_queue=[]
+var _plate_first=0
+
+func _request_plates(root):
+	if not root is Ride or not root.salvage: return
+	if _plate_requests.has(root.salvage) or _eye.distance_squared_to(root.global_position)>74.*74.: return
+	_plate_requests[root.salvage]=true
+	var pieces=Metal.parts(root.salvage)
+	if root.sheet: pieces.append(root.sheet)
+	if root.casing: pieces.append(root.casing)
+	for part in pieces:
+		if not part.has_meta(&"ray_surfaces"): continue
+		for i in part.get_surface_count():
+			_plate_queue.append([part,i])
+
+func _prime_plates():
+	# Leave heavy frames to the normal gather. Build at most three
+	# previously unseen surfaces per frame, always with the CPU stream.
+	if additions.size()>4 or _plate_queue.is_empty(): return
+	var remaining=mini(3,5-additions.size())
+	var end=mini(_plate_first+12,_plate_queue.size())
+	while remaining>0 and _plate_first<end:
+		var packet=_plate_queue[_plate_first]
+		_plate_first+=1
+		if _keys.has(packet[0]) and _keys[packet[0]].has(packet[1]): continue
+		_surface(packet[0],packet[1])
+		remaining-=1
+	if _plate_first==_plate_queue.size():
+		_plate_queue.clear()
+		_plate_first=0
+
 func _actor(root, sample) -> void:
 	if sample.kind >= 2:
+		_request_plates(root)
 		_rigid(root)
 		return
 	var distance = _eye.distance_squared_to(root.global_position)

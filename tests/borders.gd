@@ -128,7 +128,7 @@ func run(stone):
 	level+=.31
 	ground.mark(a,48.)
 	site.impact(a,48.,false,{})
-	expect(not s.intact and ground.protection(far)==1. and site.borders.is_empty() and site.toppled.pieces.size()==n*per_bay,"every section breaks once "+label)
+	expect(not s.intact and ground.protection(far)==1. and site.borders.is_empty() and site._wall_by_strip.is_empty() and site.toppled.pieces.size()==n*per_bay,"every section breaks once "+label)
 	site.toppled.clear_plot(a,Vector2(72.,55.),.53)
 	expect(site.toppled.pieces.is_empty() and site.toppled.moving.is_empty(),"rebuilding removes loose sections "+label)
 	site.free()
@@ -266,7 +266,22 @@ func slopes():
 	expect(claimed and original._work.is_empty(),"actual masks match the displayed gaps without live edits")
 	original.free()
 
+func _cells():
+	var area=Ground.new()
+	var a=area.register_border(Vector2(-62.,-21.),Vector2(71.,27.),false,32)
+	var b=area.register_border(Vector2(-35.,-12.),Vector2(47.,-12.),true,10)
+	var c=area.register_border(Vector2(-159.,-3.),Vector2(-130.,-9.),false,7)
+	var nearby=area.borders_in(Vector2(-12.,-12.),28.)
+	expect(nearby.size()==2 and nearby.has(a.serial) and nearby.has(b.serial) and not nearby.has(c.serial),
+		"One copy of each crossing strip over negative cell edges")
+	var visible=a.spans.duplicate()
+	area.mark(Vector2.ZERO,94.)
+	var late=area.borders_in(Vector2.ZERO,94.)
+	expect(not a.intact and late.has(a.serial) and visible.has(1) and c.intact,
+		"A delayed view can still find the entire retired strip")
+
 func exercise():
+	_cells()
 	run(true)
 	run(false)
 	gate()

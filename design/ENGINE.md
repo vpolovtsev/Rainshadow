@@ -58,6 +58,54 @@ In this series the median after the truck impact rose by 1.18–1.30 ms compared
 - The next columns are the rendering setup, viewport CPU and GPU times from [RenderingServer](https://docs.godotengine.org/en/stable/classes/class_renderingserver.html#class-renderingserver-method-viewport-get-measured-render-time-gpu). Hardware timestamps can arrive several frames late. Inspect the surrounding window. These values overlap the earlier intervals, so adding them would double-count work.
 - The final three counters track new surface, draw and specialization pipelines. A nonzero count shows creation activity. It does not establish that the renderer blocked that frame. See [Godot’s pipeline compilation notes](https://docs.godotengine.org/en/stable/tutorials/performance/pipeline_compilations.html).
 
+### [FICTIONAL] First edit across three builds
+
+On the same RTX 5090, at native 3840 × 2160, High with 2× MSAA and hardware ray queries, I ran fresh packaged processes in the order 74, 75, 76, 76, 75, 74. No project editor, other Rainshadow player, export, test suite or local movie encoder ran alongside them. Windows reported about 27–28 GiB of available commit at the start of each run. These are short local samples. They do not control driver caches, background tasks or temperature. The labels `cold` and `return` in the capture paths indicate pass order. No caches were manually flushed.
+
+| Release and pass | Truck before | Truck peak | Truck after | Truck p95 | Crossing peak | Van peak |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 74 · first | 9.16 | 21.99 | 10.44 | 10.79 | 12.91 | 10.64 |
+| 74 · return | 9.17 | 22.39 | 10.50 | 10.88 | 12.62 | 10.94 |
+| 75 · first | 9.31 | 54.81 | 11.22 | 11.59 | 14.20 | 15.59 |
+| 75 · return | 9.30 | 21.51 | 11.21 | 11.53 | 15.97 | 12.06 |
+| 76 · first | 9.29 | 25.00 | 11.21 | 11.47 | 17.15 | 13.53 |
+| 76 · return | 9.31 | 22.55 | 11.19 | 14.75 | 17.39 | 15.80 |
+
+The two truck medians cover 28 frames before and 140 frames after the first 18-frame window. All peaks refer to the 18-frame windows on their respective passes. The values are milliseconds. See `.work/bench-player{74,75,76}/captures/{cold,return}-native-tyres/run.txt`. The archived player hashes are
+
+- 74 · `3EFB24C34E496D7A668D9868670C0096D530959AC1D0B1730F579227B9848AB2`
+- 75 · `6031487670B709E797302876A8839360229EF45B4E5773AFF85475B1463DBB6D`
+- 76 · `2888DD62EA7007E546A7364E0E8A659DF1BFA914E94FB562866E3355D93FAFE7`
+
+The truck peak recurs in all three builds. The earlier 71.53 ms observation in 74 did not repeat. During a separate period with very little free physical memory, the first truck peaks were 496.51 ms in 74 and 539.67 ms in 75. See `.work/bench-player74/captures/again2-native-tyres` and `captures/clear75-native-tyres`. Both runs recovered. A separate smoke run stopped at the commit guard and has no result. The trace cannot attribute those two stalls to a particular cause.
+
+Two additional instrumented 76 runs bracketed the sequence. The first peak of 49.49 ms included 14.67 ms between process and pre-draw and 34.76 ms from pre-draw to the callback. The return peak of 28.87 ms included 18.22 and 8.34 ms in those intervals. Both showed 18 new surface pipelines and 33 specializations on the peak frame. Neither had a nearby viewport GPU sample above 11 ms for that truck. See `.work/bench-player76/captures/{baseline,new}-trace-impact`. These traces show that a frame can miss the 16.67 ms budget even while its GPU pass fits.
+
+### Release 76 smoke and fire
+
+Two more fresh processes ran `native-plumes` in the same conditions. Paths end in `{cold,return}-native-plumes`. No diagnostic trace was active. The measurements include the streaks and falling flakes in the packaged player.
+
+| View | Median ms | p95 ms | Highest interval ms |
+| --- | ---: | ---: | ---: |
+| Side, held | 10.55 / 10.60 | 10.78 / 10.85 | 11.06 / 16.43 |
+| Full plume, held | 6.78 / 6.68 | 7.89 / 7.01 | 8.16 / 8.41 |
+| Along the street, held | 9.90 / 9.87 | 11.15 / 11.24 | 13.42 / 11.79 |
+| Crossing from above, held | 6.35 / 6.36 | 6.58 / 6.59 | 6.73 / 6.82 |
+| Bed, held | 10.28 / 10.23 | 10.52 / 10.48 | 10.64 / 10.55 |
+| Side, live | 10.44 / 10.41 | 10.71 / 10.65 | 11.02 / 10.82 |
+| Block from above, live | 6.92 / 6.94 | 7.15 / 7.16 | 7.29 / 7.35 |
+| Along the block, live | 10.28 / 10.30 | 10.50 / 10.55 | 10.71 / 10.74 |
+
+All the medians and 95th percentiles here fit a 60 Hz frame. These windows start after the edit. They do not include the first contact above or guarantee that the rest of a match will keep that pace.
+
+### [FICTIONAL] Moving the first edit off the busy frame
+
+For a visible loss immediately followed by a ground cut at the same point, wait for that cut before fitting the loose body to the terrain. A separate loss, a quiet reveal and a vehicle appearing out of view must still fit immediately when shown. The field and the view both use the strip grid, but each keeps its own break mask. Sorting the view's small candidate list preserves the previous reverse creation order even on a cell boundary.
+
+During the loading screen the game submits the real stone, asphalt and exposed surface formats once. The hardware lighting scene can prepare up to three nearby body surfaces each frame. It stops at five total additions, uses the existing CPU streams and publishes no transforms until the shape is visible. An immediate edit gets the same cached key, with no queue wait. The 16 sections of each loose tread share eight unit cube corners, which avoids having to ask a new BoxMesh for its vertex buffers on a busy frame.
+
+With the same native settings as above, the uninstrumented source run `captures/clean77-native-tyres` had peaks of 16.35, 15.21 and 15.66 ms. The 140-frame medians were 11.44, 13.36 and 11.24 ms. In `captures/clean77-trace-impact`, the first click interval was 22.00 ms including 17.48 ms up to the end of input. That timing includes the preceding trace sample. Two frames later the 14.85 ms interval includes the changed geometry and six new surface pipelines. A single sub-budget pass is insufficient evidence of a reliably smooth first frame.
+
 ### Working memory
 
 The [inspection runner](../pipeline/inspect_player.py) records the hidden child process’s peak commit and samples available system commit in `memory.txt`. Add `--reserve-mb 2304` to stop that replay if the sampled margin falls below 2,304 MiB. The optional check does not change the display or the player's settings. Allocation errors that occur before the game writes its log are now reported using the engine log. Two development runs reached the Windows commit limit. Neither counts as a successful capture. All final comparison images and the film came from complete, separate packaged runs.

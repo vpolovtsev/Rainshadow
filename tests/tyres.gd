@@ -223,8 +223,30 @@ func _metal():
 				points+=v.size()
 	check(checked>=400 and points>700000,"All %d rigid ray surfaces share the exact %d render points"%[checked,points])
 
+func _tread_proxy():
+	var scene=Rays.new()
+	scene._tread_surface()
+	scene._tread_surface()
+	var item=scene.additions[0]
+	var v=item.vertices
+	var index=item.indices
+	var ok=scene.additions.size()==1 and scene.instances.is_empty()
+	ok=ok and v.size()==8 and index.size()==36 and scene._tread_key==item.key
+	var faces={}
+	for i in range(0,index.size(),3):
+		var a=v[index[i]]
+		var b=v[index[i+1]]
+		var c=v[index[i+2]]
+		var normal=(c-a).cross(b-a)
+		faces[normal]=faces.get(normal,0)+1
+		ok=ok and normal.length_squared()==1. and a.dot(normal)==.5
+	for num in faces.values(): ok=ok and num==2
+	for corner in v: ok=ok and corner.abs()==Vector3.ONE*.5
+	check(ok and faces.size()==6,"One closed, outward facing unit cube for all loose treads")
+
 func run():
 	_metal()
+	_tread_proxy()
 	var fleet=Fleet.new()
 	var damage=Paint.new()
 	var view=Rays.new()
