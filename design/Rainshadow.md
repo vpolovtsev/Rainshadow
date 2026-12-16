@@ -7,6 +7,10 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### Snow over the eaves
+
+[FICTIONAL] [Roofs in winter](WINTER.md) adds a visible layer over the actual roof panels and their raised fixtures. Follow the edge from below in Tundra. In **F8**, damage one end of a house and step through the fall. The ice and the load over the moving panels follow them. The standing end retains its own cap. The powder takes the wind when it breaks loose. Weather changes the surface and the profile. Occupation, cover and income keep their existing rules.
+
 ### Under the smoke
 
 [FICTIONAL] [Wind through the fire](CINDERS.md) adds sparks that bend into the smoke, folded flakes that land on the local slope and a fire with two audible ranges. **K** holds the release and the sound. The visual and audio clocks follow the same fire. Neither effect changes the outcome of a contact.

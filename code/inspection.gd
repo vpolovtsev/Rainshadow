@@ -169,6 +169,7 @@ func run(app):
 	elif "--plumes" in args: await preload("res://code/inspection/plumes.gd").new().run(self)
 	if "--tyres" in args: await preload("res://code/inspection/tyres.gd").new().run(self)
 	if "--scrap" in args: await preload("res://code/inspection/scrap.gd").new().run(self)
+	if "--winter" in args: await preload("res://code/inspection/winter.gd").new().run(self)
 	if "--yards" in args: await preload("res://code/inspection/yards.gd").new().run(self)
 	if "--skyline" in args: await preload("res://code/inspection/skyline.gd").new().run(self)
 	if "--corners" in args: await preload("res://code/inspection/corners.gd").new().run(self)
@@ -205,7 +206,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--plumes" in args or "--tyres" in args or "--yards" in args or "--skyline" in args or "--corners" in args or "--streets" in args or "--tailoring" in args or "--lenses" in args or "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
+		elif "--winter" in args or "--plumes" in args or "--tyres" in args or "--yards" in args or "--skyline" in args or "--corners" in args or "--streets" in args or "--tailoring" in args or "--lenses" in args or "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:

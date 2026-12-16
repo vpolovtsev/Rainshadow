@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Roof snow and ice.** [Nine photographs and two moving studies](../reference/frost/SOURCES.txt) show the underside of a snow lip, separate caps above fixtures, clumps of ice and the wind picking up powder. [Roofs in winter](WINTER.md) gives frame times, notes and the connection to falling roofs.
+
 **[FICTIONAL] Sparks, flakes and sound.** [Seven photographs, two video clips and one CC0 recording](../reference/cinders/SOURCES.txt) cover curved streaks, groups bending with a gust, pale folded edges, fallen ash and the rhythm of a fire. [Wind through the fire](CINDERS.md) includes observation times and the process for the recorded sounds.
 
 **[FICTIONAL] Firelight and smoke.** [Fourteen photographs and five films](../reference/plumes/SOURCES.txt) show the broken edge of a flame, wind bending a column, the colour of the lower smoke and the light on the surrounding street at night. [Under the smoke](PLUMES.md) gives the timecodes, [4K pairs](atlas/plumes.html) and [moving views](atlas/plumes/lift.mp4).

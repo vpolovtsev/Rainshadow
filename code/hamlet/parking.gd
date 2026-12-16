@@ -16,7 +16,7 @@ func setup(sim,terrain):
 	paint.shader=preload("res://code/hamlet/parked.gdshader")
 	paint.set_shader_parameter("enamel",preload("res://assets/units/column/enamel.png"))
 	paint.set_shader_parameter("region",region)
-	paint.set_shader_parameter("frost",Book.weather(sim.cfg)==3)
+	paint.set_shader_parameter("frost",Book.weather(sim.cfg)==3 or sim.cfg.region==4)
 	windows.shader=preload("res://code/hamlet/auto_glass.gdshader")
 	windows.set_shader_parameter("fractures",preload("res://assets/structures/fractures.dds"))
 	for surface in [paint,windows]:

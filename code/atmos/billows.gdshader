@@ -37,6 +37,10 @@ void vertex(){
         pigment=vec3(.33,.099,.012);
     } else if(first>=48.){
         pigment=mix(vec3(.034,.031,.029),vec3(.205,.204,.209),smoothstep(.0,.9,life))*(.81+.41*variation);
+    } else if(variation>2.){
+        // [FICTIONAL] Cold powder from the actual falling roof.
+        pigment=mix(vec3(.561,.607,.67),vec3(.886,.924,.963),variation-2.);
+        pigment*=.89+.138*life;
     } else if(wall>.5){
         // [FICTIONAL] Different dust on plaster, timber and earth.
         // Keep the darkest core low while the crest catches the sky.

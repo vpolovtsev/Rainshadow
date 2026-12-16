@@ -1,0 +1,90 @@
+RAINSHADOW / Snow accumulation, ice and wind
+All photographs and video clips are for offline observation. None ship in the game. The authors, releases and source file pages are listed below. The game uses original art and animation.
+
+boards.jpg
+Wooden_house_in_Finnish_countryside_(4359083652).jpg
+Dave_S. from Witney, England
+CC BY 2.0 / https://creativecommons.org/licenses/by/2.0/
+https://commons.wikimedia.org/wiki/File:Wooden_house_in_Finnish_countryside_%284359083652%29.jpg
+https://upload.wikimedia.org/wikipedia/commons/3/3f/Wooden_house_in_Finnish_countryside_%284359083652%29.jpg
+SHA-256 b233d4b5d0e5494eec3a152bb6bef511f46ed399fa94cf2fe7fdfe1d109d3e5c
+
+farm.jpg
+Telkkämäen_päärakennus_talvella,_Telkkämäki_Farm_in_winter.JPG
+Autom12
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Telkk%C3%A4m%C3%A4en_p%C3%A4%C3%A4rakennus_talvella%2C_Telkk%C3%A4m%C3%A4ki_Farm_in_winter.JPG
+https://upload.wikimedia.org/wikipedia/commons/0/08/Telkk%C3%A4m%C3%A4en_p%C3%A4%C3%A4rakennus_talvella%2C_Telkk%C3%A4m%C3%A4ki_Farm_in_winter.JPG
+SHA-256 67e756aeda87af7ab2a5500f45f004c19af88968357159a36366daf2e5a1ca93
+
+tips.jpg
+Icicles_on_my_roof.jpg
+Wuhazet - Henryk Żychowski
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Icicles_on_my_roof.jpg
+https://upload.wikimedia.org/wikipedia/commons/0/0b/Icicles_on_my_roof.jpg
+SHA-256 6322f5f0fa04a31079b14b7a0fda704807435d472e1f0c4c319313dfeff2b6de
+
+curl.jpg
+Overhanging_snow_and_icicles_16.jpg
+Ad Meskens
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Overhanging_snow_and_icicles_16.jpg
+https://upload.wikimedia.org/wikipedia/commons/1/13/Overhanging_snow_and_icicles_16.jpg
+SHA-256 293cb8ff5bfd7044a9be9b1109b23c6f27ba6b202016fd7bf59e0cfedcc7dd33
+
+bank.jpg
+Snow_buildup_on_roof.jpg
+Aaron Lucas
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Snow_buildup_on_roof.jpg
+https://upload.wikimedia.org/wikipedia/commons/9/9f/Snow_buildup_on_roof.jpg
+SHA-256 5e19abc00f31a4ec4f0d7397b79e6a6ce35a0fd4252bb66fb9e442b2771b2ab4
+
+stack.jpg
+Snow_piled_on_roof_and_chimneys_of_seasonal_house._(c64861912a374532aca8397a9838eda2).JPG
+Lee Snook / Mount Rainier National Park
+Public domain (US) / National Park Service employee work, see file page
+https://commons.wikimedia.org/wiki/File:Snow_piled_on_roof_and_chimneys_of_seasonal_house._%28c64861912a374532aca8397a9838eda2%29.JPG
+https://upload.wikimedia.org/wikipedia/commons/6/65/Snow_piled_on_roof_and_chimneys_of_seasonal_house._%28c64861912a374532aca8397a9838eda2%29.JPG
+SHA-256 eef383ac249090d6b1a5a468dc48f1cac154e0ebb560986b7a15929f14645445
+
+plaster.jpg
+Dormers_on_a_snow-covered_roof_with_icicles,_Quebec_City.jpg
+Wilfredo Rodríguez (Wilfredor)
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:Dormers_on_a_snow-covered_roof_with_icicles%2C_Quebec_City.jpg
+https://upload.wikimedia.org/wikipedia/commons/e/ef/Green_dormers_on_a_snowy_roof_with_icicles%2C_Upper_Town%2C_Old_Quebec.jpg
+SHA-256 716fd7fc9dc8cbab7ee1bc0ebc1f02d3ce88494f91f87f8c92345b09d88fcec3
+
+roof.jpg
+Snow_coming_off_roof_of_seasonal_house._(412a3f0d63ca4890a37f6399a750f29a).JPG
+Lee Snook / Mount Rainier National Park
+Public domain (US) / National Park Service employee work, see file page
+https://commons.wikimedia.org/wiki/File:Snow_coming_off_roof_of_seasonal_house._%28412a3f0d63ca4890a37f6399a750f29a%29.JPG
+https://upload.wikimedia.org/wikipedia/commons/f/f7/Snow_coming_off_roof_of_seasonal_house._%28412a3f0d63ca4890a37f6399a750f29a%29.JPG
+SHA-256 d61c246c98903687abdde56f96003dcb6d15fed195a7eaf6c4205096568dfeca
+
+roll.jpg
+Rolling_snow.JPG
+Petr Dlouhý
+CC BY-SA 3.0 / https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Rolling_snow.JPG
+https://upload.wikimedia.org/wikipedia/commons/1/15/Rolling_snow.JPG
+SHA-256 ec50393d5adf82c41f6a7785fef4531e0a6b718a91d0961bd48553b17f835062
+
+flurry.webm
+Snowfall.webm
+Cody Logan
+CC BY 3.0 / https://creativecommons.org/licenses/by/3.0/
+https://commons.wikimedia.org/wiki/File:Snowfall.webm
+https://upload.wikimedia.org/wikipedia/commons/transcoded/8/87/Snowfall.webm/Snowfall.webm.480p.vp9.webm
+SHA-256 d0211e46a580dffa62f7ae32c27c4cd3b192affbb95da3762372a9b47e2ec386
+
+drift.webm
+Сніг_на_тлі_неба.webm
+Роман Рябенко
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:%D0%A1%D0%BD%D1%96%D0%B3_%D0%BD%D0%B0_%D1%82%D0%BB%D1%96_%D0%BD%D0%B5%D0%B1%D0%B0.webm
+https://upload.wikimedia.org/wikipedia/commons/transcoded/8/84/%D0%A1%D0%BD%D1%96%D0%B3_%D0%BD%D0%B0_%D1%82%D0%BB%D1%96_%D0%BD%D0%B5%D0%B1%D0%B0.webm/%D0%A1%D0%BD%D1%96%D0%B3_%D0%BD%D0%B0_%D1%82%D0%BB%D1%96_%D0%BD%D0%B5%D0%B1%D0%B0.webm.480p.vp9.webm
+SHA-256 e0c98aa8606c1c40d33b52464bc484e2c8fff6bd2c9d69f4084f4c9d414da1ff

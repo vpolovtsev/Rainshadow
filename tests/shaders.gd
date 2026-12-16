@@ -9,6 +9,7 @@ const NEEDED={
 	"art/weather.gdshader":["air","luna","stars","shelves","wisps","cloud","pattern","weather_layer","exposure_key"],
 	"code/atmos/fragments.gdshader":["soil","stone","turf","bed","born","powder","heights","deposits","surface_map"],
 	"code/atmos/cinders.gdshader":["plume","draft","fuel","turbulence"],
+	"code/hamlet/snowcap.gdshader":["movement","release_clock","photos","detail","fall"],
 	"code/atmos/ash.gdshader":["origin_age","opacity"],
 	"code/atmos/thermal.gdshader":["plume","draft","fuel","turbulence"],
 	"code/atmos/column_shade.gdshader":["plume","draft","fuel","turbulence"],

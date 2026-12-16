@@ -63,6 +63,7 @@ func _wall(game,origin:Vector2,heading:float):
 	piece=MeshInstance3D.new()
 	piece.mesh=hamlet._model(wall_key)
 	piece.material_override=hamlet._material
+	hamlet.winter.place(piece,wall_key)
 	if wall_index==0:
 		var ratio=span/piece.mesh.get_meta("plot")
 		piece.scale=Vector3(ratio.x,1.,ratio.y)
@@ -343,6 +344,7 @@ func pose(game,t:float,dt:float,clock:float):
 			var step=2 if fallen else (1 if breached else 0)
 			if step!=released:
 				released=step
+				if step==0: game.hamlet.winter.repair(piece)
 				if step>0:
 					var mode=game.hamlet.Pieces.FRONT if step==1 else (game.hamlet.Pieces.BACK if breached else game.hamlet.Pieces.ALL)
 					var start=clock-beat+(5. if fallen else 2.1)

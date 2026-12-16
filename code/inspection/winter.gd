@@ -1,0 +1,255 @@
+extends "res://code/inspection/skyline.gd"
+# [FICTIONAL] Winter field check. Pair the same live roof with and without
+# its extra skin, then follow each half through a Sandbox edit.
+var movie=false
+var quick=false
+var house
+var layer:MeshInstance3D
+var anchor:Vector3
+var peak:Vector3
+var lab
+var plot
+var spot:Vector2
+var width:float
+const CLOCK=&"release_clock"
+
+func _district(region:int,weather:int,favourite:String,settled:float):
+	await _field(region,weather)
+	lab=game.sim.sandbox
+	var town=game.hamlet
+	var best=INF
+	house=null
+	var seen={}
+	var correct=true
+	for lot in town._lots:
+		var obj=lot.node
+		var cap=obj.get_node_or_null("SnowCap")
+		if lot.car:
+			correct=correct and cap==null
+			continue
+		var key=obj.mesh.resource_path.get_file().get_basename()
+		if key not in town.winter.KEYS: continue
+		correct=correct and (cap!=null)==(settled>0.)
+		if not cap: continue
+		seen[key]=int(seen.get(key,0))+1
+		var d=obj.position.length()+(0. if key==favourite else 1500.)
+		if d<best:
+			best=d
+			house=obj
+			layer=cap
+			plot=lot
+	rig.record("Winter survey %s  %s"%[game.Book.REGIONS[region],seen])
+	rig.check(correct and (settled==0. or house!=null),"Cover on eligible architecture, clear parked cars")
+	if not house: return false
+	spot=Vector2(house.global_position.x,house.global_position.z)
+	width=house.mesh.get_meta("plot").x
+	rig.check(layer.mesh==town.winter.profiles[house.mesh.resource_path.get_file().get_basename()] and
+		is_equal_approx(layer.material_override.get_shader_parameter(&"fall"),settled),"Correct shared survey and season")
+	var data=layer.mesh.surface_get_arrays(0)
+	var xyz=data[Mesh.ARRAY_VERTEX]
+	var kind=data[Mesh.ARRAY_TEX_UV2]
+	var uv=data[Mesh.ARRAY_TEX_UV]
+	best=-INF
+	peak=Vector3.DOWN*10.
+	for i in xyz.size():
+		var p:Vector3=xyz[i]
+		if p.y>peak.y: peak=p
+		if p.z>0.: continue
+		var d=-p.z-.27*absf(p.x-width*.124)
+		if kind[i].y>1.5: d+=20.+uv[i].x*.076
+		if d>best:
+			best=d
+			anchor=p
+	rig.record("Facade %s at %s yaw %.4f anchor %s crown %s"%[layer.mesh.resource_name,spot,house.rotation.y,anchor,peak])
+	return true
+
+func _frame(p:Vector3,dist:float,bearing:float,tilt:float):
+	var focus=house.global_transform*p
+	var at=Vector2(focus.x,focus.z)
+	rig._district_view(at,focus.y-game.terrain.height(at),dist,bearing+house.rotation.y,tilt)
+
+func _pair(tag:String,p:Vector3,dist:float,angle:float,tilt:float,hour:float,compare=true):
+	var held=rig._frame_clock()
+	_hour(hour)
+	_frame(p,dist,angle,tilt)
+	await rig.draw(15)
+	var eye=game.camera.global_transform
+	rig.record("%s eye %s forward %s"%[tag,eye.origin,-eye.basis.z])
+	await rig.shot(tag)
+	if compare and not quick:
+		layer.visible=false
+		await rig.draw(15)
+		await rig.shot(tag+"-plain")
+		layer.visible=true
+		await rig.draw(12)
+	rig.check(held==rig._frame_clock() and eye.is_equal_approx(game.camera.global_transform) and layer.visible,
+		"Held daylight pair "+tag)
+
+func _flow(tag:String,n:int):
+	var begin=game.sim.tick
+	lab.hold(false)
+	if movie: await rig._clip(tag,n)
+	else: await rig.draw(n)
+	lab.hold(true)
+	await rig.draw(2)
+	rig.check(game.sim.tick==begin+n and lab.frozen,"Advance "+tag+" by "+str(n)+" frames")
+
+func _release(second:bool):
+	var now=game.sim.tick
+	var before=lab.shots
+	var hold=layer.get_instance_shader_parameter(CLOCK)
+	var target=spot
+	for block in game.sim.ground.plots:
+		if block.id==plot.key: target=block.box.get_center()
+	rig._district_view(target,0.,52.,.0,1.42)
+	await rig.draw(8)
+	await rig._frozen_click(rig.project(target,3.))
+	var cuts=game.hamlet.panels
+	var timing=layer.get_instance_shader_parameter(CLOCK)
+	var phase=cuts.BACK if second else cuts.FRONT
+	var changed=false
+	for item in cuts.active:
+		if item.node.get_parent()!=house or item.part!=phase: continue
+		changed=is_equal_approx(item.started,timing.y if second else timing.x) and timing.z==item.variant
+	var ok=changed and (timing.x==hold.x if second else timing.y==hold.y) and game.sim.tick==now and lab.shots==before+1
+	rig.check(ok,"One held edit releases phase %d  %s  at %s"%[phase,timing,target])
+	var haze=game.atmos.effects.billows
+	var clouds=0
+	for cloud in haze.plumes:
+		if absf(cloud.color)>3. and cloud.start>=game.hamlet.clock-.001: clouds+=1
+	rig.check(clouds>0 if haze.quality else clouds==0,"Turning snow and ground dust  "+str(clouds))
+	return ok
+
+func _breakup():
+	if not await _district(4,1,"lodge",.72): return
+	await rig.key(KEY_F)
+	var middle=Vector3(0.,anchor.y*.69,0.)
+	var length=maxf(17.,width*1.94)
+	var front=Vector3(.0,anchor.y*.943,anchor.z*.88)
+	await _pair("lodge",middle,length,2.54,.356,13.76)
+	if movie: await _flow("line",76)
+	if not await _release(false): return
+	_frame(front,10.93,2.019,.22)
+	await rig.draw(13)
+	await rig.shot("peel")
+	await _flow("tip",12)
+	await rig.shot("fall")
+	var frozen=rig._frame_clock()
+	await rig.draw(9)
+	rig.check(frozen==rig._frame_clock(),"Hold release with the structural panel suspended")
+	await _flow("turn",19)
+	await rig.shot("powder")
+	await _flow("land",80)
+	await rig.shot("fracture")
+	rig.check(plot.breached and layer.is_visible_in_tree() and game.hamlet.panels.active.is_empty(),"Only the rear remains standing")
+	_frame(middle,length,2.54,.356)
+	await rig.draw(10)
+	await rig.shot("partial")
+	if not await _release(true): return
+	_frame(middle,length,2.54,.356)
+	await rig.draw(13)
+	await _flow("back",17)
+	await rig.shot("fold")
+	await _flow("ground",101)
+	await rig.shot("clear")
+	rig.check(not is_instance_valid(layer) and not game.hamlet._lots.has(plot) and game.hamlet.panels.active.is_empty(),
+		"Complete loss retires all suspended geometry")
+
+func _districts():
+	if await _district(4,1,"lodge",.72):
+		await _pair("ice",anchor,4.6,2.06,.088,9.02)
+		await _pair("rim",anchor,6.37,-2.52,.397,15.65)
+		await _pair("ridge",peak,10.52,2.041,.204,11.18)
+		await _pair("glow",anchor,4.08,-2.296,.096,17.28,false)
+		await _pair("pass",Vector3.ZERO,70.31,.714,.83,9.62,false)
+	if await _district(0,3,"chapel",1.):
+		await _pair("steps",peak,13.62,2.28,.349,11.94)
+		await _pair("church",Vector3(0.,anchor.y*.89,0.),23.08,-2.545,.468,14.92)
+	if await _district(2,3,"estate",1.):
+		await _pair("court",peak,18.8,.79,.794,14.32)
+		await _pair("chimney",peak,6.28,1.478,.296,10.73)
+	if await _district(1,3,"pine",1.):
+		await _pair("cabin",Vector3(0.,anchor.y*.85,0.),18.62,2.335,.237,9.87)
+		await _pair("eaves",anchor,4.84,2.48,.22,12.42)
+	if await _district(4,2,"tin",.43):
+		await _pair("thaw",anchor,7.6,-2.8,.34,13.74)
+	await _district(0,1,"",0.)
+	rig.check(game.hamlet.winter.skin==null and game.hamlet.winter.profiles.is_empty(),"Warm fields incur no snow geometry")
+
+func _worksite():
+	game.cfg.region=1
+	game.cfg.weather=3
+	game.cfg.light=1
+	game.cfg.day_minutes=0
+	await game._load_field(true)
+	await rig.draw(7)
+	await rig.key(KEY_F4)
+	await rig.key(KEY_TAB)
+	await rig.draw(13)
+	var s=game.studies
+	if not s or not s.site_mode or not s.site:
+		rig.check(false,"Open the winter construction study")
+		return
+	var coat=s.site.piece.get_node_or_null("SnowCap")
+	rig.check(coat and s.site_index==2 and s.site.piece.worksite!=null and
+		is_equal_approx(coat.get_instance_shader_parameter(CLOCK).w,s.actor.progress) and s.actor.progress<.5,
+		"Foundation keeps the roof uninstalled")
+	await rig.key(KEY_F3)
+	await rig.shot("timber")
+	await rig.draw(ceili((s.site.construction_time-s.stream+.34)*30.))
+	rig.check(s.actor.progress==1. and coat and coat.get_instance_shader_parameter(CLOCK).w==1.,"Finish the roof with the construction crew")
+	await rig.shot("built")
+	await rig.key(KEY_D)
+	await rig.draw(70)
+	coat=s.site.piece.get_node_or_null("SnowCap")
+	if not coat:
+		rig.check(false,"Winter facility has a surveyed roof")
+		await rig.key(KEY_F4)
+		return
+	var a=coat.get_instance_shader_parameter(CLOCK)
+	rig.check(s.phase==3 and a.x<1.e6 and a.y>1.e6,"Structure viewer opens the front first")
+	await rig.key(KEY_SPACE)
+	var age=s.stream
+	await rig.draw(8)
+	rig.check(s.stream==age and coat.get_instance_shader_parameter(CLOCK)==a,"Hold the exact installation frames")
+	await rig.shot("works-front")
+	await rig.key(KEY_SPACE)
+	await rig.draw(94)
+	var b=coat.get_instance_shader_parameter(CLOCK)
+	rig.check(b.x==a.x and is_equal_approx(b.y-a.x,2.9),"Back falls on the second clock")
+	await rig.shot("works-back")
+	await rig.key(KEY_R)
+	await rig.draw(4)
+	coat=s.site.piece.get_node_or_null("SnowCap")
+	rig.check(coat and coat.get_instance_shader_parameter(CLOCK)==Vector4(1.e7,1.e7,.0,1.) and
+		game.hamlet.panels.active.is_empty(),"A restart restores both halves without old loose parts")
+	await rig.shot("restored")
+	await rig.key(KEY_K)
+	await rig.key(KEY_N)
+	await rig.draw(7)
+	rig.check(s.phase==8 and s.site.wall_index==1 and s.site.piece.has_node("SnowCap"),
+		"Street model uses its own accumulation in the wall viewer")
+	await rig.key(KEY_F3)
+	await rig.key(KEY_F4)
+	await rig.draw(5)
+	rig.check(game.mode=="brief","Leave the snowy study")
+
+func run(inspection):
+	rig=inspection
+	game=rig.game
+	var config=game.cfg.duplicate()
+	var optics=game.gfx.optics
+	var vision=game.gfx.night_vision
+	game._settings({night_vision=false,optics=0})
+	movie="--motion" in rig.args
+	quick=movie or "--short" in rig.args
+	await _breakup()
+	if not quick:
+		selected=Vector2i(-1,-1)
+		await _districts()
+		await _worksite()
+	game._settings({night_vision=vision,optics=optics})
+	game.cfg=config
+	await game._load_field(true)
+	await rig.draw(6)
+	rig.check(game.mode=="brief" and game.sim.time==0.,"Leave the survey at deployment")

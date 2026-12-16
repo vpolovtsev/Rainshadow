@@ -243,6 +243,31 @@ def main():
     print('PASS four matching views, five isolated layers, six details and the stereo replay')
     import wave
     import struct
+    import sys
+    import zlib
+    # [FICTIONAL] The same vertex stream drives the close, medium and
+    # distant draws. Verify lengths and index bounds on a clean checkout.
+    from array import array
+    snow_dir=ROOT/'assets/structures/winter'
+    profiles=set('adobe birch byre chapel estate flats lime lodge pine plaza sand shop station0 station1 station2 station3 stone timber tin town works'.split())
+    assert {p.stem for p in snow_dir.glob('*.bin')}==profiles
+    near_total,mid_total,far_total=0,0,0
+    for model in sorted(profiles):
+        raw=(snow_dir/(model+'.bin')).read_bytes()
+        magic,n,a,b,c,size=struct.unpack_from('<4sIIIII',raw)
+        assert magic==b'ICE2' and n>1000 and a>b>c>250 and a%3==b%3==c%3==0,model
+        assert size==88*n+4*(a+b+c) and size<=8*1024*1024,model
+        data=zlib.decompress(raw[24:])
+        assert len(data)==size
+        indices=array('I')
+        indices.frombytes(data[n*88:])
+        if sys.byteorder!='little': indices.byteswap()
+        assert len(indices)==a+b+c and max(indices)<n,model
+        near_total+=a
+        mid_total+=b
+        far_total+=c
+    assert mid_total*4<near_total*3 and far_total*3<near_total*2
+    print('PASS 21 snow profiles, three mesh levels and all index ranges')
     sound=set()
     for bank in ['nail','plank','cradle']:
         for take in range(3):
@@ -398,6 +423,17 @@ def main():
         assert 'commons.wikimedia.org/wiki/File:' in attribution
         assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
     print('PASS forty-five yard photos and seven movement studies')
+    frost=ROOT/'reference/frost'
+    record=(frost/'SOURCES.txt').read_text(encoding='utf-8')
+    inputs=[block.split('\n',1) for block in record.strip().split('\n\n')[1:]]
+    names={name for name,_ in inputs}
+    assert len(names)==len(inputs)==11 and sum(n.endswith('.webm') for n in names)==2
+    for filename,attribution in inputs:
+        assert re.fullmatch(r'[\w.]+\.(?:jpe?g|webm)',filename)
+        assert hashlib.sha256((frost/filename).read_bytes()).hexdigest() in attribution,filename
+        assert 'commons.wikimedia.org/wiki/File:' in attribution
+        assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
+    print('PASS nine winter studies and two views of snow in motion')
     cinders=ROOT/'reference/cinders'
     record=(cinders/'SOURCES.txt').read_text(encoding='utf-8')
     items=[block.split('\n',1) for block in record.strip().split('\n\n')[1:]]

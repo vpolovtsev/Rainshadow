@@ -36,6 +36,10 @@ SCENES = {
     'tyres-1080': (1920, 1080, 30, '--tyres'),
     'tyres-2160': (3840, 2160, 30, '--tyres'),
     'tyres-film': (1920, 1080, 30, '--tyres --motion'),
+    'winter': (1280, 720, 30, '--winter --short'),
+    'winter-1080': (1920, 1080, 30, '--winter'),
+    'winter-2160': (3840, 2160, 30, '--winter'),
+    'winter-film': (1920, 1080, 30, '--winter --motion'),
     'yards': (1280, 720, 30, '--yards --short'),
     'yards-1080': (1920, 1080, 30, '--yards'),
     'yards-2160': (3840, 2160, 30, '--yards'),
@@ -192,7 +196,7 @@ def replay(scene, name, source=False, reserve_mb=0, timeout=None):
         if '--record-mix' in switches:
             command += ['--write-movie', str(dest / 'mix.avi')]
         command += ['--', '--inspect-field', '--set=' + name, *switches.split()]
-        deadline = time.monotonic() + (360 if '--plumes' in switches or '--tyres' in switches or '--yards' in switches or '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
+        deadline = time.monotonic() + (360 if '--winter' in switches or '--plumes' in switches or '--tyres' in switches or '--yards' in switches or '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
         if timeout is not None:
             deadline = time.monotonic() + timeout
         start = lowest = api.GlobalMemoryStatusEx()['AvailPageFile']

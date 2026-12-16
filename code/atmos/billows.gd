@@ -241,6 +241,48 @@ func collapse(batch,film:Image):
 		if earth: tint=.071+.36*tone
 		elif timber: tint=.128+.572*tone
 		dust.color=signf(dust.color)*(2.+tint)
+	if distance<125. and batch.node.get_parent():
+		var sheet=batch.node.get_parent().get_node_or_null("SnowCap")
+		if sheet: _shed(sheet,batch,film,distance)
+
+# [FICTIONAL] The advancing edge sheds a short, cool veil as it turns.
+# Let the heavier fragments displace powder again at ground contact.
+func _shed(sheet,batch,film:Image,distance:float):
+	var points=sheet.mesh.get_meta(&"snow_sites",[])
+	if points.is_empty(): return
+	var wind=Vector3(.74,.0,.283)
+	var pose=sheet.global_transform
+	var state=rng.state
+	rng.seed=125201+batch.variant*427+batch.part*53
+	var limit=(5 if quality==1 else 8) if distance<70. else 3
+	var emitted=0
+	var first=rng.randi_range(0,points.size()-1)
+	var packed=sheet.material_override.get_shader_parameter(&"fall")
+	for i in points.size():
+		var site=points[(first+i)%points.size()]
+		if (batch.part==1 and not site[3]) or (batch.part==2 and site[3]): continue
+		if batch.progress+.002<site[4]: continue
+		var row=int(site[2])
+		row=(row & ~31)+((row+batch.variant)&31)
+		var hit=_landing(film,row)
+		var key=clampi(roundi(50.*hit.y*rng.randf_range(.13,.45)),0,film.get_width()-1)
+		var turn=film.get_pixel(key,row*2)
+		var q=Quaternion(turn.r,turn.g,turn.b,turn.a).normalized()
+		var delta=film.get_pixel(key,row*2+1)
+		var at=pose*(site[1]+q*(site[0]-site[1])+Vector3(delta.r,delta.g,delta.b))
+		var side=pose.basis*Vector3(site[0].x,.0,site[0].z).normalized()
+		var flow=side*rng.randf_range(.68,1.98)+wind+Vector3.DOWN*rng.randf_range(1.16,2.83)
+		_cloud(0,at,batch.started+key*.02,1.91,rng.randf_range(2.62,4.8),.83*packed,flow)
+		plumes.back().color=rng.randf_range(3.07,3.89)
+		if emitted%2==0:
+			var landing=pose*(site[1]+Vector3(hit.x,.0,hit.z))
+			landing.y=ground.height(Vector2(landing.x,landing.z))+.42
+			_cloud(1,landing,batch.started+hit.y,2.8,5.57,.82*packed,side*1.74+wind+Vector3.UP*1.11)
+			plumes.back().color=rng.randf_range(3.13,3.69)
+			plumes.back().shape=.64
+		emitted+=1
+		if emitted>=limit: break
+	rng.state=state
 
 # [FICTIONAL] Local, intermittent tongues stay near the body. The older
 # smoke moves with the same prevailing direction as the swaying vegetation.

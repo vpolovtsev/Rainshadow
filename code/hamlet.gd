@@ -32,6 +32,7 @@ var toppled=preload("res://code/hamlet/topple.gd").new()
 var coping=preload("res://code/hamlet/coping.gd").new()
 var falling = []
 var panels=Pieces.new()
+var winter=preload("res://code/hamlet/winter.gd").new()
 var glazing=preload("res://code/hamlet/glass.gd").new()
 var chips=preload("res://code/hamlet/wall_losses.gd").new()
 var windows=preload("res://code/hamlet/window_marks.gd").new()
@@ -60,7 +61,8 @@ var _footprint: ImageTexture
 func setup(sim, terrain):
 	_sim = sim
 	glazing.prepare()
-	footing.setup(terrain,Book.weather(sim.cfg)==3)
+	var snow=Book.weather(sim.cfg)==3 or sim.cfg.region==4
+	footing.setup(terrain,snow)
 	parking.setup(sim,terrain)
 	_terrain = terrain
 	_material.shader = Masonry
@@ -73,7 +75,7 @@ func setup(sim, terrain):
 	_material.set_shader_parameter("courtyard", preload("res://assets/structures/courtyard.dds"))
 	_material.set_shader_parameter("finishes", preload("res://assets/structures/finishes.dds"))
 	_material.set_shader_parameter("exposure_maps", preload("res://assets/structures/exposure.dds"))
-	_material.set_shader_parameter("frost", Book.weather(sim.cfg) == 3)
+	_material.set_shader_parameter("frost",snow)
 	# Load once per local model during setup. Avoid reading any geometry on impact.
 	for key in Streets.COLLECTIONS[sim.cfg.region]:
 		panels.prime(key)
@@ -82,6 +84,7 @@ func setup(sim, terrain):
 		panels.prime("station%d"%i)
 		footing.prime("station%d"%i)
 	panels.material.set_shader_parameter("district_id",sim.cfg.region)
+	winter.bind(panels,terrain,Book.weather(sim.cfg),sim.cfg.region)
 	Streets.new().layout(self, sim, terrain)
 	if sim.cfg.region==2: kerb.setup(self)
 	windows.prepare(_material,_lots.size())
@@ -217,6 +220,7 @@ func register_lot(obj: MeshInstance3D, rect: Rect2, face: Vector2, car: bool):
 		contact.position.y=-.128
 	else:
 		_fit_exterior(obj)
+		winter.place(obj,obj.mesh.resource_path.get_file().get_basename())
 		var size = obj.mesh.get_meta("plot")
 		contact = _contact(obj,size)
 		_porches[obj] = obj.transform * Vector3(.79,2.22,-size.y*.5-1.03)
@@ -276,6 +280,7 @@ func _fall(node, whole:bool, quiet:bool, breached=false, completion=1., opening=
 		if whole: exterior.set_instance_shader_parameter("demolish",true)
 		else: exterior.set_instance_shader_parameter("distress",.91)
 	if quiet:
+		if not whole: winter.open_front(node)
 		if whole: node.queue_free()
 		return
 	var part=Pieces.FRONT if not whole else (Pieces.BACK if breached else Pieces.ALL)
@@ -380,6 +385,7 @@ func spawn(e,preview=false) -> Node3D:
 			_terrain.stamp(point,1.37,.456)
 			kerb.impact(point,1.37,-1.)
 		aprons.impact(self,e.pos,1.46+.334*size.x)
+	winter.place(node,"station%d"%e.kind)
 	pose(node, e, 0.0)
 	return node
 
@@ -401,6 +407,7 @@ func _fixtures(node:Facility, id:int, p:Vector2, leaving:bool):
 func pose(node, e, _dt: float):
 	if e.progress != node.stage:
 		node.stage = e.progress
+		winter.stage(node,node.stage)
 		node.set_instance_shader_parameter("built", node.stage)
 	var active = -1.0 if e.queue.is_empty() else e.produced
 	if active != node.activity:
@@ -422,7 +429,9 @@ func pose(node, e, _dt: float):
 			if crossing:
 				panels.prime(key)
 				node.mesh=panels.openings[key]
-			else: node.mesh=_model(key)
+			else:
+				node.mesh=_model(key)
+				winter.repair(node)
 		if e.kind<4 and node.is_inside_tree():
 			var quiet=_dt<=.0 or (not node.preview and (not _sim or _sim.time<=.0))
 			chips.facility(self,node,damage,node.damage,quiet,clock+_dt)
@@ -438,6 +447,7 @@ func pose(node, e, _dt: float):
 			else:
 				footing.release(node.wreck,start)
 				footing.retire(node.wreck,1.e7)
+			if not moving: winter.open_front(node)
 			if moving and not node.preview: _fall(node,false,false,false,e.progress,active,damage,COLORS[e.faction])
 		if node.wreck:
 			node.wreck.visible = damage >= .65
@@ -449,6 +459,8 @@ func ruin(e, original=null):
 		shell.set_meta(&"entry_snapshot",Pieces.Passage.open_at(original))
 		shell.set_instance_shader_parameter("distress",original.damage)
 		shell.set_instance_shader_parameter("built",original.stage)
+		var cap=original.get_node_or_null("SnowCap")
+		if cap: cap.reparent(shell,false)
 		var breached=original.wreck!=null and original.wreck.visible
 		if breached:
 			# Carry the first pile into the transition until the settled heap replaces it.
