@@ -20,7 +20,7 @@ Open **F4** or **F8** and press **F9** for the daylight strip. Use **[** and **]
 
 **F5 → Camera lens** sets the look. Press **O** during play or a study to cycle Clear, Field and Cinema. Field is the default. Clear keeps the full scene sharp. [Compare the lenses at 4K](design/atlas/optics.html).
 
-At deployment, open **F4** and pick a foot unit. Use **M** to cycle Auto, Walk, Run and Rest. **G** follows a pack, **C** switches to the same person’s face and **R** steps through the group. Repeat the active close view to return. **Space** freezes the pose. [Compare the packs at 4K](design/atlas/packs.html), [watch the walk and stop](design/atlas/packs/load.mp4) or see the [field notes](design/PACKS.md).
+At deployment, open **F4** and pick a foot unit. Use **M** to cycle Auto, Walk, Run and Rest. **H** follows the [equipment and fitted gloves](design/atlas/costume.html), **G** follows a pack, **C** switches to the same person’s face and **R** steps through the group. Repeat the active close view to return. **Space** freezes the pose. [Compare the packs at 4K](design/atlas/packs.html), [watch the walk and stop](design/atlas/packs/load.mp4) or see the [field notes](design/PACKS.md).
 
 For a closer look, press **C** and scroll toward the eyes. Drag around to see the lashes from the side. [Compare the faces at 4K](design/atlas/faces.html), [watch a blink and a change of pace](design/atlas/faces/gaze.mp4) or see the [portrait studies](design/PORTRAITS.md).
 

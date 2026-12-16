@@ -469,6 +469,19 @@ const {pathToFileURL}=require('node:url')
   // Each still names the original image. A detail belongs to the
   // corresponding pair. Chapter times use the same clock as the film.
   const fieldReels={
+    costume:{
+      scenes:[
+        ["look0-old","look0-new","look0-near","look0-high","look0-low"],
+        ["look1-old","look1-new","look1-near","look1-high","look1-low"],
+        ["look2-old","look2-new","look2-near","look2-high","look2-low"],
+        ["look3-old","look3-new","look3-near","look3-high","look3-low"],
+        ["look0-step-old","look0-step-new","look0-chest"],
+        ["look1-step-old","look1-step-new","look1-chest"],
+        ["look2-step-old","look2-step-new","look2-chest"],
+        ["look3-step-old","look3-step-new","look3-chest"],
+        ["look0-group-old","look0-group-new","case"]
+      ],chapters:[0,2.533333,5.066667,7.6],frames:304
+    },
     winter:{
       scenes:[
         ["ice-plain","ice","tips","glow","rim"],

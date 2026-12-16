@@ -1,0 +1,26 @@
+RAINSHADOW / Field costumes
+
+Static game art from OpenGameArt. Source artists retain credit for the original work.
+The two archive names below are local build inputs. The game contains derived meshes
+and texture channels. No remote access, assembly or animated mechanism is involved.
+
+Tabasco / Various Small Arms (Assault Rifles, Sniper, Pistol)
+CC0 1.0 Universal / https://creativecommons.org/publicdomain/zero/1.0/
+https://opengameart.org/content/various-small-arms-assault-rifles-sniper-pistol
+https://opengameart.org/sites/default/files/smallarms.zip
+forms.zip
+SHA-256 fac981bb2df3dac9574e3567ef40df0fa5b77f0d6be0a36b83bdd95fcc86a492
+Adapted three meshes. Corrected surface normals, rolled edges, baked occlusion
+and two drawing levels, added material finishes, original wear marks and woven tape.
+
+loafbrr_1 / AK
+CC0 1.0 Universal / https://creativecommons.org/publicdomain/zero/1.0/
+https://opengameart.org/content/ak
+https://opengameart.org/sites/default/files/ak_0.zip
+paint.zip
+SHA-256 993aba55c8575e2cb9c17495f1f68373c9633ebc2d44b61ccecc8107e98df534
+Combined the external artwork, discarded the spare display meshes, packed the
+five material inputs into two RGBA textures, revised colour and wear, added tape.
+
+[FICTIONAL] All costumes and marks in Rainshadow are illustrative.
+For original actor and animation credits see people.txt in the player credits.

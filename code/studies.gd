@@ -29,6 +29,8 @@ const FOOT_MODES=["Auto","Walk","Run","Rest"]
 var stride_key
 var stride_mode=0
 var foot_speed=-1.
+var gear_key
+var gear_mode=false
 var pack_key
 var pack_mode=false
 var portrait_key
@@ -135,10 +137,11 @@ func _controls():
 	panel.heading(545,"Playback","F9 DAYLIGHT   SPACE")
 	modes = panel.strip(Rect2(18,567,332,31),["Freeze","Half speed","Live"],_rate)
 	help=panel.label(Rect2(18,600,332,26),"",12,Plate.SECONDARY,true)
-	portrait_key=panel.key(Rect2(18,601,81,26),"Portrait",_focus,Plate.BUTTON,"C")
-	pack_key=panel.key(Rect2(102,601,66,26),"Pack",_pack,Plate.BUTTON,"G")
-	member_key=panel.key(Rect2(171,601,83,26),"Next",_restart,Plate.BUTTON,"R")
-	stride_key=panel.key(Rect2(257,601,93,26),"Pace Auto",_stride,Plate.BUTTON,"M")
+	portrait_key=panel.key(Rect2(18,601,66,26),"Face",_focus,Plate.BUTTON,"C")
+	pack_key=panel.key(Rect2(87,601,66,26),"Pack",_pack,Plate.BUTTON,"G")
+	gear_key=panel.key(Rect2(156,601,66,26),"Kit",_hands,Plate.BUTTON,"H")
+	member_key=panel.key(Rect2(225,601,58,26),"Next",_restart,Plate.BUTTON,"R")
+	stride_key=panel.key(Rect2(286,601,64,26),"Auto",_stride,Plate.BUTTON,"M")
 	stride_key.tooltip_text="Cycle automatic pace, walk, run and rest. Space freezes playback."
 	windscreen_key=panel.key(Rect2(18,601,74,26),"Glass",_front_action,Plate.BUTTON,"W")
 	lamp_key=panel.key(Rect2(96,601,80,26),"Lights",_lamp_action,Plate.BUTTON,"L")
@@ -188,6 +191,7 @@ func _choices():
 	var faces=not (site_mode or earth_mode) and Book.CHASSIS[role]<2
 	portrait_key.visible=faces
 	pack_key.visible=faces
+	gear_key.visible=faces
 	member_key.visible=faces
 	stride_key.visible=faces
 	_glass_controls()
@@ -259,7 +263,7 @@ func _phase(value):
 func _restart():
 	if earth_mode: earth.replay()
 	elif not site_mode and shell<2:
-		_member((member_index+1)%model.members.size(),pack_mode)
+		_member((member_index+1)%model.members.size(),pack_mode,gear_mode)
 	elif tyre_view>=0 and not wrecked:
 		tyre_view=(tyre_view+1)%model.hubs.size()
 		game.camera.cut()
@@ -301,18 +305,19 @@ func _restart():
 		game.atmos.wreck_preview(model,true)
 		_reframe=true
 
-# [FICTIONAL] Both lenses follow a member of the live section. Keep
+# [FICTIONAL] All three lenses follow a member of the live section. Keep
 # everyone's animation running and save the orbit only on entry, so
 # switching between people and lenses preserves the group camera.
 func _pack():
 	if earth_mode or site_mode or shell>=2: return
 	_member(-1 if pack_mode else maxi(member_index,0),not pack_mode)
 
-func _member(value:int,back=false):
+func _member(value:int,back=false,props=false):
+	var close_gear=props and value>=0
 	var cam=game.camera
 	var focus_back=back and value>=0
 	shifting=false
-	if value<0 or member_index<0 or focus_back!=pack_mode: crop=Vector2.ZERO
+	if value<0 or member_index<0 or focus_back!=pack_mode or gear_mode!=close_gear: crop=Vector2.ZERO
 	cam.cut()
 	if value<0:
 		theta=exterior.x
@@ -325,19 +330,26 @@ func _member(value:int,back=false):
 		if member_index<0:
 			exterior=Vector3(theta,zoom,cam.elevation)
 			squad_hint=ratings.text
-		if member_index<0 or pack_mode!=focus_back:
+		if member_index<0 or pack_mode!=focus_back or gear_mode!=close_gear:
 			theta=.448-PI if focus_back else .448
 			zoom=1.
 			cam.elevation=.135 if focus_back else .037
 			cam.follow_min=.648 if focus_back else .323
-		member_key.caption="Next %d/%d"%[value+1,model.members.size()]
+			if close_gear:
+				theta=.568
+				cam.elevation=.123
+				cam.follow_min=.49
+		member_key.caption="%d/%d"%[value+1,model.members.size()]
 		panel.fit_line(ratings,"DRAG Orbit   RIGHT Pan   WHEEL Zoom   F3 Clean")
 	member_index=value
 	pack_mode=focus_back
-	portrait_key.caption="Group" if value>=0 and not pack_mode else "Portrait"
+	gear_mode=close_gear
+	gear_key.caption="Group" if gear_mode else "Kit"
+	gear_key.tooltip_text="Return to the whole section." if gear_mode else "Follow the equipment in this person’s hands."
+	portrait_key.caption="Group" if value>=0 and not pack_mode and not gear_mode else "Face"
 	pack_key.caption="Group" if pack_mode else "Pack"
 	pack_key.tooltip_text="Return to the whole section." if pack_mode else "Follow this person’s pack from behind."
-	portrait_key.tooltip_text="Return to the whole section." if value>=0 and not pack_mode else "Follow this person’s face."
+	portrait_key.tooltip_text="Return to the whole section." if value>=0 and not pack_mode and not gear_mode else "Follow this person’s face."
 	model.isolate(value)
 	_reframe=true
 
@@ -571,7 +583,7 @@ func _focus():
 		earth.angle((earth.lens+1)%(4 if earth.fourth_view() else 3))
 		return
 	if not site_mode and shell<2:
-		_member(member_index if pack_mode else (0 if member_index<0 else -1))
+		_member(member_index if pack_mode or gear_mode else (0 if member_index<0 else -1))
 		return
 	if tyre_view>=0: _wheel_view()
 	if windscreen and (driver_view or preview_wear==0):
@@ -710,7 +722,7 @@ func _wear():
 func _stride():
 	if site_mode or earth_mode or shell>=2: return
 	stride_mode=(stride_mode+1)%FOOT_MODES.size()
-	stride_key.caption="Pace "+FOOT_MODES[stride_mode]
+	stride_key.caption=FOOT_MODES[stride_mode]
 	stride_key.accessibility_name="Walking pace "+FOOT_MODES[stride_mode]
 	stride_key.set_choice(stride_mode!=0)
 
@@ -736,9 +748,12 @@ func _change():
 	crop=Vector2.ZERO
 	shifting=false
 	pack_mode=false
+	gear_mode=false
+	gear_key.caption="Kit"
+	gear_key.tooltip_text="Follow the equipment in this person’s hands."
 	pack_key.caption="Pack"
 	pack_key.tooltip_text="Follow this person’s pack from behind."
-	portrait_key.caption="Portrait"
+	portrait_key.caption="Face"
 	portrait_key.tooltip_text="Follow this person’s face."
 	member_key.caption="Next"
 	wrecked=false
@@ -822,6 +837,9 @@ func _site_setup():
 	game.cue("ui")
 
 func _hands():
+	if not site_mode and not earth_mode and shell<2:
+		_member(-1 if gear_mode else maxi(member_index,0),false,not gear_mode)
+		return
 	if not site_mode or not site or phase not in [SiteStudy.BENCH,SiteStudy.CARRY]: return
 	if not site.detail_camera: _focus()
 	var range_m=site.frame_range()
@@ -856,6 +874,7 @@ func _framing_range():
 	if windscreen: return 2.043
 	if lamp_view: return 5.02
 	if pack_mode: return 1.88
+	if gear_mode: return 1.829
 	if member_index>=0: return .942
 	if panel_index>=0: return 3.48
 	if cabin: return 5.6
@@ -912,7 +931,7 @@ func update_view(real_dt:float):
 	model.rotation.y = actor.yaw
 	var cam = game.camera
 	var requested=maxf(cam.follow_min,zoom*_framing_range())
-	if member_index>=0 and not pack_mode:
+	if member_index>=0 and not pack_mode and not gear_mode:
 		# [FICTIONAL] Let the front lens approach the eye line. Pull
 		# back through a side orbit to clear the ear cups and the pack.
 		var aside=absf(angle_difference(theta,PI-2.43))
@@ -938,7 +957,11 @@ func update_view(real_dt:float):
 		if role == 8: mark.y += .48
 	if member_index>=0:
 		var member=model.members[member_index]
-		mark=member.pack_focus() if pack_mode else member.eye_line()-Vector3.UP*.019*smoothstep(.367,.62,range_m)
+		if gear_mode:
+			var pose=member.rig.get_bone_global_pose(member.bones[2])*member.gear.model.transform
+			mark=member.rig.global_transform*pose*member.gear.model.mesh.get_aabb().get_center()
+		elif pack_mode: mark=member.pack_focus()
+		else: mark=member.eye_line()-Vector3.UP*.019*smoothstep(.367,.62,range_m)
 	elif shell < 2:
 		for person in model.get_children():
 			if person.has_meta("member"):
@@ -985,6 +1008,7 @@ func _pan(relative:Vector2):
 	if height<=0.: return
 	var width=2.*camera.range_m*tan(deg_to_rad(.5*camera.fov))/height
 	var reach=Vector2(.356,.361) if pack_mode else Vector2(.184,.165)
+	if gear_mode: reach=Vector2(.58,.37)
 	crop=(crop+relative*Vector2(-width,width)).clamp(-reach,reach)
 	_reframe=true
 

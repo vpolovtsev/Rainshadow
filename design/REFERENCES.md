@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Carried equipment.** [Two CC0 source archives](../reference/costume/SOURCES.txt) by Tabasco and loafbrr_1 supply the four static exterior meshes and one set of material maps. See [the camera and adaptation notes](COSTUME.md). The game uses original cloth geometry, marks, fitted gloves and motion.
+
 **[FICTIONAL] Roof snow and ice.** [Nine photographs and two moving studies](../reference/frost/SOURCES.txt) show the underside of a snow lip, separate caps above fixtures, clumps of ice and the wind picking up powder. [Seven more photographs and two films](../reference/drift/SOURCES.txt) cover ploughed piles, exposed slate, scattered fragments and the fine cloud above a moving mass. [Roofs in winter](WINTER.md) gives frame times, observation notes and the connection to falling roofs.
 
 **[FICTIONAL] Sparks, flakes and sound.** [Seven photographs, two video clips and one CC0 recording](../reference/cinders/SOURCES.txt) cover curved streaks, groups bending with a gust, pale folded edges, fallen ash and the rhythm of a fire. [Wind through the fire](CINDERS.md) includes observation times and the process for the recorded sounds.
@@ -61,7 +63,7 @@ Compare the same framing before and after an art change. Start at the command he
 | Family or order | Stills and motion | What to inspect |
 | --- | --- | --- |
 | Section | [Walking pair](../reference/people/150702-A-NJ230-999.jpg), [profile](../reference/people/130812-A-ZR192-157.jpg), [walking clip](../reference/aftermath/498994.mp4) | Foot contact, head turn, cloth tension, load and gait offsets |
-| Support | [Back and straps](../reference/people/130812-A-ZR192-086.jpg), [load](../reference/people/091215-F-2405V-399.jpg) | Arm spacing and clearance, overlap of pack and helmet, carried case and anonymous prop silhouettes |
+| Support | [Back and straps](../reference/people/130812-A-ZR192-086.jpg), [load](../reference/people/091215-F-2405V-399.jpg) | Arm spacing and clearance, overlap of pack and helmet, carried case and the line of the strap over clothing |
 | Scouts | [Map](../reference/aftermath/8402515.jpg), [hands](../reference/aftermath/8637787.jpg) | The lead carries a folder. Look for contact at both corners across a stride |
 | Engineers | [Crew](../reference/aftermath/509147.jpg), [timber clip](../reference/aftermath/757652.mp4) | Tool case clearance, hand and shoulder height, lifted load and stop |
 | Medics | [Field team](../reference/aftermath/6337311.jpg), [tent interior](../reference/aftermath/9985214.jpg) | Carried bag, arm asymmetry, relative size and the warm accent in the card |

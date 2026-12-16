@@ -19,7 +19,7 @@ copy /y "runtime\third-party.txt" "player\Godot-licenses.txt" >nul || exit /b 1
 copy /y "ui\*OFL.txt" "player\" >nul || exit /b 1
 if not exist "player\credits" mkdir "player\credits"
 copy /y "reference\*.txt" "player\credits\" >nul || exit /b 1
-for %%D in (atmos cinders column drift drones flight frost growth hamlet people plumes sky terrain tyres yards) do (
+for %%D in (atmos cinders column costume drift drones flight frost growth hamlet people plumes sky terrain tyres yards) do (
     copy /y "reference\%%D\SOURCES.txt" "player\credits\%%D.txt" >nul || exit /b 1
 )
 copy /y "reference\people\original\CC-BY-4.0.txt" "player\credits\" >nul || exit /b 1

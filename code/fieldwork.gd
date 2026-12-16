@@ -7,6 +7,43 @@ static var finish: ShaderMaterial
 const HANDOFF=[.78,.675]
 static var seats: Array[Vector3]=[Vector3.ZERO,Vector3.ZERO]
 
+static var costume:ShaderMaterial
+
+static func _paint(name:String,side=1024):
+	var raw=FileAccess.get_file_as_bytes("res://assets/fieldwork/carry_"+name+".bin")
+	var image=Image.create_from_data(side,side,false,Image.FORMAT_RGBA8,
+		raw.decompress(side*side*4,FileAccess.COMPRESSION_DEFLATE))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+static func _fitted(result:ArrayMesh,data:Array,file:FileAccess):
+	var signature=file.get_buffer(4).get_string_from_ascii()
+	assert(signature=="LOD1")
+	var length=file.get_32()
+	var far=file.get_buffer(length*4).to_int32_array()
+	var lod={.0028:far}
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],lod)
+	result.set_meta("distant_indices",length)
+	var vertices=data[Mesh.ARRAY_VERTEX]
+	var uv=data[Mesh.ARRAY_TEX_UV]
+	var coord=data[Mesh.ARRAY_TEX_UV2]
+	for i in vertices.size():
+		if uv[i].x!=6.: continue
+		if coord[i].x==.0 or coord[i].x==1.:
+			var pin=vertices[i]-Vector3(0.,uv[i].y,coord[i].y)
+			result.set_meta("loop_a" if coord[i].x==.0 else "loop_b",pin)
+	if not costume:
+		costume=ShaderMaterial.new()
+		costume.shader=preload("res://code/people/costume.gdshader")
+		costume.set_shader_parameter("enamel",preload("res://assets/units/column/enamel.png"))
+		costume.set_shader_parameter("weave",preload("res://assets/units/column/canvas.png"))
+		costume.set_shader_parameter("thread",Fibres.pattern("twill"))
+		costume.set_shader_parameter("grain",Fibres.linear_field("res://assets/fieldwork/sawn.bin",1024,512))
+		costume.set_shader_parameter("dye",_paint("dye"))
+		costume.set_shader_parameter("marks",_paint("marks",2048))
+		costume.set_shader_parameter("finish",_paint("finish"))
+	result.surface_set_material(0,costume)
+
 static func _bundle(index:int) -> ArrayMesh:
 	var data=mesh("parapet").surface_get_arrays(0)
 	var times:PackedVector2Array=data[Mesh.ARRAY_TEX_UV2]
@@ -61,6 +98,10 @@ static func mesh(name:String) -> ArrayMesh:
 	data[Mesh.ARRAY_COLOR] = file.get_buffer(count*16).to_color_array()
 	data[Mesh.ARRAY_INDEX] = file.get_buffer(indices*4).to_int32_array()
 	var result = ArrayMesh.new()
+	if name.begins_with("carry"):
+		_fitted(result,data,file)
+		cache[name]=result
+		return result
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
 	if not finish:
 		finish = ShaderMaterial.new()

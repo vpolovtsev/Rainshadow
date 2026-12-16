@@ -49,6 +49,8 @@ REPLAYS = {
     'sandbox-720': ('--sandbox', '1280x720', 30),
     'sandbox-2160': ('--sandbox', '3840x2160', 30),
     'parked': ('--parked', '1920x1080', 30),
+    'costume': ('--stride --costume', '1280x720', 30),
+    'costume-film': ('--stride --costume --motion', '1920x1080', 30),
     'stride': ('--stride', '1280x720', 30),
     'packs': ('--stride --packs', '1280x720', 30),
     'packs-film': ('--stride --packs --motion', '1920x1080', 30),

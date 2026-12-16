@@ -1690,6 +1690,9 @@ func _earth_study(s):
 # [FICTIONAL] Exercise the actual pace and orbit controls. These images show
 # the same formation that the player can inspect from deployment.
 func _stride():
+	if "--costume" in args:
+		await preload("res://code/inspection/costume.gd").new().run(self)
+		return
 	if "--fittings" in args:
 		await preload("res://code/inspection/wardrobe.gd").new().run(self)
 		return
@@ -1962,6 +1965,10 @@ func _clip(tag:String,n:int):
 	DirAccess.make_dir_recursive_absolute(dir)
 	var t = game.studies.stream if game.studies else game.sim.time
 	for i in n:
+		if "--costume" in args and tag.begins_with("look"):
+			var idx=int(tag.right(1))
+			var span=[.682,-.666,.598,-.674][idx]
+			game.studies.theta=[.365,1.076,.46,1.07][idx]+span*smoothstep(.0,1.,float(i)/(n-1))
 		if tag=="roots" and "--bankfall" in args:
 			# A small player-equivalent orbit, independent of capture time.
 			game.studies.theta=.513*smoothstep(0.,1.,float(i)/(n-1))

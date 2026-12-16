@@ -66,6 +66,15 @@ func fit(actor,design:int,faction:int):
 	elif design==11 and style<2: kit = "toolbox"
 	else: kit = "carry%d"%faction
 	model = Props.attach(chest,kit)
+	if kit.begins_with("carry"):
+		model.set_instance_shader_parameter(&"loop_a",model.mesh.get_meta(&"loop_a"))
+		model.set_instance_shader_parameter(&"loop_b",model.mesh.get_meta(&"loop_b"))
+		model.extra_cull_margin=.39
+		actor.body.mesh=load("res://assets/fieldwork/sleeves%d.res"%faction)
+		var delta=actor.body.mesh.get_meta("tailoring")
+		cuffs=[CUFF[0]+delta[0],CUFF[1]+delta[1]]
+		var dyes=[Vector3.ONE,Vector3(1.18,1.11,.891),Vector3(.824,.897,.934),Vector3(1.033,.964,.883),Vector3(.896,.915,.84)]
+		model.set_instance_shader_parameter(&"cloth_tint",dyes[style])
 	for bone in [6,9]:
 		var pivot = rig.get_bone_rest(actor.bones[bone]).origin
 		var a = rig.get_bone_rest(actor.bones[bone+1]).origin
@@ -168,16 +177,19 @@ func _read(actor,clock,rise,walk,pitch):
 # rigid. Register the two palm frames in prop space, then let the shoulders
 # absorb the movement. All four art variants share the contact patches.
 const CUFF=[Vector3(-.237,-.059,.0542),Vector3(.1768,-.0976,.0542)]
+var cuffs=CUFF
 const ROLL=[Vector3(1.5745,.5442,1.9779),Vector3(.8285,1.39,-.626)]
 var contact_orientations=[]
 var cloth_delta=Vector4.ZERO
+var wears_tape=false
+const SHIRT_AXES=[&"shirt_x",&"shirt_y",&"shirt_z"]
 
 func _pose_load(actor,carry:Transform3D,lag:Vector3,close:bool):
 	# Keep both wrists inside the reach of their own arm. A short return
 	# toward the torso avoids the fully straight elbow on a sharp turn.
 	for i in 2:
 		var arm=sockets[i]
-		var ray=carry*CUFF[i]-arm[0]
+		var ray=carry*cuffs[i]-arm[0]
 		var length=ray.length()
 		var spare=arm[3]+arm[4]-length
 		if spare<.027:
@@ -189,16 +201,21 @@ func _pose_load(actor,carry:Transform3D,lag:Vector3,close:bool):
 			contact_orientations.append(Quaternion(vector.normalized(),vector.length()))
 	var pose=carry.basis.get_rotation_quaternion()
 	for i in 2:
-		var q=_reach(actor,i,carry*CUFF[i],.62+.15*actor.gait+.07*sin(actor.offset_time+i),.0)
+		var q=_reach(actor,i,carry*cuffs[i],.62+.15*actor.gait+.07*sin(actor.offset_time+i),.0)
 		actor.rig.set_bone_pose_rotation(actor.bones[8+3*i],q.inverse()*pose*contact_orientations[i])
-	# Pull the woven arch toward the same shoulder even when the hands dip.
-	# The two sewn ends inherit the prop's full transform, independently.
-	if close:
-		var pin=Vector3(.11,.268,-.113)
-		var offset=carry.affine_inverse()*pin-Vector3(.045,.204,.176)
-		offset=offset.limit_length(.24)
-		cloth_delta=Vector4(offset.x,offset.y,offset.z,clampf(-lag.x*.6+lag.y*.42,-.029,.029))
+	# Sweep the centre over the shoulder and in front of the pouches.
+	# The same transform works for both drawing levels and every frame.
+	if close or not wears_tape:
+		var shirt=carry.inverse()
+		var p=shirt.origin
+		for i in 3:
+			var axis=shirt.basis[i]
+			model.set_instance_shader_parameter(SHIRT_AXES[i],
+				Vector4(axis.x,axis.y,axis.z,p[i]))
+		var d=shirt*Vector3(.094,.256,-.24)-Vector3(.045,.204,.092)
+		cloth_delta=Vector4(d.x,d.y,d.z,clampf(-lag.x*.57+lag.y*.41,-.029,.029))
 		model.set_instance_shader_parameter(&"webbing",cloth_delta)
+		wears_tape=true
 
 func move(actor,clock:float,rest:float,breath:float,lag=Vector3.ZERO,close=true):
 	var rhythm = actor.cycle*TAU

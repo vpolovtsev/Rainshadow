@@ -251,6 +251,11 @@ def main():
     isolated+=('tips glow rim ridge pass steps chimney cabin peel fall powder fracture '
                'partial fold clear built works-front timber works-back restored').split()
     stereo_reel('winter','fall',536,isolated)
+    dressed=['look%d%s'%(i,k) for k in ('','-step') for i in range(4)]+['look0-group']
+    detailed=['look%d-%s'%(i,k) for i in range(4) for k in ('near','high','low','chest')]+['case']
+    for key in dressed: detailed.extend([key+'-old',key+'-new'])
+    inspect_movie('costume',[],{'carried':304},detailed,(1920,1080))
+    print('PASS nine pairs at 4K, seventeen alternate angles and four moving costume takes')
     samples=atlas_dir/'sampling'
     metrics=json.loads((samples/'survey.js').read_text(encoding='utf8').split('const metrics = ')[1],object_pairs_hook=unique)
     assert set(metrics)=={a+'-'+b for a in ('edges','temporal','fidelity') for b in ('roof','field')}
@@ -269,6 +274,32 @@ def main():
     # [FICTIONAL] The same vertex stream drives the close, medium and
     # distant draws. Verify lengths and index bounds on a clean checkout.
     from array import array
+    # [FICTIONAL] Shared glove meshes, artwork metadata and both draw ranges.
+    clothing=ROOT/'assets/fieldwork'
+    sources=ROOT/'reference/costume'
+    credits=(sources/'SOURCES.txt').read_text(encoding='utf8')
+    assert 'Tabasco' in credits and 'loafbrr_1' in credits and credits.count('CC0')>=2
+    assert 'column costume' in (ROOT/'Build.cmd').read_text(encoding='utf8')
+    for key in ['forms.zip','paint.zip']:
+        checksum=re.search(r'^'+re.escape(key)+r'\nSHA-256 ([a-f0-9]{64})$',credits,re.M)[1]
+        if not source_only:
+            assert hashlib.sha256((sources/key).read_bytes()).hexdigest()==checksum,key
+    for name,size in [('dye',1024),('finish',1024),('marks',2048)]:
+        assert len(zlib.decompress((clothing/('carry_'+name+'.bin')).read_bytes()))==size*size*4
+    for i in range(4):
+        raw=(clothing/('carry%d.bin'%i)).read_bytes()
+        count,near=struct.unpack_from('<II',raw)
+        assert 1000<count<65536 and min(near,count)>0
+        pos=8+count*56
+        sig,far=struct.unpack_from('<4sI',raw,pos+4*near)
+        assert sig==b'LOD1' and near>far>0 and near%3==far%3==0
+        assert len(raw)==pos+8+(near+far)*4
+        for start,length in ((pos,near),(pos+near*4+8,far)):
+            idx=struct.unpack_from('<%dI'%length,raw,start)
+            assert max(idx)<count
+        with (clothing/('sleeves%d.res'%i)).open('rb') as f:
+            assert f.read(4) in (b'RSCC',b'RSRC')
+    print('PASS four shared costumes, two draws each, three paint sheets and CC0 records')
     snow_dir=ROOT/'assets/structures/winter'
     profiles=set('adobe birch byre chapel estate flats lime lodge pine plaza sand shop station0 station1 station2 station3 stone timber tin town works'.split())
     assert {p.stem for p in snow_dir.glob('*.bin')}==profiles

@@ -7,6 +7,10 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### Kit in motion
+
+[FICTIONAL] In **F4**, pick a group on foot and use **H** to move in on a person's equipment. **R** moves through the group without changing the lens. Four [costume studies](COSTUME.md) use CC0 exterior models with fitted gloves, a woven strap over the shoulder and different paint and wear. **C** shows the face and **G** follows the pack. The case and map have their own poses.
+
 ### Snow over the eaves
 
 [FICTIONAL] [Roofs in winter](WINTER.md) adds a visible layer over the actual roof panels and their raised fixtures. Follow the edge from below in Tundra. In **F8**, damage one end of a house and step through the fall. The ice first travels with the panels. Clumps come loose, turn and skip onto the growing pile. The standing end retains its own cap. The wind carries the finer powder. Holding an edit keeps the contact sound until the clock advances. Weather changes the surface and the profile. Occupation, cover and income keep their existing rules.
@@ -35,7 +39,7 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [FICTIONAL] In the **F4** portrait and pack views, right-drag to pan and right-click to centre. **R** keeps the crop while switching people. The [fitted headgear](HEADWEAR.md) uses woven bindings, shaped cushions, a flexible microphone and a separate hairline around the neck. Compare the [nine 4K pairs](atlas/fittings.html) or [watch the changes in pace](atlas/fittings/fit.mp4).
 
-[FICTIONAL] **F4 → Units → Portrait** brings the camera in toward eye level. Drag to one side while a person blinks to see the lashes turn with the lid. The [portraits](PORTRAITS.md) use moving lids, a curved eye surface, individual iris and hair patterns and a fine skin texture. [Compare nine poses](atlas/faces.html) or [watch the movement](atlas/faces/gaze.mp4).
+[FICTIONAL] **F4 → Units → Face** brings the camera in toward eye level. Drag to one side while a person blinks to see the lashes turn with the lid. The [portraits](PORTRAITS.md) use moving lids, a curved eye surface, individual iris and hair patterns and a fine skin texture. [Compare nine poses](atlas/faces.html) or [watch the movement](atlas/faces/gaze.mp4).
 
 [FICTIONAL] **F4 → Units → Pack** follows the load as a person walks, runs or stops. Use **G** for the rear view, **C** for a portrait, **R** for the next person and **M** to change pace. The [three pack sizes](PACKS.md) use the regular field actors. The loose ends settle independently. All twenty training cards for groups on foot now show the current gear. [Watch the movement](atlas/packs/load.mp4) or [compare the frames](atlas/packs.html).
 

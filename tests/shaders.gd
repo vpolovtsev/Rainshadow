@@ -50,6 +50,7 @@ const NEEDED={
 	"code/hamlet/masonry.gdshader":["viewed_frame","window_marks","window_row","fractures","entry","hinge","pigments","distress","built","demolish","fall_time","powder"],
 	"code/people/cloth.gdshader":["page_focus","water_marks","twill","gloves","canvas","strap_swing","boom_follow","hairline","tissue_field","follicles","irides"],
 	"art/emulsion.gdshader":["iris","gain","restore_detail"],
+	"code/people/costume.gdshader":["webbing","loop_a","loop_b","shirt_x","shirt_y","shirt_z","cloth_tint","marks","dye","finish","enamel","weave","thread","grain"],
 	"code/fieldwork.gdshader":["work","seating","pigment","weave","thread","sawn","enamel","timber","rings","handoff","cloth_pivot","webbing"]
 }
 

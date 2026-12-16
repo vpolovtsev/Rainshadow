@@ -29,7 +29,7 @@ func face_buttons(s):
 	var glass=not (s.site_mode or s.earth_mode) and Book.CHASSIS[s.role]==9
 	var wall=s.site_mode and s.site_index<4
 	var workers=s.site_mode and s.site_index in [1,2,3,4]
-	verify(s.portrait_key.visible==active and s.pack_key.visible==active and s.member_key.visible==active and s.stride_key.visible==active and s.help.visible==(not (active or glass or wall or workers)),"portrait control visibility")
+	verify(s.portrait_key.visible==active and s.pack_key.visible==active and s.gear_key.visible==active and s.member_key.visible==active and s.stride_key.visible==active and s.help.visible==(not (active or glass or wall or workers)),"portrait control visibility")
 	verify(s.steps[8].visible==wall and s.next_wall.visible==(wall and s.phase==8) and s.wall_help.visible==(wall and not workers and s.phase!=8),"finish control visibility")
 	var earlier=s.steps[8]
 	for key in [s.steps[9],s.steps[10]]:
@@ -63,9 +63,9 @@ func face_buttons(s):
 	if not active: return
 	var box=Rect2(Vector2.ZERO,s.panel.size)
 	var last
-	var choices=[["Portrait","Group"],["Pack","Group"],["Next","Next 5/5"],["Pace Auto","Pace Walk","Pace Run","Pace Rest"]]
+	var choices=[["Face","Group"],["Pack","Group"],["Kit","Group"],["Next","5/5"],["Auto","Walk","Run","Rest"]]
 	var index=0
-	for k in [s.portrait_key,s.pack_key,s.member_key,s.stride_key]:
+	for k in [s.portrait_key,s.pack_key,s.gear_key,s.member_key,s.stride_key]:
 		if last: verify(last.get_rect().end.x<=k.position.x,"Adjacent group controls are clear")
 		last=k
 		verify(box.encloses(k.get_rect()),"portrait control in panel")

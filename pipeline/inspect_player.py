@@ -54,6 +54,10 @@ SCENES = {
     'parked': (1920, 1080, 30, '--parked'),
     'parked-film': (1920, 1080, 30, '--parked --motion'),
     'parked-2160': (3840, 2160, 30, '--parked'),
+    'costume': (1280, 720, 30, '--stride --costume --short'),
+    'costume-1080': (1920, 1080, 30, '--stride --costume'),
+    'costume-2160': (3840, 2160, 30, '--stride --costume'),
+    'costume-film': (1920, 1080, 30, '--stride --costume --motion'),
     'stride': (1920, 1080, 30, '--stride'),
     'packs': (1280, 720, 30, '--stride --packs'),
     'packs-2160': (3840, 2160, 30, '--stride --packs'),
@@ -203,7 +207,7 @@ def replay(scene, name, source=False, reserve_mb=0, timeout=None):
         if '--record-mix' in switches:
             command += ['--write-movie', str(dest / 'mix.avi')]
         command += ['--', '--inspect-field', '--set=' + name, *switches.split()]
-        deadline = time.monotonic() + (360 if '--sampling' in switches or '--winter' in switches or '--plumes' in switches or '--tyres' in switches or '--yards' in switches or '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
+        deadline = time.monotonic() + (360 if '--costume' in switches or '--sampling' in switches or '--winter' in switches or '--plumes' in switches or '--tyres' in switches or '--yards' in switches or '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
         if timeout is not None:
             deadline = time.monotonic() + timeout
         start = lowest = api.GlobalMemoryStatusEx()['AvailPageFile']
