@@ -2,6 +2,10 @@
 
 **[FICTIONAL]** The fire, drifting particles, contact with the soil, light and sound in this study are authored effects. Their timing and intensity are game settings. The references below describe appearance and motion.
 
+[Watch the street with sound](atlas/cinders/air.mp4) · [Open the 4K comparisons](atlas/cinders.html) · [Compare the earlier smoke](atlas/plumes.html)
+
+**Try view 7, Wind.** Select **See detail**. Look just above the cable at the edge of the hill. Hold **B** to hide the ash. The streak beside the turning fragment remains bright. In view 8, use the same control to find a thin pale flake against the paving. In view 9 the ground has changed underneath it.
+
 ## Try it in the game
 
 At deployment choose **City**, **Clear** and **F8**. Place a truck beside a crossing, press **F** and choose **Ruin**. Shift-click it to hold on the change. **C** takes the camera to the last edit. Press **K** to run the clock and listen close to the bed. Wheel out above the block. The higher crackle drops away before the low note. Press **K** again, orbit a drifting flake and use **period** to advance one frame at a time. The next two presses of **C** show the full column and restore the earlier camera.
@@ -51,3 +55,21 @@ python -B pipeline/atmos/cinders_film.py captures/check-cinders-film
 ```
 
 The [film assembler](../pipeline/atmos/cinders_film.py) aligns thirteen visual samples per cut against the engine's interleaved movie, then takes the corresponding stereo samples. A short fade at each cut prevents clicks. All shots run on a 30 Hz fixed clock. Native frame timing is a separate test.
+
+## Player capture
+
+The release 76 film contains 487 frames at 1920 × 1080 and 48 kHz stereo. The full engine movie contained 724 frames. The four cuts start on movie frames 131, 276, 410 and 555, one frame beyond the corresponding engine counter in every case. Of the 52 visual anchors, 51 matched within one frame of the selected offsets. The weakest correlation between an original channel and its decoded AAC counterpart across the four takes was 0.99805. This comparison measures how well the edit preserved the source signal.
+
+[The stills check](../pipeline/atmos/cinders_atlas.py) compares release 75 with release 76 in four identical views. The recorded eye position, light and field times match exactly. Camera cuts from different angles can round the last printed digit of the forward vector differently. The two affected directions differ by about 0.0051 pixels at the centre of a 24° vertical lens. The script rejects a discrepancy over 0.006 pixels.
+
+Five other pairs use one held 4K frame in the new player. The recording first shows the ordinary view, then hides a single draw layer, then restores that layer without advancing field time. A changed pixel needs a channel difference greater than 21 on an 8-bit scale and a return error under 8. The counts below are from the original PNGs before WebP encoding. All counted changes met the return check.
+
+| Scene | Hidden layer | Changed pixels |
+| --- | --- | ---: |
+| Dusk | Sparks | 21,151 |
+| Air | Sparks | 31,591 |
+| Wind | Ash | 1,720 |
+| Paving | Ash | 2,886 |
+| Ground | Ash | 3,618 |
+
+To check another pair of builds, keep their capture folders under `captures` with names ending in `-plumes-2160` and `-cinders-2160`. Use the prefix of each name in `python -B pipeline/atmos/cinders_atlas.py release75 release76 --audit`. The visible folds in the large dark sheet belong to the vehicle model. The ash comparison leaves those pieces in both views.

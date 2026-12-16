@@ -15,6 +15,26 @@ ISOLATED='hot stream crosswind rest cut'.split()
 DETAIL='wake rise drain along bed fold'.split()
 
 
+def check_pose(reference, candidate, name):
+    # The trace prints six fractional digits for the forward vector.
+    # A camera cut from a different starting yaw can round the last one
+    # differently. Require an exact eye and clock, then check the angular
+    # discrepancy at the centre of this 2160-line, 24 degree lens.
+    t0, a = reference
+    t1, b = candidate
+    eye0, d0 = a.split(' forward ')
+    eye1, d1 = b.split(' forward ')
+    u, v = [np.array([float(c) for c in d.strip('()').split(',')]) for d in (d0,d1)]
+    if t0 != t1 or eye0 != eye1 or u.shape != (3,) or v.shape != (3,):
+        raise ValueError(f'Camera or field age moved for {name} {reference} {candidate}')
+    delta = np.linalg.norm(u-v)
+    interval = delta * (1080./np.tan(np.deg2rad(12.)))
+    if not np.isfinite(interval) or interval > .006 or abs(np.linalg.norm(u)-1.) > 2.e-6:
+        raise ValueError(f'Camera direction changed for {name} {d0} {d1}')
+    if interval:
+        print(f'{name} direction rounding at frame centre, {interval:.5f} px')
+
+
 def compare(current, key):
     # Count changed pixels in the actual native frame before WebP encoding.
     # Subtract any settling at the very same pixels after restoring the draw.
@@ -53,9 +73,8 @@ def main():
     now=source(args.build,'cinders')
     first,last=poses(old),poses(now)
     for key in ARCHIVE:
-        if first[key]!=last[key]:
-            raise ValueError(f'Camera or field age moved for {key} {first[key]} {last[key]}')
-    if last['night']!=last['night-again']: raise ValueError('Camera failed to return')
+        check_pose(first[key],last[key],key)
+    check_pose(last['night'],last['night-again'],'return')
     print('Matched the 4K camera, sky and field age for',*ARCHIVE)
     for key in ISOLATED:
         compare(now,key)

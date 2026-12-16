@@ -168,6 +168,10 @@ func _measure(scene):
 	times.resize(190)
 	var send=.0
 	var prior=_pipelines()
+	var trace
+	if "--trace-impact" in rig.args and not rig.logic_only:
+		trace=preload("res://code/inspection/impact_cost.gd").new()
+		trace.bind(rig,prior)
 	var stamp=Time.get_ticks_usec()
 	for f in times.size():
 		if f==32:
@@ -176,7 +180,9 @@ func _measure(scene):
 		await rig.draw()
 		var now=Time.get_ticks_usec()
 		times[f]=(now-stamp)*.001
+		if trace: trace.sample(f-32,stamp,now,_pipelines())
 		stamp=now
+	if trace: trace.finish(rig,tag)
 	rig.check(root.wrecked and lab.shots==count+1 and game.sim.tick>tick,tag+" one real-time release")
 	var baseline=times.slice(4,32)
 	var burst=Array(times.slice(32,50))

@@ -49,6 +49,15 @@ Each process starts fresh. This is the same three-subject [wheel replay](../code
 
 In this series the median after the truck impact rose by 1.18–1.30 ms compared with the archive. The first peak in the archived run was unusually high. It is a single interval in a new process and does not establish a sustained gain. This PC was in use and the runs shared it with other applications. Compare the pre-impact figures before drawing conclusions across different sessions.
 
+### Tracing a single edit
+
+`python -B pipeline/inspect_player.py trace-impact --name your-first-trace --timeout 540 --reserve-mb 4608` records the 4K route. Use `trace-impact-720` to repeat it at 1280 × 720. These developer-only replays add a [timer](../code/inspection/impact_cost.gd) around the usual three camera moves. The normal game and `native-tyres` leave the trace disabled.
+
+- `HIT` reports the raw interval between two renderer callbacks. Zero is the frame the test sent the edit. The field can consume it on a later update.
+- Each `COST` row gives a relative frame number, total milliseconds and three consecutive intervals. The intervals run from the previous completed draw to the start of scene processing, from there to the draw signal and from the draw signal to the callback. The first interval includes input. The middle interval includes scene work and waits on other threads.
+- The next columns are the rendering setup, viewport CPU and GPU times from [RenderingServer](https://docs.godotengine.org/en/stable/classes/class_renderingserver.html#class-renderingserver-method-viewport-get-measured-render-time-gpu). Hardware timestamps can arrive several frames late. Inspect the surrounding window. These values overlap the earlier intervals, so adding them would double-count work.
+- The final three counters track new surface, draw and specialization pipelines. A nonzero count shows creation activity. It does not establish that the renderer blocked that frame. See [Godot’s pipeline compilation notes](https://docs.godotengine.org/en/stable/tutorials/performance/pipeline_compilations.html).
+
 ### Working memory
 
 The [inspection runner](../pipeline/inspect_player.py) records the hidden child process’s peak commit and samples available system commit in `memory.txt`. Add `--reserve-mb 2304` to stop that replay if the sampled margin falls below 2,304 MiB. The optional check does not change the display or the player's settings. Allocation errors that occur before the game writes its log are now reported using the engine log. Two development runs reached the Windows commit limit. Neither counts as a successful capture. All final comparison images and the film came from complete, separate packaged runs.

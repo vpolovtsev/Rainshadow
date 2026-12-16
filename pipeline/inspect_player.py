@@ -29,6 +29,8 @@ SCENES = {
     'plumes-block-2160': (3840, 2160, 30, '--plumes --short'),
     'plumes-2160': (3840, 2160, 30, '--plumes'),
     'plumes-film': (1920, 1080, 30, '--plumes --motion'),
+    'trace-impact': (3840, 2160, 0, '--tyres --time-tyres --trace-impact'),
+    'trace-impact-720': (1280, 720, 0, '--tyres --time-tyres --trace-impact'),
     'native-tyres': (3840, 2160, 0, '--tyres --time-tyres'),
     'tyres': (1280, 720, 30, '--tyres --short'),
     'tyres-1080': (1920, 1080, 30, '--tyres'),

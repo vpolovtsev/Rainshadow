@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" class="roadside">
+<!-- [FICTIONAL] Original sparks, folded ash, field light and sound. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Wind through the fire</title>
+<link rel="stylesheet" href="comparison.css">
+<link rel="stylesheet" href="reel.css">
+<link rel="stylesheet" href="native.css">
+<header><img src="../../ui/desk/crest.svg" alt=""><div><small>Rainshadow &nbsp; / &nbsp; Field atlas</small><h1>Wind through the fire</h1></div><span class="meta">High &nbsp; · &nbsp; Seed 17091 &nbsp; · &nbsp; 3840 × 2160</span></header>
+<main>
+<section>
+<nav aria-label="View mode"></nav>
+<figure id="frame">
+<div id="images"><img id="screen" alt=""><img id="hybrid" alt=""></div>
+<img id="macro" alt="">
+<div id="divider"></div>
+<em id="old">Earlier</em><em id="new">Current</em>
+</figure>
+<div class="line"><input id="split" type="range" min="0" max="100" value="50" aria-label="Divider position"><output id="readout" for="split"></output></div>
+<div class="help">
+<button id="zoom" aria-pressed="false">See detail</button>
+<div id="map" hidden role="group" tabindex="0" aria-label="Image navigator. Drag or use the arrow keys to move the crop."><img alt="" draggable="false"><span id="bounds"></span></div>
+<p id="hint">Drag the divider to compare. Double-click an area to inspect it at one image pixel per CSS pixel.</p>
+</div>
+<details id="reel">
+<summary>Play with field sound &nbsp; · &nbsp; 16.2 s, stereo</summary>
+<div id="clips"><button data-time="0">Dusk &nbsp; 0:00</button><button data-time="4.133333">Gust &nbsp; 0:04</button><button data-time="7.9">Night &nbsp; 0:07</button><button data-time="12.033333">Landing &nbsp; 0:12</button></div>
+<video id="release" controls preload="metadata" playsinline aria-label="At dusk a vehicle burns in a street. Listen for the short cracks over the deeper rumble as the camera moves." src="cinders/air.mp4"></video>
+</details>
+</section>
+<aside>
+<div id="scenes" aria-label="Cinders and the ground beneath them"></div>
+<small id="place"></small>
+<h2 id="title"></h2>
+<p id="note" aria-live="polite"></p>
+<p class="credit"><strong>In the game</strong> &nbsp; In F8 press C after a hit, then K to run the clock. Follow a flake or listen to the crackle as you pull the camera back.</p>
+<p class="credit"><a id="leftFile" target="_blank" rel="noopener"></a> &nbsp; <a id="rightFile" target="_blank" rel="noopener"></a> &nbsp; <a id="photoFile" target="_blank" rel="noopener" hidden></a></p>
+</aside>
+</main>
+<footer><p>1–9 View &nbsp; · &nbsp; Hold B for the first image &nbsp; · &nbsp; Z Detail</p><a href="plumes.html">Under the smoke</a><a href="tyres.html">Off the rim</a><a href="index.html">Landscapes</a><a href="../CINDERS.md">Sources and field notes</a></footer>
+<script>
+const folder='cinders',files=[0,1],modes=['Split','Earlier','Current','Detail','Detail']
+const views=[
+ ["hot","Dusk","At the bright edge","Follow a short curve just outside the bright centre. The leading point is hot and the tail fades. The first view hides only the streaks.",.405,.539],
+ ["near","Bed","Behind the uprights","Look through the loop of metal that runs up from the rail. Fine material breaks away above the truck and drifts towards the roofs.",.53,.404],
+ ["rim","Rails","Between the boards","The rails hide small flecks as they cross the side of the bed. Look at the narrow gaps and the edges of the uprights.",.53,.322],
+ ["blue","Street","Light on the crossing","Firelight spills out under the rear of the truck. The darker parts of the street make the bright flecks easier to pick out.",.485,.389],
+ ["stream","Air","Beyond the flame","Trace the narrow, cooling streaks as they bend towards the rising smoke. The first view hides only the bright sparks.",.612,.814],
+ ["night","Night","Against the dark street","The camera, wreck and field clock match the earlier release. Look above the cab and along the dark edge of the column.",.532,.337],
+ ["crosswind","Wind","A turn in the air","Above the cable, a dark flake turns against the pale hillside beside a bright streak. Hide the ash and the streak remains.",.681,.096],
+ ["rest","Paving","After the last smoke","A pale triangle rests on the grey paving behind the dark sheet. Use See detail and hold B to hide the ash.",.282,.491],
+ ["cut","Ground","Over a new slope","A second edit has changed the ground beneath the ash. Look for the pale fold against the dark soil near the centre. The first view hides only the ash.",.511,.50]
+]
+const isolated=new Set(['hot','stream','crosswind','rest','cut'])
+const pairs=views.map(([k])=>isolated.has(k)?[k+'-without',k+'-new',k==='hot'||k==='stream'?'No sparks':'No ash','Player']:[k+'-old',k+'-new','Earlier','Current'])
+const angles={
+ 0:[["wake","Wake","In the afternoon","The camera faces the top of the fire in a brighter sky. Look on the outside of the turn as the wind lifts a group.",.52,.45],
+    ["rise","Later","Across the current","A later moment in daylight from the same angle. The metal uprights stand out against the rolling light.",.48,.431]],
+ 3:[["bed","Cool","After the glow","The glow and the crackle have gone. The body of the wreck remains on the road.",.58,.57]],
+ 6:[["along","Side","Across the paving","A low angle looks across the fall. Notice the change in brightness as the pieces turn.",.49,.55],
+    ["drain","Low","Under the column","Move down to road level at dusk to see the first pieces that have reached the ground.",.56,.547]],
+ 7:[["fold","Above","Before the second edit","Look down on the undisturbed surface. The next comparison stays with this camera as the ground changes.",.53,.56]]
+}
+const section=i=>['Twilight · Streaks','Day · Release comparison','Bed · Release comparison','Dusk · Release comparison','Night · Streaks','Night · Release comparison','Day · Falling ash','Day · Settled ash','Day · Ground edit'][i]
+const dividers=[38,52,53,44,58,52,63,26,47]
+</script>
+<script src="pairs.js"></script>
+<script src="comparison.js"></script>
+<script src="native.js"></script>
+<script src="reel.js"></script>
+</html>

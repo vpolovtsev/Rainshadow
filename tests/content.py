@@ -233,6 +233,14 @@ def main():
     assert 'CC0' in (ROOT/'reference/cinders/SOURCES.txt').read_text(encoding='utf8')
     inspect_movie('plumes',[],{'lift':547},details,(1920,1080))
     print('PASS nine paired smoke views, 24 separate views and the five-part film')
+    cinder_details=[key+'-'+side for key in ('near','rim','blue','night') for side in ('old','new')]
+    cinder_details+=[key+'-'+side for key in ('hot','stream','crosswind','rest','cut') for side in ('without','new')]
+    cinder_details+='wake rise drain along bed fold'.split()
+    inspect_movie('cinders',[],{'air':487},cinder_details,(1920,1080))
+    with (atlas_dir/'cinders/air.mp4').open('rb') as f:
+        movie=f.read(65536)
+        assert b'mp4a' in movie and b'soun' in movie
+    print('PASS four matching views, five isolated layers, six details and the stereo replay')
     import wave
     import struct
     sound=set()
