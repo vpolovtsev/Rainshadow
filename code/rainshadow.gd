@@ -658,6 +658,8 @@ func _process(raw_delta:float):
 	var moving = playing or mode=="brief"
 	var lab=sim.sandbox if playing else null
 	var held=lab!=null and lab.frozen
+	# Lock before queued edits, and seek before advancing the field clock.
+	if lab: atmos.mix.pause_world(held)
 	var delta=dt if moving else 0.
 	if held:
 		delta=_held_frame(lab)

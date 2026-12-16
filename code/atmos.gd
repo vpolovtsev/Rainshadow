@@ -40,6 +40,7 @@ func settings(gfx: Dictionary):
 func present(state, roots):
 	entities_by_id = roots
 	mix.sim = state
+	mix.held_impacts.clear()
 	mix.stop_glass()
 	mix.stop_work()
 	mix.burning.stop()

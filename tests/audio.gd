@@ -37,6 +37,44 @@ func wet_steps(sound):
 	print("PASS " if ok else "FAIL ","dry, paved, snow, wet, edge and deep steps on the same voices")
 	return ok
 
+func held_edit(sound):
+	var where=Vector3(.15,1.,-2.)
+	var edit={type="blast",radius=5.}
+	var target={building=false,kind=2}
+	sound.pause_world(true)
+	sound.event(edit,where,null)
+	var ok=sound.held_impacts.is_empty()
+	sound.sim.sandbox={frozen=true}
+	for i in 50: sound.event(edit,where+Vector3.LEFT*i,null)
+	sound.event(edit,where,null)
+	sound.event({type="hit"},-where,target)
+	ok=ok and sound.held_impacts.size()==2 and sound.held_impacts.blast.point==where
+	for voice in sound.strikes: ok=ok and not voice.playing
+	sound.sim.time+=.167
+	sound.pause_world(false)
+	var a=sound.strikes[0]
+	var b=sound.strikes[1]
+	ok=ok and a.stream==sound.clips.settle and a.global_position==where and a.playing
+	ok=ok and b.stream==sound.clips.metal and b.global_position==-where and b.playing
+	ok=ok and sound.held_impacts.is_empty() and not sound.strikes[2].playing
+	for i in 3: await physics_frame
+	ok=ok and a.get_playback_position()>.10
+	for voice in sound.strikes: voice.stop()
+	sound.pause_world(true)
+	sound.event(edit,where,null)
+	sound.sim.time+=8.
+	sound.pause_world(false)
+	ok=ok and not a.playing and sound.held_impacts.is_empty()
+	sound.pause_world(true)
+	sound.event(edit,where,null)
+	sound.settings({volume=.0,bank=0})
+	sound.settings({volume=1.,bank=0})
+	sound.pause_world(false)
+	ok=ok and not a.playing and sound.held_impacts.is_empty()
+	sound.sim.sandbox=null
+	print("PASS " if ok else "FAIL ","held edit silence, latest pair, cursor, expiry and mute")
+	return ok
+
 func workshop(sound):
 	var voices=sound.benches
 	var point=Vector3(2.,1.04,-1.)
@@ -193,6 +231,7 @@ func exercise():
 		if not panes(sound): failures+=1
 		if not workshop(sound): failures+=1
 		if not await fires(sound): failures+=1
+		if not await held_edit(sound): failures+=1
 		for i in 6:
 			sound._place(sound.engines[i].motor,sound.clips.diesel,Vector3(1.,2.,3.),5.,-2.,1.,true)
 			sound._place(sound.engines[i].ground,sound.clips.tracks,Vector3(1.,2.,3.),5.,-2.,1.,true)

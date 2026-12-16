@@ -10,6 +10,8 @@ Choose a landscape, seed, sky and time of day at deployment. Choose **Sandbox** 
 2. Press **V** for selection and right-click to move a formation. **Space** follows it. The wheel changes distance, **Q / E** rotate and **Page Up / Down** change the angle.
 3. Use **F** for Fire and choose Light, Heavy or Ruin. Click the subject. Use **Shift-click** to freeze on the initial contact. A selection adds a short streak. You can test a surface with nothing selected.
 4. Use **period** or **+1 frame** to move forward one simulation tick. Move the camera around the result. Try **Ctrl+Shift-click** underneath the subject to cut the ground. The counter restarts at zero for the new impact.
+
+   [FICTIONAL] A held edit is silent. Press **K** immediately to hear the contact and collapse. If you step first, you will hear only the part that is still playing at that frame. A long hold with no steps preserves the onset. Repeated edits keep only the latest sound in each of those two layers. Muting clears both.
 5. **K** plays or freezes. **J / L** step through playback rates from 0.25× to 4× and start playback. Click a rate to play at that speed. **P** opens the pause menu where you can reset the field or leave it.
 
 ## Return to the last edit

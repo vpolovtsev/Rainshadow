@@ -32,6 +32,7 @@ var next_roll = 0.0
 var last = {}
 var paused = false
 var pending_pause=[]
+var held_impacts={}
 var muted = false
 var short_list = []
 var ranking = []
@@ -86,6 +87,7 @@ func setup(game, field, weather):
 func _exit_tree():
 	set_physics_process(false)
 	pending_pause.clear()
+	held_impacts.clear()
 	burning.stop()
 	for player in world: player.stop()
 	for player in desk: player.stop()
@@ -97,6 +99,7 @@ func _index(channel):
 
 func settings(gfx):
 	muted = gfx.volume <= 0.
+	if muted: held_impacts.clear()
 	var radio = gfx.bank == 1
 	AudioServer.set_bus_mute(_index("Mix"), muted)
 	AudioServer.set_bus_volume_db(_index("Mix"), linear_to_db(maxf(.0001, gfx.volume)))
@@ -150,6 +153,7 @@ func pause_world(frozen):
 	for sound in world:
 		if frozen: _hold(sound)
 		else: sound.stream_paused=false
+	if not frozen and not held_impacts.is_empty(): _resume_impacts()
 
 func _volume(player, db):
 	# Inverse distance is capped at the authored near-field level, even if
@@ -157,14 +161,14 @@ func _volume(player, db):
 	player.volume_db = db
 	player.max_db = db
 
-func _place(player, stream, p, size, db, pitch, loop=false):
+func _place(player, stream, p, size, db, pitch, loop=false, cursor=0.):
 	player.stream = stream
 	player.global_position = p
 	player.pitch_scale = pitch
 	player.unit_size = size
 	player.max_distance = size * 14.0
 	_volume(player, db)
-	player.play(rng.randf() * stream.get_length() if loop else 0.0)
+	player.play(rng.randf() * stream.get_length() if loop else cursor)
 	if paused: _hold(player)
 
 func _available(pool):
@@ -186,6 +190,31 @@ func _desk(key, gap, db, group=""):
 	sound.volume_db = db
 	sound.pitch_scale = rng.randf_range(.95, 1.05) if key == "ui" else 1.0
 	sound.play()
+
+# [FICTIONAL] A held Sandbox edit is silent until the world moves.
+# Retain just the most recent contact and collapse. Single stepping
+# consumes the sound's duration on the field clock, even in silence.
+func _impact(group, interval, key, point, size, level):
+	if paused:
+		var lab=sim.get("sandbox")
+		if lab and lab.frozen and not muted:
+			held_impacts[group]={at=sim.time, key=key, point=point, size=size,
+				level=level, interval=interval, pitch=rng.randf_range(.9,1.09)}
+		return
+	if _permit(group,interval): _positional(key,point,size,level)
+
+func _resume_impacts():
+	if not muted:
+		for group in held_impacts:
+			var cue=held_impacts[group]
+			var cursor=(sim.time-cue.at)*cue.pitch
+			var stream=clips[cue.key]
+			if cursor<.0 or cursor>=stream.get_length(): continue
+			var source=_available(strikes)
+			if source==null: break
+			last[group]=Time.get_ticks_msec()+cue.interval
+			_place(source,stream,cue.point,cue.size,cue.level,cue.pitch,false,cursor)
+	held_impacts.clear()
 
 func _positional(key, p, size, db):
 	if paused: return
@@ -305,12 +334,10 @@ func event(ev, p, entity):
 					ended = true
 				else: _desk("lost", 2800, -8.)
 		"hit":
-			if _permit("hit", 69):
-				var key = "metal" if entity != null and not entity.building and entity.kind > 1 else ("stone" if terrain.road(ev.pos) > .48 else "contact")
-				_positional(key, p, 24., -5.)
+			var key = "metal" if entity != null and not entity.building and entity.kind > 1 else ("stone" if terrain.road(ev.pos) > .48 else "contact")
+			_impact("hit",69,key,p,24.,-5.)
 		"blast":
-			if _permit("blast", 108):
-				_positional("settle" if ev.get("radius", 4.) > 4.5 else "break", p, 57., -3.)
+			_impact("blast",108,"settle" if ev.get("radius",4.)>4.5 else "break",p,57.,-3.)
 
 func _level(sound, db, follow):
 	sound.volume_db = lerpf(sound.volume_db, db, follow)
