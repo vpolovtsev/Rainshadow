@@ -1,0 +1,82 @@
+RAINSHADOW / Embers, airborne ash and fire ambience
+Only the CC0 fire recording enters the game mix. All images and films are for offline observation. The authors, releases and source file pages are listed below. The game uses original art and animation.
+
+spark.jpg
+Sparks_of_fire.jpg
+Willi Wallroth
+Public domain / author release on file page
+https://commons.wikimedia.org/wiki/File:Sparks_of_fire.jpg
+https://upload.wikimedia.org/wikipedia/commons/4/4b/Sparks_of_fire.jpg
+SHA-256 fdc59871e10d8acee40d6d7f048f872336d8636f6b3a6c44b33077d68e08d211
+
+logs.jpg
+Bonfire_Embers.jpg
+Simpsons fan 66
+CC BY-SA 3.0 / https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Bonfire_Embers.jpg
+https://upload.wikimedia.org/wikipedia/commons/2/29/Bonfire_Embers.jpg
+SHA-256 937ecd66e2aefe76206e90581b23fd0c6716bd6b0837f56bd705fa11176389f5
+
+fall.jpg
+Fire_sparks.jpg
+Drew de F Fawkes
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Fire_sparks.jpg
+https://upload.wikimedia.org/wikipedia/commons/0/01/Fire_sparks.jpg
+SHA-256 82316cf8d070546b781594b6139755fec837cb31ec74559b3dcaefeefd645476
+
+burn.jpg
+Campfire_at_night.jpg
+Lazarus000
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Campfire_at_night.jpg
+https://upload.wikimedia.org/wikipedia/commons/5/50/Campfire_at_night.jpg
+SHA-256 ad5f705a41d173768271fc70d47ad21b7fc77b8fc23d8285c28e10de9bf6b8fb
+
+wood.webm
+Houtvuur,_slow-motion.webm
+Arie M. den Toom
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Houtvuur%2C_slow-motion.webm
+https://upload.wikimedia.org/wikipedia/commons/transcoded/7/72/Houtvuur%2C_slow-motion.webm/Houtvuur%2C_slow-motion.webm.480p.vp9.webm
+SHA-256 7e857d33835e6da15de71361e4a726480542b9441dfc90f5f6695e52b740548c
+
+outdoor.webm
+Campfire_video_2.webm
+Virginia State Parks
+CC BY 2.0 / https://creativecommons.org/licenses/by/2.0/
+https://commons.wikimedia.org/wiki/File:Campfire_video_2.webm
+https://upload.wikimedia.org/wikipedia/commons/transcoded/0/0a/Campfire_video_2.webm/Campfire_video_2.webm.480p.vp9.webm
+SHA-256 6fa9902882a3ece29681151cf184daa75ea663842876955069a2c78afaa4ba6e
+
+ash.jpg
+Fallen_ash.jpg
+Laurascudder
+CC BY-SA 3.0 / https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Fallen_ash.jpg
+https://upload.wikimedia.org/wikipedia/commons/4/44/Fallen_ash.jpg
+SHA-256 17a89342b2ff7145d76a1d25189e6f74467c39c5b6a17607c8bb3792dab51ff9
+
+paper.jpg
+Paper_ash,_Burnt_paper,_Rostov-on-Don,_Russia.jpg
+Vyacheslav Argenberg
+CC BY 4.0 / https://creativecommons.org/licenses/by/4.0/
+https://commons.wikimedia.org/wiki/File:Paper_ash%2C_Burnt_paper%2C_Rostov-on-Don%2C_Russia.jpg
+https://upload.wikimedia.org/wikipedia/commons/2/26/Paper_ash%2C_Burnt_paper%2C_Rostov-on-Don%2C_Russia.jpg
+SHA-256 a7fd7c3d104c2aed76c8639ef0475a971ec3613b6e3acaa44f4d95f16752a2d9
+
+loft.jpg
+Out_of_Controls.jpg
+DenY Krisbiyantoro
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Out_of_Controls.jpg
+https://upload.wikimedia.org/wikipedia/commons/6/62/Out_of_Controls.jpg
+SHA-256 3b6c20f404c7861a52e060a46e1841498a529f94cb6fe455432d6400b67e1473
+
+fire.wav
+Fire_Crackle.wav
+Dma62
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:Fire_Crackle.wav
+https://upload.wikimedia.org/wikipedia/commons/3/32/Fire_Crackle.wav
+SHA-256 1249cb19c1cf693eccbb5e05671f15c7df5c62cbcf04162696d75183e57b0b37

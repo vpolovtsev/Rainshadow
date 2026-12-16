@@ -9,6 +9,8 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 ### Under the smoke
 
+[FICTIONAL] [Wind through the fire](CINDERS.md) adds sparks that bend into the smoke, folded flakes that land on the local slope and a fire with two audible ranges. **K** holds the release and the sound. The visual and audio clocks follow the same fire. Neither effect changes the outcome of a contact.
+
 [FICTIONAL] In **F8**, **C** frames the last edit. The next press widens the view to include the street and the smoke above a burning vehicle. A third press returns to the previous lens. **K** holds the entire column while **F9** changes its lighting. The lower glow reaches nearby surfaces. An overhead view shows the cloud and its shadow moving in different directions. [Compare nine views](atlas/plumes.html), [watch the moving and held shots](atlas/plumes/lift.mp4) or [read about the volume and references](PLUMES.md).
 
 ### Off the rim

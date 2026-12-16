@@ -1,6 +1,7 @@
 extends Node3D
 # [FICTIONAL] Audio and visual effects use authored game timing and response curves.
 
+const Fire=preload("res://code/atmos/fire.gd")
 const CLOUD = preload("res://code/atmos/cloud.gdshader")
 const DEPOSIT = preload("res://code/atmos/deposit.gdshader")
 const FALL = preload("res://code/atmos/precipitation.gdshader")
@@ -346,7 +347,9 @@ func disturb(ev, p):
 		billows.ignition(p+Vector3.UP*.44,now,rng.randf_range(20.,32.))
 	elif (big and not breach) or departure:
 		if squalls.size() == 20: squalls.pop_front()
-		squalls.append({p=p, end=now + (4. if departure else (rng.randf_range(20.,32.) if burning else rng.randf_range(3.,6.))), next=0., start=now, departure=departure,burning=burning})
+		var span=4. if departure else (rng.randf_range(20.,32.) if burning else rng.randf_range(3.,6.))
+		var fire=Fire.source(p+Vector3.UP*.44,now,span) if burning else null
+		squalls.append({p=p,end=now+span,next=0.,start=now,departure=departure,burning=burning,fire=fire})
 
 func _smoke():
 	for i in range(squalls.size() - 1, -1, -1):

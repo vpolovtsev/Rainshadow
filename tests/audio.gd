@@ -100,6 +100,81 @@ func panes(sound):
 	print("PASS " if ok else "FAIL ","window onset, rate limit, contact, mute, pause and replay")
 	return ok
 
+func fires(sound):
+	var fire=preload("res://code/atmos/fire.gd")
+	var layers=sound.burning
+	var voices=layers.voices
+	var eye=Vector3(3.,2.,1.)
+	var at=Vector3(7.,1.,2.)
+	var s=fire.source(at,1.,24.)
+	var state=sound.rng.state
+	var ok=voices.size()==8 and sound.clips.hearth.loop and sound.clips.crackle.loop
+	for key in ["hearth","crackle"]:
+		ok=ok and sound.clips[key] is AudioStreamOggVorbis and sound.clips[key].get_length()>=12.8
+	layers.update(sound,[s],[],.92,eye)
+	var v=voices.front()
+	sound.update_air(eye,3.)
+	var dawn=sound.air.dawn.volume_db
+	var night=sound.air.night.volume_db
+	var wind=sound.air.air.volume_db
+	ok=ok and not v.low.playing and not v.high.playing
+	layers.update(sound,[s],[],2.5,eye)
+	ok=ok and v.low.playing and v.high.playing and v.low.global_position==at
+	ok=ok and v.high.global_position==at+Vector3.UP*.46 and v.low.bus==sound.buses.Encounters
+	sound.update_air(eye,3.)
+	ok=ok and sound.air.dawn.volume_db<dawn-23.9 and sound.air.night.volume_db<night-16.9
+	ok=ok and absf(sound.air.air.volume_db-wind)<.01
+	var bed=v.low.get_stream_playback()
+	var db=v.high.volume_db
+	layers.update(sound,[s],[],14.,eye)
+	ok=ok and v.high.volume_db<db-2. and v.low.get_stream_playback()==bed
+	layers.update(sound,[s],[],14.1,eye+Vector3.LEFT*53.)
+	ok=ok and v.low.get_stream_playback()==bed and v.low.playing and not v.high.playing
+	sound.update_air(eye,3.)
+	ok=ok and absf(sound.air.dawn.volume_db-dawn)<.01 and absf(sound.air.night.volume_db-night)<.01
+	layers.update(sound,[s],[],14.5,eye+Vector3.LEFT*126.)
+	ok=ok and v.src==null and not v.low.playing and not v.high.playing
+	layers.update(sound,[],[{burning=false},{burning=true,fire=s}],3.,eye)
+	ok=ok and v.low.playing and v.high.playing
+	layers.update(sound,[s],[],22.,eye)
+	ok=ok and v.src==null and not v.low.playing and not v.high.playing
+	var crowd=[]
+	for i in 11: crowd.append(fire.source(at+Vector3.RIGHT*i,1.,24.))
+	layers.update(sound,crowd,[],2.5,eye)
+	var seen=[]
+	for slot in voices:
+		ok=ok and slot.high.playing and slot.low.playing and slot.high.volume_db<db
+		if slot.src!=null: seen.append(slot.src.point.x)
+	seen.sort()
+	ok=ok and seen==[7.,8.,9.,10.,11.,12.,13.,14.]
+	crowd.reverse()
+	var pinned=v.src
+	layers.update(sound,crowd,[],2.9,eye)
+	ok=ok and is_same(pinned,v.src)
+	sound.pause_world(true)
+	layers.update(sound,[],[],3.,eye)
+	ok=ok and layers.nearby>.9
+	for key in ["Ambience","Motion","Encounters"]:
+		ok=ok and AudioServer.is_bus_mute(sound._index(key))
+	ok=ok and not AudioServer.is_bus_mute(sound._index("Interface"))
+	for i in 4: await physics_frame
+	ok=ok and sound.pending_pause.is_empty() and not sound.is_physics_processing()
+	ok=ok and v.low.stream_paused and v.high.stream_paused and is_same(pinned,v.src)
+	sound.pause_world(false)
+	ok=ok and not v.low.stream_paused and not v.high.stream_paused and not AudioServer.is_bus_mute(sound._index("Encounters"))
+	sound.muted=true
+	layers.update(sound,crowd,[],3.1,eye)
+	sound.muted=false
+	ok=ok and layers.nearby==.0
+	for slot in voices: ok=ok and slot.src==null and not slot.high.playing and not slot.low.playing
+	layers.update(sound,[s,s.duplicate()],[],3.3,eye)
+	ok=ok and v.high.playing and voices[1].high.playing and not is_same(v.src,voices[1].src)
+	layers.stop()
+	layers.update(sound,crowd,[],3.4,eye)
+	ok=ok and state==sound.rng.state
+	print("PASS " if ok else "FAIL ","two fire layers, local quiet, range, Fast, phase continuity, cooling, priority, pause and mute")
+	return ok
+
 func _initialize(): call_deferred("exercise")
 
 func exercise():
@@ -113,10 +188,11 @@ func exercise():
 	for paused in [false,true]:
 		var sound=Mixer.new()
 		holder.add_child(sound)
-		sound.setup({cfg={seed=39,region=2}},null,2)
+		sound.setup({cfg={seed=39,region=2,light=1},time=1.},null,2)
 		if not wet_steps(sound): failures+=1
 		if not panes(sound): failures+=1
 		if not workshop(sound): failures+=1
+		if not await fires(sound): failures+=1
 		for i in 6:
 			sound._place(sound.engines[i].motor,sound.clips.diesel,Vector3(1.,2.,3.),5.,-2.,1.,true)
 			sound._place(sound.engines[i].ground,sound.clips.tracks,Vector3(1.,2.,3.),5.,-2.,1.,true)
@@ -134,7 +210,7 @@ func exercise():
 		var alive=0
 		for voice in voices:
 			if voice.get_ref(): alive+=1
-		var ok=voices.size()>=18 and not alive and AudioServer.bus_count==buses
+		var ok=voices.size()>=34 and not alive and AudioServer.bus_count==buses
 		print("PASS " if ok else "FAIL ","paused ",paused,"   voices ",voices.size(),"   surviving ",alive,"   frames ",Engine.get_process_frames()-start)
 		if not ok: failures+=1
 	holder.free()

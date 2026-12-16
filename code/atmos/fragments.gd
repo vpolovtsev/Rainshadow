@@ -79,6 +79,7 @@ func _rest(sample:Vector2,offset:Vector3,base:float,basis:Basis,soil:bool) -> Tr
 	return Transform3D(basis,Vector3(offset.x,y+offset.y-base,offset.z))
 
 func resettle(p:Vector2,radius:float):
+	if billows: billows.ash.resettle(land,p,radius)
 	for batch in patches:
 		if p.distance_squared_to(batch.center)>pow(batch.reach+radius*1.54,2): continue
 		if batch.has("shelves"): ledges.update(land,batch,p,radius)

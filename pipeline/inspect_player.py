@@ -19,6 +19,11 @@ ROOT = Path(__file__).resolve().parents[1]
 SCENES = {
     'layer-plumes': (3840, 2160, 0, '--plumes --time-plumes --layer-probe'),
     'native-plumes': (3840, 2160, 0, '--plumes --time-plumes'),
+    'cinders': (1280, 720, 30, '--plumes --cinders --brief-cinders'),
+    'cinders-1080': (1920, 1080, 30, '--plumes --cinders'),
+    'cinders-2160': (3840, 2160, 30, '--plumes --cinders'),
+    'cinders-mix': (1280, 720, 30, '--plumes --cinders --motion --record-mix'),
+    'cinders-film': (1920, 1080, 30, '--plumes --cinders --motion --record-mix'),
     'plumes': (1280, 720, 30, '--plumes --short'),
     'plumes-1080': (1920, 1080, 30, '--plumes'),
     'plumes-block-2160': (3840, 2160, 30, '--plumes --short'),
@@ -147,7 +152,7 @@ def read_trace(dest, returncode):
         raise SystemExit(f'Player inspection failed (exit {returncode}). See {dest}')
 
 
-def replay(scene, name, source=False, reserve_mb=0):
+def replay(scene, name, source=False, reserve_mb=0, timeout=None):
     w, h, hz, switches = SCENES[scene]
     if scene=='scenery-art' and not source:
         raise SystemExit('Use --source for the scenery authoring pass.')
@@ -179,8 +184,15 @@ def replay(scene, name, source=False, reserve_mb=0):
             command[0:1] = [str(ROOT / 'runtime' / 'Godot_v4.8-stable_win64.exe'), '--path', str(ROOT)]
         if hz:
             command += ['--fixed-fps', str(hz)]
+        # Godot writes the whole replay with synchronous audio on the
+        # dummy driver. The inspection frames provide visual anchors for
+        # the edit, including their original display clock and camera.
+        if '--record-mix' in switches:
+            command += ['--write-movie', str(dest / 'mix.avi')]
         command += ['--', '--inspect-field', '--set=' + name, *switches.split()]
         deadline = time.monotonic() + (360 if '--plumes' in switches or '--tyres' in switches or '--yards' in switches or '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
+        if timeout is not None:
+            deadline = time.monotonic() + timeout
         start = lowest = api.GlobalMemoryStatusEx()['AvailPageFile']
         peak = 0
         with (dest / 'console.out').open('wb') as log, subprocess.Popen(
@@ -188,8 +200,10 @@ def replay(scene, name, source=False, reserve_mb=0):
                 creationflags=subprocess.CREATE_NO_WINDOW) as child:
             try:
                 while child.poll() is None:
-                    if gui.IsWindowVisible(host) or time.monotonic() > deadline:
-                        raise RuntimeError('Inspection no longer hidden or deadline reached')
+                    if gui.IsWindowVisible(host):
+                        raise RuntimeError('Inspection host is no longer hidden')
+                    if time.monotonic() > deadline:
+                        raise RuntimeError(f'Inspection deadline reached. See {dest / "run.txt"}')
                     # Measure only the hidden child and overall commit margin.
                     lowest = min(lowest, api.GlobalMemoryStatusEx()['AvailPageFile'])
                     if reserve_mb and lowest < reserve_mb * 1024 ** 2:
@@ -216,6 +230,7 @@ def replay(scene, name, source=False, reserve_mb=0):
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--source', action='store_true', help='Run imported source in the hidden host')
+    cli.add_argument('--timeout', type=int, help='Wall time in seconds for this replay, including loading')
     cli.add_argument('--reserve-mb', type=int, default=0,
                      help='Stop this replay if Windows commit headroom drops below this many MiB')
     cli.add_argument('scene', choices=SCENES)
@@ -226,4 +241,6 @@ if __name__ == '__main__':
         cli.error('Invalid capture name.')
     if args.reserve_mb < 0:
         cli.error('Reserve must be nonnegative.')
-    replay(args.scene, label, args.source, args.reserve_mb)
+    if args.timeout is not None and args.timeout <= 0:
+        cli.error('Timeout must be positive')
+    replay(args.scene, label, args.source, args.reserve_mb, args.timeout)

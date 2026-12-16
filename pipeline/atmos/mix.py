@@ -90,9 +90,38 @@ def master(name, x, overlap):
     export(name, np.concatenate((x[n:-n], join)), loop=True)
 
 
+def wind():
+    # [FICTIONAL] Keep the park recording's roll, swells and stereo
+    # balance, but give the separate wildlife layer control of the calls.
+    # Above the low roll, fit the broadband texture to the stereo field
+    # and remove pitched calls from that part of the recording.
+    from scipy.ndimage import gaussian_filter
+    x = band(read('park_ambience_wind.wav', 42, 63, True), 84, 10400)
+    n = 1024
+    opts = dict(fs=RATE, nperseg=n, noverlap=3*n//4)
+    f, _, z = signal.stft(x.T.astype('f'), **opts)
+    rng = np.random.default_rng(519150)
+    a = rng.standard_normal((3, len(x)), dtype=np.float32)
+    _, _, hiss = signal.stft((a[:2] + .54*a[2])/1.136, **opts)
+    # Smooth the spectral envelope over 310 Hz and 185 ms. Limit
+    # narrow transient peaks before they colour the new high band.
+    roll = np.clip((f-330)/301, 0., 1.)
+    blend = (.5-.5*np.cos(roll*np.pi))[:,None]
+    for part, noise in zip(z, hiss):
+        db = 20*np.log10(np.maximum(np.abs(part), 1e-10))
+        center = np.median(db, axis=1, keepdims=True)
+        swell = gaussian_filter(np.clip(db-center, -10., 4.5), (10., 23.))
+        envelope = gaussian_filter(center, (5., 0.)) + 1.61*swell
+        reference = np.median(np.abs(noise))
+        part *= np.sqrt(1.-blend)
+        part += np.sqrt(blend)*noise*(10**(envelope/20.))/reference
+    _, out = signal.istft(z, **opts)
+    master('air', out.T[:len(x)], 4.2)
+
+
 def ambience():
     # Different lengths and excursions keep the layers out of sync.
-    master('air', band(read('park_ambience_wind.wav', 42, 63, True), 84, 10400), 4.2)
+    wind()
     master('gust', band(read('storm_arwen_2022.flac', 14, 45, True), 73, 6100), 3.8)
     master('rain', band(read('rain-thunder.ogg', 0, 20.5, True), 120, 12400), 2.25)
     master('city', band(read('gatve%20Varniu_2.ogg', 3, 39, True), 110, 1900), 2.6)
@@ -331,8 +360,10 @@ if __name__ == '__main__':
     parser.add_argument('--water',action='store_true',help='Rebuild just the six water steps')
     parser.add_argument('--glass',action='store_true',help='Rebuild the paired glass cues')
     parser.add_argument('--joinery',action='store_true',help='Rebuild the workbench and landing cues')
+    parser.add_argument('--wind',action='store_true',help='Rebuild the outdoor background without wildlife')
     args=parser.parse_args()
-    all_sounds=not (args.water or args.glass or args.joinery)
+    all_sounds=not (args.water or args.glass or args.joinery or args.wind)
+    if args.wind: wind()
     if all_sounds:
         ambience()
         motor()

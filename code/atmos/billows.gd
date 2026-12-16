@@ -1,6 +1,7 @@
 extends RefCounted
 # [FICTIONAL] Dust and smoke on the presentation clock. The shapes, timing,
 # drift and color are authored game effects. No state feeds back into play.
+const Burn=preload("res://code/atmos/fire.gd")
 const Film=preload("res://code/atmos/billows.gdshader")
 const Proxies=preload("res://code/rays/falling.gd")
 const PATH="res://assets/sky/billows.bin"
@@ -34,6 +35,7 @@ class Cloud:
 	var source
 
 var volume=preload("res://code/atmos/plume.gd").new()
+var ash=preload("res://code/atmos/ash.gd").new()
 var sift=preload("res://code/atmos/sift.gd").new()
 var plumes:Array[Cloud]=[]
 var visible:Array[Cloud]=[]
@@ -69,6 +71,7 @@ static func load_atlas():
 func bind(parent,field,weather):
 	if shapes.shapes.is_empty(): shapes.open()
 	sift.bind(parent)
+	ash.bind(parent)
 	volume.bind(parent)
 	ground=field
 	climate=weather
@@ -93,6 +96,7 @@ func bind(parent,field,weather):
 
 func clear():
 	sift.clear()
+	ash.clear()
 	volume.clear()
 	plumes.clear()
 	columns.clear()
@@ -245,8 +249,9 @@ func ignition(at:Vector3,start:float,life:float,preview=false):
 	if columns.size()>=volume.CAPACITY:
 		var previous=columns.pop_front()
 		previous.blend=.0
-	columns.append({point=at,started=start,span=life,tick=0,next=start,
-			seed=2309+roundi(at.x*115.+at.z*673.),preview=preview,blend=.0})
+	var source=Burn.source(at,start,life,preview)
+	columns.append(source)
+	ash.release(source)
 
 func smoulder(p:Vector3,t:float,amount:float):
 	if quality==0: return
@@ -311,6 +316,7 @@ func draw(now:float,camera):
 	sift.retire(now)
 	eye=camera.global_position
 	if quality==0: return
+	ash.draw(ground,now,eye,climate)
 	volume.begin()
 	for i in range(columns.size()-1,-1,-1):
 		var s=columns[i]

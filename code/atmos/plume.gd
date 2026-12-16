@@ -1,6 +1,9 @@
 extends RefCounted
 # [FICTIONAL] The smoke, heat and colour controls are animated game art.
 # Keep one immutable three-dimensional flow field across changes of map.
+const Fire=preload("res://code/atmos/fire.gd")
+const SPECKS=preload("res://code/atmos/cinders.gdshader")
+const Cinders=preload("res://code/atmos/cinders.gd")
 const RIPPLE=preload("res://code/atmos/thermal.gdshader")
 const FAR=[0.,425.,536.]
 const CAST=preload("res://code/atmos/column_shade.gdshader")
@@ -13,6 +16,7 @@ static var breeze:ImageTexture3D
 var volumes:Array[MeshInstance3D]=[]
 var lamps:Array[OmniLight3D]=[]
 var projections:Array[MeshInstance3D]=[]
+var sparks:Array[MeshInstance3D]=[]
 var streaks:Array[MeshInstance3D]=[]
 var active=0
 var ready=false
@@ -62,10 +66,12 @@ func bind(parent):
 	var ripple=_material(RIPPLE,-6)
 	var shelter=_material(CAST,-4)
 	var shade=_material(BURN,0)
+	var glints=_material(SPECKS,1)
 	for i in CAPACITY:
 		var body=_box(parent,proxy,shade,AABB(Vector3(-15.,-1.1,-15.),Vector3(48.,28.,40.)),"SmokeVolume%d"%i)
 		projections.append(_box(body,proxy,shelter,AABB(Vector3(-232.,-7.5,-232.),Vector3(464.,33.,464.)),"VolumeShadow"))
 		streaks.append(_box(body,proxy,ripple,AABB(Vector3(-3.4,-.68,-3.4),Vector3(9.,5.4,7.1)),"ThermalRipples"))
+		sparks.append(_box(body,Cinders.ribbons(),glints,AABB(Vector3(-7.,-1.1,-7.),Vector3(19.,11.,17.)),"RisingCinders"))
 		var bulb=OmniLight3D.new()
 		bulb.name="Firelight"
 		bulb.omni_attenuation=1.31
@@ -110,10 +116,10 @@ func paint(s,now:float,eye:Vector3,tier:int,climate:int):
 	if weight<.002: return
 	var body=volumes[active]
 	var light=lamps[active]
-	var seed_angle=fposmod(s.seed*.015183,TAU)
-	var wind=Vector2(.394,.126)*(.954+.232*sin(seed_angle))
+	var seed_angle=Fire.phase(s)
+	var wind=Fire.drift(seed_angle)
 	var spread=1.+.113*sin(seed_angle*3.39)
-	var heat=(1.-smoothstep(.124,.718,u))*smoothstep(.0,.163,age)
+	var heat=Fire.heat(age,u,climate)
 	var soot=(1.-smoothstep(.212,1.,u))*smoothstep(.0,.54,age)
 	# [FICTIONAL] Lift the front of the column and shear it into
 	# the valley wind. A short preview releases less smoke.
@@ -122,7 +128,6 @@ func paint(s,now:float,eye:Vector3,tier:int,climate:int):
 	var steps=(46. if tier==1 else 72.)-smoothstep(24.,85.,distance)*(22. if tier==1 else 34.)
 	steps=lerpf(steps,13. if tier==1 else 18.,smoothstep(90.,224.,distance))
 	if climate==2:
-		heat*=.767
 		soot*=.923
 	body.position=s.point
 	var profile=Vector4(age,seed_angle,spread,height)
@@ -134,13 +139,18 @@ func paint(s,now:float,eye:Vector3,tier:int,climate:int):
 	if distortion>.026:
 		_pose(ripple,profile,Vector4(heat,soot,distortion,steps),wind)
 	else: ripple.hide()
+	var glints=sparks[active]
+	var grain=weight*(1.-smoothstep(43.,84.,distance))
+	if heat*grain>.015:
+		_pose(glints,profile,Vector4(heat,soot,grain,steps),wind)
+	else: glints.hide()
 	var patch=projections[active]
 	var shelter=weight*(1.-smoothstep(87.,147.,distance))
 	if shelter*soot>.009:
 		_pose(patch,profile,Vector4(heat,soot,shelter,steps),wind)
 	else: patch.hide()
 	s.blend=weight
-	var pulse=.84+.097*sin(13.03*age+seed_angle)+.061*cos(27.46*age)+.087*sin(4.17*age)
+	var pulse=Fire.pulse(age,seed_angle)
 	light.position=Vector3(cos(5.7*age+seed_angle)*.41,1.29+.23*pulse,.36*sin(age*4.8))
 	light.light_energy=11.18*weight*heat*pulse
 	light.omni_range=5.13+4.28*pulse*heat

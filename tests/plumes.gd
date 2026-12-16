@@ -5,6 +5,8 @@ const Puffs=preload("res://code/atmos/billows.gd")
 const Plume=preload("res://code/atmos/plume.gd")
 var failures=0
 
+func height(p): return .021*p.x+.04*p.y
+
 func expect(ok,msg):
 	if not ok: failures+=1
 	print("PASS " if ok else "FAIL ",msg)
@@ -102,7 +104,7 @@ func exercise():
 			eye.position=point+Vector3.BACK*d
 			f.draw(6.9,eye)
 			expect(v.active==1 and f.mesh.visible_instance_count==0 and
-				v.streaks[0].is_visible_in_tree()==(d<35.) and patch.is_visible_in_tree()==(d<147.) and
+				v.sparks[0].is_visible_in_tree()==(d<84.) and v.streaks[0].is_visible_in_tree()==(d<35.) and patch.is_visible_in_tree()==(d<147.) and
 				box.get_instance_shader_parameter(&"plume")==state[1],
 				"Tier %d at %.1f m keeps the same column with local heat and shade"%[tier,d])
 	eye.position=point-Vector3.BACK*23.

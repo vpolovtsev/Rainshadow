@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -224,6 +224,13 @@ def main():
     paired='roof rise column turn above bank night halo cool'.split()
     details=[view+'-'+era for view in paired for era in ('old','new')]
     details+='near rim first below glare inspect wide field far toward crown inside morning lamp eight blue dawn window lane green dim ash drift cold'.split()
+    for bed in ('hearth','crackle'):
+        cue=ROOT/'assets/sound'/(bed+'.ogg')
+        raw=cue.read_bytes()
+        assert len(raw)>80000 and raw[:4]==b'OggS' and b'\x01vorbis' in raw[:128],cue
+        identification=raw.index(b'\x01vorbis')+11
+        assert raw[identification]==1 and int.from_bytes(raw[identification+1:identification+5],'little')==32000,cue
+    assert 'CC0' in (ROOT/'reference/cinders/SOURCES.txt').read_text(encoding='utf8')
     inspect_movie('plumes',[],{'lift':547},details,(1920,1080))
     print('PASS nine paired smoke views, 24 separate views and the five-part film')
     import wave
@@ -383,6 +390,19 @@ def main():
         assert 'commons.wikimedia.org/wiki/File:' in attribution
         assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
     print('PASS forty-five yard photos and seven movement studies')
+    cinders=ROOT/'reference/cinders'
+    record=(cinders/'SOURCES.txt').read_text(encoding='utf-8')
+    items=[block.split('\n',1) for block in record.strip().split('\n\n')[1:]]
+    titles={name for name,_ in items}
+    assert len(titles)==len(items)==10 and sum(n.endswith('.webm') for n in titles)==2
+    assert 'fire.wav' in titles
+    for filename,attribution in items:
+        assert re.fullmatch(r'[\w.]+\.(?:jpe?g|webm|wav)',filename)
+        assert hashlib.sha256((cinders/filename).read_bytes()).hexdigest() in attribution,filename
+        assert 'commons.wikimedia.org/wiki/File:' in attribution
+        assert 'creativecommons.org/' in attribution or 'public domain' in attribution.lower()
+        if filename=='fire.wav': assert 'CC0' in attribution and 'Dma62' in attribution
+    print('PASS seven fire and ash stills, two moving references and one CC0 sound recording')
     smoke=ROOT/'reference/plumes'
     record=(smoke/'SOURCES.txt').read_text(encoding='utf-8')
     inputs=[block.split('\n',1) for block in record.strip().split('\n\n')[1:]]

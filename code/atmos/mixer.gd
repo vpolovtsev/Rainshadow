@@ -3,7 +3,7 @@ extends Node
 
 # Each match owns its buses. Overlapping scene teardown must not change the
 # next field's levels, or the enclosing application's Master bus.
-const LOOP = ["air", "gust", "rain", "city", "dawn", "night", "diesel", "tracks", "tyres", "rotor", "drone", "turbine"]
+const LOOP = ["air", "gust", "rain", "city", "dawn", "night", "diesel", "tracks", "tyres", "rotor", "drone", "turbine", "hearth", "crackle"]
 const SkyClock=preload("res://code/sky_clock.gd")
 const RANGE = [0., 0., 22., 20., 11., 11., 7., 57., 43., 15.]
 const PROFILE = ["", "", "diesel", "diesel", "drone", "drone", "drone", "turbine", "rotor", "diesel"]
@@ -25,11 +25,13 @@ var panes=[]
 var next_glass=[-INF,-INF]
 var previous_step={}
 var strikes = []
+var burning=preload("res://code/atmos/fire_audio.gd").new()
 var engines = []
 var thunder: AudioStreamPlayer
 var next_roll = 0.0
 var last = {}
 var paused = false
+var pending_pause=[]
 var muted = false
 var short_list = []
 var ranking = []
@@ -38,6 +40,7 @@ var lowpass = AudioEffectLowPassFilter.new()
 var highpass = AudioEffectHighPassFilter.new()
 
 func setup(game, field, weather):
+	set_physics_process(false)
 	sim = game
 	terrain = field
 	climate = weather
@@ -58,6 +61,7 @@ func setup(game, field, weather):
 	AudioServer.add_bus_effect(_index("Interface"), highpass)
 	for key in LOOP:
 		clips[key].loop = true
+	burning.setup(self)
 	for i in 4: desk.append(_flat("Interface"))
 	for i in 8: steps.append(_local("Motion"))
 	for i in 6: benches.append(_local("Motion"))
@@ -80,6 +84,9 @@ func setup(game, field, weather):
 		next_roll = rng.randf_range(36.0, 84.0)
 
 func _exit_tree():
+	set_physics_process(false)
+	pending_pause.clear()
+	burning.stop()
 	for player in world: player.stop()
 	for player in desk: player.stop()
 	for i in range(BUS.size() - 1, -1, -1):
@@ -116,10 +123,33 @@ func _local(channel):
 	world.append(player)
 	return player
 
+# [FICTIONAL] A spatial sound can be requested on the same frame as a
+# hold. Until the next audio update its playback can still be pending.
+# Silence the field immediately and retry only the outstanding voices.
+func _hold(sound):
+	sound.stream_paused=true
+	if sound.playing and not sound.stream_paused and sound not in pending_pause:
+		pending_pause.append(sound)
+		set_physics_process(true)
+
+func _physics_process(_delta):
+	for i in range(pending_pause.size()-1,-1,-1):
+		var sound=pending_pause[i]
+		sound.stream_paused=true
+		if sound.stream_paused or not sound.playing:
+			pending_pause.remove_at(i)
+	if pending_pause.is_empty(): set_physics_process(false)
+
 func pause_world(frozen):
 	if paused == frozen: return
-	paused = frozen
-	for sound in world: sound.stream_paused = frozen
+	paused=frozen
+	pending_pause.clear()
+	set_physics_process(false)
+	for bus in ["Ambience","Motion","Encounters"]:
+		AudioServer.set_bus_mute(_index(bus),frozen)
+	for sound in world:
+		if frozen: _hold(sound)
+		else: sound.stream_paused=false
 
 func _volume(player, db):
 	# Inverse distance is capped at the authored near-field level, even if
@@ -135,7 +165,7 @@ func _place(player, stream, p, size, db, pitch, loop=false):
 	player.max_distance = size * 14.0
 	_volume(player, db)
 	player.play(rng.randf() * stream.get_length() if loop else 0.0)
-	if paused: player.stream_paused=true
+	if paused: _hold(player)
 
 func _available(pool):
 	for sound in pool:
@@ -296,8 +326,8 @@ func update_air(eye, dt):
 	if air.has("city"): _level(air.city, -16. - 5. * above, f)
 	if air.has("dawn"):
 		var hush = (9.0 if climate == 2 else 0.0) + (9.0 if sim.cfg.region == 3 else 0.) + 15.0 * above
-		_level(air.dawn, lerpf(-55., -13. if sim.cfg.region == 1 else -17., day) - hush, f)
-		_level(air.night, lerpf(-21., -53., day) - hush, f)
+		_level(air.dawn, lerpf(-55., -13. if sim.cfg.region == 1 else -17., day) - hush - 24.*burning.nearby, f)
+		_level(air.night, lerpf(-21., -53., day) - hush - 17.*burning.nearby, f)
 	if climate == 2:
 		_level(air.rain, -7.5 - 6.0 * above, f)
 		if sim.time > next_roll and not thunder.playing:

@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Sparks, flakes and sound.** [Seven photographs, two video clips and one CC0 recording](../reference/cinders/SOURCES.txt) cover curved streaks, groups bending with a gust, pale folded edges, fallen ash and the rhythm of a fire. [Wind through the fire](CINDERS.md) includes observation times and the process for the recorded sounds.
+
 **[FICTIONAL] Firelight and smoke.** [Fourteen photographs and five films](../reference/plumes/SOURCES.txt) show the broken edge of a flame, wind bending a column, the colour of the lower smoke and the light on the surrounding street at night. [Under the smoke](PLUMES.md) gives the timecodes, [4K pairs](atlas/plumes.html) and [moving views](atlas/plumes/lift.mp4).
 
 **[FICTIONAL] Tyres and axles.** [Twenty-seven photographs and three videos](../reference/tyres/SOURCES.txt) cover the tyre contact area, torn belts, exposed wire, rolling, wobble and residue from wet ground. [Look at the same streets](atlas/tyres.html), [watch the wheels settle](atlas/tyres/roll.mp4) or [review the animation and source times](TYRES.md).

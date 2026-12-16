@@ -42,6 +42,7 @@ func present(state, roots):
 	mix.sim = state
 	mix.stop_glass()
 	mix.stop_work()
+	mix.burning.stop()
 	effects.sim = state
 	effects.previous.clear()
 	effects.billows.clear()
@@ -63,6 +64,7 @@ func _landing(at:Vector2,slide:Vector2,radius:float,soft:bool,offset:float):
 
 # [FICTIONAL] A shorter, private version of the wreck column for the viewer.
 func wreck_preview(model,moving:bool):
+	mix.burning.stop()
 	effects.particles.retire(INF)
 	effects.billows.clear()
 	if moving:
@@ -75,6 +77,7 @@ func update_view(camera: Camera3D, dt: float, held=false):
 		traces.pop_front().node.queue_free()
 	mix.pause_world(dt<=0. or held)
 	effects.update(camera, dt, entities_by_id, mix)
+	mix.burning.update(mix,effects.billows.columns,effects.squalls,effects.now,camera.global_position)
 	if dt>0. and not held:
 		mix.update_air(camera.global_position, dt)
 		mix.update_motors(camera.global_position, dt, entities_by_id)

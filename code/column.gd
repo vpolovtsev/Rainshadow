@@ -175,6 +175,10 @@ func prepare_wreck(parent:Node):
 	hidden.rest_on(LevelFloor.new())
 	var volume=preload("res://code/atmos/plume.gd").new()
 	volume.bind(hidden)
+	var ash=preload("res://code/atmos/ash.gd").new()
+	ash.bind(hidden)
+	ash.release(preload("res://code/atmos/fire.gd").source(Vector3(0.,1.,0.),.0,24.,true))
+	ash.draw(LevelFloor.new(),1.5,Vector3(0.,.0,9.),1)
 	volume.paint({point=Vector3(0.,1.,0.),started=.0,span=24.,seed=768,preview=true,blend=.0},
 		1.5,Vector3(0.,.0,9.),1,1)
 	await RenderingServer.frame_post_draw

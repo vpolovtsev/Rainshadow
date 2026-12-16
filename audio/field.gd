@@ -4,6 +4,8 @@ extends RefCounted
 # Explicit dependencies: the game's threaded module load reads the bank once,
 # keeping disk reads out of the per-contact path.
 const STREAMS = {
+	"crackle": preload("res://assets/sound/crackle.ogg"),
+	"hearth": preload("res://assets/sound/hearth.ogg"),
 	"air": preload("res://assets/sound/air.ogg"),
 	"gust": preload("res://assets/sound/gust.ogg"),
 	"rain": preload("res://assets/sound/rain.ogg"),
