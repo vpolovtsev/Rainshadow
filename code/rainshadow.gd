@@ -399,6 +399,10 @@ func _sandbox_tool(key:String,value):
 	controls.release()
 	message=""
 	match key:
+		"lab_lane":
+			var error=preload("res://code/sim/drive_lane.gd").new().prepare(self)
+			if accept(error,"Drive test   /   K to roll   ·   Period to step"):
+				_message("Drive test   /   K to roll   ·   Period to step",6.)
 		"lab_tab":
 			lab.category=value
 			if tool=="place": reset_tool()
@@ -478,7 +482,7 @@ func action(key:String,value=null):
 	refresh_due = 0.
 	if key not in ["center","gfx","cfg","order","train","upgrade","orbital"]: cue("ui")
 	match key:
-		"lab_tab","lab_force","lab_region","lab_place","lab_select","lab_step","lab_fire","lab_impact","lab_fold","lab_hour","lab_hold","lab_freeze","lab_frame","lab_rate","lab_lens":
+		"lab_lane","lab_tab","lab_force","lab_region","lab_place","lab_select","lab_step","lab_fire","lab_impact","lab_fold","lab_hour","lab_hold","lab_freeze","lab_frame","lab_rate","lab_lens":
 			_sandbox_tool(key,value)
 		"daybar": daybar.toggle()
 		"quit": shutdown()
@@ -584,6 +588,14 @@ func _events():
 				continue
 			"test_trace":
 				atmos.test_trace(event)
+				continue
+			"roll":
+				if event.kind==&"plant":
+					growth.roll(event,_elapsed)
+				elif hamlet.roll(event):
+					_obstacles()
+				atmos.roll(event,_elapsed,hamlet.rubble)
+				hamlet.rubble.clear()
 				continue
 			"blast":
 				var radius = event.get("street",event.radius)
@@ -716,7 +728,7 @@ func _process(raw_delta:float):
 	terrain.update_view(camera,delta)
 	if not studies: company.animate(camera,delta,_elapsed,posed)
 	hamlet.clock = _elapsed
-	hamlet.update_view(camera,delta)
+	hamlet.update_view(camera,delta,nodes)
 	growth.update_view(camera,delta,_elapsed)
 	port.update_view(delta)
 	lighting.present(self)

@@ -2,10 +2,15 @@ extends RefCounted
 # [FICTIONAL] Empty street vehicles. Fit a shared two-surface asset at
 # each kerb. The rigid body rests on a plane through four road samples.
 const Book=preload("res://code/book.gd")
+const SHELLS={
+	"saloon":preload("res://assets/structures/folded/saloon.res"),
+	"wagon":preload("res://assets/structures/folded/wagon.res"),
+	"van":preload("res://assets/structures/folded/van.res")}
 var paint=ShaderMaterial.new()
 var windows=ShaderMaterial.new()
 var shells={}
 var moving={}
+var rolled={}
 var field
 var region=-1
 var dusk=0.
@@ -104,6 +109,50 @@ func crush(parent,node,at:Vector2,radius:float,clock:float,quiet:bool):
 	_seat(shell,clock,quiet)
 	return shell
 
+# [FICTIONAL] The two snapshots are local to this one car. Swap and
+# upload only when a cell yields. Straight passes over the old rut cost
+# nothing here. An observer arriving late sees the end state immediately.
+func adopt(id:int,node):
+	var item={node=node,body=paint.duplicate(),glass=windows.duplicate(),images=[],
+		panes={},version=-1}
+	rolled[id]=item
+	node.mesh=SHELLS[node.mesh.resource_path.get_file().get_basename()]
+	node.lod_bias=9.1
+	node.tree_exiting.connect(_retire_roll.bind(id),CONNECT_ONE_SHOT)
+	node.set_surface_override_material(0,item.body)
+	node.set_surface_override_material(1,item.glass)
+	node.set_instance_shader_parameter(&"dent",Vector4.ZERO)
+
+func _retire_roll(id:int):
+	rolled.erase(id)
+
+func press(parent,id:int,sheet,clock:float,quiet:bool):
+	sheet.queued=false
+	var item=rolled.get(id)
+	if not item or sheet.version==item.version: return
+	item.version=sheet.version
+	var image=sheet.image()
+	if item.images.is_empty():
+		item.images=[ImageTexture.create_from_image(image),ImageTexture.create_from_image(image)]
+	else:
+		item.images.reverse()
+		item.images[0].update(image)
+	for m in [item.body,item.glass]:
+		m.set_shader_parameter(&"press_now",item.images[0])
+		m.set_shader_parameter(&"press_last",item.images[1])
+	var node=item.node
+	var p=sheet.center+sheet.shift
+	node.position=Vector3(p.x,node.position.y,p.y)
+	node.set_meta(&"yaw",sheet.yaw+sheet.twist)
+	_seat(node,clock,true)
+	var start=clock-1. if quiet else clock
+	var dent=Vector4(sheet.at.x,sheet.at.y,start,sheet.weight)
+	node.set_meta(&"fold",dent)
+	node.set_meta(&"pressed",sheet)
+	node.set_instance_shader_parameter(&"shade_origin",sheet.center)
+	node.set_instance_shader_parameter(&"squeeze",Vector4(sheet.half.x,sheet.half.y,start,.0))
+	parent.glazing.break_vehicle(parent,node,field,clock,dent,sheet,item.panes,quiet)
+
 func settle(at:Vector2,radius:float,t:float,quiet:bool):
 	for node in shells.values():
 		var p=Vector2(node.position.x,node.position.z)
@@ -114,6 +163,9 @@ func update(t:float,night:float):
 		dusk=night
 		paint.set_shader_parameter("dusk",dusk)
 		windows.set_shader_parameter("dusk",dusk)
+		for pair in rolled.values():
+			pair.body.set_shader_parameter(&"dusk",dusk)
+			pair.glass.set_shader_parameter(&"dusk",dusk)
 	if moving.is_empty(): return
 	for key in moving.keys():
 		var m=moving[key]

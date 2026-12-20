@@ -66,6 +66,11 @@ func loose(entry,p:Vector2,r:float):
 	var sign_x=signf(away.dot(side)+.081*salt)
 	body.speed=gain*(away*1.46+side*sign_x*(1.41+.36*salt)+Vector3.UP*(1.876+.361*salt))
 	body.spin=(Vector3.UP.cross(side)*sign_x*2.836+body.basis.y*.51*salt)*gain
+	if entry.has("shove"):
+		var push=Vector3(entry.shove.x,.0,entry.shove.y)
+		body.speed=push+body.speed*Vector3(.287,.241,.287)
+		body.spin=Vector3.UP.cross(body.speed)*1.37+body.spin*.329
+		entry.erase("shove")
 	entry.drum=body
 	entry.batch=self
 	entry.at=origin
@@ -145,8 +150,109 @@ func _pair(a:Drum,b:Drum):
 	a.push(arm_a,impulse)
 	if b.node: b.push(arm_b,-impulse)
 
+# [FICTIONAL] Keep a short contact island awake while a visible vehicle
+# rolls over it. Bodies sample the oriented hull, not a sphere around
+# the turret. Reversing into a settled bale can wake it again.
+const Crossing=preload("res://code/sim/crossing.gd")
+var hulls=[]
+var until=ceili(DURATION*HZ)
+var shoves=0
+
+static func vehicles(sim,vehicles_by_id=null)->Array:
+	var out=[]
+	if not sim: return out
+	for e in sim.entities.values():
+		if e.building or not e.visible or e.hp<=.0 or e.kind not in [2,3,9]: continue
+		var frame=Crossing.frame(e)
+		var right=Vector3(cos(e.yaw),.0,-sin(e.yaw))
+		var back=Vector3(-right.z,.0,right.x)
+		var force={center=Vector3(e.pos.x,.0,e.pos.y),vel=Vector3(e.vel.x,.0,e.vel.y),
+			x=right,z=back,w=frame.x,h=frame.y-.119}
+		if e.kind==2 and vehicles_by_id and vehicles_by_id.has(e.id):
+			var mount=vehicles_by_id[e.id].get("mount")
+			if mount:
+				force.tip=mount.mouth()
+				force.pin=mount.tube.to_global(mount.hinge)
+		out.append(force)
+	return out
+
+func watch(clock:float,vehicles_near:Array):
+	hulls.clear()
+	var contact=false
+	for hull in vehicles_near:
+		var nearby=false
+		for a in live:
+			if a.dead: continue
+			var q=a.centre-hull.center
+			if absf(q.x)>9. or absf(q.z)>9.: continue
+			nearby=true
+			if _cradle(a,hull,.0,false) or _arm(a,hull,.0,false):
+				contact=true
+				break
+		if nearby: hulls.append(hull)
+	if step>=until and contact:
+		origin=clock-STEP
+		step=0
+		until=ceili(DURATION*HZ)
+	return step<until
+
+func _reach(a:Drum,n:Vector3)->float:
+	var along=absf(n.dot(a.basis.z))
+	return a.radius*sqrt(maxf(.0,1.-along*along))+a.half*along
+
+func _arm(a:Drum,hull,time_left:float,react:bool)->bool:
+	if not hull.has("tip"): return false
+	var sample=a.centre+hull.vel*time_left
+	var displacement=sample-Geometry3D.get_closest_point_to_segment(sample,hull.pin,hull.tip)
+	if displacement.length_squared()>1.95: return false
+	var distance=displacement.length()
+	var normal=displacement/maxf(.0001,distance)
+	if distance<.0001: normal=hull.x
+	var depth=_reach(a,normal)+.127-distance
+	if depth<.0001: return false
+	if not react: return depth>.026 and hull.vel.length_squared()>.04
+	a.centre+=normal*(depth*.92+.001)
+	var arm=-normal*a.radius
+	var closing=normal.dot(a.speed-hull.vel+a.spin.cross(arm))
+	if closing<-.05:
+		a.push(arm,normal*(-1.068*closing))
+		until=maxi(until,step+ceili(1.24*HZ))
+	return true
+
+func _cradle(a:Drum,hull,time_left:float,react:bool)->bool:
+	var q=a.centre-hull.center+hull.vel*time_left
+	var x=q.dot(hull.x)
+	var z=q.dot(hull.z)
+	if absf(x)>hull.w+1.31 or absf(z)>hull.h+1.31: return false
+	var side=hull.w+_reach(a,hull.x)-absf(x)
+	var end=hull.h+_reach(a,hull.z)-absf(z)
+	var depth=minf(side,end)
+	if depth<=.00001: return false
+	if not react: return hull.vel.length_squared()>.04 or depth>.047
+	var n:Vector3
+	if side<end: n=hull.x*(1. if x>=.0 else -1.)
+	else: n=hull.z*(1. if z>=.0 else -1.)
+	a.centre+=n*(depth*.983+.001)
+	var arm=-n*a.radius+Vector3.UP*(a.radius*.156)
+	var relative=a.speed+a.spin.cross(arm)-hull.vel
+	var closing=relative.dot(n)
+	if closing<-.012:
+		var normal=-closing*1.093/(1.+a.inertia_inv*arm.cross(n).length_squared())
+		var tangent=relative-closing*n
+		var kick=normal*n-(tangent*.25).limit_length(normal*.61)
+		a.push(arm,kick)
+		# Outer rolls deflect along the fender and separate from the stack.
+		if end<=side:
+			a.speed+=hull.x*clampf(x/hull.w,-1.,1.)*normal*.483
+		shoves+=1
+		if closing<-.27: until=maxi(until,step+ceili(1.69*HZ))
+	return true
+
 func advance(clock:float):
-	var goal=ceili(DURATION*HZ) if clock>=origin+DURATION else maxi(0,floori((clock-origin)*HZ+.0001))
+	# Close the last fractional step at exactly the authored duration,
+	# including when a contact has extended the life of this group.
+	var finish=origin+DURATION+(until-ceili(DURATION*HZ))*STEP
+	var goal=until if clock>=finish else maxi(0,floori((clock-origin)*HZ+.0001))
 	if goal<=step: return
 	while step<goal:
 		step+=1
@@ -162,5 +268,8 @@ func advance(clock:float):
 				for j in range(i+1,live.size()):
 					var b=live[j]
 					if not b.dead: _pair(a,b)
+				for hull in hulls:
+					_arm(a,hull,(goal-step)*STEP,true)
+					_cradle(a,hull,(goal-step)*STEP,true)
 	for a in live:
 		if not a.dead: a.show_roll(field)

@@ -25,6 +25,7 @@ class Batch:
 	var poses: Array[Transform3D] = []
 	var shades = PackedColorArray()
 	var contacts = PackedInt32Array()
+	var feet = PackedInt32Array()
 	var outer: MultiMeshInstance3D
 	var inner: MultiMeshInstance3D
 	var tier = -1
@@ -83,6 +84,7 @@ class Batch:
 
 var root
 var land
+var crossing
 var region: int
 var limit: float
 var blocks = {}
@@ -100,6 +102,7 @@ var shelter: Image
 func setup(controller, sim, terrain):
 	root = controller
 	land = terrain
+	if sim.get("ground"): crossing=sim.ground.crossing
 	region = sim.cfg.region
 	limit = sim.half + 78.
 	rng.seed = int(sim.cfg.seed) ^ 0x64d576
@@ -157,6 +160,13 @@ func _plant(kind: int, p: Vector2, height: float, spread: float, yaw: float, com
 	var basis = Basis(Vector3.UP,yaw) * Basis(Vector3.FORWARD,tilt)
 	basis = basis.scaled_local(Vector3(spread,height,spread*rng.randf_range(.84,1.14)))
 	batch.poses.append(Transform3D(basis,position))
+	# [FICTIONAL] Only the root occupies the lane. A canopy can hang
+	# over passing traffic without breaking the whole tree.
+	if crossing and absf(p.x)<root.sim.half+4. and absf(p.y)<root.sim.half+4.:
+		var foot_size=[.332,.118,.126,.224,.33,.109,.216][kind]*spread
+		batch.feet.append(crossing.add(&"plant",0,p,yaw,Vector2.ONE*foot_size,kind))
+	else:
+		batch.feet.append(0)
 	var stand_tone = grove.get_noise_2dv(p+Vector2(-21.,132.))
 	var leaf = clampf(.48 + stand_tone*.94 + rng.randf_range(-.19,.19),0.,1.)
 	batch.shades.append(Color(leaf,rng.randf(),rng.randf(),competition))
@@ -406,6 +416,9 @@ func cut(area: Rect2, circular=false) -> Array:
 					if inside:
 						if circular: lost.append([kind,batch.poses[i],batch.shades[i]])
 						shade.set_instance_custom_data(batch.contacts[i],Color.TRANSPARENT)
+						if i<batch.feet.size():
+							if crossing: crossing.retire(batch.feet[i])
+							batch.feet.remove_at(i)
 						batch.contacts.remove_at(i)
 						batch.poses.remove_at(i)
 						revision+=1

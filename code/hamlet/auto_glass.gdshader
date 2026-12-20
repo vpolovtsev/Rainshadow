@@ -9,7 +9,7 @@ render_mode cull_disabled, blend_mix, depth_draw_never, diffuse_burley, specular
 void vertex() {
     local=VERTEX;
     group=UV2.x;
-    porch=MODEL_MATRIX[3].xz;
+    porch=squeeze.x>.0 ? shade_origin : MODEL_MATRIX[3].xz;
     address=glass_address(porch)+int(37.*group);
     sash=vec4(1.,.0,1.,1.);
     vec3 damage;
@@ -23,6 +23,7 @@ void fragment() {
     float pixel=max(length(dFdx(VERTEX)),length(dFdy(VERTEX)));
     float q=fract(float(address)*.0961);
     float stress=wear.x*(.79+.49*wear.y+.18*q);
+    if(squeeze.x>.0) stress=min(1.46,stress*1.49);
     vec4 rect=sash_chart(sash);
     vec2 chart=mix(rect.xy,rect.zw,UV);
     vec2 sheet=chart*vec2(.25,.5);

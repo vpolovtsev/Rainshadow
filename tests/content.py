@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','FLEET','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','FLEET','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -274,6 +274,39 @@ def main():
               '22-bow 22-drive 22-roof 22-smoke 23-bow 23-back 23-return 23-broken').split()
     inspect_movie('fleet',['20','21','22','23'],{})
     stereo_reel('fleet','turrets',579,vehicles)
+    # [FICTIONAL] Verify all frame links and monotonically retained
+    # compression, independently of the audio-video synchronization pass.
+    import base64
+    passages=[('saloon','original scar return heel drop detail'),
+              ('van','original scar plan heel flank detail'),
+              ('estate','original scar plan heel drop post'),
+              ('grove','start fall rest')]
+    stereo_reel('roll','crossings',504,[k+'-'+f for k,parts in passages for f in parts.split()])
+    recording=(atlas_dir/'roll/compression.js').read_text(encoding='utf8').split('const CONTACTS=',1)[1]
+    tracks=json.loads(recording.strip().removesuffix(';'))
+    assert [t['tag'] for t in tracks]==[k for k,_ in passages[:3]]
+    for drive in tracks:
+        rows=drive['frames']
+        states=drive['cells']
+        assert len(rows)==168 and states[0]=='' and len(states)>10
+        assert rows[0][0]==0 and rows[-1][0]==len(states)-1
+        assert [r[-1] for r in rows]==list(range(rows[0][-1],rows[0][-1]+len(rows)))
+        assert [r[0] for r in rows]==sorted(r[0] for r in rows)
+        assert {r[0] for r in rows}==set(range(len(states)))
+        prev=bytes(377)
+        for packed in states[1:]:
+            current=base64.b64decode(packed,validate=True)
+            assert len(current)==377 and all(a>=b for a,b in zip(current,prev))
+            prev=current
+        assert max(prev)>128 and min(prev)<max(prev)
+    assert ' rollover ' in (ROOT/'Build.cmd').read_text(encoding='utf8')
+    credits=(ROOT/'reference/rollover/SOURCES.txt').read_text(encoding='utf8')
+    masters=re.findall(r'^(\S+\.(?:mp4|mp3))\s+SHA-256 ([0-9a-f]{64})$',credits,re.M)
+    assert len(masters)==6 and credits.count('CC0 1.0 / ')==5
+    if not source_only:
+        for name,signature in masters:
+            assert hashlib.sha256((ROOT/'reference/rollover'/name).read_bytes()).hexdigest()==signature
+    print('PASS repeated loads on three independent local grids and six credited recordings')
     print('PASS four comparison pairs and sixteen full-resolution views')
     print('PASS nine pairs at 4K, seventeen alternate angles and four moving costume takes')
     samples=atlas_dir/'sampling'
@@ -288,6 +321,15 @@ def main():
         assert len(series)==5 and min(series)>=0 and series[2]>0,key
     print('PASS six synchronized lossless 40-frame samplers and five metrics per run')
     import wave
+    contacts=set()
+    for bank in ('buckle','fibre'):
+        for index in range(3):
+            path=ROOT/'assets/sound'/f'{bank}{index}.wav'
+            with wave.open(str(path),'rb') as clip:
+                assert (clip.getnchannels(),clip.getsampwidth(),clip.getframerate())==(1,2,32000)
+                assert 23000<clip.getnframes()<41000
+                contacts.add(hashlib.sha256(clip.readframes(clip.getnframes())).hexdigest())
+    assert len(contacts)==6
     import struct
     import sys
     import zlib

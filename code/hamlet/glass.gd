@@ -237,16 +237,19 @@ func burst(parent,source,ground,clock:float,previous:float,damage:float,stage=1.
 # [FICTIONAL] A road vehicle has independently authored curved panes.
 # Use the same facet threshold and local UV group as auto_glass.gdshader.
 # Chips start on the original surface, then fall into the edited terrain.
-func break_vehicle(parent,source,ground,clock:float,dent:Vector4):
+func break_vehicle(parent,source,ground,clock:float,dent:Vector4,pressure=null,freed=null,quiet=false):
 	if not source.is_inside_tree() or not source.is_visible_in_tree(): return 0
 	var camera=source.get_viewport().get_camera_3d()
 	var batch=Fragments.new()
 	if camera:
 		var delta=source.global_position-camera.global_position
-		if delta.length_squared()>DISTANCE*DISTANCE or delta.dot(camera.global_basis.z)>10.: return 0
+		if delta.length_squared()>DISTANCE*DISTANCE or delta.dot(camera.global_basis.z)>10.:
+			if not pressure: return 0
+			quiet=true
 		batch.listener=camera.global_position
 	prepare()
 	var house=address(source.global_position)
+	if pressure: house=address(Vector3(pressure.center.x,.0,pressure.center.y))
 	for panel in source.mesh.get_meta(&"car_panes"):
 		var loc=panel.pose*Vector3(.5,.5,.0)
 		var offset=Vector2(loc.x-dent.x,(loc.z-dent.y)*.92)
@@ -254,12 +257,24 @@ func break_vehicle(parent,source,ground,clock:float,dent:Vector4):
 		var id=house+int(37.*panel.tag)
 		var seed_id=pane_seed(id,1,0,0)
 		var stress=minf(1.,dent.w)*(.79+.49*close+.18*fposmod(id*.0961,1.))
-		var after=degree(seed_id,stress)
+		var before=-1.
 		var pose=source.global_transform*panel.pose
+		if pressure:
+			var state=pressure.sample(Vector2(loc.x,loc.z))
+			var loss=smoothstep(.0,.711,state.y)
+			close=state.y
+			stress=minf(1.46,loss*(.79+.49*close+.18*fposmod(id*.0961,1.))*1.49)
+			before=freed.get(panel.tag,.0)
+			pose.origin+=source.global_basis*Vector3(state.z,-loc.y*state.y,state.w)
+		var after=degree(seed_id,stress)
+		if pressure:
+			if after<=before: continue
+			freed[panel.tag]=after
+			if quiet: continue
 		var card=facets[sheet(seed_id)]
 		for j in range(seed_id%4,card.size(),4):
 			var art=card[j]
-			if art.release>after: continue
+			if art.release<=before or art.release>after: continue
 			var delay=.016+.037*art.release+.041*(1.-close)
 			batch.add(ground,pose,Rect2(0.,0.,1.,1.),art,seed_id+131*j,delay,null)
 			if batch.count>=MAX_CHIPS: break

@@ -2,6 +2,8 @@
 
 Rainshadow is an offline Windows RTS built with Godot 4.8 and Vulkan. Choose a force, a landscape and a starting light at deployment. The match simulates connected territory, construction, garrisons and damage to the field. F1 opens the controls and F4 opens the interactive model and terrain studies.
 
+For a drive test choose **Sandbox** or press **F8**. Press **I** to prepare the lane and **K** to go. **Period** steps one frame. Try a second pass with a right-click beyond the car. [View the moving pressure map](design/atlas/roll.html) or read the [collision notes](design/ROLLOVER.md).
+
 Choose **Sandbox** or press **F8** at deployment for an open test field. Use Units, Structures, Scenery, Streets and Yards to place formations, build facilities and lay out a neighborhood. **R** turns the preview. With infantry selected, **G** enters a house and **U** fortifies it. Press **F** to fire. Choose Light, Heavy or Ruin and click anywhere on the field. Ctrl-click reaches the ground. **Shift-click** freezes the first impact. **Period** advances one 30 Hz step, **K** resumes or freezes the field and **J / L** change playback speed. The camera stays live. **P** pauses, resets or changes setup. See the [Sandbox controls](design/SANDBOX.md). A day lasts 48 match minutes by default. Choose Fixed for a steady light or use the sandbox clock. F7 toggles automatic night vision.
 
 Try **Heavy** on opposite corners of two lodges, then hit the roof of a third. Break a floor that has caught falling pieces and watch them move again. Use **Ruin** on a remaining wall to clear the plot. [Watch all three hits](design/atlas/fracture/corners.mp4) or [see how local damage works](design/FRACTURE.md).

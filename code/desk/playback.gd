@@ -28,7 +28,7 @@ func _button(label:String,hint:String,command:String,value,help:String):
 
 func _ready():
 	mouse_filter=Control.MOUSE_FILTER_STOP
-	hold=_button("Freeze","K","lab_freeze",null,"Freeze the field or resume at the selected speed")
+	hold=_button("Freeze","K","lab_freeze",null,"Freeze or play. Press I to set up a drive test")
 	lens=_button("Inspect","C","lab_lens",null,"Frame the last impact, see the surroundings, then restore your view")
 	lens.hide()
 	step=_button("+1 frame",".","lab_frame",null,"Advance one 30 Hz game tick and hold the new frame")

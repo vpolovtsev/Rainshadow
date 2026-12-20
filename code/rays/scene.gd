@@ -29,6 +29,7 @@ var _ruins = []
 var _partial={}
 var _landed=[]
 var _levels = {}
+var _pressed={}
 var _terrain
 var _clock = 0.
 var _street = []
@@ -609,6 +610,25 @@ func _frontages():
 		if node.has_meta(&"entry_motions"): _architecture(instances,node,false)
 		else: instances.append_array(item.rest)
 
+func _free_press(id:int):
+	if _pressed.has(id):
+		_old_edges.append(_pressed[id].key)
+		_pressed.erase(id)
+
+func _cover_mesh(node:MeshInstance3D)->int:
+	var id=node.get_instance_id()
+	var cached=_pressed.get(id)
+	var sheet=node.get_meta(&"pressed")
+	if cached:
+		if cached.version==sheet.version: return cached.key
+		retired.append(cached.key)
+	else:
+		node.tree_exiting.connect(_free_press.bind(id),CONNECT_ONE_SHOT)
+	var hull=sheet.cover()
+	var key=_publish(hull[0],hull[1])
+	_pressed[id]={key=key,version=sheet.version}
+	return key
+
 func _outdated(id:int):
 	_levels.erase(id)
 
@@ -622,6 +642,9 @@ func _deposit(node:MeshInstance3D) -> void:
 		var shell=node.global_transform
 		var dent:Vector4=node.get_meta(&"fold")
 		var crush=dent.w*smoothstep(.0,.21,_clock-dent.z)
+		if node.has_meta(&"pressed"):
+			instances.append({key=_cover_mesh(node),pose=shell,tint=Color(.119,.109,.091),category=HARD})
+			return
 		shell.basis.y*=1.-.217*crush
 		shell.basis.x*=1.-.057*crush
 		instances.append({key=_surface(node.mesh),pose=shell,tint=Color(.054,.047,.036),category=HARD})

@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Vehicle contact.** The [street contact record](../reference/rollover/SOURCES.txt) identifies the car, bollard, rail, post, fence and ground references, Sullivan Laramie’s car crush footage and five CC0 sound recordings. The [test drive](ROLLOVER.md) compares the car before and after a return pass. The [pressure map](atlas/roll.html) uses values recorded by the player on each draw.
+
 **[FICTIONAL] Tanks on the move.** The [fleet source record](../reference/fleet/SOURCES.txt) names the seven CC BY artists, original models, scanned finishes, archive photos and three reference films. Two recordings from the Abrams footage also supply the new reports. [Tracked vehicles](FLEET.md) describes the visual changes and the limits of the adaptations. [Review the six shots and matching views](atlas/fleet.html).
 
 **[FICTIONAL] Weight shifts.** [Movement under load](MOVEMENT.md) identifies the Carnegie Mellon Vicon takes for changes of pace, left and right cuts and the two crouches. [Character and motion sources](../reference/people/SOURCES.txt) list the original files and adaptations. [Reaction observations](../reference/reactions/SOURCES.txt) cover shoulder movement and the timing of a group response. [Review both films](atlas/movement.html).

@@ -7,9 +7,12 @@ const LIMIT=112
 var pieces=[]
 var moving=[]
 var elapsed=0.
+var rolls=0
 
 func _dispose(entry):
-	if entry.has("drum"): entry.drum.dead=true
+	if entry.has("drum"):
+		entry.drum.dead=true
+		rolls-=1
 	moving.erase(entry)
 	var node=entry.node
 	if is_instance_valid(node):
@@ -86,7 +89,7 @@ func _pose(entry,t:float):
 		root.origin=entry.finish-root.basis*pivot
 	entry.node.transform=root
 
-func drop(hamlet,fragment,source,strip,index:int,impact:Vector2,quiet:bool):
+func drop(hamlet,fragment,source,strip,index:int,impact:Vector2,quiet:bool,contact=null):
 	var model=fragment.mesh
 	var part=fragment.part
 	var leaf=strip.opening>0.
@@ -116,6 +119,15 @@ func drop(hamlet,fragment,source,strip,index:int,impact:Vector2,quiet:bool):
 	if leaf and part>=4:
 		turn*=1.42
 		target+=Vector2.from_angle(key)*.28
+	if contact:
+		var push:Vector2=contact.direction
+		var depth=push.dot(cross)
+		var effort=clampf(.23+.107*contact.speed,.24,1.53)
+		if absf(depth)>.047: side=signf(depth)
+		var shear=clampf((at-impact).dot(along),-.86,.86)
+		target=at+push*effort*(.69+.391*spread)+along*(.52*shear+.227*seed)
+		turn=effort*(.46*shear+.29*seed+.641*push.dot(along))
+		spin=1.46+seed*.44+spread*effort*(.619 if hard else .28)
 	var roll=Quaternion(Vector3(along.x,0.,along.y),-side*spin)
 	var support={}
 	for point in model.get_meta(&"street_surface")[0]: support[point]=true
@@ -128,6 +140,10 @@ func drop(hamlet,fragment,source,strip,index:int,impact:Vector2,quiet:bool):
 		roll=Quaternion(Vector3.UP,turn)*roll,direction=along.rotated(-turn),
 		at=hamlet.clock+.064*(1.+seed),duration=(.58 if leaf else .42)+.101*seed,
 		lift=(.24 if hard else .33)+seed*.117,burial=.81 if leaf else (.55 if hard else -.24)}
+	if contact:
+		entry.at=hamlet.clock+maxf(.0,(at-impact).dot(contact.direction))*.036
+		entry.duration=clampf(.41-.013*contact.speed+.067*seed,.223,.473)
+		entry.lift*=.31
 	_land(entry,hamlet._terrain)
 	_pose(entry,INF if quiet else hamlet.clock)
 	if pieces.size()>=LIMIT: _dispose(pieces.pop_front())
@@ -137,7 +153,7 @@ func drop(hamlet,fragment,source,strip,index:int,impact:Vector2,quiet:bool):
 
 # [FICTIONAL] The authored part keeps its own pivot and a sparse set of
 # support points. Loose rolls and cloth have separate contact solvers.
-func scatter(hamlet,item,mesh:Mesh,index:int,p:Vector2,r:float,quiet:bool):
+func scatter(hamlet,item,mesh:Mesh,index:int,p:Vector2,r:float,quiet:bool,contact=null):
 	var initial=item.node.transform
 	var bounds=mesh.get_aabb()
 	var pivot=bounds.get_center()
@@ -148,6 +164,8 @@ func scatter(hamlet,item,mesh:Mesh,index:int,p:Vector2,r:float,quiet:bool):
 	var v=cos(salt*2.778)
 	var dir=p.direction_to(at).rotated(.413*v)
 	if dir.length_squared()<.8: dir=Vector2.from_angle(salt)
+	if contact:
+		dir=(contact.direction*1.41+dir*.87).normalized()
 	var rolling=item.key in ["bales","silage"]
 	var textile=item.key=="canopy" and index>=27
 	var round_log=item.key=="rounds" and index>=2
@@ -192,6 +210,10 @@ func scatter(hamlet,item,mesh:Mesh,index:int,p:Vector2,r:float,quiet:bool):
 		roll=turn*Quaternion(axis,angle),direction=dir,spin=angle,axle=axis,
 		at=hamlet.clock+.043*(1.+u),duration=.537+.086*v+.042*power,
 		lift=(.361+.119*u)*weight*power,burial=.67,stock=item.key}
+	if contact:
+		entry.at=hamlet.clock+clampf((at-p).dot(contact.direction)/maxf(contact.speed,4.),.0,.383)
+		entry.lift*=.298
+		entry.duration*=.817
 	if textile:
 		bundle.transform=initial
 		bundle.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
@@ -204,7 +226,9 @@ func scatter(hamlet,item,mesh:Mesh,index:int,p:Vector2,r:float,quiet:bool):
 	elif rolling:
 		bundle.transform=initial
 		entry.target=at
+		rolls+=1
 		entry.fresh_roll=true
+		if contact: entry.shove=contact.direction*clampf(.714+contact.speed*.31,.793,4.1)
 	else:
 		_land(entry,hamlet._terrain)
 		_pose(entry,INF if quiet else hamlet.clock)
@@ -246,12 +270,22 @@ func resettle(land,at:Vector2,r:float):
 		_land(entry,land)
 		_pose(entry,elapsed if moving.has(entry) else INF)
 
-func update(clock:float):
+func update(clock:float,sim=null,vehicles=null):
+	if rolls and clock>elapsed:
+		var bodies=Rolls.vehicles(sim,vehicles)
+		var awake={}
+		for lump in pieces:
+			var batch=lump.get("batch")
+			if not batch: continue
+			if not awake.has(batch): awake[batch]=batch.watch(clock,bodies)
+			if awake[batch] and not moving.has(lump): moving.append(lump)
 	elapsed=clock
 	for i in range(moving.size()-1,-1,-1):
 		var entry=moving[i]
 		_pose(entry,clock)
-		if clock>=entry.at+entry.duration: moving.remove_at(i)
+		if entry.has("batch"):
+			if entry.batch.step>=entry.batch.until: moving.remove_at(i)
+		elif clock>=entry.at+entry.duration: moving.remove_at(i)
 
 func clear_plot(at:Vector2,span:Vector2,yaw:float):
 	for i in range(pieces.size()-1,-1,-1):
@@ -260,4 +294,3 @@ func clear_plot(at:Vector2,span:Vector2,yaw:float):
 		if maxf(d.x,d.y)>entry.radius: continue
 		_dispose(entry)
 		pieces.remove_at(i)
-

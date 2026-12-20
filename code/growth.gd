@@ -126,6 +126,12 @@ func update_view(camera: Camera3D, _dt: float, clock:float=-1.):
 	timber.update_at(sim.time if clock<.0 else clock,eye)
 	sod.update(eye,land)
 
+func roll(event,clock:float):
+	var roots=stands.cut(Rect2(event.origin,Vector2.ZERO).grow(.009),true)
+	for actor in roots:
+		var piece=timber.plant(actor[0],actor[1],actor[2])
+		timber.break_at(piece,event.origin,.81,clock,event.get("quiet",false),event.direction,event.speed)
+
 func impact(p: Vector2, radius: float, clock:float=.0, quiet=false):
 	_disk(p,radius,Color.BLACK)
 	var pieces=stands.cut(Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2.),true)

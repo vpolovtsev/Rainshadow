@@ -68,15 +68,16 @@ static func _waypoint(game, e) -> Vector2:
 	if e.air:
 		return e.dest
 	var nav = game.ground
+	var tracks=e.kind==2 or e.kind==3
 	if e.cursor < 0 or e.path_end.distance_squared_to(e.dest) > 16.0:
-		e.path = nav.route(e.pos, e.dest)
+		e.path = nav.route(e.pos, e.dest,tracks)
 		e.path_end = e.dest
 		e.cursor = 0
 		e.revision = nav.revision
 	elif e.revision != nav.revision:
 		# Adding a wall in a different yard must not disturb this march.
 		e.revision = nav.revision
-		if e.cursor < e.path.size() and not nav.clear_path(e.pos, e.path[e.cursor]):
+		if e.cursor < e.path.size() and not nav.clear_path(e.pos, e.path[e.cursor],tracks):
 			e.cursor = -1
 			return _waypoint(game, e)
 	while e.cursor < e.path.size() - 1 and e.pos.distance_squared_to(e.path[e.cursor]) < 1.5:
@@ -94,6 +95,7 @@ static func step(game, e, dt: float):
 	var speed = e.vel.length()
 	if not active and speed <= 0.0:
 		return
+	var old_angle:float=e.yaw
 	var course = forward(e.yaw)
 	var wish = 0.0
 	var decel = e.accel * 1.5
@@ -114,12 +116,16 @@ static func step(game, e, dt: float):
 			wish = minf(e.pace * e.surface, sqrt(2.0 * decel * distance)) * alignment * alignment
 	speed = move_toward(speed, wish, dt * (e.accel if wish > speed else decel))
 	var next = e.pos + course * (speed * dt)
-	if not e.air and not game.ground.open(next) and game.ground.open(e.pos):
+	var tracks=e.kind==2 or e.kind==3
+	if not e.air and not game.ground.open(next,tracks) and game.ground.open(e.pos,tracks):
 		e.cursor = -1
 		e.vel = Vector2.ZERO
 		return
 	var limit = Vector2.ONE * (game.half - 3.0)
 	next = next.clamp(-limit, limit)
 	e.vel = (next - e.pos) / dt
+	var start:Vector2=e.pos
 	e.travel += e.pos.distance_to(next)
 	e.pos = next
+	if tracks or e.kind==9:
+		game.ground.crossing.sweep(game,e,start,old_angle)

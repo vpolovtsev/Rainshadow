@@ -1,0 +1,126 @@
+RAINSHADOW / Street collisions and crushed props
+Observation files for the artists. Photographs and motion footage stay in the local reference archive. No original photograph or video is embedded in the field or the player.
+
+bollard.jpg
+Damaged_Bollard_&_Pavement.jpg
+Alan Stanton
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Damaged_Bollard_%26_Pavement.jpg
+https://upload.wikimedia.org/wikipedia/commons/e/e7/Damaged_Bollard_%26_Pavement.jpg
+SHA-256 7a904d680ddcbed6a84d6ad4866a4b736962c6314c1c238cf6173cd49ba9c14f
+
+road.jpg
+North_Bridge_Abnormal_Load_Movement_Accident_Damaged_Sign,_Kingston_upon_Hull_Feb26.jpg
+Hullian111
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:North_Bridge_Abnormal_Load_Movement_Accident_Damaged_Sign%2C_Kingston_upon_Hull_Feb26.jpg
+https://upload.wikimedia.org/wikipedia/commons/9/9a/North_Bridge_Abnormal_Load_Movement_Accident_Damaged_Sign%2C_Kingston_upon_Hull_Feb26.jpg
+SHA-256 5990a05ee6b874f9c598aa00937c066fb8fa2bbcd4d91faefebfba501c0df15e
+
+lamp.jpg
+Broken_lamppost_-_streetlight_collision_on_A899_Livingston_Road_-_geograph.org.uk_-_990599.jpg
+Simon Johnston
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Broken_lamppost_-_streetlight_collision_on_A899_Livingston_Road_-_geograph.org.uk_-_990599.jpg
+https://upload.wikimedia.org/wikipedia/commons/a/a8/Broken_lamppost_-_streetlight_collision_on_A899_Livingston_Road_-_geograph.org.uk_-_990599.jpg
+SHA-256 29e4487288282c563b5be698902bc68eca8bb4e228d1124da71a69d901aee072
+
+bent.jpg
+Broken_lamppost_-_streetlight_on_A899_Livingston_Road_-_geograph.org.uk_-_957464.jpg
+Simon Johnston
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Broken_lamppost_-_streetlight_on_A899_Livingston_Road_-_geograph.org.uk_-_957464.jpg
+https://upload.wikimedia.org/wikipedia/commons/a/a0/Broken_lamppost_-_streetlight_on_A899_Livingston_Road_-_geograph.org.uk_-_957464.jpg
+SHA-256 aae830232f2e33162227edbc73a7958c17e4223074cce6321e0a56f04c008fed
+
+rail.jpg
+A_crashed_metal_barrier,_probably_from_a_vehicle_impact.jpg
+Tim Sheerman-Chase
+CC BY 4.0 / https://creativecommons.org/licenses/by/4.0/
+https://commons.wikimedia.org/wiki/File:A_crashed_metal_barrier%2C_probably_from_a_vehicle_impact.jpg
+https://upload.wikimedia.org/wikipedia/commons/0/0f/A_crashed_metal_barrier%2C_probably_from_a_vehicle_impact.jpg
+SHA-256 dc899341ed8cfef8cfc5abe16ec9a402762096a4ee5ed59cff8bd16e834a2daa
+
+crash.jpg
+Evidence_of_a_car_crash_-_geograph.org.uk_-_7741805.jpg
+David Lally
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Evidence_of_a_car_crash_-_geograph.org.uk_-_7741805.jpg
+https://upload.wikimedia.org/wikipedia/commons/8/8a/Evidence_of_a_car_crash_-_geograph.org.uk_-_7741805.jpg
+SHA-256 634676b5c8292ea7035df1ea61bbcd4b9bf240bea7fd314e264630679f866842
+
+wood.jpg
+Broken_Fence.jpg
+Alan Stanton
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Broken_Fence.jpg
+https://upload.wikimedia.org/wikipedia/commons/0/0a/Broken_Fence.jpg
+SHA-256 26aa27a5c3ddab8b1ce09ee62d02ac35fecf9e6fe9e233381a0881fc2a6203d3
+
+cable.jpg
+Damaged_Fence_-_geograph.org.uk_-_1803886.jpg
+Anne Burgess
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Damaged_Fence_-_geograph.org.uk_-_1803886.jpg
+https://upload.wikimedia.org/wikipedia/commons/9/9b/Damaged_Fence_-_geograph.org.uk_-_1803886.jpg
+SHA-256 fb3c0b60484c2af92e4ce39919c2fac45bcffe279129ba8546e7a6125391927f
+
+car.jpg
+Crushed_car_-_geograph.org.uk_-_5867667.jpg
+Michael Dibb
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Crushed_car_-_geograph.org.uk_-_5867667.jpg
+https://upload.wikimedia.org/wikipedia/commons/5/58/Crushed_car_-_geograph.org.uk_-_5867667.jpg
+SHA-256 240eb71676814941cef19e78a0abdb09f40f686b658232c102c24d1fd830db32
+
+ruts.jpg
+Vehicle_tire_tracks._slide_(a27e4df6b03144918e3cc8b2c375bc46).jpg
+Loren Lane (MORA)
+Public domain / see the file page and its source notes
+https://commons.wikimedia.org/wiki/File:Vehicle_tire_tracks._slide_%28a27e4df6b03144918e3cc8b2c375bc46%29.jpg
+https://upload.wikimedia.org/wikipedia/commons/4/4f/Vehicle_tire_tracks._slide_%28a27e4df6b03144918e3cc8b2c375bc46%29.jpg
+SHA-256 2173da010ebab0739163ff9fe20cb9c1da528a178426dc785b1a10220491cd7d
+
+Motion reference
+
+Marines crush car during family day
+Sullivan Laramie / U.S. Marine Corps, via DVIDS
+DVIDS carries a Public Domain notice.
+https://www.dvidshub.net/video/333658/marines-crush-car-during-family-day
+https://d34w7g4gy10iej.cloudfront.net/video/1404/DOD_101484238/DOD_101484238-720x406-800k.mp4
+333658.mp4   SHA-256 054f294a5346fff05563837fe4c61f7fe1f930d9f3b231fed8c569ed3c59c4d2
+Observed the first crossing around 17–22 seconds and the return around 57–62 seconds. The film shows an M88 A2. It informed the sequence of visible deformation. No images or sound from this clip are used in the player.
+
+Sound recordings
+
+The game plays edited mixes of the following CC0 recordings. The local authoring archive keeps the MP3s. See pipeline/atmos/collision.py for cuts, pitch, filtering and layering. The buckle group uses 675475 and 723974. The fibre group uses 369986, 452093 and 150203.
+
+S36-09, metal car crash foley by craigsmith
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://freesound.org/people/craigsmith/sounds/675475/
+https://cdn.freesound.org/previews/675/675475_2524442-hq.mp3
+675475.mp3   SHA-256 a3d3d530939fa704a43a11924c0283e9cd3cf5386f8a59c989f96864d73cd5f2
+
+Wooden Door breaks by Saladsounds
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://freesound.org/people/Saladsounds/sounds/723974/
+https://cdn.freesound.org/previews/723/723974_15244025-hq.mp3
+723974.mp3   SHA-256 f91118927bfe161d06f9530c29bc8588b7abf265ddbbaf3d8274440a717261c0
+
+Branches snapping_northern87 by northern87
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://freesound.org/people/northern87/sounds/369986/
+https://cdn.freesound.org/previews/369/369986_1196518-hq.mp3
+369986.mp3   SHA-256 9eb3a978d2547ddd0618a774c6d9dcca8c145d050e6e0bd4077755f95bc8e5ac
+
+forest pulling fallen branch out of trees wood knocks twig rattles.flac by kyles
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://freesound.org/people/kyles/sounds/452093/
+https://cdn.freesound.org/previews/452/452093_612689-hq.mp3
+452093.mp3   SHA-256 108f1509fa81604027b37393884e9152dd5662534f3f88b9cf8adbd37820ab91
+
+falling gumtree.wav by ianoboe
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://freesound.org/people/ianoboe/sounds/150203/
+https://cdn.freesound.org/previews/150/150203_2618044-hq.mp3
+150203.mp3   SHA-256 a3f6ee392e6afcf7ecb75ed9bfde2a25cc61a720093803625c578a3032549147

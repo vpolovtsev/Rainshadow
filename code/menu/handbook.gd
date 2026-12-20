@@ -68,7 +68,7 @@ const PAGES = [
 		["Space  /  F3  /  F4", "Space freezes or resumes the scene. F3 hides the panel. Press F4 or Escape to return to deployment."],
 	],
 	[
-		["F8   /   Sandbox", "Use any map and force without costs or victory conditions. F8 folds the tools. F3 hides the entire display."],
+		["F8   /   Sandbox", "I sets up a drive test. K starts it. F8 folds the tools and F3 hides the display. Units and buildings are free."],
 		["Place models", "Pick a card, then click open ground. R turns it. Hold Shift to repeat. Use Watch build to see the crew."],
 		["Scenery", "Place a car, cover or house from any landscape. Select infantry, then G and click a house. U fortifies. G leaves."],
 		["V   /   Select", "Click to select. Right-click to move. Space follows. Select a vehicle before firing to see a streak from that model."],

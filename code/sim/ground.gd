@@ -11,6 +11,12 @@ const MARGIN = 2.9
 const DAMAGE_CELL = 6.0
 
 var grid = AStarGrid2D.new()
+# [FICTIONAL] The heavy map retains buildings and permanent fixtures.
+# The ordinary map also routes around parked vehicles and yard stock.
+var heavy = AStarGrid2D.new()
+const Crossing = preload("res://code/sim/crossing.gd")
+var crossing = Crossing.new()
+var stock_shapes={}
 var houses: Array = []
 var scars = {}
 var revision = 0
@@ -22,10 +28,12 @@ var _parcel_number = 0
 var stock={}
 var _stock_number=0
 
-func register_stock(area:Rect2) -> int:
+func register_stock(area:Rect2,angle=.0,span=Vector2.ZERO,label="") -> int:
 	# Negative IDs leave occupied rooms and parked cars in their own order.
 	_stock_number-=1
 	stock[_stock_number]=area
+	var half_size=(area.size if span==Vector2.ZERO else span)*.5
+	stock_shapes[_stock_number]=crossing.add(&"stock",_stock_number,area.get_center(),angle,half_size,0,null,label)
 	return _stock_number
 
 # World-space strips, indexed only where a section can be close to them.
@@ -45,6 +53,7 @@ func register_border(a:Vector2,b:Vector2,stone:bool,bays:int=1,opening:float=0.)
 			var key = Vector2i(x,z)
 			if not shelter.has(key): shelter[key] = []
 			shelter[key].append(record)
+	crossing.fence(record)
 	return record
 
 # [FICTIONAL] Use the same bays as the visible courses. The simulation
@@ -99,6 +108,8 @@ var yards = PackedVector4Array()
 
 func setup(size: float, starts: Array, region:int=0, seed_value:int=0):
 	district=seed_value
+	crossing=Crossing.new()
+	stock_shapes.clear()
 	stock.clear()
 	_stock_number=0
 	plots.clear()
@@ -107,13 +118,14 @@ func setup(size: float, starts: Array, region:int=0, seed_value:int=0):
 	_parcel_number=0
 	half = size
 	var n = floori((half - MARGIN) / CELL)
-	grid.region = Rect2i(-n, -n, n * 2 + 1, n * 2 + 1)
-	grid.cell_size = Vector2.ONE * CELL
-	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	grid.jumping_enabled = true
-	grid.update()
+	for map in [grid,heavy]:
+		map.region = Rect2i(-n, -n, n * 2 + 1, n * 2 + 1)
+		map.cell_size = Vector2.ONE * CELL
+		map.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+		map.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+		map.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+		map.jumping_enabled = true
+		map.update()
 	roads.layout(size,starts,region,seed_value)
 	spokes=roads.paving
 	yards.clear()
@@ -140,6 +152,8 @@ func register_plot(rect:Rect2,face:Vector2,size:Vector2,room:int,car:bool,model=
 	var angle=-Vector2.UP.angle_to(face) if is_nan(yaw) else yaw
 	plots.append({id=_parcel_number,box=rect,region=rect,face=face,size=size,room=room,car=car,breached=false,
 		model=model,origin=Vector3(center.x,grade,center.y),yaw=angle,structure=null,blocks=[]})
+	if car:
+		plots.back().shape=crossing.add(&"car",_parcel_number,center,angle,size*.5,0,null,model)
 	return _parcel_number
 
 # [FICTIONAL] An edit on the upper storeys stays above the street.
@@ -160,6 +174,7 @@ func strike(game,p:Vector2,radius:float,contact=Vector3.INF,aimed=0,drift=Vector
 		var direct=lot.id==aimed
 		if not direct and (r2<=.001 or p.distance_squared_to(p.clamp(box.position,box.end))>r2): continue
 		if lot.car:
+			crossing.retire(lot.shape)
 			plots.remove_at(i)
 			changed[lot.id]={gone=true,box=box,center=box.get_center()}
 			continue
@@ -182,6 +197,8 @@ func strike(game,p:Vector2,radius:float,contact=Vector3.INF,aimed=0,drift=Vector
 		if r2<=.001: break
 		var rect:Rect2=stock[key]
 		if p.distance_squared_to(p.clamp(rect.position,rect.end))>r2: continue
+		crossing.retire(stock_shapes.get(key,0))
+		stock_shapes.erase(key)
 		stock.erase(key)
 		changed[key]={gone=true,box=rect,center=rect.get_center()}
 	if not changed.is_empty(): rebuild(game.entities)
@@ -197,12 +214,13 @@ func rebuild(actors: Dictionary):
 	houses.append_array(stock.values())
 	houses.append_array(permanent)
 	grid.fill_solid_region(grid.region, false)
+	heavy.fill_solid_region(heavy.region, false)
 	for lot in plots:
 		if lot.breached:
 			for strip in lot.blocks: _block(strip,1.24)
 		else:
-			_block(lot.box)
-	for rect in stock.values(): _block(rect)
+			_block(lot.box,MARGIN,lot.car)
+	for rect in stock.values(): _block(rect,MARGIN,true)
 	for rect in permanent: _block(rect)
 	for id in actors:
 		var e = actors[id]
@@ -214,25 +232,29 @@ func rebuild(actors: Dictionary):
 	revision += 1
 
 func add(e):
+	crossing.clear_plot(e.box)
 	if hard(e.kind):
 		_block(e.box)
 		revision += 1
 
-func _block(rect: Rect2,padding=MARGIN):
+func _block(rect: Rect2,padding=MARGIN,soft=false):
 	var padded = rect.grow(padding)
 	var a = Vector2i((padded.position / CELL).ceil())
 	var b = Vector2i((padded.end / CELL).floor())
 	var area = Rect2i(a, b - a + Vector2i.ONE).intersection(grid.region)
 	if area.has_area():
 		grid.fill_solid_region(area)
+		if not soft: heavy.fill_solid_region(area)
 
-func open(p: Vector2) -> bool:
+func open(p: Vector2,tracked=false) -> bool:
+	var map=heavy if tracked else grid
 	var cell = Vector2i((p / CELL).round())
-	return grid.is_in_boundsv(cell) and not grid.is_point_solid(cell)
+	return map.is_in_boundsv(cell) and not map.is_point_solid(cell)
 
-func _nearest(p: Vector2, toward: Vector2) -> Vector2i:
-	var center = Vector2i((p / CELL).round()).clamp(grid.region.position, grid.region.end - Vector2i.ONE)
-	if not grid.is_point_solid(center):
+func _nearest(p: Vector2, toward: Vector2,tracked=false) -> Vector2i:
+	var map=heavy if tracked else grid
+	var center = Vector2i((p / CELL).round()).clamp(map.region.position, map.region.end - Vector2i.ONE)
+	if not map.is_point_solid(center):
 		return center
 	# A click on a roof means the nearest accessible approach, not the roof.
 	var best = center
@@ -243,7 +265,7 @@ func _nearest(p: Vector2, toward: Vector2) -> Vector2i:
 			for side in 4:
 				var cell = center + edge
 				edge = Vector2i(-edge.y, edge.x)
-				if not grid.is_in_boundsv(cell) or grid.is_point_solid(cell):
+				if not map.is_in_boundsv(cell) or map.is_point_solid(cell):
 					continue
 				var point = Vector2(cell) * CELL
 				var d = point.distance_to(p) + point.distance_to(toward) * 0.6
@@ -254,32 +276,33 @@ func _nearest(p: Vector2, toward: Vector2) -> Vector2i:
 			break
 	return best
 
-func clear_path(a: Vector2, b: Vector2) -> bool:
+func clear_path(a: Vector2, b: Vector2,tracked=false) -> bool:
 	var n = maxi(1, ceili(a.distance_to(b) / (CELL * 0.45)))
 	var stride = (b - a) / n
 	for i in n:
 		a += stride
-		if not open(a):
+		if not open(a,tracked):
 			return false
 	return true
 
-func route(a: Vector2, b: Vector2) -> PackedVector2Array:
-	var start = _nearest(a, b)
-	var goal = _nearest(b, a)
+func route(a: Vector2, b: Vector2,tracked=false) -> PackedVector2Array:
+	var map=heavy if tracked else grid
+	var start = _nearest(a, b, tracked)
+	var goal = _nearest(b, a, tracked)
 	var path = PackedVector2Array()
-	if grid.is_point_solid(start) or grid.is_point_solid(goal):
+	if map.is_point_solid(start) or map.is_point_solid(goal):
 		return path
-	var raw = grid.get_point_path(start, goal, true)
+	var raw = map.get_point_path(start, goal, true)
 	if raw.is_empty():
 		return path
 	# Native jump search provides turning points. Pull the string across open
 	# fields, retaining the exact order position instead of grid quantization.
-	if raw[-1].is_equal_approx(Vector2(goal) * CELL) and open(b):
+	if raw[-1].is_equal_approx(Vector2(goal) * CELL) and open(b,tracked):
 		raw[-1] = b
 	var cursor = 0
 	while cursor < raw.size():
 		var next = raw.size() - 1
-		while next > cursor and not clear_path(a, raw[next]):
+		while next > cursor and not clear_path(a, raw[next],tracked):
 			next = cursor + ((next - cursor) >> 1)
 		a = raw[next]
 		path.append(a)
@@ -288,9 +311,12 @@ func route(a: Vector2, b: Vector2) -> PackedVector2Array:
 
 func mark(p: Vector2, radius: float):
 	if radius<=0.: return
+	crossing.scour(p,radius)
 	for wall in borders_in(p,radius).values():
-		if wall.intact and not break_spans(wall,wall.spans,p,radius).is_empty():
-			wall.intact=wall.spans.has(1)
+		if not wall.intact: continue
+		for j in break_spans(wall,wall.spans,p,radius):
+			crossing.retire(wall.colliders[j])
+		wall.intact=wall.spans.has(1)
 	var reach = Vector2.ONE*radius*1.22
 	var lo = Vector2i(((p-reach)/DAMAGE_CELL).floor())
 	var hi = Vector2i(((p+reach)/DAMAGE_CELL).floor())

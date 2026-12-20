@@ -250,11 +250,17 @@ func border(obj,a,b,stone,bays=1,opening=0.):
 	if pointer: pointer.add(pointer.Group.WALL,wall)
 	coping.place(obj,wall,wall.seen,_material.get_shader_parameter(&"frost")==true)
 
-func _break_border(wall,p,radius,quiet):
+func _break_border(wall,p,radius,quiet,contact=null):
 	var strip=wall.strip
-	if p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,strip.a,strip.b))>radius*radius:
-		return false
-	var split=Ground.break_spans(strip,wall.seen,p,radius)
+	var split=PackedInt32Array()
+	if contact:
+		if not wall.seen[contact.index]: return false
+		split.append(contact.index)
+		wall.seen[contact.index]=0
+	else:
+		if p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,strip.a,strip.b))>radius*radius:
+			return false
+		split=Ground.break_spans(strip,wall.seen,p,radius)
 	if split.is_empty(): return false
 	var node=wall.node
 	var old=node.mesh
@@ -265,7 +271,7 @@ func _break_border(wall,p,radius,quiet):
 	for bay in split:
 		mask[bay]=1
 		for fragment in Border.release(wall,bay,mask):
-			var fallen=toppled.drop(self,fragment,node,strip,bay,p,quiet)
+			var fallen=toppled.drop(self,fragment,node,strip,bay,p,quiet,contact)
 			coping.place(fallen,wall,mask,_material.get_shader_parameter(&"frost")==true,fragment.trim)
 			var start=toppled.pieces.back().center
 			sources.append(start)
@@ -347,6 +353,29 @@ func _fall(node, whole:bool, quiet:bool, breached=false, completion=1., opening=
 
 # Show only edits released to this observer. Rules, cover and paths already
 # changed in the same tick as the impact, even for a distant unobserved lot.
+# [FICTIONAL] Release only the shapes in the sweep. A nearby panel,
+# shop window, vehicle or pole does not inherit an artificial blast.
+func roll(event)->bool:
+	var quiet=event.get("quiet",false)
+	match event.kind:
+		&"car":
+			var changed=false
+			if not parking.rolled.has(event.key):
+				var cuts={}
+				cuts[event.key]={center=event.origin,gone=true,sheet=event.sheet}
+				changed=impact(event.pos,.0,quiet,cuts)
+			parking.press(self,event.key,event.sheet,clock,quiet)
+			return changed
+		&"bay":
+			var wall=_wall_by_strip.get(event.key)
+			if wall and _break_border(wall,event.pos,.0,quiet,event):
+				_wall_by_strip.erase(event.key)
+				if pointer: pointer.remove(wall.node)
+				borders.erase(wall)
+		&"post": furniture.impact(self,event.pos,.0,quiet,event)
+		&"stock",&"yard": return yards.roll(self,event,quiet)
+	return false
+
 func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
 	var changed=false
 	if radius>.0:
@@ -383,8 +412,10 @@ func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
 		if radius>.0: rubble.append({p=where,radius=reach,stone=not lot.car,car=lot.car})
 		if pointer and (lot.car or cut.gone): pointer.remove(house)
 		if lot.car:
-			var wreck=parking.crush(self,house,p,radius,clock,quiet)
-			if not quiet:
+			var wreck=parking.crush(self,house,p,radius,clock,quiet or cut.has("sheet"))
+			if cut.has("sheet"):
+				parking.adopt(lot.key,wreck)
+			elif not quiet:
 				glazing.break_vehicle(self,house,_terrain,clock,wreck.get_meta(&"fold"))
 			if lot.contact: lot.contact.reparent(wreck,false)
 			footing.pending.append(wreck)
@@ -592,14 +623,14 @@ func ruin(e, original=null):
 	debris.rotation.y = e.yaw
 	debris.position = Vector3(e.pos.x, _terrain.height(e.pos), e.pos.y)
 
-func update_view(camera, _dt: float):
+func update_view(camera, _dt: float,vehicles=null):
 	panels.update(clock)
 	glazing.update(clock)
 	chips.update(clock)
 	windows.publish()
 	kerb.update(clock)
 	furniture.update(clock)
-	toppled.update(clock)
+	toppled.update(clock,_sim,vehicles)
 	footing.update(clock)
 	parking.update(clock,_dark)
 	for i in range(falling.size()-1,-1,-1):

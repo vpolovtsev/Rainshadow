@@ -36,6 +36,7 @@ var site = 0
 var impact = 1
 var shots = 0
 var placed = 0
+var lanes=[]
 var last = 0
 var folded = false
 

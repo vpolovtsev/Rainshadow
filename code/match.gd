@@ -399,6 +399,7 @@ func step(dt: float):
 		if not e.building and e.hp > 0.0:
 			if not e.room: Motion.step(self, e, dt)
 			if e.entering or e.room: quarters.advance(self,e)
+	ground.crossing.flush(self)
 	if not _dead.is_empty():
 		_purge()
 

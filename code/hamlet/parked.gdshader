@@ -14,7 +14,7 @@ varying flat vec3 paint;
 void vertex() {
     local=VERTEX;
     axis=NORMAL;
-    porch=MODEL_MATRIX[3].xz;
+    porch=squeeze.x>.0 ? shade_origin : MODEL_MATRIX[3].xz;
     group=UV2.x;
     kind=UV2.y-120.;
     paint=kerb_colour(porch,region);
@@ -126,7 +126,18 @@ void fragment() {
         vec3 shell=mix(c,vec3(.318,.277,.218)*(.51+peel.a),bare);
         if(m==2||m==1||m==7) shell=c*.61;
         if(m==4||m==5) shell=mix(shell,vec3(.012,.013,.014),smoothstep(.18,.66,crush+age));
-        c=mix(c,mix(shell,burn,scorch),loss);
+        if(squeeze.x>.0) {
+            // Folded paint exposes steel and chalk at the creases.
+            float ridge=smoothstep(.48,.95,abs(wear.z)+age*.41);
+            float marks=clamp(crush*1.37-.56+age*.311,.0,1.)*smoothstep(.28,1.14,local.y);
+            vec3 rub=mix(c*(.947-.18*ridge),dust*(.764+.422*peel.a),.077*crush+marks*.485);
+            float hairline=smoothstep(.904,1.,abs(wear.z)*(.83+.32*peel.a));
+            if(m==0||m==3||m==10) {
+                rub=mix(rub,vec3(.304,.281,.224),hairline*(.325+.358*fleck));
+                metal=max(metal,hairline*.71);
+            }
+            c=mix(c,rub,loss);
+        } else c=mix(c,mix(shell,burn,scorch),loss);
         rough=mix(rough,.826,loss);
         response+=loss*1.26;
         metal*=1.-.53*loss;

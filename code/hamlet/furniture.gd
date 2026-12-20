@@ -1,6 +1,7 @@
 extends RefCounted
-# [FICTIONAL] Roadside art. Endpoints, falls and light pools belong to the
-# observer's landscape. They have no effects on orders, income or movement.
+# [FICTIONAL] Movement meets the foot of each fixture. Only visible
+# contacts publish the falling shaft, lamps and connected lines.
+const Bent=preload("res://code/hamlet/bent.gd")
 const Span=preload("res://code/hamlet/line.gd")
 const MODELS=["linewood","linetwin","linecast","lantern","light","dual","stake","guide","waystone","bollard","rail"]
 const SIGNS=["sign9","sign12","sign14"]
@@ -39,6 +40,11 @@ func install(parent,key:String,node:MeshInstance3D) -> int:
 	var spot=Vector2(node.position.x,node.position.z)
 	items[_id]={home=node.transform,node=node,key=key,spot=spot,lamps=lamps,down=false,damage=damage,landed=false,
 		height=node.mesh.get_aabb().end.y,links=[]}
+	var size=node.mesh.get_aabb().size
+	var radius=.162 if key in HEADS else (.236 if key in ["bollard","waystone"] else .111)
+	var base=Vector2(size.x,size.z)*.5 if key=="rail" else Vector2.ONE*radius
+	if parent.get("_sim") and parent._sim.get("ground"):
+		items[_id].shape=parent._sim.ground.crossing.add(&"post",_id,spot,node.rotation.y,base,0,null,key)
 	if parent.get("pointer"): parent.pointer.add(parent.pointer.Group.POST,items[_id],items[_id].height+2.38)
 	return _id
 
@@ -64,10 +70,13 @@ func _extinguish(parent,entry):
 func _outline(entry,flat:Basis) -> PackedVector3Array:
 	# Cache the low edge of each part of the silhouette once per direction.
 	# Use the actual scroll, shade, fasteners and arm on the slope, too.
-	var key=entry.key+str(entry.side)
+	var key=entry.key+str(entry.side)+str(entry.get("course",-1))
+	var mesh:Mesh=entry.get("bent",entry.node.mesh)
+	if entry.has("bent"):
+		key=str(mesh.get_instance_id())
 	if _support.has(key): return _support[key]
 	var grid={}
-	for v in entry.node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+	for v in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		var p=flat*v
 		var bin=Vector2i(floori(p.x*6.),floori(p.z*6.))
 		if not grid.has(bin) or grid[bin].y>p.y: grid[bin]=p
@@ -115,6 +124,8 @@ func _pose(entry,clock:float) -> bool:
 	pose.basis*=Basis(entry.axis,tilt*entry.angle)
 	pose.origin.y=lerpf(entry.home.origin.y,entry.lift,smoothstep(.0,.94,t))
 	entry.node.transform=pose
+	if entry.has("bent") and not entry.landed:
+		entry.node.set_blend_shape_value(0,smoothstep(.0,.76,phase))
 	if phase>=1. and not entry.landed:
 		entry.landed=true
 		entry.node.set_instance_shader_parameter(&"powder",.171)
@@ -127,21 +138,25 @@ func _pose(entry,clock:float) -> bool:
 			if clock-at<.28:
 				parent.glazing.shatter_light(parent,entry.node,entry.key,_terrain,at,parent.global_transform*rest)
 			entry.node.mesh=entry.damage
+		elif entry.has("bent"): entry.node.mesh=entry.bent
 	return phase<1.84
 
-func impact(parent,center:Vector2,radius:float,quiet:bool):
+func impact(parent,center:Vector2,radius:float,quiet:bool,contact=null):
+	if contact and not items.has(contact.key): return
 	var now=parent.clock
 	var displaced={}
 	var react={}
-	for id in items:
+	for id in ([contact.key] if contact else items):
 		var item=items[id]
+		if contact and item.down: return
 		var distance=center.distance_to(item.spot)
 		if item.down:
 			if distance>item.height+radius*1.6+2.4: continue
 			_bed(item)
 			displaced[id]=true
 			continue
-		if distance>radius+.15: continue
+		if not contact and distance>radius+.15: continue
+		if item.has("shape"): parent._sim.ground.crossing.retire(item.shape)
 		var crosswise=item.key in ["light","dual"]
 		var local=Vector3.RIGHT if crosswise else Vector3.BACK
 		var forward=item.home.basis*local
@@ -150,6 +165,16 @@ func impact(parent,center:Vector2,radius:float,quiet:bool):
 		item.axis=Vector3.UP.cross(local)*item.side
 		item.start=now
 		item.duration=.19+sqrt(item.height)*.301
+		if contact:
+			var push:Vector2=contact.direction
+			var flat=item.home.basis.inverse()*Vector3(push.x,.0,push.y)
+			# Quantize only the local direction so the terrain fit can
+			# reuse its silhouette across similar light fittings.
+			item.course=posmod(roundi(atan2(flat.z,flat.x)*96./TAU),96)
+			var theta=item.course*TAU/96.
+			item.axis=Vector3(sin(theta),.0,-cos(theta))
+			item.duration*=clampf(.643-.034*contact.speed,.293,.69)
+			Bent.fit(item,contact)
 		item.down=true
 		item.node.set_meta(&"downed_post",true)
 		_extinguish(parent,item)
@@ -158,7 +183,7 @@ func impact(parent,center:Vector2,radius:float,quiet:bool):
 		for link in item.links:
 			var end=1 if id==link.ends[0] else 2
 			react[link]=react.get(link,0)|end
-	for link in spans:
+	for link in ([] if contact else spans):
 		if not link.open or react.has(link) or not link.near(center,radius*1.66): continue
 		react[link]=0
 	for link in react:
@@ -209,6 +234,7 @@ func clear_plot(parent,area:Rect2):
 		var item=items[id]
 		if not area.grow(11.).has_point(item.spot) or not area.intersects(_bounds(item)): continue
 		for link in item.links: retire[link]=true
+		if item.has("shape"): parent._sim.ground.crossing.retire(item.shape)
 		_extinguish(parent,item)
 		item.node.hide()
 		item.node.queue_free()

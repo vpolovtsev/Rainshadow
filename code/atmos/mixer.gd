@@ -23,6 +23,7 @@ var steps = []
 var benches=[]
 var panes=[]
 var next_glass=[-INF,-INF]
+var next_pressure={}
 var previous_step={}
 var strikes = []
 var burning=preload("res://code/atmos/fire_audio.gd").new()
@@ -275,6 +276,19 @@ func glass(point:Vector3,time:float,count:int,landed:bool,raised:bool):
 
 # [FICTIONAL] Site sounds are short one-shots. Even at maximum speed
 # the next stroke cannot steal a walking voice or halt an engine.
+func press(event,point:Vector3,family:String,clock:float):
+	if paused or muted: return
+	var key="buckle" if family=="metal" else ("stone" if family=="stone" else "fibre")
+	if not event.first and (event.kind!=&"car" or event.sheet.last_impulse<.0036): return
+	if clock<next_pressure.get(key,-INF): return
+	var player=_available(strikes)
+	if not player: return
+	var force=clampf(.219+.073*event.speed,.268,1.)
+	var stream=clips.stone if key=="stone" else step_take(key)
+	var gain=lerpf(-11.,-4.,force)-(.0 if event.first else 4.3)
+	_place(player,stream,point,7.1,gain,rng.randf_range(.88,1.079))
+	next_pressure[key]=clock+(.271 if key=="buckle" else .126)
+
 func construction(point:Vector3,take:String,level:float):
 	if paused or muted: return
 	var voice=_available(benches)

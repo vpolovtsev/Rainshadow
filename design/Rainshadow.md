@@ -9,6 +9,8 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 ### Tracked vehicles
 
+[FICTIONAL] The [drive test](ROLLOVER.md) uses ordinary Sandbox orders and a persistent grid for each crushed car. Open **F8**, choose a force, then press **I** and **K**. A tracked chassis can open a passage through kerbside cars and stacked goods. Buildings still block it. Trucks and wheeled carriers route around the larger piles. The [film and deformation map](atlas/roll.html) play together one frame at a time.
+
 [FICTIONAL] The [tank study](FLEET.md) separates the running gear, deck, turret and barrel on four faction models. Select a tank under **F4**, use **V** to fire and **Y** to follow the running gear. Pause and orbit the rising dust. In Sandbox a selected tank follows the Fire cursor. Press **D** in F4 while the turret is moving to check how each damage mark travels with its own plate. [Compare all four shapes and review the stereo capture](atlas/fleet.html).
 
 ### Footwork and reactions

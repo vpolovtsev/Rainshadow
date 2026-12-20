@@ -119,7 +119,8 @@ func _soil(p:Vector2) -> float:
 	if land.soft_ground(p)<.41: return 1.
 	return -.5 if land._region==3 else 0.
 
-func scatter(p:Vector2, radius:float, family:String, clock:float, quality:int, quiet=false,sources=PackedVector3Array()):
+func scatter(p:Vector2, radius:float, family:String, clock:float, quality:int, quiet=false,sources=PackedVector3Array(),push=Vector2.ZERO):
+	var rolling=not push.is_zero_approx()
 	var row=not sources.is_empty()
 	var leaves=family=="leaves"
 	var masonry = family=="stone"
@@ -128,6 +129,7 @@ func scatter(p:Vector2, radius:float, family:String, clock:float, quality:int, q
 	var soil = family=="earth"
 	var n = ([73,218,326] if soil else ([86,268,387] if masonry else [23,51,86]))[quality]
 	var primary = maxi(12,roundi(n*clampf(radius*.25,.43,1.35)))
+	if rolling: primary=clampi(primary/3,5,34)
 	var count=primary+(primary/2 if soil and quality>0 else 0)
 	rng.seed = hash(p)+roundi(radius*157.)+patches.size()
 	var mm = MultiMesh.new()
@@ -207,6 +209,10 @@ func scatter(p:Vector2, radius:float, family:String, clock:float, quality:int, q
 			if shoulder and bed<.5: extent.x*=1.06
 		if masonry and i%3!=0: offset *= .67
 		var delta = Vector2.from_angle(angle)*radius*offset
+		if rolling:
+			var origin=sources[i%sources.size()]-node.position
+			delta=Vector2(origin.x,origin.z)+push*radius*(.353+.819*rng.randf())+delta*.711
+			extent*=.443 if masonry else .351
 		if i>=primary:
 			# Smaller pieces land in loose pockets around the larger ones.
 			var parent=offsets[3*((i-primary)%(primary/3))]
@@ -242,6 +248,7 @@ func scatter(p:Vector2, radius:float, family:String, clock:float, quality:int, q
 		if row:
 			spawn=sources[i%sources.size()]-node.position+Vector3(rng.randf_range(-.12,.12),rng.randf_range(.01,.28),rng.randf_range(-.12,.12))
 			duration=rng.randf_range(.33,.68) if masonry else rng.randf_range(.49,1.04)
+		if rolling: duration*=.537
 		var shift = spawn-final
 		var cue=Color(shift.x,shift.y,shift.z,duration)
 		if soil:

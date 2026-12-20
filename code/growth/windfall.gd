@@ -46,6 +46,7 @@ class Piece:
 	var duration:float
 	var delay:float
 	var started=false
+	var driven=false
 	var grounded=false
 	var finished=false
 	var curve:Vector4
@@ -172,16 +173,23 @@ func plant(kind:int,origin:Transform3D,dye:Color)->Piece:
 	first=true
 	return p
 
-func break_at(p:Piece,blast:Vector2,span:float,stamp:float,quiet=false):
+func break_at(p:Piece,blast:Vector2,span:float,stamp:float,quiet=false,push=Vector2.ZERO,speed=.0):
 	if p.started: return
 	p.started=true
 	var vector=p.location()-blast
 	var energy=1.-clampf(vector.length()/maxf(.01,span),0.,1.)
 	var dir=vector.normalized() if vector.length_squared()>.0001 else Vector2.from_angle(TAU*p.paint.b)
+	var driven=push.length_squared()>.01
+	if driven:
+		dir=push
+		p.driven=true
+		energy=clampf(speed*.084,.073,1.)
 	dir=dir.rotated((p.paint.g-.5)*.357)
 	var len_m=p.length*p.planted.basis.y.length()
 	var grit=(.76+.56*p.paint.b)*(.54+energy*.61)
 	p.slide=(p.radius*(2.7+.89*p.paint.r)+.094+grit*.17) if p.tree else (1.03+.44*span)*grit
+	if driven:
+		p.slide=1.82+1.31*energy+.19*p.paint.b if p.tree else p.slide*(.49+.29*energy)
 	dir=_path(_flat(p.pivot),dir,p.slide+(len_m if p.tree else .31),p.radius)
 	p.travel=_point(dir,.0)
 	p.tilt=_perp(dir)
@@ -190,6 +198,11 @@ func break_at(p:Piece,blast:Vector2,span:float,stamp:float,quiet=false):
 	p.kick=(.47+p.paint.g*.4)*grit
 	p.lift=(.25+.21*grit) if p.tree else (.36+.55*grit)
 	p.spin=(.17+.24*p.paint.b)*(1. if p.paint.r>.5 else -1.)
+	if driven:
+		p.kick*=.19
+		p.lift*=.31
+		p.delay*=.163
+		p.duration*=.754-.37*energy
 	p.born=stamp
 	_seat(p)
 	if quiet:
@@ -350,6 +363,7 @@ func _move(p:Piece,stamp:float):
 	var part=clampf(t/p.duration,.0,1.)
 	var post=maxf(.0,t-p.duration)
 	var a=part*(.17+part*(.34+.49*part))
+	if p.driven: a=part*(.962+.038*part)
 	p.foot=p.planted
 	p.foot.origin=p.planted.origin.lerp(p.start.origin,smoothstep(.0,.36,t))
 	var tip=p.pitch*a
@@ -360,7 +374,7 @@ func _move(p:Piece,stamp:float):
 		var hinge=p.radius*.96
 		heel+=p.travel*(hinge*(1.-cos(tip))+.075*swing*p.kick)
 		heel.y+=hinge*sin(tip)+.065*p.lift*swing
-		heel=heel.lerp(p.settle,smoothstep(.22,1.,a))
+		heel=heel.lerp(p.settle,smoothstep(-.013,.98,a) if p.driven else smoothstep(.22,1.,a))
 		twist=p.bank*smoothstep(.08,1.,a)+p.spin*.22*swing
 		p.recoil=-.054*swing
 	else:

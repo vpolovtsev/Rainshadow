@@ -4,6 +4,14 @@ Choose a landscape, seed, sky and time of day at deployment. Choose **Sandbox** 
 
 ![The field frozen on first contact. A formation and the playback clock remain visible.](atlas/playback.webp)
 
+## Drive through a street
+
+Choose a force and press **I** to add a short course near the camera. The game selects a tank and gives it a move order. Select Artillery first to use the tracked gun. Press **K** to go. **Period** advances one frame at a time. Press **K** to hold on the bent metal or the falling lamp. Right-click past the far side to drive over the same car again.
+
+Another **I** adds a different course on clear ground. The first crosses a saloon, a wall and a streetlight. The second clips a van, a guard rail and a bollard. The third includes an estate car and bales. Keep a little room for the camera and pan into open country if the area is crowded. Use **P** to reset the whole field.
+
+The same contacts work with normal movement orders in a match. [Compare the passes](atlas/roll.html) or read [how the contact model works](ROLLOVER.md).
+
 ## First test
 
 1. Pick a card and click on open ground. **R** turns the footprint. Hold **Shift** while placing to make several copies. In Structures choose **Watch build** to see the crew and scaffolding.

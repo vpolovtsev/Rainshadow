@@ -340,8 +340,16 @@ func gather(strokes:Array,climate:int,region:int):
 	for end in terminals: end.set_instance_shader_parameter(&"pickup",pickup)
 	if belts: belts.set_instance_shader_parameter(&"pickup",pickup)
 
+# [FICTIONAL] The same compressed shell that carries the glass and paint
+# provides the suspension samples. Never leave a raised ground cache
+# behind after the last wheel has come down off the street vehicle.
+var _beds
 func _level(terrain,p:Vector2) -> float:
-	return terrain.tread_height(p) if _direct_ground else terrain.height(p)
+	var y=terrain.tread_height(p) if _direct_ground else terrain.height(p)
+	if not _beds: return y
+	var raised=.0
+	for sheet in _beds: raised=maxf(raised,sheet.height(p))
+	return y+raised
 
 func _sample(terrain, mid: Vector2, back: Vector2, high: bool) -> Vector4:
 	var a = _level(terrain,mid-back)
@@ -659,7 +667,9 @@ func place(e, terrain, dt: float, distance: float):
 	var reuse=false
 	var revision=Vector2i(-1,-1)
 	var span=clampf(distance,12.,61.) if distance<118. else 118.
-	if _cached_ground and center==previous and yaw==heading and terrain.get_instance_id()==_ground_provider:
+	var carrying=_beds!=null
+	_beds=e.get("beds")
+	if _cached_ground and not carrying and not _beds and center==previous and yaw==heading and terrain.get_instance_id()==_ground_provider:
 		revision=terrain.support_revision(center)
 		reuse=not first and revision.x>=0 and revision==_last_fit and _last_range==span
 	if not reuse: _ground(terrain,center,right,back,distance)

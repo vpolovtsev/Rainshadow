@@ -168,6 +168,41 @@ func _trace(start:Vector3,end:Vector3):
 	add_child(node)
 	traces.append({node=node,end=effects.now+.064})
 
+# [FICTIONAL] Brief local contact, no blast disc or crater. Repeated
+# sliding metal can creak without shedding a fresh pile each tick.
+func roll(event,clock:float,rubble:Array):
+	var quiet=event.get("quiet",false)
+	var family="metal"
+	var scale=.44
+	match event.kind:
+		&"plant":
+			family="stone" if event.index==4 else ("leaves" if event.index==0 else "timber")
+			scale=.36 if event.index in [4,0] else .61
+		&"bay":
+			family=rubble.back().family if not rubble.is_empty() else "stone"
+			scale=.91
+		&"post":
+			if event.label in ["linewood","linetwin","stake"]: family="timber"
+			elif event.label=="waystone": family="stone"
+			scale=.34
+		&"stock",&"yard":
+			family="metal" if event.label in ["reels","hopper","store"] else ("stone" if event.label in ["stops","pots"] else "timber")
+			scale=.67
+		&"car": scale=.54
+	var p:Vector2=event.pos
+	var point=Vector3(p.x,terrain.height(p)+.267,p.y)
+	if event.first and not (event.kind==&"plant" and event.index==4):
+		if rubble.is_empty():
+			chips.scatter(p,scale,family,clock,options.quality,quiet,PackedVector3Array([point]),event.direction)
+		else:
+			for debris in rubble:
+				chips.scatter(debris.p,scale,family,clock,options.quality,quiet,debris.sources,event.direction)
+	if quiet: return
+	if event.first:
+		var slide=event.direction*clampf(.213+.061*event.speed,.218,1.194)
+		effects.billows.panel_contact(terrain,p,slide,scale*1.38,family!="stone",clock)
+	mix.press(event,point,family,clock)
+
 func cue(event: Dictionary):
 	var entity = sim.entities.get(event.get("id", 0))
 	var p = Vector3.ZERO

@@ -2,7 +2,7 @@ extends RefCounted
 # [FICTIONAL] Field reel cut, recorded from the normal game camera.
 # The movie writer includes loading and step holds. A draw number at
 # either end plus the original frames resolve the matching sound.
-static func run(rig,tag:String,n:int,lens:Callable):
+static func run(rig,tag:String,n:int,lens:Callable,record:Callable=Callable()):
 	var dir=rig.base.path_join(tag)
 	if not rig.logic_only: DirAccess.make_dir_recursive_absolute(dir)
 	var ok=true
@@ -18,6 +18,7 @@ static func run(rig,tag:String,n:int,lens:Callable):
 		var f=float(i)/(n-1)
 		lens.call(lerpf(f,smoothstep(0.,1.,f),.57))
 		await rig.draw()
+		if record.is_valid(): record.call(i)
 		if not rig.logic_only:
 			var image=rig.viewport.get_texture().get_image()
 			var result=image.save_jpg(dir.path_join("%04d.jpg"%i),.974)

@@ -254,6 +254,8 @@ func simulate(dt:float,actor):
 				horizontal=angle_difference(actor.yaw,atan2(-to.x,-to.y))
 		elif not demo:
 			target=Vector3.INF
+			vertical+=.227*smoothstep(.0,2.63,actor.get("haul",.0))
+			horizontal=actor.get("clearance",.0)
 		vertical=clampf(vertical,-.016,.235)
 		var turn=_approach(yaw,horizontal,speed,part,2.37 if demo else 3.07,7.51)
 		var up=_approach(pitch,vertical,lift,part,.641,2.233)

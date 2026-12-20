@@ -64,9 +64,10 @@ func _init():
 			quit(1)
 			return
 		print("Packed ",count," ",group," meshes")
-	if "parked" in args:
+	if "parked" in args or "pressure" in args:
+		if "pressure" in args: DirAccess.make_dir_recursive_absolute(OUT+"folded/")
 		for key in ["saloon","wagon","van"]:
-			if not _pack_parked(key):
+			if not _pack_parked(key,"pressure" in args):
 				push_error("Could not bake street model "+key)
 				quit(1)
 				return
@@ -160,8 +161,9 @@ func _pane_frames(data:Array):
 		frames.append({tag=id,pose=pose})
 	return frames
 
-func _pack_parked(key:String) -> bool:
-	var input=FileAccess.open("res://.work/kerb/objects/"+key+".coach",FileAccess.READ)
+func _pack_parked(key:String,pressure=false) -> bool:
+	var folder="pressure" if pressure else "objects"
+	var input=FileAccess.open("res://.work/kerb/"+folder+"/"+key+".coach",FileAccess.READ)
 	if not input: return false
 	var span=Vector2(input.get_float(),input.get_float())
 	var source=ImporterMesh.new()
@@ -184,7 +186,7 @@ func _pack_parked(key:String) -> bool:
 	mesh.set_meta(&"car_panes",panes)
 	mesh.set_meta("levels",sizes)
 	print(key," opaque ",mesh.surface_get_array_index_len(0)/3," LODs ",sizes," glass ",mesh.surface_get_array_index_len(1)/3)
-	return ResourceSaver.save(mesh,OUT+key+".res",ResourceSaver.FLAG_COMPRESS)==OK
+	return ResourceSaver.save(mesh,OUT+("folded/" if pressure else "")+key+".res",ResourceSaver.FLAG_COMPRESS)==OK
 
 func _pack_mesh(file: String,folder="res://objects/",subdir="") -> int:
 	var input = FileAccess.open(folder + file, FileAccess.READ)

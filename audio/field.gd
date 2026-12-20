@@ -43,6 +43,8 @@ const STREAMS = {
 	"nail": [preload("res://assets/sound/nail0.wav"), preload("res://assets/sound/nail1.wav"), preload("res://assets/sound/nail2.wav")],
 	"plank": [preload("res://assets/sound/plank0.wav"), preload("res://assets/sound/plank1.wav"), preload("res://assets/sound/plank2.wav")],
 	"cradle": [preload("res://assets/sound/cradle0.wav"), preload("res://assets/sound/cradle1.wav"), preload("res://assets/sound/cradle2.wav")],
+	"buckle": [preload("res://assets/sound/buckle0.wav"), preload("res://assets/sound/buckle1.wav"), preload("res://assets/sound/buckle2.wav")],
+	"fibre": [preload("res://assets/sound/fibre0.wav"), preload("res://assets/sound/fibre1.wav"), preload("res://assets/sound/fibre2.wav")],
 	"pane": [preload("res://assets/sound/pane0.wav"), preload("res://assets/sound/pane1.wav"), preload("res://assets/sound/pane2.wav")],
 	"splinter": [preload("res://assets/sound/splinter0.wav"), preload("res://assets/sound/splinter1.wav"), preload("res://assets/sound/splinter2.wav")],
 	"slivers": [preload("res://assets/sound/slivers0.wav"), preload("res://assets/sound/slivers1.wav"), preload("res://assets/sound/slivers2.wav")],

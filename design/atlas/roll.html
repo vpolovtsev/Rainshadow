@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rainshadow · Under the tracks</title>
+<!-- [FICTIONAL] The plotted values are game motion and deformation. -->
+<style>
+:root{color-scheme:dark;--line:#38413e;--ink:#f4f3e9;--soft:#a9bbb3;--lime:#c6deaa;--gold:#f3bc75;--frame:clamp(16px,3.6vw,64px);font:16px/1.43 system-ui,sans-serif}
+*{box-sizing:border-box}
+body{background:#101513;color:var(--ink);margin:0}
+main{max-width:1590px;margin:auto;padding:0 var(--frame) 40px}
+header,.top,.controls,.topline,.scale,.fig,.end{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header{padding:18px 0;border-bottom:1px solid var(--line)}
+a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
+.brand,.kicker,output,.tabno,.number,.time,.meta,.label{font:600 12px/1.34 ui-monospace,Consolas,monospace;letter-spacing:.085em;text-transform:uppercase}
+.brand{letter-spacing:.22em;color:var(--ink);display:flex;align-items:center;gap:11px}
+.brand svg{width:29px;fill:var(--lime)}
+nav{display:flex;gap:1.6em;font-size:14px;color:var(--soft)}
+.top{padding:clamp(20px,2.1vw,34px) 0;align-items:end}
+h1,h2,h3,p{margin:0}h1{font-weight:550;font-size:clamp(34px,3.8vw,59px);line-height:1.03;letter-spacing:-.062em}
+h2{font-weight:540;letter-spacing:-.042em;font-size:clamp(23px,2vw,29px)}
+p{color:var(--soft)}
+.how{font-size:14px;line-height:2.2}
+kbd{font:600 13px ui-monospace,Consolas,monospace;color:var(--ink);display:inline-block;padding:2px 7px;border:1px solid #56665e;border-radius:4px;margin:0 1px}
+.grid{display:grid;grid-template-columns:minmax(0,2.17fr) minmax(316px,1fr);gap:clamp(18px,2.2vw,38px);align-items:start}
+video{display:block;width:100%;aspect-ratio:16/9;background:#0a0d0d;border-radius:5px;object-fit:cover}
+.controls{margin-top:11px;flex-wrap:nowrap;gap:8px}
+button,select{font:inherit;color:inherit;font-size:14px;cursor:pointer;border:1px solid #4b5852;border-radius:5px;padding:7px 11px;background:#19211d;min-height:37px}
+button:hover,select:hover,button[aria-pressed=true]{background:#253128;color:var(--lime);border-color:#879f80}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button svg{display:block;width:13px;height:14px;fill:currentColor}
+#seek{flex:1;min-width:12px;width:100%;accent-color:var(--lime);cursor:pointer}
+.time{font-size:12px;min-width:6em;letter-spacing:.01em;text-align:center}
+section,.aside{min-width:0}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:16px 0 6px}
+.tabs button{text-align:left;padding:10px 14px;display:flex;align-items:center;gap:12px;min-height:51px}
+.tabno{color:var(--soft)}
+button[aria-pressed=true] .tabno{color:var(--lime)}
+.aside{padding-top:3px}
+.kicker,.number{color:var(--lime)}
+.number{font-size:13px;font-weight:500;letter-spacing:.035em}
+#subject{margin:4px 0 11px}
+#story{font-size:15px;min-height:3em;text-wrap:pretty}
+.data{margin-top:15px;background:#151d1a;border:1px solid var(--line);border-radius:6px;padding:12px}
+#field{width:100%;aspect-ratio:2.18;display:block;touch-action:pan-y;cursor:crosshair}
+.data .topline,.scale{font-size:12px;color:var(--soft);gap:6px;flex-wrap:nowrap}
+#readout{letter-spacing:.03em;font-size:11px;color:var(--ink)}
+.scale i{background:linear-gradient(90deg,#314b47,#81a58e,#f3c17a,#d9754a);height:4px;flex:1}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 13px}
+.stats div{border-top:1px solid var(--line);padding-top:9px}
+.stats strong{display:block;font-weight:520;letter-spacing:-.055em;font-size:clamp(25px,2.35vw,43px);font-variant-numeric:tabular-nums;line-height:1.16}
+.label{display:block;font-size:11px;color:var(--soft);letter-spacing:.055em;margin-top:3px}
+.help{font-size:13px;line-height:1.56;max-width:51ch}
+.key{display:inline-block;border:1px dashed #d8ede1;background:#b1f1d513;width:16px;height:8px;margin-right:2px}
+#contact{margin-top:16px;font-size:13px;min-height:34px;padding:5px 10px}
+.stills{margin-top:32px;border-top:1px solid var(--line);padding-top:23px}
+.stills .fig{margin-bottom:16px}.fig p{font-size:14px}
+#sequence,.forest{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+figure{margin:0}figure a{display:block}
+img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;border-radius:5px;background:#18201d}
+figcaption{margin-top:9px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.meta{color:var(--soft);font-size:11px;letter-spacing:.025em}
+.end{margin-top:30px;padding-top:19px;border-top:1px solid var(--line);color:var(--soft);font-size:13px}
+.end a{color:var(--lime)}
+@media(max-width:1080px){.grid{grid-template-columns:1fr} .aside{display:grid;grid-template-columns:1fr 1fr;gap:9px 24px}.data{margin:0;grid-area:1/2/3/3;align-self:start}.stats{margin-top:5px}#story{min-height:0}.help{grid-column:1}.tabs button{justify-content:center}.stills{margin-top:24px}}
+@media(max-width:694px){header{gap:8px;padding:15px 0}.brand{font-size:11px}.brand svg{width:21px}nav{font-size:12px;gap:10px}.top{padding:19px 0 12px;gap:7px}.how{font-size:13px}.aside{display:block}.data{margin-top:13px}.stats{margin-top:14px}#sequence,.forest{grid-template-columns:1fr}.tabs{gap:5px}.tabs button{padding:8px 4px;gap:6px;min-height:41px;font-size:13px}.controls{gap:6px}.controls button{padding:9px 10px}.controls select{padding:6px 3px}.time{font-size:11px;min-width:4.58em}.tabno{font-size:10px}.help{max-width:none}#subject{margin-bottom:6px}.grid{gap:10px}}
+@media(max-width:390px){.tabno{display:none}nav a:first-child{display:none}.controls button{padding:8px}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand"><svg viewBox="0 0 38 24" aria-hidden="true"><path d="M0 22 13 3h5L5 22zm9 0L22 3h5L14 22zm9 0L30 4l8 18z"/></svg>Rainshadow</span>
+<nav><a href="movement.html">Infantry</a><a href="fleet.html">Tanks</a><a href="roll/crossings.mp4">Open film ↗</a></nav></header>
+<div class="top"><h1>Under the tracks</h1><p class="how"><kbd>F8</kbd> Sandbox &nbsp; <kbd>I</kbd> Set up a lane &nbsp; <kbd>K</kbd> Drive</p></div>
+<div class="grid">
+<section aria-label="Sandbox footage">
+<video id="film" controls playsinline preload="auto" src="roll/crossings.mp4" aria-label="Three runs in the Windows player"></video>
+<div class="controls">
+<button id="prev" title="Previous frame" aria-label="Previous frame"><svg viewBox="0 0 16 16"><path d="M1 2h2v12H1zM15 2 5 8l10 6z"/></svg></button>
+<button id="next" title="Next frame" aria-label="Next frame"><svg viewBox="0 0 16 16"><path d="M15 2h-2v12h2zM1 2l10 6-10 6z"/></svg></button>
+<input id="seek" aria-label="Film frame" type="range" min="0" max="503" step="1" value="0">
+<span class="time" id="counter">1 / 504</span>
+<select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+</div>
+<div class="tabs" aria-label="Select a run">
+<button aria-pressed="true"><span class="tabno">01</span>Saloon</button>
+<button aria-pressed="false"><span class="tabno">02</span>Panel van</button>
+<button aria-pressed="false"><span class="tabno">03</span>Estate car</button>
+</div>
+</section>
+<aside class="aside">
+<div>
+<div class="topline"><span class="kicker" id="unit"></span><output class="number" id="moment"></output></div>
+<h2 id="subject"></h2><p id="story"></p>
+</div>
+<div class="data">
+<div class="topline">Permanent compression <output id="readout">Front on left</output></div>
+<canvas width="870" height="400" id="field" aria-label="Top view of car body with track positions. Dents persist after each pass."></canvas>
+<div class="scale"><span>Intact</span><i></i><span>Crushed</span></div>
+</div>
+<div>
+<div class="stats"><div><strong id="peak">0%</strong><span class="label">Deepest dent</span></div><div><strong id="spread">0%</strong><span class="label">Area compressed</span></div></div>
+<p class="help"><span class="key"></span> Dashed outlines follow the tracks. Each cell shows the fraction of its starting height lost in the game. Area counts cells compressed by at least 20%.</p>
+<button id="contact">Jump to contact →</button>
+</div>
+</aside>
+</div>
+<div class="stills"><div class="fig"><h2 id="sheetTitle">On the ground</h2><p>Open a still for the full 4K frame.</p></div>
+<div id="sequence"></div></div>
+<div class="stills"><div class="fig"><h2>Across the verge</h2><p>A fourth vehicle meets a tree on the map.</p></div><div class="forest"></div></div>
+<div class="end"><span>Windows player · 30 frames per second · Stereo</span><a href="../ROLLOVER.md">What the game models ↗</a><a href="../../reference/rollover/SOURCES.txt">Footage, photos and sound credits ↗</a></div>
+</main>
+<script src="roll/compression.js"></script>
+<script>
+'use strict'
+// [FICTIONAL] Per-frame game coordinates and permanent strain in the vehicle's local frame.
+const $=id=>document.getElementById(id)
+const video=$('film'), seek=$('seek'), field=$('field'), draw=field.getContext('2d')
+const buttons=[...document.querySelectorAll('.tabs button')]
+const specs=[
+ ['M1A2 SEP','Across the cabin','The two tracks press into the bonnet and boot. The strip under the belly stays higher. A second pass deepens both troughs.'],
+ ['T-90A','One side takes the load','The left side folds down while the other two wheels stay upright. Follow the track along the roof, then watch the rail beyond it.'],
+ ['Karrar','Into a stack of hay','After the estate car, the tank meets a stack of bales. The lower rolls spread around the hull, leaving the top layer without support.']
+]
+const photos=[
+ [['original','Before contact'],['scar','After the first pass'],['return','After the return pass'],['heel','Leaving the roof'],['drop','Wall section'],['detail','Loose bricks and lighting']],
+ [['original','Before contact'],['scar','Roof crease'],['plan','Track impression'],['heel','Rear quarter'],['flank','Far side'],['detail','Rail and bollard']],
+ [['original','Before contact'],['scar','Rear pillar'],['plan','Overhead'],['heel','Clearing the car'],['drop','The stack breaks'],['post','Loose rolls']]
+]
+const heat=['314b47','81a58e','f3c17a','d9754a'].map(c=>c.match(/../g).map(b=>parseInt(b,16)))
+const palette=Array.from({length:256},(_,i)=>{
+ const x=i*3/255,k=Math.min(2,Math.floor(x))
+ return 'rgb('+heat[k].map((v,j)=>Math.round(v+(heat[k+1][j]-v)*(x-k))).join(',')+')'
+})
+const pitch=168, count=pitch*CONTACTS.length
+let frame=-1, reel=-1, active=-1, pick=null, data, bytes, sx, sy, left, topEdge, current, painting=false
+for(const shot of CONTACTS)shot.states=shot.cells.map(b=>{
+ const v=b?Uint8Array.from(atob(b),c=>c.charCodeAt(0)):new Uint8Array(377)
+ return {v,peak:Math.round(Math.max(...v)/2.55),coverage:Math.round(v.reduce((a,b)=>a+Number(b>=51),0)*100/v.length)}
+})
+function gallery(target,name,views){
+ const list=views.map(([tag,title])=>{
+  const fig=document.createElement('figure'), a=document.createElement('a'), img=new Image()
+  img.alt=title+' · '+name
+  img.loading='lazy'
+  a.href=img.src='roll/'+name+'-'+tag+'.webp'
+  a.target='_blank';a.rel='noopener'
+  a.append(img);fig.append(a)
+  const cap=document.createElement('figcaption'), label=document.createElement('span')
+  label.className='meta';label.textContent='4K ↗';cap.append(title,label);fig.append(cap)
+  return fig
+ })
+ target.replaceChildren(...list)
+}
+function setRun(i){
+ reel=i;active=-1;data=CONTACTS[i];pick=null
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+ $('unit').textContent=specs[i][0]
+ $('subject').textContent=specs[i][1]
+ $('story').textContent=specs[i][2]
+ $('sheetTitle').textContent=['Two passes','A glancing pass','Over the grass'][i]
+ gallery($('sequence'),data.tag,photos[i])
+}
+function grid(){
+ if(!data)return
+ const {width:w,height:h}=field,scale=Math.min((w-116)/data.length,(h-64)/data.width)
+ sx=scale*data.length/29;sy=scale*data.width/13;left=(w-sx*29)/2;topEdge=(h-sy*13)/2
+ const [index,x,z,theta]=current
+ const state=data.states[index]
+ bytes=state.v
+ if(index!==active){
+  $('peak').textContent=state.peak+'%'
+  $('spread').textContent=state.coverage+'%'
+  active=index
+ }
+ draw.clearRect(0,0,w,h)
+ for(let j=0;j<29;j++)for(let i=0;i<13;i++){
+  draw.fillStyle=palette[bytes[j*13+i]]
+  draw.fillRect(left+j*sx,topEdge+(12-i)*sy,sx-1.3,sy-1.3)
+ }
+ draw.save()
+ draw.translate(w/2+z*scale/1000,h/2-x*scale/1000)
+ draw.rotate(-theta/1000)
+ const [,half,distance,belt]=data.drums
+ draw.lineWidth=3
+ for(const sign of [-1,1]){
+  const x0=-half*scale,y0=(sign*distance-.5*belt)*scale,span=half*2*scale,depth=belt*scale
+  draw.fillStyle='#b4ffed24';draw.fillRect(x0,y0,span,depth)
+  draw.strokeStyle='#f5ffef';draw.setLineDash([11,7]);draw.strokeRect(x0,y0,span,depth)
+  draw.lineWidth=2;draw.strokeStyle='#f3f9e233';draw.setLineDash([])
+  for(let k=1;k<32;k++){
+    const r=x0+span*k/32
+    draw.beginPath();draw.moveTo(r,y0+3);draw.lineTo(r,y0+depth-3);draw.stroke()
+  }
+  draw.lineWidth=3
+ }
+ draw.restore()
+ draw.strokeStyle='#c3d4c9';draw.lineWidth=3;draw.beginPath()
+ draw.moveTo(left-15,h/2-20);draw.lineTo(left-30,h/2);draw.lineTo(left-15,h/2+20);draw.stroke()
+ if(pick){
+  const [a,b]=pick
+  draw.strokeStyle='#fffde9';draw.lineWidth=4;draw.strokeRect(left+a*sx,topEdge+b*sy,sx-1,sy-1)
+  $('readout').textContent='Cell '+(a*13+12-b+1)+' · '+Math.round(bytes[a*13+12-b]/2.55)+'%'
+ }else $('readout').textContent='Front on left'
+}
+function update(t,force=false){
+ const n=Math.max(0,Math.min(count-1,Math.floor(t*30+.0001)))
+ if(n===frame&&!force)return
+ frame=n
+ const next=Math.floor(n/pitch),f=n%pitch
+ if(next!==reel)setRun(next)
+ current=data.frames[f]
+ seek.value=n;seek.setAttribute('aria-valuetext','Frame '+(n+1)+' of '+count)
+ $('counter').textContent=(n+1)+' / '+count
+ $('moment').textContent=(f/30).toFixed(2)+' s'
+ grid()
+}
+function seekTo(n){
+ const t=(Math.max(0,Math.min(count-1,n))+.12)/30
+ video.pause();video.currentTime=t;update(t,true)
+}
+function playhead(){
+ if(painting||video.paused)return
+ painting=true
+ const tick=(_,meta)=>{
+  painting=false
+  if(video.paused)return
+  update(meta?meta.mediaTime:video.currentTime)
+  playhead()
+ }
+ if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(tick)
+ else requestAnimationFrame(tick)
+}
+video.addEventListener('play',playhead)
+video.addEventListener('seeked',()=>update(video.currentTime,true))
+video.addEventListener('pause',()=>update(video.currentTime))
+video.addEventListener('ended',()=>update(video.duration,true))
+seek.addEventListener('input',()=>seekTo(Number(seek.value)))
+buttons.forEach((b,i)=>b.addEventListener('click',()=>seekTo(i*pitch)))
+$('prev').onclick=()=>seekTo(frame-1);$('next').onclick=()=>seekTo(frame+1)
+$('contact').onclick=()=>seekTo(reel*pitch+data.frames.findIndex(row=>row[0]>0))
+$('rate').onchange=()=>{video.playbackRate=Number($('rate').value)}
+field.onpointermove=e=>{
+ const r=field.getBoundingClientRect()
+ const a=Math.floor(((e.clientX-r.x)*field.width/r.width-left)/sx)
+ const b=Math.floor(((e.clientY-r.y)*field.height/r.height-topEdge)/sy)
+ pick=a>=0&&a<29&&b>=0&&b<13?[a,b]:null
+ grid()
+}
+field.onpointerleave=()=>{pick=null;grid()}
+gallery(document.querySelector('.forest'),'grove',[['start','At the tree line'],['fall','Trunk contact'],['rest','Where the crown landed']])
+update(0,true)
+</script>
+</body>
+</html>

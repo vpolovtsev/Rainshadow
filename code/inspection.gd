@@ -177,6 +177,7 @@ func run(app):
 	if "--skyline" in args: await preload("res://code/inspection/skyline.gd").new().run(self)
 	if "--corners" in args: await preload("res://code/inspection/corners.gd").new().run(self)
 	if "--streets" in args: await preload("res://code/inspection/streets.gd").new().run(self)
+	if "--rollover" in args: await preload("res://code/inspection/rollover.gd").new().run(self)
 	if "--scenery" in args: await preload("res://code/inspection/scenery.gd").new().run(self)
 	if "--scenery-art" in args:
 		if OS.has_feature("editor") and not logic_only:
@@ -209,7 +210,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--sampling" in args or "--fracture" in args or "--startle" in args or "--winter" in args or "--plumes" in args or "--tyres" in args or "--yards" in args or "--skyline" in args or "--corners" in args or "--streets" in args or "--tailoring" in args or "--lenses" in args or "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
+		elif "--sampling" in args or "--fracture" in args or "--startle" in args or "--winter" in args or "--plumes" in args or "--tyres" in args or "--yards" in args or "--skyline" in args or "--corners" in args or "--streets" in args or "--tailoring" in args or "--lenses" in args or "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--rollover" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:

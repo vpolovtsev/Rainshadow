@@ -17,6 +17,7 @@ CHUNK = RATE // FPS
 # Each list gives the capture order and the number of 30 Hz images in
 # that take. The encoder keeps the draw-clock cross-check on every cut.
 REELS = {
+    'roll': ('crossings', [('saloon', 168), ('van', 168), ('estate', 168)]),
     'fleet': ('turrets', [('cross', 112), ('deck', 66), ('spur', 70), ('drive', 93),
                           ('echo', 109), ('return', 129)]),
     'cinders': ('air', [('edge', 124), ('gust', 113), ('coals', 124), ('ground', 126)]),
@@ -134,6 +135,28 @@ def render(ff, files, pcm, out, takes, quality):
     print(f'{out.name} {n} frames {n/FPS:.2f} s / stereo {duration} samples / {out.stat().st_size/2**20:.2f} MiB')
 
 
+def sync_grid(folder, out, takes):
+    """Use each recorded pressure field once. The webpage can open locally."""
+    import base64
+    import json
+    tracks=[]
+    for tag, count in takes:
+        data=json.loads((folder/(tag+'.json')).read_text('utf8'))
+        assert data['tag']==tag and len(data['frames'])==count
+        assert data['cells'][0]==''
+        assert all(len(base64.b64decode(row))==13*29 for row in data['cells'][1:])
+        assert len(data['cells'])>10
+        for i, sample in enumerate(data['frames']):
+            assert 0<=sample[0]<len(data['cells'])
+            if i: assert sample[-1]==data['frames'][i-1][-1]+1
+        tracks.append(data)
+    target=out.with_name('compression.js')
+    target.write_text('// [FICTIONAL] Recorded in the game at 30 Hz.\n'
+                      'const CONTACTS='+json.dumps(tracks,separators=(',',':'))+';\n',
+                      encoding='utf8',newline='\n')
+    print('Synchronized strain records',sum(len(t['cells']) for t in tracks),target)
+
+
 def main(study=None):
     parser = ArgumentParser(description=__doc__)
     if study is None:
@@ -189,6 +212,7 @@ def main(study=None):
         wavefile.writeframes(np.rint(np.concatenate(parts)*32767).astype('<i2').tobytes())
     if not args.audio_only:
         render(ff, files, pcm, out, takes, quality)
+        if study=='roll': sync_grid(folder,out,takes)
 
 
 if __name__ == '__main__':

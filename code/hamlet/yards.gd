@@ -11,6 +11,8 @@ const SOLID=["bales","silage","rounds","shelter","hopper","skids","store","reels
 var plots=[]
 var clearings:Array[Rect2]=[]
 var items=[]
+var fixtures={}
+var ordinal=0
 var skin=ShaderMaterial.new()
 var _arrays={}
 var _parts={}
@@ -73,7 +75,7 @@ func install(parent,key:String,p:Vector2,yaw:float,inside:Rect2=Rect2()):
 	node.extra_cull_margin=.136
 	var tint=.932+.097*sin(p.x*31.7+p.y*1.74)
 	node.set_instance_shader_parameter(&"patina",tint)
-	var id=parent._sim.ground.register_stock(area) if key in SOLID else 0
+	var id=parent._sim.ground.register_stock(area,yaw,size,key) if key in SOLID else 0
 	var slices=mesh.get_meta("slices")
 	var item={key=key,alternate=alternate,node=node,spot=p,yaw=yaw,box=area,mesh=mesh,tint=tint,id=id,
 		slices=slices,standing=(1<<slices.size())-1,mark=null}
@@ -85,6 +87,11 @@ func install(parent,key:String,p:Vector2,yaw:float,inside:Rect2=Rect2()):
 		shade.modulate=Color(1,1,1,.58 if key!="stops" else .384)
 		item.mark=shade
 	items.append(item)
+	ordinal+=1
+	item.address=id if id else ordinal
+	fixtures[item.address]=item
+	if not id:
+		item.shape=parent._sim.ground.crossing.add(&"yard",ordinal,p,yaw,size*.5,0,null,key)
 	if parent.get("pointer"): parent.pointer.add(parent.pointer.Group.YARD,item,5.13)
 	return item
 
@@ -176,6 +183,8 @@ func _near(item,p:Vector2,r:float) -> int:
 
 func _retire(parent,item):
 	items.erase(item)
+	fixtures.erase(item.address)
+	if item.has("shape"): parent._sim.ground.crossing.retire(item.shape)
 	for plot in plots:
 		if plot.box.has_point(item.spot): plot.items.erase(item)
 	if not is_instance_valid(item.node): return
@@ -186,6 +195,17 @@ func _retire(parent,item):
 	item.node.queue_free()
 	parent.boundary_changed.emit(old,item.node)
 	item.standing=0
+
+func roll(parent,event,quiet:bool)->bool:
+	var item=fixtures.get(event.key)
+	if not item: return false
+	var radius=clampf(1.13+.123*event.speed,1.14,2.61)
+	for j in item.slices.size():
+		if not (item.standing&(1<<j)): continue
+		parent.toppled.scatter(parent,item,_mesh(item,1<<j),j,event.pos,radius,quiet,event)
+	_retire(parent,item)
+	parent.toppled.start_rolls(parent,event.pos,radius,quiet)
+	return item.id!=0
 
 func impact(parent,p:Vector2,r:float,quiet:bool,cuts:Dictionary) -> bool:
 	var changed=false
