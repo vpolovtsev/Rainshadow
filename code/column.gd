@@ -74,6 +74,10 @@ func _treat(mesh: Mesh, key: int, donor:int) -> Array:
 		mat.shader = FINISH
 		mat.set_shader_parameter(&"creases",preload("res://assets/units/column/shaped/creases.dds"))
 		mat.set_shader_parameter(&"sediment",Surface.grain())
+		if key in Traverse.POINTS:
+			var seat=preload("res://code/column/sockets.gd").SHAPES[key][0]
+			mat.set_shader_parameter(&"scale_map",preload("res://assets/units/column/tempered.png"))
+			mat.set_shader_parameter(&"fixed_seat",Vector2(seat,Traverse.POINTS[key][0]))
 		preload("res://code/aftermath.gd").bind_wear(mat)
 		mat.set_shader_parameter("grain", ENAMEL)
 		if source.albedo_texture:

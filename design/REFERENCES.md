@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Tracked vehicle losses.** The [interior study](LOSS.md) uses a small section of 3dtomchuk’s T-72B scan, three Poly Haven metal sets and short isolated sounds from Cpl. Marco Mancha’s footage. [Source list and changes](../reference/loss/SOURCES.txt) · [Compare the eight models](atlas/loss.html).
+
 **[FICTIONAL] Self-propelled guns.** The [artillery study](ARTILLERY.md) covers the four exterior models, folding supports and the use of two shots from Eric Franklin’s Fort Cavazos recording. The [source record](../reference/fleet/SOURCES.txt) includes each new adaptation, original credit and the photo studies of the rear deck, running gear and roof lines. [Compare seven camera angles](atlas/guns.html).
 
 **[FICTIONAL] Vehicle contact.** The [street contact record](../reference/rollover/SOURCES.txt) identifies the car, bollard, rail, post, fence and ground references, Sullivan Laramie’s car crush footage and five CC0 sound recordings. The [test drive](ROLLOVER.md) compares the car before and after a return pass. The [pressure map](atlas/roll.html) uses values recorded by the player on each draw.

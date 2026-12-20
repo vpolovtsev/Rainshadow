@@ -278,6 +278,7 @@ func _paint(mat: Material) -> Color:
 				if coat is Color and coat.get_luminance() > .01:
 					return coat.srgb_to_linear().lerp(Color(.09,.076,.055), .43)
 				return Color(.066,.067,.057)
+			"res://code/column/scrap.gdshader": return Color(.052,.039,.031)
 			"res://code/column/inside.gdshader": return Color(.026,.023,.021)
 			"res://code/column/rolling.gdshader": return Color(.054,.047,.037)
 			"res://art/enamel.gdshader":
@@ -311,7 +312,8 @@ func _parts(root: Node3D) -> Array:
 			var mat = node.material_override if batch else (node as MeshInstance3D).get_active_material(i)
 			if mat is BaseMaterial3D and mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED: continue
 			if mat is ShaderMaterial and mat.shader.resource_path not in ["res://code/column/finish.gdshader",
-					"res://code/column/inside.gdshader", "res://code/column/rolling.gdshader", "res://code/drones/shell.gdshader",
+					"res://code/column/scrap.gdshader", "res://code/column/inside.gdshader",
+					"res://code/column/rolling.gdshader", "res://code/drones/shell.gdshader",
 					"res://code/flight/enamel.gdshader", "res://art/enamel.gdshader"]: continue
 			var part = Part.new()
 			part.node = node

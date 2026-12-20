@@ -2,6 +2,8 @@
 
 Rainshadow is an offline Windows RTS built with Godot 4.8 and Vulkan. Choose a force, a landscape and a starting light at deployment. The match simulates connected territory, construction, garrisons and damage to the field. F1 opens the controls and F4 opens the interactive model and terrain studies.
 
+To study vehicle destruction, open **F4** and select a tank or artillery. Press **D** four times. **H** cycles through seated, caught and free. **C** looks into the ring. **R** replays the current loss. [Step through the footage](design/atlas/loss.html), [watch the stereo film](design/atlas/loss/separation.mp4) or read the [motion notes](design/LOSS.md).
+
 For the self-propelled guns open **F4**, choose artillery and switch forces with **1–4**. **V** starts a two-shot exercise. **H** follows the gun and **Space** holds the scene. [Compare the models and step through each shot](design/atlas/guns.html) or [watch the film](design/atlas/guns/elevation.mp4).
 
 For a drive test choose **Sandbox** or press **F8**. Press **I** to prepare the lane and **K** to go. **Period** steps one frame. Try a second pass with a right-click beyond the car. [View the moving pressure map](design/atlas/roll.html) or read the [collision notes](design/ROLLOVER.md).

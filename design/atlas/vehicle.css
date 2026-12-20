@@ -57,3 +57,13 @@ h2#title{font-size:clamp(24px,2.5vw,36px)}
 .guns .stills{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:850px){.guns .stills{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:530px){.guns .stills{grid-template-columns:1fr}}
+.loss{--green:#ffbb82;--mute:#ccc8c2;--edge:#535153;background:#17191c}
+.loss button,.loss select{background:#202529}
+.loss #steps button{padding-block:9px}
+.loss #models{display:grid;grid-template-columns:repeat(4,1fr)}
+.loss #models button{padding:8px}
+.loss .stills{grid-template-columns:repeat(4,minmax(0,1fr))}
+.loss .stills img{border:1px solid var(--edge)}
+@media(max-width:890px){.loss .stills{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.loss #models{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:466px){.loss .stills{grid-template-columns:1fr}}

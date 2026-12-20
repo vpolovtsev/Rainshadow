@@ -12,6 +12,8 @@ instance uniform vec4 loose : instance_index(1) = vec4(0.);
 instance uniform vec4 arches : instance_index(15) = vec4(0.);
 uniform sampler2D base : source_color, hint_default_white, filter_linear_mipmap_anisotropic;
 uniform sampler2D grain : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D scale_map : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec2 fixed_seat=vec2(.0);
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D rough : hint_default_white, filter_linear_mipmap;
 uniform bool normal_pass = false;
@@ -105,6 +107,13 @@ void vertex() {
     } else if (loose.w < .5) {
         VERTEX = fold_body(VERTEX) + panel_sag(rest_point);
         if (loss >= .999 && arches.w < .5) VERTEX += press_sheet(rest_point);
+        if (loss >= .999 && fixed_seat.x>.1) {
+            // Preserve the circular seat and the matching lip on the
+            // moving assembly when thinner exterior plates sag.
+            vec3 offset=rest_point-vec3(.0,fixed_seat);
+            float lip=(1.-smoothstep(1.04,1.34,length(offset.xz)))*(1.-smoothstep(.125,.37,abs(offset.y)));
+            VERTEX=mix(VERTEX,rest_point,lip);
+        }
     }
     steel = loose.w>=3. ? rest_point : VERTEX + loose.xyz;
     axis = loose.w>=3. ? rest_axis : NORMAL;
@@ -565,10 +574,51 @@ void fragment() {
             float mask = smoothstep(.39,1.64,closest_scar(rest_point));
             vec3 p = rest_point*vec3(2.48,2.06,1.59);
             float wave = .49+.29*sin(dot(p,vec3(.74,.67,.49))+fire_seed)+.41*(detail.b-.45);
-            float saved = mask*mix(.74,.11+.31*smoothstep(.41,.81,wave),t);
-            ALBEDO = mix(ALBEDO,finish*mix(.53,.89,wave),saved);
-            ROUGHNESS = mix(ROUGHNESS,roughness,saved*.73);
-            METALLIC = mix(METALLIC,metal,saved);
+            if (arches.w>.5) {
+                // Spectrally cool scale with a warm, rough oxidised margin.
+                // Sample the same iron over the retained and released parts.
+                vec3 q=rest_point*vec3(.328,-.328,.328)+fract(fire_seed*vec3(.31,.77,.51));
+                vec4 large=texture(scale_map,q.zy)*w.x+texture(scale_map,q.xz)*w.y
+                          +texture(scale_map,q.xy)*w.z;
+                vec3 micro_uv=1.713*uv+q.zxy*.061;
+                vec4 x=texture(scale_map,micro_uv.zy);
+                vec4 y=texture(scale_map,micro_uv.xz);
+                vec4 z=texture(scale_map,micro_uv.xy);
+                vec4 iron=x*w.x+y*w.y+z*w.z;
+                vec3 groove=vec3(.0,.502-x.g,x.r-.502)*w.x+
+                            vec3(y.r-.502,.0,y.g-.502)*w.y+
+                            vec3(z.r-.502,.502-z.g,.0)*w.z;
+                float flecks=iron.b-.46;
+                float exposed=smoothstep(.318,.876,large.a+.443*flecks);
+                float flake=smoothstep(.42,.86,iron.a+.21*(detail.b-.49));
+                float dust=clamp(large.b*.62+.38*iron.b,.0,1.);
+                float peak=smoothstep(.27,.85,dust+.253*(wave-.46));
+                float streak=sin(.431*rest_point.x+.691*rest_point.z+fire_seed);
+                float keep_coat=smoothstep(.42,.854,large.a*.481+.226*iron.a+.22*wave+.146*streak);
+                float protected_part=mask*smoothstep(.21,.48,keep_coat+.196*flake);
+                float high_area=smoothstep(.34,1.78,rest_point.y);
+                float chimney=1.-smoothstep(.96,2.37,length(rest_point.xz-vec2(.0,fixed_seat.y))+.59*(large.b-.51));
+                float column=clamp(.58*chimney+.6*(1.-mask)+.37*high_area,.0,1.);
+                float burn=t*(.44+.46*column-.31*protected_part);
+                float residue=mix(.24,.84,smoothstep(.14,.98,mask));
+                vec3 core=mix(vec3(.014,.015,.014),vec3(.16,.158,.151),peak);
+                vec3 oxide=mix(vec3(.031,.022,.017),vec3(.178,.102,.069),dust);
+                float blacken=smoothstep(.486,.882,.63*column+.31*wave+.29*large.b-.22*flake);
+                vec3 steel_tint=mix(oxide,core,clamp(.14+exposed,.0,1.));
+                steel_tint=mix(steel_tint,vec3(.013,.012,.011),.77*blacken);
+                steel_tint*=.782+.487*flake+.517*flecks;
+                vec3 surface=mix(ALBEDO,steel_tint,clamp(burn*(.736+.31*residue),.0,1.));
+                float intact_area=mask*mix(.625,.518-.427*column+.433*protected_part,t);
+                ALBEDO=mix(surface,finish*(.712+.292*dust),intact_area);
+                ROUGHNESS=mix(mix(.944,.458,flake*exposed),roughness,intact_area);
+                METALLIC=mix(.093+.36*exposed*flake,metal,intact_area);
+                NORMAL=normalize(NORMAL+local_view*groove*(.61+.61*burn));
+            } else {
+                float saved = mask*mix(.74,.11+.31*smoothstep(.41,.81,wave),t);
+                ALBEDO = mix(ALBEDO,finish*mix(.53,.89,wave),saved);
+                ROUGHNESS = mix(ROUGHNESS,roughness,saved*.73);
+                METALLIC = mix(METALLIC,metal,saved);
+            }
         }
     }
     if (loss>0. && !glass && !textile && loose.w<.5) {

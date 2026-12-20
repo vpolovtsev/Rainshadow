@@ -280,7 +280,10 @@ def main():
           '33-bow 33-back 33-roof 33-hinge 33-roll 33-scar').split()
     inspect_movie('guns',['30','31','32','33'],{})
     stereo_reel('guns','elevation',750,guns)
-    for review in ('fleet','guns'):
+    losses=['20','21','22','23','30','31','32','33']
+    inspect_movie('loss',losses,{})
+    stereo_reel('loss','separation',720,[k+'-'+shot for k in losses for shot in ('gap','air','ring','ground')])
+    for review in ('fleet','guns','loss'):
         study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
         for part in ('vehicle.css','vehicle.js'):
             assert part in study and (atlas_dir/part).is_file(),(review,part)
@@ -374,6 +377,36 @@ def main():
         p=column/(name+'.png')
         assert struct.unpack_from('>II',p.read_bytes(),16)==shape,name
         assert 'mipmaps/generate=true' in p.with_suffix('.png.import').read_text(encoding='utf8'),name
+    # [FICTIONAL] The bottom and moving cap are independent in the
+    # renderer. Keep the four possible broken liners separate as well.
+    loss=(ROOT/'reference/loss/SOURCES.txt').read_text(encoding='utf8')
+    assert ' loss ' in (ROOT/'Build.cmd').read_text(encoding='utf8')
+    assert all(token in loss for token in ('3dtomchuk','Attribution 4.0','Poly Haven','Mancha'))
+    credit=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',loss,re.M)
+    assert len(credit)==17 and len(set(d for n,d in credit))==17
+    if not source_only:
+        for file,digest in credit:
+            assert hashlib.sha256((ROOT/'reference'/file).read_bytes()).hexdigest()==digest,file
+    data=(column/'socket.glb').read_bytes()
+    size=struct.unpack_from('<I',data,12)[0]
+    doc=json.loads(data[20:20+size])
+    mesh=doc['meshes'][0]['primitives']
+    assert [doc['materials'][p['material']]['name'] for p in mesh]==['well','rim']+['splice%d'%i for i in range(4)]
+    assert all('COLOR_0' in p['attributes'] and doc['accessors'][p['indices']]['count']>6000 for p in mesh)
+    assert struct.unpack_from('>IIBB',(column/'tempered.png').read_bytes(),16)==(2048,2048,8,6)
+    params=(column/'tempered.png.import').read_text(encoding='utf8')
+    assert all(s in params for s in ['mipmaps/generate=true','compress/normal_map=0','process/fix_alpha_border=false'])
+    records=set()
+    for name in ['land0','land1','unseat']:
+        with wave.open(str(ROOT/'assets/sound'/f'{name}.wav'),'rb') as cue:
+            assert (cue.getframerate(),cue.getnchannels(),cue.getsampwidth())==(32000,1,2)
+            n=cue.getnframes()
+            assert 24100<n<59000
+            samples=cue.readframes(n)
+            records.add(hashlib.sha256(samples).digest())
+            assert 17000<max(map(abs,struct.unpack('<%dh'%n,samples)))<29000
+    assert len(records)==3
+    print('PASS loss credits, interior and four variants, steel finish and positional recordings')
     reports=set()
     for name in ('report0','report1','gun0','gun1'):
         with wave.open(str(ROOT/'assets/sound'/f'{name}.wav'),'rb') as cue:

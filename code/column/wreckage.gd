@@ -1,6 +1,8 @@
 extends Node3D
 # [FICTIONAL] Loose trim and stowage come from the original hull. All paths
 # and resting angles are for presentation. They never affect match results.
+signal shifted(at:Vector3,mode:int)
+signal dropped(at:Vector2,slide:Vector2,size:float,soft:bool,offset:float)
 signal landed(at:Vector2,slide:Vector2,size:float,soft:bool,offset:float)
 var attached:Array=[]
 var paint={}

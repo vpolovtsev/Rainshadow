@@ -43,6 +43,7 @@ var panels:RefCounted
 var casing:ArrayMesh
 var unit_id:int
 var scatter:Node3D
+var separation
 var previous = Vector2.ZERO
 var heading = 0.0
 var velocity = Vector2.ZERO
@@ -603,15 +604,19 @@ func retire(prior=null):
 	add_child(scatter)
 	scatter.open(self,salvage,unit_id,prior)
 	if mount:
+		separation=preload("res://code/column/separation.gd").new()
+		separation.capture(self,mount.design.subject,prior)
 		mount.clear()
 		mount.sync_materials()
 
 func fall(delta:float):
 	if scatter and not scatter.finished: scatter.advance(delta)
+	if separation and not separation.finished: separation.advance(delta)
 	if tyres and not tyres.settled: tyres.advance(delta)
 
 func replay(terrain):
 	if scatter: scatter.replay(terrain)
+	if separation: separation.reset(separation.mode)
 	if tyres: tyres.replay()
 
 # [FICTIONAL] A wreck has no moving suspension. Fit its carriage to the
@@ -632,6 +637,7 @@ func rest_on(terrain):
 	if belts: _apply_grade(belts)
 	_rollers()
 	if scatter: scatter.settle(terrain)
+	if separation: separation.settle(terrain)
 	if tyres: tyres.settle(terrain)
 
 func _apply_grade(node: GeometryInstance3D):

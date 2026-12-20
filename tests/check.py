@@ -19,7 +19,7 @@ ENGINE = ROOT / 'runtime/Godot_v4.8-stable_win64_console.exe'
 PLAYER = ROOT / 'player'
 DUMMY = ['--headless', '--accessibility-driver', 'dummy']
 BAD = re.compile(r'(?:^|\s)(?:ERROR:|WARNING:|FAIL |SCRIPT ERROR:|Parse Error:)|END failures=[1-9]', re.M)
-SCRIPTS = ['shaders', 'hangar', 'sky_clock', 'textiles', 'eyes', 'headwear', 'luggage', 'lens', 'coatings', 'carriage', 'sandbox', 'scenery', 'yards', 'utilities', 'curb', 'grade', 'street_rays', 'roofline', 'preview', 'networks', 'audio', 'fire_mix', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'sift', 'ruts', 'understory', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'parking', 'rollover', 'destruction', 'fracture', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'plumes', 'cinders', 'winter', 'startle', 'bodywork', 'wear', 'paint', 'wreckage', 'traverse', 'tyres', 'sites', 'passages', 'interiors', 'delivery', 'joinery', 'loading', 'actors', 'portraits', 'gestures', 'transitions',
+SCRIPTS = ['shaders', 'hangar', 'sky_clock', 'textiles', 'eyes', 'headwear', 'luggage', 'lens', 'coatings', 'carriage', 'sandbox', 'scenery', 'yards', 'utilities', 'curb', 'grade', 'street_rays', 'roofline', 'preview', 'networks', 'audio', 'fire_mix', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'sift', 'ruts', 'understory', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'parking', 'rollover', 'destruction', 'fracture', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'plumes', 'cinders', 'winter', 'startle', 'bodywork', 'wear', 'paint', 'wreckage', 'traverse', 'separation', 'tyres', 'sites', 'passages', 'interiors', 'delivery', 'joinery', 'loading', 'actors', 'portraits', 'gestures', 'transitions',
            'desk', 'catalogue', 'land', 'campaign', 'ten']
 # Frame rates here advance the simulation clock only. Do not report them as GPU performance.
 REPLAYS = {
@@ -58,6 +58,8 @@ REPLAYS = {
     'costume-film': ('--stride --costume --motion', '1920x1080', 30),
     'drive-lane': ('--rollover', '1280x720', 30),
     'drive-film': ('--rollover --motion', '1920x1080', 30),
+    'loss-film': ('--stride --fleet --loss --motion', '1920x1080', 30),
+    'loss': ('--stride --fleet --loss', '1280x720', 30),
     'guns': ('--stride --fleet --guns', '1280x720', 30),
     'guns-film': ('--stride --fleet --guns --motion', '1920x1080', 30),
     'fleet-film': ('--stride --fleet --motion', '1920x1080', 30),
@@ -149,7 +151,7 @@ def main():
                    '--script','res://tests/'+script+'.gd']
             if name=='ten':
                 cmd += ['--','ten']
-            required = ['END failures=0' if name in ['shaders','hangar','yards','sky_clock','textiles','eyes','headwear','luggage','lens','coatings','carriage','sandbox','scenery','utilities','curb','grade','street_rays','roofline','preview','networks','audio','fire_mix','ten','campaign','land','banks','sift','destruction','fracture','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','plumes','cinders','winter','startle','bodywork','wear','paint','wreckage','traverse','tyres','economy','gestures','transitions','loading','portraits','woodland','showers','lamps','drivers','rollover'] else 'PASS ']
+            required = ['END failures=0' if name in ['shaders','hangar','yards','sky_clock','textiles','eyes','headwear','luggage','lens','coatings','carriage','sandbox','scenery','utilities','curb','grade','street_rays','roofline','preview','networks','audio','fire_mix','ten','campaign','land','banks','sift','destruction','fracture','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','plumes','cinders','winter','startle','bodywork','wear','paint','wreckage','traverse','separation','tyres','economy','gestures','transitions','loading','portraits','woodland','showers','lamps','drivers','rollover'] else 'PASS ']
         elif name=='content':
             cmd = [sys.executable,'-B',ROOT/'tests/content.py']
             if opts.source_only:
@@ -172,7 +174,7 @@ def main():
             trace = (ROOT if source else out)/'captures'/label/'run.txt'
             # Damage lenses can drain thousands of dummy frames waiting for a
             # skin. Both the skin test and this runner have wall-time deadlines.
-            streams = name=='guns' or name.startswith(('workshops','scrap','tyres','plumes','cinders','bays'))
+            streams = name=='guns' or name.startswith(('loss','workshops','scrap','tyres','plumes','cinders','bays'))
             guard = [] if streams else ['--quit-after','5000']
             cmd = [exe,*DUMMY,'--resolution',size,'--fixed-fps',str(fps),*guard,
                    *(['--path',ROOT] if source else []),'--log-file',engine,'--','--inspect-field','--logic-size='+size,

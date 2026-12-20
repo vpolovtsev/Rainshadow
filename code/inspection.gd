@@ -1731,6 +1731,9 @@ func _earth_study(s):
 # [FICTIONAL] Exercise the actual pace and orbit controls. These images show
 # the same formation that the player can inspect from deployment.
 func _stride():
+	if "--loss" in args:
+		await preload("res://code/inspection/loss.gd").new().run(self)
+		return
 	if "--fleet" in args:
 		await preload("res://code/inspection/fleet.gd").new().run(self)
 		return

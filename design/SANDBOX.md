@@ -12,6 +12,10 @@ Another **I** adds a different course on clear ground. The first crosses a saloo
 
 The same contacts work with normal movement orders in a match. [Compare the passes](atlas/roll.html) or read [how the contact model works](ROLLOVER.md).
 
+## Follow a wreck
+
+[FICTIONAL] Place a tank or artillery on a slope. Choose **Fire** and **Ruin** and **Shift-click** the vehicle. Use **Period** to inspect the deck and follow loose parts. The turret can stay seated, catch against the rim or tumble free. Watch where the corners and the end of the barrel touch. To try all three outcomes from the same pose, open the [F4 loss study](LOSS.md).
+
 ## Follow the gun
 
 Select a tank or self-propelled gun with **V**, then press **F** and move over a target. The turret turns and the barrel follows. Click to fire. Use **K** and **Period** to study the sleeve, suspension and smoke. A Shift-click holds on the target's first hit. The visual turn can finish later, so advance to see the source fire. For repeatable side and rear views, return to deployment, open **F4** and try the [artillery study](ARTILLERY.md).

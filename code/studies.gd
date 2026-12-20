@@ -160,7 +160,6 @@ func _controls():
 		panel.key(Rect2(180,601,79,26),"Replay",_restart,Plate.BUTTON,"R"),
 		panel.key(Rect2(262,601,88,26),"Damage",_wear,Plate.BUTTON,"D"),
 		panel.key(Rect2(103,601,74,26),"Gun",_gun_view,Plate.BUTTON,"H")]
-	tracked_keys[3].tooltip_text="Follow the turret at the hinge. V starts a firing pass."
 	tracked_keys[0].tooltip_text="Follow the running gear. Press R to move along the track."
 	panel.rules.append(629)
 	lens_key=panel.key(Rect2(18,639,150,36),"Lens",_lens,Plate.BUTTON,"O")
@@ -429,8 +428,9 @@ func _track_controls():
 	tracked_keys[0].caption="Whole" if tyre_view>=0 else "Tracks"
 	tracked_keys[1].caption="Next" if not wrecked and (tyre_view>=0 or panel_index>=0) else "Replay"
 	tracked_keys[2].caption="Reset" if wrecked else "Damage"
-	tracked_keys[3].caption="Whole" if gun_view else "Gun"
-	tracked_keys[3].disabled=wrecked
+	tracked_keys[3].caption="Loss" if wrecked else ("Whole" if gun_view else "Gun")
+	tracked_keys[3].tooltip_text=("Switch between seated, caught and free. C brings the ring closer." if wrecked
+		else "Follow the turret at the hinge. V starts a firing pass.")
 	for button in tracked_keys: button.accessibility_name=button.caption
 
 func _glass_action():
@@ -440,10 +440,20 @@ func _glass_action():
 # [FICTIONAL] A travelling camera with a per-wheel detail view. The
 # exterior pose survives switching stations, freezing and replaying.
 func _gun_view():
-	if not _tracked() or wrecked or not model.mount: return
+	if not _tracked() or not model.mount: return
 	if panel_index>=0: _panel_view(-1)
 	if tyre_view>=0: _wheel_view()
 	var cam=game.camera
+	if wrecked:
+		var loss=model.separation
+		loss.mode=(loss.mode+1)%3
+		model.replay(game.terrain)
+		if playback==0: model.fall(10.)
+		game.atmos.wreck_preview(model,playback!=0)
+		_wreck_keys()
+		_reframe=true
+		cam.cut()
+		return
 	gun_view=not gun_view
 	if gun_view:
 		exterior=Vector3(theta,zoom,cam.elevation)
@@ -681,13 +691,13 @@ func _focus():
 		if lamp_view: _lamp_view()
 		_panel_view(preview_wear-1 if panel_index<0 else -1)
 		return
-	if wrecked and model.salvage.has_meta(&"interior"):
+	if wrecked and (_tracked() or model.salvage.has_meta(&"interior")):
 		cabin=not cabin
 		if cabin:
 			exterior=Vector3(theta,zoom,game.camera.elevation)
 			theta=0.
 			zoom=1.
-			game.camera.elevation=.114
+			game.camera.elevation=1.023 if _tracked() else .114
 		else:
 			theta=exterior.x
 			zoom=exterior.y
@@ -756,6 +766,10 @@ func _condition_line():
 	panel.fit_line(pace_line,"DAMAGE  %d%%%s    D  NEXT"%[roundi(100.-actor.hp/actor.max_hp*100.),close])
 
 func _wreck_keys():
+	if _tracked():
+		var state=["SEATED","CAUGHT","FREE"][model.separation.mode]
+		panel.fit_line(pace_line,state+"   H  LOSS   C  "+("OUT" if cabin else "RING")+"   R  REPLAY")
+		return
 	var hint="WRECK   /   R  REPLAY"
 	if model.salvage.has_meta(&"interior"): hint+="   C  OUT" if cabin else "   C  CAB"
 	panel.fit_line(pace_line,hint+"   D  RESET")
@@ -1002,7 +1016,7 @@ func _framing_range():
 	if gear_mode: return 1.829
 	if member_index>=0: return .942
 	if panel_index>=0: return 3.48
-	if cabin: return 5.6
+	if cabin: return 4.7 if _tracked() else 5.6
 	if shell==3 and firing: return 25.8
 	return RANGES[shell]*1.26 if role in [14,15] or (role==13 and faction>1) else RANGES[shell]
 
@@ -1191,6 +1205,14 @@ func update_view(real_dt:float):
 	elif windscreen:
 		mark=_glass_mark()
 		cam.bearing=actor.yaw+(_driver_angle() if driver_view else PI-.244*side)+theta
+	elif wrecked and _tracked():
+		var loss=model.separation
+		if cabin:
+			mark=model.body.to_global(loss.anchor)
+			cam.bearing=actor.yaw+theta+(1.34 if loss.left_edge<.0 else -1.34)
+		elif loss.mode==loss.Free:
+			# Share the frame between the carriage and the released mass.
+			mark=mark.lerp(model.mount.upper.to_global(loss.centre),.407)
 	elif cabin:
 		mark=model.body.to_global(model.salvage.get_meta(&"interior").get_meta(&"focus"))
 		cam.bearing=actor.yaw+1.93+theta

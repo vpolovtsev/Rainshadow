@@ -10,8 +10,9 @@ function show(n){
  const hit=shots[i][4]
  if($('event')){
   $('event').disabled=hit==null
-  $('event').textContent=hit==null?'Drive past':'At release'
-  $('delta').textContent=hit==null?'':(n===hit?'Release':((n>hit?'+':'')+(n-hit)+(Math.abs(n-hit)===1?' frame':' frames')))
+  const tag=shots[i][5]
+  $('event').textContent=tag??(hit==null?'Drive past':'At release')
+  $('delta').textContent=hit==null?'':(n===hit?(tag??'Release'):((n>hit?'+':'')+(n-hit)+(Math.abs(n-hit)===1?' frame':' frames')))
  }
  if(part===i)return
  part=i
@@ -70,19 +71,19 @@ function divide(x){
  $('divider').hidden=x===0||x===100
  $('early').hidden=x<22
  $('late').hidden=x>78
- slide.setAttribute('aria-valuetext',Math.round(x)+'% earlier model')
+ slide.setAttribute('aria-valuetext',Math.round(x)+'% '+($('old').dataset.label?.toLowerCase()??'earlier model'))
 }
 slide.oninput=()=>divide(+slide.value)
 $('left').onclick=()=>divide(100)
 $('middle').onclick=()=>divide(50)
 $('right').onclick=()=>divide(0)
 function select(k){
- const subject=models[k][0],key=firstKey+k
+ const subject=models[k][0],key=models[k][2]??(firstKey+k)
  $('title').textContent=subject
  $('caption').textContent=models[k][1]
  Array.from($('models').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===k))
  for(const [id,file,label] of [['old','old','Earlier'],['latest','new','Current']]){
-  $(id).alt=label+' '+subject
+  $(id).alt=($(id).dataset.label??label)+' '+subject
   $(id).src=folder+'/'+key+'-'+file+'.webp'
  }
  $('stills').replaceChildren(...Object.entries(details[key]).map(([suffix,label])=>{

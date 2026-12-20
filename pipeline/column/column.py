@@ -308,3 +308,11 @@ if __name__ == '__main__':
         wheel(True)
     for key in (sys.argv[1:] or FLEET):
         build(key)
+    if not sys.argv[1:]:
+        # Use the finished body vertices for the moving support sets.
+        from seating import export as seats
+        from socket_mesh import build as ring
+        from tempered import metal
+        seats()
+        ring()
+        metal()

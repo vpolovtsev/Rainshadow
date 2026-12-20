@@ -11,6 +11,7 @@ from scipy.spatial.transform import Rotation
 
 from source import Panel
 from detail import Detail, rgb
+from collar import aperture
 from export import Exhibit
 
 DULL = rgb('454439')
@@ -219,6 +220,9 @@ class Body:
             end = start+len(p.position)
             s[4][:] *= mask[start:end, None]
             start = end
+        # Cut after the assembled bake to preserve contact darkening
+        # under the turning assembly, even when the seat is exposed.
+        out.surfaces[0] = aperture(self.key, out.surfaces[0])
         out.write()
         print(self.key, len(mask), 'vertices', sum(len(p.faces) for p in chunks),
               'faces', [len(p.faces) for p in chunks], flush=True)

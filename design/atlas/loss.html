@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · After the hit</title>
+<!-- [FICTIONAL] In-engine vehicle study. -->
+<link href="vehicle.css" rel="stylesheet">
+</head>
+<body class="loss">
+<main>
+<header>
+ <div><small>Rainshadow &nbsp; / &nbsp; Vehicle study &nbsp; · &nbsp; 85</small>
+ <h1>After the hit</h1></div>
+ <nav class="row" aria-label="Review"><a href="#comparison">Compare wrecks ↓</a> &nbsp; <a href="../../reference/loss/SOURCES.txt">Source record ↗</a></nav>
+</header>
+<div class="layout">
+<section class="panel" aria-label="Motion player">
+ <video id="film" controls playsinline preload="metadata" poster="loss/22-air.webp" src="loss/separation.mp4" aria-label="Two mounting failures, two rolling landings and interior details with the game’s stereo sound"></video>
+ <input type="range" min="0" max="719" value="0" id="seek" aria-label="Frame number">
+ <div class="bar">
+ <button id="play">Play</button>
+ <button id="prev" title="Previous frame" aria-label="Previous frame">−1</button>
+ <button id="next" title="Next frame" aria-label="Next frame">+1</button>
+ <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+ <button id="loop" aria-pressed="false" title="Repeat this camera angle">Loop shot</button>
+ <output id="read" for="seek">0001 / 0720</output>
+ </div>
+ <div class="event-jump">
+ <button id="event" title="Jump to the highlighted frame of this shot">Detail</button>
+ <output id="delta" for="seek"></output>
+ </div>
+ <div id="status" role="status"></div>
+</section>
+<aside>
+ <div class="meta" id="number">01 &nbsp; / &nbsp; 07</div>
+ <h2 id="name">T-90A</h2>
+ <p id="note"></p>
+ <div id="steps" aria-label="Camera angles"></div>
+ <p style="margin-top:18px">Space plays or pauses. Use the arrow keys to step and 1–7 to change shots.</p>
+ <a href="loss/separation.mp4">Open the stereo film ↗</a>
+</aside>
+</div>
+<section class="details" id="comparison">
+ <div class="model">
+ <div><small>Seated and caught &nbsp; / &nbsp; 1920 × 1080</small>
+ <h2 id="title">M1A2 SEP</h2></div>
+ <nav class="row" id="models" aria-label="Model"></nav>
+ </div>
+ <div class="split" id="split" style="--edgeX:43%">
+  <img id="latest" alt="Caught on the rim" data-label="Caught">
+  <img id="old" alt="Still seated" data-label="Seated">
+  <div id="divider"></div>
+  <div class="stamp" id="early">SEATED</div>
+  <div class="stamp" id="late">CAUGHT</div>
+  <input type="range" min="0" max="100" value="43" step=".1" id="slide" aria-label="Share of the seated turret visible on the left">
+ </div>
+ <div class="remark">
+ <div class="row"><button id="left">Seated</button><button id="middle">Split</button><button id="right">Caught</button></div>
+ <p id="caption"></p>
+ </div>
+ <h3>Full frames &nbsp; / &nbsp; 3840 × 2160</h3>
+ <div class="stills" id="stills"></div>
+</section>
+<div class="foot">Windows player · 1080p video at 30 frames per second · Stereo<br>
+Press F4 and select a tank or artillery. Press D four times, then H to change the outcome. C looks into the ring. R replays the loss.<br>Interior adapted from <a href="https://sketchfab.com/3d-models/destroyed-russian-tank-t-72b-246100389e1f49fc9d325473abc04723">3dtomchuk’s T-72B scan</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. See the <a href="../LOSS.md">motion and source notes</a>.</div>
+</main>
+<script>
+// [FICTIONAL] Playback and comparison of actual game captures.
+const $=id=>document.getElementById(id)
+const models=[
+ ['M1A2 SEP','Use the divider to compare the roof line and the shadow beneath the rear rack.',20],
+ ['Type 99A','The painted number panel follows the tilt. The opening underneath it grows as the far edge lifts.',21],
+ ['T-90A','The two front optics move together. Look past the side stowage to see how the turret clears the hull.',22],
+ ['Karrar','The rear screen rises with the upper assembly. Loose fabric rolls and boxes move independently.',23],
+ ['M109A7 Paladin','Watch the overhang above the engine deck. A large area of original paint survives around the base.',30],
+ ['PLZ-05','The gap exposes a second steel surface on the underside. The gun stays with the moving part.',31],
+ ['2S19 Msta-S','Look across the forward deck to the separation between the turret and the rear deck.',32],
+ ['Raad-2','The open rack is still attached to the upper structure. Its shadow moves as the edge lifts.',33]
+]
+const details=Object.fromEntries(models.map(([, ,key])=>[key,{
+ gap:"The raised edge",ring:"Inside the opening",air:"In flight",ground:"At rest"
+}]))
+const shots=[
+ [0,2,"On the road","Follow the intact T-90A around the bend. Watch the change of light on the two front optics.",43,"Side view"],
+ [71,2,"Still seated","The upper assembly rocks back onto its original seat. The external stowage falls away.",77,"First flare"],
+ [157,1,"Caught on the lip","At half speed, one side opens up as the opposite edge catches. The number panel stays with the tilting assembly.",183,"Lift"],
+ [280,5,"Under the edge","Look across the exposed race into the gap beneath the PLZ-05. The camera moves while the assembly rests.",320,"Underside"],
+ [338,0,"Over the verge","Follow the turret to the left of the road. The long gun grazes the ground before the rest of the structure tips back.",380,"Dust"],
+ [479,3,"Inside the ring","A close pass over bent lining, electrical leads and a floor adapted from a photograph-based scan.",532,"Interior"],
+ [551,6,"Across the slope","At half speed, the long barrel swings down in front of the vehicle. Follow the two ends as the turret comes to rest.",640,"Roll"]
+]
+const folder='loss',firstKey=20,total=720
+</script>
+<script src="vehicle.js"></script>
+</body>
+</html>

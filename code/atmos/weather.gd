@@ -333,6 +333,23 @@ func _observe(roots, audio):
 		for id in previous.keys():
 			if previous[id].seen != sweep: previous.erase(id)
 
+# [FICTIONAL] Illuminate the pocket under the moving assembly. Separate
+# particles cool in flight while the catalogue plume remains anchored.
+func flare(at:Vector3):
+	_puff(FLASH,at,Vector3.UP*.326,4.43,.106,.91)
+	if not quality: return
+	var glow=OmniLight3D.new()
+	glow.omni_range=8.
+	glow.position=at+Vector3.UP*.278
+	glow.light_color=Color("ffb262")
+	add_child(glow)
+	glows.append({node=glow,at=now,power=2.34})
+	for i in 6+quality*10:
+		var outward=Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(1.39,7.08)
+		var v=Vector3(outward.x,rng.randf_range(.17,4.06),outward.y)
+		_puff(CINDER,at+v*.125,v,rng.randf_range(.029,.102),rng.randf_range(.18,.59),.96)
+		if i%3==0: _puff(DUST,at+v*.24,v*.56,rng.randf_range(1.1,2.06),.89,.41)
+
 func disturb(ev, p):
 	var breach = ev.type == "breach"
 	var big = ev.type == "blast" or breach

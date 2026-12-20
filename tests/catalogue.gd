@@ -60,7 +60,7 @@ func face_buttons(s):
 		verify(button.position.x>=track_x and button.position.y>=s.modes[0].get_rect().end.y and
 			Rect2(Vector2.ZERO,s.panel.size).encloses(button.get_rect()),"track detail placement")
 		var hotkey=Plate.MONO.get_string_size(button.hint,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(12*button.unit))
-		for label in [["Tracks","Whole"],["Replay","Next"],["Damage","Reset"],["Gun","Whole"]][n]:
+		for label in [["Tracks","Whole"],["Replay","Next"],["Damage","Reset"],["Gun","Whole","Loss"]][n]:
 			var size=Plate.SANS.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(16*button.unit))
 			verify(size.x+hotkey.x+12*button.unit<=button.size.x,"track button "+label)
 		track_x=button.get_rect().end.x

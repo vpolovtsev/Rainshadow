@@ -26,6 +26,7 @@ const UNIFORMS=[&"patina",&"arches",&"pickup",&"loss",&"fire_seed",
 # The same body coordinates drive sand, weathering, glass and dents. A
 # renderer-visible rigid transform provides the depth and velocity passes.
 class Design:
+	var subject:int
 	var anchors:Array
 	var sources:Array
 	var groups=[[],[],[]]
@@ -52,6 +53,7 @@ class Design:
 		return out
 
 	func build(key:int,mesh:ArrayMesh,salvage:ArrayMesh):
+		subject=key
 		anchors=POINTS[key]
 		if anchors.size()>3: groups.append_array([[],[]])
 		for j in mesh.get_surface_count():

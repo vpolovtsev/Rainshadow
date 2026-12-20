@@ -8,6 +8,7 @@ var entities_by_id: Dictionary = {}
 var traces=[]
 var report_take=0
 var gun_take=0
+var landing_take=0
 var sim
 var terrain
 var mix
@@ -61,9 +62,26 @@ func present(state, roots):
 	for source in [effects.particles,effects.trails,effects.prints,effects.scars,effects.ejecta]:
 		source.retire(INF)
 
-func watch_debris(scatter):
+func watch_debris(scatter,preview=false):
 	if not scatter.landed.is_connected(_landing):
 		scatter.landed.connect(_landing)
+	if not scatter.dropped.is_connected(_thump):
+		scatter.dropped.connect(_thump)
+		scatter.shifted.connect(_loosen.bind(preview))
+
+func _loosen(at:Vector3,mode:int,preview:bool):
+	# The field already owns the first flash, report and blast. Add
+	# a short version only in the otherwise isolated catalogue.
+	if preview:
+		effects.flare(at)
+		mix._impact("blast",108,"settle",at,38.,-3.)
+	if mode>0: mix._impact("unseat",67,"unseat",at,22.,-3.1)
+
+func _thump(at:Vector2,slide:Vector2,radius:float,soft:bool,offset:float):
+	_landing(at,slide.limit_length(.71),radius,soft,offset)
+	var p=Vector3(at.x,terrain.height(at)+.116,at.y)
+	mix._impact("landing",108,"land%d"%landing_take,p,31.,-2.7)
+	landing_take=1-landing_take
 
 func _landing(at:Vector2,slide:Vector2,radius:float,soft:bool,offset:float):
 	effects.billows.panel_contact(terrain,at,slide,radius,soft,effects.now+offset)
@@ -75,8 +93,10 @@ func wreck_preview(model,moving:bool):
 	effects.billows.clear()
 	effects.burst.clear()
 	if moving:
-		if model.has_method("fall") and model.scatter: watch_debris(model.scatter)
+		if model.has_method("fall") and model.scatter: watch_debris(model.scatter,true)
 		var at=preload("res://code/aftermath.gd").contact(model)
+		if model.has_method("fall") and model.separation:
+			at=model.body.to_global(model.separation.anchor)
 		effects.billows.ignition(at,effects.now,5.2,true)
 
 func update_view(camera: Camera3D, dt: float, held=false):
