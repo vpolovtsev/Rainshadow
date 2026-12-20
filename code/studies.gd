@@ -70,8 +70,11 @@ var earth_mode=false
 var earth
 var site_index=2
 var next_wall
+var next_crew
+var hand_key
 var wall_help
 var wall_index=0
+var porter=0
 var phase=0
 var site
 var preview_wear=0
@@ -140,6 +143,13 @@ func _controls():
 	next_wall=panel.key(Rect2(158,601,192,26),"Next wall",_wall_cycle,Plate.BUTTON,"N")
 	replay_key=panel.key(Rect2(18,488,164,36),"Replay",_restart,Plate.BUTTON,"R")
 	focus_key=panel.key(Rect2(186,488,164,36),"Detail",_focus,Plate.BUTTON,"C")
+	next_crew=panel.key(Rect2(186,488,80,36),"Next",_wall_cycle,Plate.BUTTON,"N")
+	hand_key=panel.key(Rect2(270,488,80,36),"Hands",_hands,Plate.BUTTON,"H")
+	next_crew.accessibility_name="Next worker"
+	next_crew.tooltip_text="Follow the other worker at the same moment."
+	hand_key.accessibility_name="Follow the sandbag"
+	hand_key.tooltip_text="Move in to the hands or back to the returning worker."
+	steps[2].tooltip_text="Watch the crew fortify this building. Press P to follow a worker."
 	earth=EarthStudy.new()
 	add_child(earth)
 	earth.controls(self)
@@ -207,6 +217,15 @@ func _choices():
 			continue
 		steps[i].visible=site_mode and (i!=8 or site_index<4)
 		steps[i].set_choice(i==phase,(i==0 and site_index==0) or (i in [2,4] and site_index>4) or (i in [5,6,8] and site_index>3) or (i==7 and site_index not in [1,2,3]))
+	var crew=site_mode and phase==2
+	next_crew.visible=crew
+	hand_key.visible=crew
+	for k in 2:
+		var widget=[replay_key,focus_key][k]
+		var rect=Rect2(18.+(84. if crew else 168.)*k,488.,80. if crew else 164.,36.)
+		widget.set_meta(&"bounds",rect)
+		widget.position=(rect.position*panel.unit).round()
+		widget.size=(rect.end*panel.unit).round()-widget.position
 	focus_key.visible=site_mode
 	replay_key.visible=site_mode
 	var faces=not (site_mode or earth_mode) and Book.CHASSIS[role]<2
@@ -294,6 +313,13 @@ func _section(index):
 	_change()
 
 func _wall_cycle():
+	if site_mode and phase==2:
+		porter=1-porter
+		site.porter=porter
+		if not site.detail_camera: _focus()
+		game.camera.cut()
+		_reframe=true
+		return
 	if not site_mode or phase!=8 or site_index>3: return
 	wall_index=(wall_index+1)%(SiteStudy.CIVIC.size()+1)
 	_change()
@@ -354,7 +380,7 @@ func _restart():
 		var pose=Vector3(theta,zoom,game.camera.elevation)
 		_change()
 		site.detail_camera=detail
-		focus_key.caption="Whole site" if detail else "Detail"
+		focus_key.caption=_focus_name(detail)
 		theta=pose.x
 		zoom=pose.y
 		game.camera.elevation=pose.z
@@ -745,6 +771,10 @@ func _glass_mark():
 	var p=model.front_glass
 	return model.body.to_global(Vector3(p.x*side,p.y,p.z))
 
+func _focus_name(detail:bool):
+	if phase==2: return "Site" if detail else "Crew"
+	return "Whole site" if detail else "Detail"
+
 func _focus():
 	if earth_mode:
 		earth.angle((earth.lens+1)%(4 if earth.fourth_view() else 3))
@@ -779,7 +809,7 @@ func _focus():
 		return
 	if not site or not site.can_focus(): return
 	site.detail_camera=not site.detail_camera
-	focus_key.caption="Whole site" if site.detail_camera else "Detail"
+	focus_key.caption=_focus_name(site.detail_camera)
 	if site.detail_camera:
 		exterior=Vector3(theta,zoom,game.camera.elevation)
 		zoom=1.
@@ -1043,16 +1073,19 @@ func _change():
 func _site_setup():
 	site=SiteStudy.new()
 	site.wall_index=wall_index
+	site.porter=porter
 	add_child(site)
 	site.setup(game,site_index,phase,faction,stage.starts[0],stage.home_yaw)
 	model=site.piece
 	actor=site.subject
 	shell=actor.kind
 	game.atmos.present(stage,{})
-	focus_key.caption="Detail"
+	focus_key.caption=_focus_name(false)
 	focus_key.set_choice(false,not site.can_focus())
 	focus_key.focus_mode=Control.FOCUS_NONE
 	_site_title(actor.spec)
+	if phase==2:
+		panel.fit_line(ratings,"P  Follow    WHEEL  Zoom    F3  Clean")
 	if phase in [SiteStudy.BENCH,SiteStudy.CARRY]:
 		panel.fit_line(ratings,"H  Hands   WHEEL  Zoom   O  Lens   F3  Clean")
 	if phase==8:
@@ -1075,7 +1108,7 @@ func _hands():
 	if not site_mode and not earth_mode and shell<2:
 		_member(-1 if gear_mode else maxi(member_index,0),false,not gear_mode)
 		return
-	if not site_mode or not site or phase not in [SiteStudy.BENCH,SiteStudy.CARRY]: return
+	if not site_mode or not site or phase not in [2,SiteStudy.BENCH,SiteStudy.CARRY]: return
 	if not site.detail_camera: _focus()
 	var range_m=site.frame_range()
 	zoom=(1.06 if phase==SiteStudy.BENCH else 1.31)/range_m if zoom*range_m>1.62 else 1.
@@ -1094,6 +1127,7 @@ func _site_view(dt,real_dt):
 	var distance_m=cam.next_range(real_dt,motion)
 	var mark=site.hands_at(distance_m)
 	cam.bearing=actor.yaw+2.64+theta+.821*site.handoff_view()+site.carry_turn(distance_m)
+	if phase==2: cam.bearing+=site.wall_turn(distance_m)
 	if phase==8: cam.bearing=actor.yaw+site.wall_angle+theta+(.0 if site.detail_camera else .47)
 	var offset=0. if clean else distance_m*.105
 	var aim=Vector2(mark.x,mark.z)-Vector2(cos(cam.bearing),-sin(cam.bearing))*offset
@@ -1371,6 +1405,10 @@ func _unhandled_input(event):
 				elif event.keycode==KEY_U and _tracked() and wrecked: _links()
 				elif event.keycode==KEY_V and drill_key.visible: _drill()
 				else: return
+			KEY_P:
+				if not site_mode or steps[2].disabled: return
+				_phase(2)
+				_focus()
 			KEY_K: _phase(8)
 			KEY_H: _hands()
 			KEY_J: _phase(SiteStudy.BENCH)

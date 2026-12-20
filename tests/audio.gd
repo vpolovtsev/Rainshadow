@@ -80,9 +80,9 @@ func workshop(sound):
 	var point=Vector3(2.,1.04,-1.)
 	var ok=voices.size()==6
 	sound.stop_work()
-	for take in ["nail","plank","cradle"]:
+	for take in ["nail","plank","cradle","sack","sacking"]:
 		var bank=sound.clips[take]
-		ok=ok and bank.size()==3
+		ok=ok and bank.size()==(2 if take.begins_with("sack") else 3)
 		var previous=null
 		for i in 12:
 			sound.construction(point,take,-11.)

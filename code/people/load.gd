@@ -58,7 +58,10 @@ func fit(actor,design:int,faction:int):
 		if kit=="mallet":
 			var grip=actor.body.find_blend_shape_by_name(&"BenchGrip")
 			if grip>=0: actor.body.set_blend_shape_value(grip,1.)
-	elif design==PORTER: kit="sack%d"%style
+	elif design==PORTER:
+		kit="sack%d"%style
+		job=preload("res://code/people/porter.gd").new()
+		job.fit(actor)
 	elif design==10 and style==0:
 		kit = "folio"
 		reader = rig.find_child("Walker",true,false)
@@ -136,20 +139,33 @@ func _grip(actor,index,folder,clock):
 # [FICTIONAL] Each sewn edge is asymmetric. Keep the palms in cloth space
 # while the wrists follow the two ends, even on the narrower porch meshes.
 const SEAMS=[
-	[Vector3(-.232,-.108,.213),Vector3(.232,-.090,.213)],
-	[Vector3(-.232,-.084,.213),Vector3(.232,-.092,.213)]
+	[Vector3(-.232,-.091,.213),Vector3(.232,-.095,.213)],
+	[Vector3(-.232,-.092,.213),Vector3(.232,-.123,.213)]
 ]
-func _support(actor,carry):
+func _support(actor,carry,time:float):
 	var rig=actor.rig
 	var frame=rig.get_bone_global_pose(actor.bones[2]).basis*carry.basis.orthonormalized()
 	for i in 2:
-		_reach(actor,i,carry*SEAMS[style][i],.69,0.)
 		var s=1.-2.*i
+		var release=time-(.009 if i==style else .0)
+		var slip=smoothstep(.011,.067,release)
+		var free=smoothstep(.037,.104,release)
+		var joint=6+3*i
+		var old=[]
+		if free>.0:
+			for k in 3: old.append(rig.get_bone_pose_rotation(actor.bones[joint+k]))
+		var target=SEAMS[style][i]+Vector3(-s*.053,.037,.132)*slip
+		_reach(actor,i,carry*target,.69+.24*slip,0.)
 		var palm=Basis(Vector3(.317,.637*s,.702*s),Vector3(-.823*s,.553,-.130),
 			Vector3(-.471*s,-.537,.700)).orthonormalized()
-		var bone=actor.bones[8+3*i]
+		var bone=actor.bones[joint+2]
 		var arm=rig.get_bone_global_pose(rig.get_bone_parent(bone)).basis
-		rig.set_bone_pose_rotation(bone,(arm.inverse()*frame*palm).orthonormalized().get_rotation_quaternion())
+		var q=(arm.inverse()*frame*palm).orthonormalized().get_rotation_quaternion()
+		rig.set_bone_pose_rotation(bone,q*Quaternion(Vector3.RIGHT,.31*slip))
+		if free>.0:
+			for k in 3:
+				bone=actor.bones[joint+k]
+				rig.set_bone_pose_rotation(bone,rig.get_bone_pose_rotation(bone).slerp(old[k],free))
 
 func _read(actor,clock,rise,walk,pitch):
 	var t=fposmod(clock,6.4)
@@ -242,19 +258,7 @@ func move(actor,clock:float,rest:float,breath:float,lag=Vector3.ZERO,close=true)
 		model.transform = loadout
 		for i in 2: _reach(actor,i,loadout*Vector3((i*2-1)*.264,-.09,.058),.78,.121)
 	elif variant==PORTER:
-		model.visible=handling
-		if not handling and lean<.02: return
-		var carry=Transform3D(Basis.from_euler(Vector3(.047+walk*.03,.061*walk,.028*rise)),
-			Vector3(.013*walk,-.049+rise*.017,-.359))
-		var turn=Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)
-		if station and lean>0.:
-			var chest=actor.rig.global_transform*actor.rig.get_bone_global_pose(actor.bones[2])
-			var endpoint=chest.affine_inverse()*station.global_transform*turn
-			carry=endpoint if lean>.99999 else carry.interpolate_with(endpoint,lean)
-			# Lift over the lip while bending, before the load descends.
-			carry.origin.y+=.144*lean*(1.-lean)
-		model.transform=carry*turn.affine_inverse()
-		_support(actor,carry)
+		job.carry(actor)
 	elif kit=="timber":
 		job.carry(actor,rise,walk,lag)
 	elif kit=="mallet":

@@ -267,15 +267,19 @@ def main():
     inspect_movie('movement',[],{'drill':484,'startle':396},
                   ('launch','cut','catch','eyes','lids','group'),(1920,1080))
     people=(ROOT/'reference/people/SOURCES.txt').read_text(encoding='utf8')
-    for take in ('16_17','16_19','16_33','16_41','16_44','16_57','128_07','143_02','143_03','77_09','136_09','136_10'):
+    for take in ('16_17','16_19','16_33','16_41','16_44','16_57','128_07','143_02','143_03','77_09','136_09','136_10','113_26','143_13'):
         assert re.search('^'+take+r'\.amc [0-9a-f]{64}$',people,re.M),take
-    for name in ('136.asf','136_09.amc','136_10.amc','886127.mp4'):
+    for name in ('136.asf','136_09.amc','136_10.amc','886127.mp4',
+                 '9b7d708af.glb','113.asf','143.asf','113_26.amc','143_13.amc','527131.mp4','686974.mp4',
+                 'hessian_380_diff_2k.jpg','hessian_380_arm_2k.jpg','hessian_380_disp_2k.jpg',
+                 'hessian_380_nor_gl_2k.jpg','Hessian_sandbags_as_flood_protection.jpg'):
         digest=re.search('^'+re.escape(name)+r' ([0-9a-f]{64})$',people,re.M)
         assert digest,name
         if not source_only:
-            original=(ROOT/'reference/people/original'/name).read_bytes()
+            path='column/models' if name.endswith('.glb') else 'people/original'
+            original=(ROOT/'reference'/path/name).read_bytes()
             assert hashlib.sha256(original).hexdigest()==digest[1],name
-    print('PASS 12 movement clips, six 4K stills and two 1080p films')
+    print('PASS 14 movement clips, six 4K stills and two 1080p films')
     vehicles=('20-bow 20-roof 20-drive 20-burst 21-bow 21-sun 21-road 21-lift '
               '22-bow 22-drive 22-roof 22-smoke 23-bow 23-back 23-return 23-broken').split()
     inspect_movie('fleet',['20','21','22','23'],{})
@@ -310,7 +314,10 @@ def main():
     angles += ['141-cold','141-spent']
     assert len(angles)==100
     stereo_reel('carriers','rise',960,angles)
-    for review in ('fleet','guns','loss','links','posture','carriers'):
+    porters=[f'{f}-{view}' for f in range(4)
+             for view in 'walk weight reach rest hands back cloth controls home door'.split()]
+    stereo_reel('porters','course',888,porters)
+    for review in ('fleet','guns','loss','links','posture','carriers','porters'):
         study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
         for part in ('vehicle.css','vehicle.js'):
             assert part in study and (atlas_dir/part).is_file(),(review,part)

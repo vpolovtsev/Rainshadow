@@ -28,12 +28,16 @@ var openings={}
 var passed=0
 var line=[]
 var wide=false
+var gate_depth=OUTSIDE
+var from_wall=false
+var admit_at=.12
+var expiry=9.
 
 static func aligned(room,p:Vector2):
 	var d=p-room.threshold
 	return d.dot(room.front)>1. and absf(d.cross(room.front))<3.4
 
-func begin(room,section,actor,building,support,enter:bool,carry=-1.):
+func begin(room,section,actor,building,support,enter:bool,carry=-1.,apron=.0):
 	frame=room
 	unit=actor
 	node=section
@@ -55,7 +59,11 @@ func begin(room,section,actor,building,support,enter:bool,carry=-1.):
 	traveling_in=enter
 	if not enter: node.alignment=room.yaw
 	var start:Vector2=actor.door
-	var gate=door+outward*OUTSIDE
+	# The return from the end of a parapet must clear the entire front
+	# before approaching the doorway. Other passages retain their steps.
+	from_wall=apron>OUTSIDE and enter
+	gate_depth=apron if from_wall else OUTSIDE
+	var gate=door+outward*gate_depth
 	var first_out=WAIT
 	for k in node.members.size():
 		var person=node.members[k]
@@ -72,10 +80,17 @@ func begin(room,section,actor,building,support,enter:bool,carry=-1.):
 		if (enter or carry>=0.) and active: source=person.location
 		var ahead=(source-door).dot(outward)
 		var short_path=enter and carry>=0. and ahead<OUTSIDE
-		var route=maxf(.08,ahead) if short_path else source.distance_to(gate)+OUTSIDE
+		var route=maxf(.08,ahead) if short_path else source.distance_to(gate)+gate_depth
+		var corner=source
+		if from_wall and room.bay:
+			# Reach the clear side of an angled wall before crossing the
+			# apron. A straight line from the end bag cuts its neighbour.
+			var extend=maxf(.0,gate_depth-ahead)
+			corner+=outward*extend+right*signf((gate-source).dot(right))*.43*extend
+			route=source.distance_to(corner)+corner.distance_to(gate)+gate_depth
 		var drift=-.051+sin(3.4*k+unit.id*.471)*(.125 if wide else .032)
 		var turn_back=not enter and carry>=0. and active
-		line.append({person=person,k=k,source=source,across=drift,route=route,done=false,
+		line.append({person=person,k=k,source=source,corner=corner,across=drift,route=route,done=false,
 			started=turn_back,turn_back=turn_back,short_path=short_path,ahead=ahead})
 		if turn_back:
 			# Make room to turn under the lintel before the people already
@@ -91,12 +106,17 @@ func begin(room,section,actor,building,support,enter:bool,carry=-1.):
 		var item=line[i]
 		if enter:
 			item.time=maxf(.69+item.route/2.89,previous+SPACING)
+			if from_wall:
+				item.time=.16+item.route/1.86
+				item.delay=maxf(.0,previous+.937-item.time)
+				if i==0: admit_at=maxf(.0,item.time-1.37)
+				expiry=maxf(expiry,item.time+item.delay+3.)
 		elif item.turn_back:
 			item.time=.0
 		else:
 			item.time=first_out
 			first_out+=SPACING
-		previous=item.time
+		previous=item.time+item.get("delay",.0)
 	_set_open(previous_open)
 
 static func open_at(building) -> float:
@@ -148,11 +168,14 @@ func _into(item):
 	if item.short_path:
 		return door+outward*maxf(-inside-.34,item.ahead-elapsed*2.56)+right*item.across
 	var rate=item.route/item.time
-	var remain=item.route-rate*elapsed
-	var gate=door+outward*OUTSIDE+right*item.across
-	if remain>OUTSIDE:
-		var progress=clampf((item.route-remain)/maxf(.001,item.route-OUTSIDE),0.,1.)
-		return item.source.lerp(gate,progress)
+	var remain=item.route-rate*maxf(.0,elapsed-item.get("delay",.0))
+	var gate=door+outward*gate_depth+right*item.across
+	if remain>gate_depth:
+		var elbow=item.source.distance_to(item.corner)
+		var travel=item.route-remain
+		if travel<elbow: return item.source.move_toward(item.corner,travel)
+		var progress=clampf((travel-elbow)/maxf(.001,item.route-gate_depth-elbow),0.,1.)
+		return item.corner.lerp(gate,progress)
 	return door+outward*maxf(-inside-.34,remain)+right*item.across
 
 func _formation(item):
@@ -221,8 +244,8 @@ func advance(dt:float,clock:float,distance:float):
 				all_done=false
 		all_done=all_done and item.done
 	if through and closing<0.: closing=elapsed
-	var progress=elapsed if not traveling_in else elapsed-.12
+	var progress=elapsed if not traveling_in else elapsed-admit_at
 	var remaining=(1.-smoothstep(0.,SHUT,elapsed-closing)) if closing>=0. else 1.
 	_set_open(lerpf(previous_open,1.,smoothstep(0.,.61,progress))*remaining)
-	if (all_done and closing>=0. and elapsed>=closing+SHUT) or elapsed>9.:
+	if (all_done and closing>=0. and elapsed>=closing+SHUT) or elapsed>expiry:
 		stop()

@@ -1,5 +1,7 @@
 extends Node3D
 # [FICTIONAL] Only active or completed fortification jobs own visual elements.
+signal contact(point:Vector3,take:String,level:float)
+signal steps(group:Node3D,previous:Dictionary)
 const Delivery=preload("res://code/hamlet/delivery.gd")
 const Props = preload("res://code/fieldwork.gd")
 var signs = {}
@@ -32,7 +34,7 @@ func _place(room,terrain):
 		flank.scale = Vector3(.813,.885,1.)
 		pieces.append(flank)
 	for piece in pieces: piece.set_instance_shader_parameter(&"handoff",-1.)
-	signs[room.id] = {parts=pieces,stage=-1.,earth=-1,center=base,delivery=null}
+	signs[room.id] = {parts=pieces,stage=-1.,earth=-1,center=base,delivery=null,returning=null}
 
 func _grade(piece,terrain):
 	var at = Vector2(piece.position.x,piece.position.z)
@@ -43,29 +45,71 @@ func _grade(piece,terrain):
 	piece.rotation.z = clampf(atan2(last-first,run.length()*2.),-.38,.38)
 
 func _withdraw(decor):
+	if decor.returning:
+		decor.returning.passage.stop()
+		decor.returning.hide()
+		decor.returning.queue_free()
+		decor.returning=null
 	if decor.delivery:
 		for piece in decor.parts: piece.set_instance_shader_parameter(&"handoff",-1.)
 		decor.delivery.hide()
 		decor.delivery.queue_free()
 		decor.delivery=null
 
-func supply(room,people,terrain,house:int,members:int,dt:float,clock:float,eye:Vector3):
+func reserved(id:int) -> bool:
+	return signs.has(id) and signs[id].returning!=null
+
+func _finish(decor,room,terrain,site,dt:float,clock:float,gap:float):
+	if not is_instance_valid(site) or site.is_queued_for_deletion() or not site.is_visible_in_tree():
+		_withdraw(decor)
+		return
+	if decor.delivery:
+		if decor.delivery.last<.86:
+			_withdraw(decor)
+			return
+		for piece in decor.parts: piece.set_instance_shader_parameter(&"handoff",-1.)
+		decor.returning=decor.delivery
+		decor.delivery=null
+		decor.returning.go_inside(room,site,terrain)
+	if not decor.returning: return
+	var group=decor.returning
+	group.passage.advance(dt,clock,gap)
+	if group.passage.finished:
+		_withdraw(decor)
+	elif gap<47. and dt>.0:
+		steps.emit(group.crew,group.footfalls)
+	else:
+		group.footfalls.clear()
+
+func supply(room,people,terrain,house:int,members:int,dt:float,clock:float,eye:Vector3,site=null):
 	var decor=signs[room.id]
 	var gap=decor.center.distance_to(Vector2(eye.x,eye.z))
 	var size=mini(2,members)
-	if not people or size<=0 or room.progress>=1. or gap>156.:
+	var crew=decor.delivery if decor.delivery else decor.returning
+	if crew and (crew.occupant!=room.get("occupant",0) or crew.faction!=house or crew.crew.members.size()!=size):
+		_withdraw(decor)
+	if not people or size<=0 or gap>156.:
 		_withdraw(decor)
 		return
-	if decor.delivery and (decor.delivery.faction!=house or decor.delivery.crew.members.size()!=size):
-		_withdraw(decor)
+	if room.progress>=1.:
+		if decor.delivery or decor.returning: _finish(decor,room,terrain,site,dt,clock,gap)
+		return
+	if decor.returning: _withdraw(decor)
 	if not decor.delivery:
 		decor.delivery=Delivery.new()
+		decor.delivery.occupant=room.get("occupant",0)
 		add_child(decor.delivery)
 		decor.delivery.setup(people,room.id,house,size)
+		# Broad-phase ray distance is measured from the section node.
+		# The walker anchors each member to the world on the next pose.
+		decor.delivery.crew.global_position=(decor.parts[0].global_position+decor.parts[2].global_position)*.5
+		decor.delivery.contact.connect(contact.emit)
 		for k in size: decor.parts[k*2].set_instance_shader_parameter(&"handoff",Props.HANDOFF[k])
 	decor.delivery.pose(decor.parts,terrain,room.progress,dt,clock,gap)
+	if gap<47. and dt>.0: steps.emit(decor.delivery.crew,decor.delivery.footfalls)
+	else: decor.delivery.footfalls.clear()
 
-func sync(sim,terrain,people=null,dt=0.,clock=0.,eye=Vector3.ZERO,frames=null):
+func sync(sim,terrain,people=null,dt=0.,clock=0.,eye=Vector3.ZERO,frames=null,doorway=Callable()):
 	var projects = sim.quarters.projects
 	var serial = terrain.earth_revision if "earth_revision" in terrain else 0
 	if version!=sim.quarters.version:
@@ -91,8 +135,10 @@ func sync(sim,terrain,people=null,dt=0.,clock=0.,eye=Vector3.ZERO,frames=null):
 		# The same people should not be both crossing the steps and carrying supplies.
 		var frame=frames.get(room.occupant) if frames!=null else null
 		var arriving=occupant and frame and frame.passage and frame.passage.passed<mini(2,occupant.count)
-		if people and occupant and occupant.visible and room.working and not arriving:
-			supply(room,people,terrain,occupant.faction,occupant.count,dt,clock,eye)
+		var returning=room.progress>=1. and (signs[key].delivery or signs[key].returning)
+		if people and occupant and occupant.visible and (room.working or returning) and not arriving:
+			var site=doorway.call(key) if returning and doorway.is_valid() else null
+			supply(room,people,terrain,occupant.faction,occupant.count,dt,clock,eye,site)
 		else:
 			_withdraw(signs[key])
 

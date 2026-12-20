@@ -11,6 +11,7 @@ from drape import cloth_grid, satchel, WEB, KHAKI, MOSS
 from workshop import hamper
 from carpentry import timber, scaffold, stations
 from workwear import ppe
+from filled import sacks
 
 
 def scout():
@@ -124,60 +125,10 @@ def supplies():
     a.save('pallet')
 
 
-def sacks():
-    # [FICTIONAL] The visual courses fill one bag at a time. Slumped corners,
-    # fabric highlights, folds and loose ends follow the flood relief studies.
-    a=Batch()
-    rng=np.random.default_rng(835)
-    for layer in range(4):
-        count=5-layer%2
-        for i in range(count):
-            length=.674
-            center=(i-(count-1)*.5)*length+rng.uniform(-.018,.018)
-            angle=rng.uniform(-.113,.113)
-            flip=1 if rng.integers(2) else -1
-            phase=rng.uniform(0.,6.)
-            u=np.array([-1.,-.974,-.93,-.831,-.71,-.56,-.32,-.095,.13,.38,.56,.73,.861,.954,1.])[:,None]
-            v=np.arange(16)[None,:]*(2*pi/16)
-            # One end is gathered, the other is a turned and sewn edge.
-            neck=np.clip((u-.64)/.36,0.,1.)
-            base=np.clip((-u-.65)/.35,0.,1.)
-            radius=np.maximum(.041,1.-u**6)**.305
-            pinches=1.-.19*np.sin(v*5+phase+u*4)**4*(base+neck)
-            fold=np.sin(u*13.+v*1.89+phase)
-            wrinkle=np.sin(22.*u-4*v+phase)
-            x=(u*length*.534+(.002+.018*(base+neck))*np.sin(3*v+phase))*flip
-            y=np.sin(v)*radius*pinches*.126*(1.-.73*base**2-.35*neck)
-            y+=.0063*fold+.006*wrinkle-.034*neck+.017*base+.016*np.sin(u*3.+phase)
-            z=np.cos(v)*(.217*radius*pinches*(1.-neck*.592)+.138*base**2)
-            z+=.011*fold+.008*np.cos(17*u+4*v+phase)+.016*np.sin(12*u+phase)*(neck+base)
-            rotation=Rotation.from_euler('yx',[angle, rng.uniform(-.105,.105)]).as_matrix()
-            pos=[center,.078+layer*.204,.031*layer+rng.uniform(-.036,.036)]
-            xyz=np.stack([x,y,z*flip],axis=2)@rotation.T+pos
-            dye=rng.choice([WEB,KHAKI*.82,MOSS,CLOTH,rgb('777862'),rgb('697064')])
-            shading=1.+.17*wrinkle-.066*np.sin(u*32+phase+v*3)**2-.12*(base+neck)
-            cloth_grid(a,xyz,dye,shading,True)
-            for front in [0,8]:
-                edge=xyz[:,front]
-                sign=1 if front==0 else -1
-                strip=np.stack([edge+[0.,.008,0.],edge+[0.,-.002,.009*flip*sign],edge+[0.,-.009,0.]],1)
-                cloth_grid(a,strip,dye*.76,np.array([[.92,1.36,.66]]))
-            top=xyz[-1].mean(0)
-            a.rod(top,top+[.022*flip,.009,0.],.026,ROPE*.79,6)
-            # Stitched lips at both ends, including the bit of slack over the knot.
-            for j in [0,-1]:
-                rim=xyz[j]
-                c=rim.mean(0)
-                edge=rim-c
-                out=.012 if j==0 else .081
-                final=c+edge*[.3,.14,1.11]+np.array([(-1 if j==0 else 1)*flip*out,.001 if j==0 else -.025,.004])
-                if j==-1: final[:,2]+=np.sin(v[0])*.048
-                cloth_grid(a,np.stack([rim,final]),dye*.9,1.,True)
-                a.face([final[0],final[4],final[8],final[12]],dye*.68)
-            a.mark(CANVAS,layer*.225+i*.035,1.5)
-    a.save('parapet')
-
 if __name__=='__main__':
+    if '--sacks' in sys.argv:
+        sacks()
+        raise SystemExit
     if '--joinery' in sys.argv:
         ppe()
         timber()

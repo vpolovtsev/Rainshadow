@@ -35,30 +35,35 @@ def images(pass_name):
                 yield f'{key}-{angle}',f'{key}-{angle}'
 
 
+def export_frames(capture, target, pairs, packaged=True):
+    trace=(capture/'run.txt').read_text(encoding='utf8')
+    if not trace.rstrip().endswith('END failures=0') or 'Native (3840.0, 2160.0)' not in trace:
+        raise ValueError('A completed native 2160p inspection is required.')
+    if packaged and 'Packaged player' not in trace:
+        raise ValueError('Use footage captured from the exported player.')
+    target.mkdir(parents=True,exist_ok=True)
+
+    def encode(task):
+        src,dst=task
+        assert f'PASS frame {src} ' in trace,src
+        out=target/(dst+'.webp')
+        with Image.open(capture/(src+'.png')) as image:
+            assert image.size==(3840,2160)
+            image.convert('RGB').save(out,'WEBP',quality=88,method=5)
+        return out.stat().st_size
+
+    with ThreadPoolExecutor(max_workers=5) as workers:
+        sizes=list(workers.map(encode,pairs))
+    return sizes
+
+
 def main():
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('stage', choices=['prior','current','street'])
     cli.add_argument('capture', type=Path)
     cli.add_argument('--out', type=Path, default=ROOT/'design/atlas/carriers')
     args=cli.parse_args()
-    trace=(args.capture/'run.txt').read_text(encoding='utf8')
-    if not trace.rstrip().endswith('END failures=0') or 'Native (3840.0, 2160.0)' not in trace:
-        cli.error('A completed native 2160p inspection is required.')
-    if args.stage!='prior' and 'Packaged player' not in trace:
-        cli.error('Use footage captured from the exported player.')
-    args.out.mkdir(parents=True,exist_ok=True)
-
-    def encode(task):
-        src,dst=task
-        assert f'PASS frame {src} ' in trace,src
-        out=args.out/(dst+'.webp')
-        with Image.open(args.capture/(src+'.png')) as image:
-            assert image.size==(3840,2160)
-            image.convert('RGB').save(out,'WEBP',quality=88,method=5)
-        return out.stat().st_size
-
-    with ThreadPoolExecutor(max_workers=5) as workers:
-        sizes=list(workers.map(encode,images(args.stage)))
+    sizes=export_frames(args.capture,args.out,images(args.stage),args.stage!='prior')
     print(args.stage,len(sizes),'native frames',sum(sizes),'bytes')
 
 

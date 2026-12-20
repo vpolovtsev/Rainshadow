@@ -1740,6 +1740,9 @@ func _stride():
 	if "--loss" in args:
 		await preload("res://code/inspection/loss.gd").new().run(self)
 		return
+	if "--porters" in args:
+		await preload("res://code/inspection/porters.gd").new().run(self)
+		return
 	if "--carriers" in args:
 		await preload("res://code/inspection/carriers.gd").new().run(self)
 		return

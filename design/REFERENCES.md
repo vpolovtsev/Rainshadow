@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Fortification.** [Carrying the last course](FORTIFY.md) fits CMU 113_26 and 143_13 to Ziggy Van Onacker’s sandbag scan. A separate Hessian 380 swatch supplies the weave. Footage by Brandy Fowler and Stephen Gifford informed the two-handed approach and the landing. The game uses short cuts of Fowler’s location sound. [Credits and adaptation details](../reference/people/SOURCES.txt) · [Follow the hands and the walk back to the door](atlas/porters.html).
+
 **[FICTIONAL] Rocket trucks.** [Four wheeled exteriors and their drivers](CARRIERS.md) combine parts of two CC BY models by DeadLink and lm9241221 with two original bodies. Photographs informed the wheels, doors, frames and cabs. Footage by Bernardo Fuller and Stephen M. Wright guided the light and smoke. Two short cuts from Wright’s recording supply the location sounds. [Source record](../reference/carriers/SOURCES.txt) · [Four registered angles, six comparisons per truck and the stereo film](atlas/carriers.html).
 
 **[FICTIONAL] Low walk.** [Two CMU takes, four strides and two changes of height](POSTURE.md) share a distance clock with the ordinary walk. Footage by Sgt. Joshua Oh and Staff Sgt. Christopher Jelle informed the poses. A location recording by Spc. Kevin Reece supplied the three sounds. [Clips, edits and source hashes](../reference/people/SOURCES.txt) · [Matched views and stereo films](atlas/posture.html).

@@ -309,6 +309,8 @@ func _load_field(brief:bool, sandbox:bool=false):
 	atmos.setup(sim,terrain)
 	company.wreck_ready.connect(atmos.watch_debris)
 	company.site_sound.connect(atmos.mix.construction)
+	company.garrisons.contact.connect(atmos.mix.construction)
+	company.garrisons.steps.connect(atmos.crew_steps)
 	atmos.effects.billows.drift.bind(atmos.effects,hamlet.footing,hamlet.winter.skin)
 	hamlet.panels.released.connect(atmos.effects.billows.collapse)
 	hamlet.chips.released.connect(atmos.effects.billows.flake)

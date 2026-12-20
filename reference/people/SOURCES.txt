@@ -137,3 +137,88 @@ the choice of actor and the visible motion are artistic choices.
 SHA256
 600955.mp4 55e4800092f8d970099b559a40a6975d0d80fc710d7a3f87938d2c9c3b1fee1d
 886127.mp4 12a90e22ca330a20400d34a835e29db9f79e7ba15dfb2ea46e7f36e2277f42a6
+
+CARRYING A LOADED BAG  /  FORTIFY
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+Carnegie Mellon Graphics Lab, CMU Motion Capture Database
+https://mocap.cs.cmu.edu/search.php?subjectnumber=113
+https://mocap.cs.cmu.edu/search.php?subjectnumber=143
+https://www.kaggle.com/datasets/kmader/cmu-mocap
+https://github.com/una-dinosauria/cmu-mocap/blob/master/cmu-mocap-index-text.txt
+
+113_26 Walk and carry. Two sections of the approach, fitted to the field
+stride with the hand translation and roll saved separately.
+143_13 Walk and Pick up Laundry Basket. The latter part of this recording
+includes the bend, lowering and recovery. The subject 143 calibration
+above matches this take. The originals are archived locally.
+
+Sandbag - Photogrammetry, Ziggy Van Onacker, CC BY 4.0.
+https://sketchfab.com/ZiggyVanOnacker
+https://sketchfab.com/3d-models/sandbag-photogrammetry-9b7d708af7cc46fd854eae700780f7e9
+https://creativecommons.org/licenses/by/4.0/
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-015/9b7d708af7cc46fd854eae700780f7e9.glb
+The original GLB credits this title and artist in asset.extras. Archived
+as reference/column/models/9b7d708af.glb. Rainshadow edits remove the
+photographed floor, seal the opening, refit each load horizontally, simplify
+the silhouette at two distances and bake colour from the original photograph.
+The shaders add woven surface relief and load sag. Adapted geometry and
+colour are used in the walls, the two handoffs and the Fortify viewer and
+review. No endorsement by the original artist is implied.
+
+Hessian sandbags as flood protection, Steven Pavlov, CC BY-SA 4.0.
+https://commons.wikimedia.org/wiki/File:Hessian_sandbags_as_flood_protection.jpg
+https://upload.wikimedia.org/wikipedia/commons/9/91/Hessian_sandbags_as_flood_protection.jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+Visual reference for the warm dye, gathered edge and position of loose
+twine. No pixels from this photograph were transferred to the material.
+
+Hessian 380, Poly Haven, CC0 1.0
+Photography by colormass, processing by Rico Cilliers.
+https://polyhaven.com/a/hessian_380
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_380/hessian_380_diff_2k.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_380/hessian_380_nor_gl_2k.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_380/hessian_380_disp_2k.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_380/hessian_380_arm_2k.jpg
+The game uses a packed 1K swatch. Diffuse intensity, occlusion, height,
+slope and roughness are combined by pipeline/hessian.py. Wall layout and
+fitting are authored in pipeline/filled.py.
+
+Master Sgt. Brandy Fowler, New York National Guard, via DVIDS.
+New York Army National Guard Soldiers Build Sandbag Walls.
+https://www.dvidshub.net/video/527131/new-york-army-national-guard-soldiers-build-sandbag-walls
+https://d34w7g4gy10iej.cloudfront.net/video/1705/DOD_104409589/DOD_104409589-1024x576-1769k.mp4
+Visual study of the two-handed approach and lowering the load, especially
+00:13–00:19 and 00:27–00:36. Short filtered sound excerpts from the latter
+interval supply two contacts and two pulls. See pipeline/atmos/sacking.py.
+
+Sgt. Stephen Gifford, Joint Force Headquarters, Illinois National Guard
+Public Affairs, via DVIDS. Ready Response 2019 B-Roll June 5, 2019.
+https://www.dvidshub.net/video/686974/ready-response-2019-b-roll-june-5-2019
+https://d34w7g4gy10iej.cloudfront.net/video/1906/DOD_106856298/DOD_106856298-1024x576-1769k.mp4
+Visual study of fabric caught at one end and settling against a full bag
+at 00:46–00:53. No frames or sound from this video appear in the game.
+
+The two DVIDS records are marked Public Domain. The appearance of U.S.
+Department of Defense (DoD) visual information does not imply or constitute
+DoD endorsement. https://www.dvidshub.net/about/copyright
+
+[FICTIONAL] The worker paths, heights, fitting corrections, shifts in grip,
+deformation, timing and audio response are game animation. Adapted motion
+is in porter.tres. See pipeline/people/porter.py and code/people/porter.gd.
+
+SHA256
+9b7d708af.glb 6197f78b2cf9a85b999be1adb795d91a30e065641c57e7cf94b8f833ea016dd0
+113.asf 7787c299639b95360a6469542d6543002b0b2d2d1cb6866c20bc11651ea74d63
+113_26.amc 77dacfd5b40e5b71360bd9f6f7162ed9046d97b8f5f6cac4ff491ce15d136ef9
+143_13.amc e384d033db044b9d599b4913a8f29b2a0a516656a4f6d294f576f3c43b7f7f05
+hessian_380_arm_2k.jpg f37593fcc2e247b360aa8f6244618ca95c87d6b8caf3a6de5a97a5b1fa742b19
+hessian_380_diff_2k.jpg 14a21d84cdd20cb3c64457b070d1ce220496e25652de063709ceed2ab453ee09
+hessian_380_disp_2k.jpg 3270caea1aef8061336d3dee591f1d58a8792cd1cc5f73d02f610b473960cf4e
+hessian_380_nor_gl_2k.jpg 822d1e1df6b9d9cf362db09ddc6b99eb31f56215e32dc1afe1a983979e3db982
+527131.mp4 a2b340ea30d9c4436ada5c7b9660abca661469345d33dfaf781ebeb94f34f855
+686974.mp4 e20b06e7901f42bf39997848f83ba47355be3012f0ca756d9accd16a1581ed2d
+Hessian_sandbags_as_flood_protection.jpg d8b2dfc1c353d50c2c792c703ba378018b8eb2adee12976394780bc49f9dbdf1

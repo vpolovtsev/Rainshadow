@@ -137,8 +137,9 @@ func _cover(dressing) -> void:
 	for room in dressing.signs.values():
 		var d = room.center-Vector2(_eye.x,_eye.z)
 		if d.length_squared()>135.*135.: continue
-		if room.delivery and room.delivery.is_visible_in_tree():
-			var team=room.delivery.crew
+		var crew=room.delivery if room.delivery else room.get("returning")
+		if crew and crew.is_visible_in_tree():
+			var team=crew.crew
 			_actor(team,{kind=0,count=team.members.size()})
 		for piece in room.parts:
 			if not _near(piece): continue

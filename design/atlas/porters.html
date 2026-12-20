@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · The last course</title>
+<!-- [FICTIONAL] In-engine crew study. -->
+<link href="vehicle.css" rel="stylesheet">
+<style>
+.guns{--green:#ebca88;--mute:#bdc9c5;--edge:#40514c;background:#131714}
+.guns button,.guns select{background:#202720}
+.guns button[aria-pressed=true],.guns #steps [aria-pressed=true]{background:#353022}
+.guns #steps button{padding-block:8px}
+.viewbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0}
+.viewbar a,.jump{font-size:14px}
+.viewbar .row{gap:5px}
+#note{min-height:5em}
+#title{color:#f8f1e3}
+#compare-note{font-size:14px;max-width:55ch}
+#details{padding-top:16px;border-top:1px solid var(--edge)}
+#details button{padding:8px 10px}
+.guns .stills img{border:1px solid var(--edge)}
+.guns .stills a:hover img{border-color:var(--green)}
+#frame-links{gap:13px}
+#caption{max-width:65ch}
+@media(max-width:550px){.viewbar .row:not(#frame-links),#models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.viewbar .row button{font-size:13px}}
+</style>
+</head>
+<body class="guns">
+<main>
+<header>
+ <div><small>Rainshadow &nbsp; / &nbsp; Fortification &nbsp; · &nbsp; 89</small>
+ <h1>The last course</h1></div>
+ <nav class="row" aria-label="Review"><a href="#comparison">Compare poses ↓</a> &nbsp; <a href="../../reference/people/SOURCES.txt">Source record ↗</a></nav>
+</header>
+<div class="layout">
+<section class="panel" aria-label="Motion player">
+ <video id="film" controls playsinline preload="metadata" poster="porters/0-walk.webp" src="porters/course.mp4" aria-label="Two people fortifying a building with the live stereo mix"></video>
+ <input type="range" min="0" max="887" value="0" id="seek" aria-label="Frame number">
+ <div class="bar">
+ <button id="play">Play</button>
+ <button id="prev" title="Previous frame" aria-label="Previous frame">−1</button>
+ <button id="next" title="Next frame" aria-label="Next frame">+1</button>
+ <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+ <button id="loop" aria-pressed="false" title="Repeat this camera angle">Loop shot</button>
+ <output id="read" for="seek">0001 / 0888</output>
+ </div>
+ <div class="event-jump">
+ <button id="event" title="Pause on this event">Bag down</button>
+ <output id="delta" for="seek"></output>
+ </div>
+ <div id="status" role="status"></div>
+</section>
+<aside>
+ <div class="meta" id="number">01 &nbsp; / &nbsp; 05</div>
+ <h2 id="name">Barracks</h2>
+ <p id="note"></p>
+ <div id="steps" aria-label="Camera angles"></div>
+ <button id="subject" class="jump">Inspect this moment ↓</button>
+ <p style="margin-top:12px">Space plays or pauses. Use the arrow keys to step and 1–5 to change shots.</p>
+ <a href="porters/course.mp4">Open the stereo film ↗</a>
+</aside>
+</div>
+<section class="details" id="comparison">
+ <div class="model">
+ <div><small>Movement &nbsp; / &nbsp; 3840 × 2160</small>
+ <h2 id="title">Barracks</h2></div>
+ <nav class="row" id="models" aria-label="Building"></nav>
+ </div>
+ <div class="viewbar">
+  <div id="angles" class="row" role="group" aria-label="View or moment"></div>
+  <nav class="row" id="frame-links" aria-label="Open full frames"><a id="first-link">Approach ↗</a><a id="second-link">Bend ↗</a></nav>
+ </div>
+ <p id="compare-note" aria-live="polite"></p>
+ <div class="split" id="split" style="--edgeX:43%">
+  <img id="latest" alt="Hands over the parapet">
+  <img id="old" alt="Approach to the wall">
+  <div id="divider"></div>
+  <div class="stamp" id="early">APPROACH</div>
+  <div class="stamp" id="late">BEND</div>
+  <input type="range" min="0" max="100" value="43" step=".1" id="slide" aria-label="Share of the approach visible on the left">
+ </div>
+ <div class="remark">
+ <div class="row"><button id="left">Approach</button><button id="middle">Split</button><button id="right">Bend</button></div>
+ <p id="caption"></p>
+ </div>
+ <div class="viewbar" id="details">
+  <h3>Full frames &nbsp; / &nbsp; 3840 × 2160</h3>
+  <div class="row" id="groups" role="group" aria-label="Full frame sets"></div>
+ </div>
+ <div class="stills" id="stills"></div>
+</section>
+<div class="foot">Windows player · 1080p video at 30 frames per second · Stereo<br>
+In F4 press Tab, then P. N changes worker, H brings the hands close and R replays the job. See the <a href="../FORTIFY.md">art and motion notes</a>.</div>
+</main>
+<script>
+// [FICTIONAL] Review the crew at their recorded cadence.
+const $=id=>document.getElementById(id)
+const folder='porters',firstKey=0,total=888
+const models=[
+ ['Barracks','The workers start side by side. As the first turns for home, the second still has both hands under the cloth.'],
+ ['Motor pool','The short rows turn out at an angle from the bays. Each sack keeps its smaller width from the first step to the last.'],
+ ['Flight deck','Watch the shoulders shift over the supporting leg. The boots have to round the end of the wall before the final turn.'],
+ ['Sector bunker','Close to the green door, the worker slides one glove out first. Follow the fold at the neck of the sack.']
+]
+const shots=[
+ [0,0,'Carry','Two workers cross the edge of the apron at different speeds. Watch the knees give as the load reaches the last row.',143,'Bag down'],
+ [180,0,'Return','The workers turn away from the wall, climb the steps in single file and disappear inside. The door swings shut behind them.',243,'On the steps'],
+ [348,1,'Folded end','Watch the loose cloth gathered at the near end of the bag. The glove rolls outward as the underside meets the stack.',472,'Bag down'],
+ [528,2,'Last step','The head dips before the load reaches the top. After contact, the worker recovers height and turns along the angled row.',671,'Bag down'],
+ [708,3,'Release','From the other end of the wall, look for the short spread of cloth on contact and the fingers clearing the top course.',832,'Bag down']
+]
+const views=[
+ ['Stride','walk','reach','Approach','Bend','Follow the hips and shoulders from the approach into the last step. Drag the divider to compare two points in the movement.'],
+ ['Hands','rest','hands','Over wall','Let go','Two close views across the release. The sewn edge stays in the hands while the centre of the bag comes down.'],
+ ['Cloth','weight','cloth','Carried','At rest','Compare the hanging middle between the hands with the supported fold on top of the stack. The angles differ.'],
+ ['Return','home','door','Turn','Entrance','Follow the same workers from the end of the wall to the open door. The camera turns towards the entrance.']
+]
+const sets=['Carry','Release','Return']
+let viewIndex=0,album=0,current=0
+const details={}
+function labels(){
+ return [
+  {walk:'Loaded walk',weight:'Stitched edge',reach:'Over the wall',controls:'Crew controls'},
+  {rest:'Over the course',hands:'Hands open',back:'Weight off',cloth:'Fitted cloth'},
+  {home:'Round the corner',door:'Into the building'}
+ ][album]
+}
+function pressed(id,n){
+ Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
+}
+function choices(target,names,change){
+ for(const [k,label] of names.entries()){
+  const b=document.createElement('button')
+  b.textContent=label
+  b.onclick=()=>change(k)
+  $(target).append(b)
+ }
+}
+function showAngle(key,subject){
+ const [tag,before,after,first,second,note]=views[viewIndex]
+ for(const [id,link,stamp,button,suffix,label] of [['old','first-link','early','left',before,first],['latest','second-link','late','right',after,second]]){
+  const path=folder+'/'+key+'-'+suffix+'.webp'
+  $(id).alt=subject+' · '+tag+' · '+label
+  $(id).dataset.label=label
+  if($(id).getAttribute('src')!==path)$(id).src=path
+  $(link).href=path
+  $(link).textContent=label+' ↗'
+  $(stamp).textContent=label.toUpperCase()
+  $(button).textContent=label
+ }
+ $('compare-note').textContent=note
+ $('slide').setAttribute('aria-label','Share of '+first.toLowerCase()+' frame on the left')
+ pressed('angles',viewIndex)
+ divide(+$('slide').value)
+}
+function comparisonViews(key,subject){
+ current=Number(key)-firstKey
+ details[key]=labels()
+ showAngle(key,subject)
+ pressed('groups',album)
+}
+choices('angles',views.map(v=>v[0]),k=>{viewIndex=k;showAngle(firstKey+current,models[current][0])})
+choices('groups',sets,k=>{album=k;select(current)})
+$('subject').onclick=()=>{
+ v.pause()
+ viewIndex=[0,3,2,0,1][part]
+ album=[0,2,1,0,1][part]
+ select(shots[part][1])
+ $('comparison').scrollIntoView()
+}
+</script>
+<script src="vehicle.js"></script>
+</body>
+</html>

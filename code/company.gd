@@ -229,7 +229,7 @@ func place(alpha:float):
 func _indoors(frame,e,dt:float,clock:float,distance:float):
 	var view=frame.get("room_view")
 	var room=sim.quarters.rooms.get(e.room)
-	var index=2 if room and room.working else 0
+	var index=2 if room and (room.working or garrisons.reserved(e.room)) else 0
 	var use_room=hamlet and room and room.facility!=4 and room.occupant==e.id and index<e.count
 	if use_room and distance>(inhabited.FAR if view else inhabited.NEAR): use_room=false
 	var site
@@ -297,12 +297,16 @@ func pose_site(root,e,dt:float,clock:float,lens:Vector3):
 		root.worksite.queue_free()
 		root.worksite = null
 
+func _doorway(id:int):
+	if id>0: return roots.get(id)
+	return hamlet.entrances.get(id) if hamlet else null
+
 func animate(camera,dt:float,clock:float,posed:int):
 	for root in remains:
 		if dt>0. and root.has_method("fall"): root.fall(dt)
 		if root.has_method("track_shadows") and root.belts:
 			root.track_shadows(root.global_position.distance_squared_to(camera.global_position))
-	garrisons.sync(sim,terrain,sources[0],dt,clock,camera.global_position,frames)
+	garrisons.sync(sim,terrain,sources[0],dt,clock,camera.global_position,frames,_doorway)
 	var lens = camera.global_position
 	var axis = -camera.global_basis.z
 	var cosine = cos(atan(tan(deg_to_rad(camera.fov*.5))*sqrt(1.+pow(camera.get_viewport().get_visible_rect().size.aspect(),2.))))

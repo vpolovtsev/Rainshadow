@@ -17,6 +17,7 @@ CHUNK = RATE // FPS
 # Each list gives the capture order and the number of 30 Hz images in
 # that take. The encoder keeps the draw-clock cross-check on every cut.
 REELS = {
+    'porters': ('course', [('crew0', 180), ('home', 168), ('crew1', 180), ('crew2', 180), ('crew3', 180)]),
     'carriers': ('rise', [('verge', 86), ('pilot', 57), ('panel', 57), ('steering', 64), ('rod', 66),
                            ('sky', 101), ('cross', 126), ('turn', 141), ('dusk', 162), ('drop', 100)]),
     'posture': ('walk', [('drop', 121), ('approach', 137), ('load', 107), ('look', 117), ('rise', 118)]),

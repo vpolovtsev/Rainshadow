@@ -428,6 +428,7 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 		if gait_mix > 0.:
 			sample(jog, cycle, run, gait_mix if stepping else 0.)
 	transfer.pose(self)
+	if gear.variant==gear.PORTER: gear.job.body(self)
 	if posture:
 		posture.update(self,dt,first)
 		posture.walk(self)
@@ -456,6 +457,7 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	var chest = q(3) * Quaternion(Vector3.UP, twist) * Quaternion(Vector3.BACK, sway*.70 + cant)
 	chest *= Quaternion(Vector3.RIGHT, breath*.021 - extra*.42)
 	var gaze = glance(clock)
+	if gear.variant==gear.PORTER: gaze=gaze.slerp(Quaternion.IDENTITY,.89*gear.job.bend)
 	if posture and posture.action>.0:
 		gaze=gaze.slerp(Quaternion.IDENTITY,.74*posture.lift())
 	var neck = q(4) * Quaternion(Vector3.UP, look_ahead*.38 + scan*rest*.25) * Quaternion.IDENTITY.slerp(gaze, .39)
@@ -515,7 +517,7 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	if posture and posture.down>.0: root+=posture.shift(self)
 	if startle: root+=startle.shift
 	# A fixed worktop is the same height for every build and every grade.
-	if gear.kit=="mallet" and gear.station:
+	if (gear.kit=="mallet" or gear.variant==gear.PORTER) and gear.station:
 		rig.set_bone_pose_position(bones[0],root)
 		root.y-=gear.job.dip(self)
 	# Rise out of a shortened stance over several frames. The support leg
@@ -529,5 +531,6 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	gear.move(self,clock,rest,breath,carry_lag,close)
 	expression(dt,close,first)
 	var open_knee=posture.curves.x*.174 if posture else .0
+	if gear.variant==gear.PORTER: open_knee=gear.job.bend*.235
 	left.bend(rig, root, pelvis,open_knee)
 	right.bend(rig, root, pelvis,open_knee)

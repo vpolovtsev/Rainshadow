@@ -7,6 +7,10 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### From the wall to the door
+
+[FICTIONAL] When infantry fortifies a building, two people bring the last bags into place. Watch one shift weight on the approach, lower the load, pull free and walk around the corner to the entrance. **F4**, **Tab**, **P** follows a worker. **N** changes sides, **H** brings the hands close and **R** replays the job. [Inspect four entrances](atlas/porters.html) or see [how the two motion captures fit the scanned bag](FORTIFY.md).
+
 ### Wheeled rocket trucks
 
 [FICTIONAL] On the road, the M142 HIMARS, PHL-03, BM-21 Grad and Fajr-5 each have a different silhouette, cab and steering gear. A raised bed can drift down to a jam after a hit. In **F4** choose the rocket group, press **V**, then use **H** and **R** for the close views. **D** four times releases the damaged vehicle. Watch the [32-second film](atlas/carriers/rise.mp4) or [compare a truck on a wet street](atlas/carriers.html). The [source and fitting notes](CARRIERS.md) include the free models, photographs and recordings.

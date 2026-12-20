@@ -102,12 +102,19 @@ static func mesh(name:String) -> ArrayMesh:
 		_fitted(result,data,file)
 		cache[name]=result
 		return result
-	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	if name=="parapet" and file.get_position()<file.get_length():
+		assert(file.get_buffer(4).get_string_from_ascii()=="LOD1")
+		var far=file.get_buffer(file.get_32()*4).to_int32_array()
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],{.0041:far})
+		result.set_meta(&"distant_indices",far.size())
+	else:
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
 	if not finish:
 		finish = ShaderMaterial.new()
 		finish.shader = preload("res://code/fieldwork.gdshader")
 		finish.set_shader_parameter("enamel",preload("res://assets/units/column/enamel.png"))
 		finish.set_shader_parameter("thread",Fibres.pattern("twill"))
+		finish.set_shader_parameter("hessian",Fibres.linear_field("res://assets/fieldwork/hessian.bin",1024,1024))
 		finish.set_shader_parameter("sawn",Fibres.linear_field("res://assets/fieldwork/sawn.bin",1024,512))
 		finish.set_shader_parameter("weave",preload("res://assets/units/column/canvas.png"))
 		finish.set_shader_parameter("timber",preload("res://assets/structures/stone.dds"))
@@ -122,6 +129,8 @@ static func attach(parent:Node, model:String, cutoff=180.) -> MeshInstance3D:
 	if model in ["sack0","sack1"]:
 		# Keep each stitch in the same place when ownership passes to the wall.
 		piece.set_instance_shader_parameter(&"cloth_pivot",seats[int(model.right(1))])
+		piece.set_instance_shader_parameter(&"sacking",1.)
+	if model=="parapet": piece.set_instance_shader_parameter(&"sacking",1.)
 	piece.visibility_range_end = cutoff
 	piece.visibility_range_end_margin = 8.
 	piece.name = model

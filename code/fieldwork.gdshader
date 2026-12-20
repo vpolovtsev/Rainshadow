@@ -4,6 +4,9 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 global uniform float wetness;
 global uniform float field_time;
 uniform sampler2D enamel : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D hessian : filter_linear_mipmap_anisotropic, repeat_enable;
+instance uniform float sacking=0.;
+instance uniform float sag=0.;
 uniform sampler2D thread : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D sawn : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D weave : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -19,6 +22,7 @@ instance uniform vec3 cloth_pivot = vec3(0.);
 instance uniform vec4 webbing = vec4(0.);
 // -2 is a normal worksite, -1 an unstaffed row, >=0 a scheduled delivery.
 instance uniform float handoff = -2.;
+instance uniform vec4 press = vec4(0.);
 varying vec3 local;
 varying vec3 axis;
 varying flat float kind;
@@ -27,6 +31,18 @@ void vertex(){
 	kind=UV.x;
 	local=VERTEX+cloth_pivot;
 	axis=NORMAL;
+	// Leave both stitched seams under the palms. Loose fill hangs between
+	// the wrists, settling level over the lip without displacing the weave.
+	if (sag>0.) {
+		float across=clamp(1.-abs(VERTEX.x)*4.89,0.,1.);
+		float load=across*across*(3.-2.*across);
+		float belly=1.-smoothstep(.039,.155,VERTEX.y);
+		VERTEX.y-=sag*load*(.028+.019*belly);
+		VERTEX.z+=sag*load*VERTEX.z*.081;
+		float slope=6.*across*(1.-across)*sign(VERTEX.x)*sag*4.89;
+		NORMAL.x-=slope*((.028+.019*belly)*NORMAL.y-.081*VERTEX.z*NORMAL.z);
+		NORMAL=normalize(NORMAL);
+	}
 	if (kind>5.5 && kind<6.5) {
 		float t=clamp(UV2.x,0.,1.);
 		float weight=t*t*(3.-2.*t);
@@ -39,8 +55,15 @@ void vertex(){
 		float t=work-UV2.x;
 		float away=UV2.y-work;
 		if(t<0.||away<0.) VERTEX=vec3(0.);
+		else if(handoff>=0. && abs(handoff-UV2.x)<=.0001){
+			// The underside stops at the impact. Spread the loose fill
+			// across the row and recover more slowly than the fall.
+			VERTEX.y+=press.x-press.y*(VERTEX.y-press.z);
+			VERTEX.z+=press.y*(VERTEX.z-press.w);
+			NORMAL=normalize(NORMAL/vec3(1.,1.-press.y,1.+press.y));
+		}
 		else{
-			float drop=handoff>=-1.&&abs(handoff-UV2.x)>.0001 ? .038 : .21;
+			float drop=handoff>=-1. ? .038 : .21;
 			VERTEX.y += drop*pow(1.-smoothstep(0.,.03,t),2.)+.096*(1.-smoothstep(0.,.02,away));
 		}
 		if(kind>3.5 && kind<4.5){
@@ -60,7 +83,10 @@ void fragment(){
 	bool steel=layer==0 || layer==15 || (layer>=11 && layer<=14);
 	vec3 p=local*(fabric ? 3.62 : (layer==5 || layer==8 ? 4.83 : 2.34));
 	vec4 tex;
-	if(fabric||layer==4){
+	if(sacking>.5){
+		vec3 fibre_uv=local/.274;
+		tex=texture(hessian,fibre_uv.zy)*w.x+texture(hessian,fibre_uv.xz)*w.y+texture(hessian,fibre_uv.xy)*w.z;
+	}else if(fabric||layer==4){
 		tex=texture(weave,p.zy)*w.x+texture(weave,p.xz)*w.y+texture(weave,p.xy)*w.z;
 	}else if(layer==10){
 		// The longitudinal figure follows the ash handle into the eye.
@@ -91,7 +117,7 @@ void fragment(){
 	}
 	// Bias-cut cloth and binding share the local repeat. Broad folds still
 	// come from the drape and the larger scanned canvas.
-	if (fabric && -VERTEX.z<9. && layer!=7) {
+	if (fabric && -VERTEX.z<9. && layer!=7 && sacking<.5) {
 		vec3 q=local/.084;
 		vec4 stitch=texture(thread,q.zy)*w.x+texture(thread,q.xz)*w.y+texture(thread,q.xy)*w.z;
 		float detail=1.-smoothstep(4.,9.,-VERTEX.z);
@@ -106,6 +132,12 @@ void fragment(){
 	ALBEDO=tone*grain*(1.-water*.22);
 	METALLIC=steel?.51:.035;
 	ROUGHNESS=clamp((steel?.435:(fabric?.86:.68))-.39*water+variation*.23,.16,.94);
+	if(sacking>.5) {
+		ALBEDO*=vec3(1.22,1.04,.87)*clamp(1.+1.07*variation,.49,1.63);
+		BACKLIGHT=ALBEDO*.094;
+		ROUGHNESS=clamp(.352+.796*tex.a-.31*water,.257,.976);
+		METALLIC=0.;
+	}
 	if(layer==2) ROUGHNESS=clamp(tex.b*(1.-water*.33),.31,.91);
 	if(layer==5){
 		// A worn enamel edge has a narrower highlight than the centre.
@@ -231,7 +263,11 @@ void fragment(){
 		if(layer==10) fibre=fibre.yxz;
 		fibre*=weight;
 	}
-	if(!FRONT_FACING) NORMAL=-NORMAL;
+	// Folded hems and twine have two visible sides. Treat the inside as
+	// cloth when a crease turns back toward the eye.
+	if(sacking>.5) {
+		if(dot(NORMAL,VIEW)<.0) NORMAL=-NORMAL;
+	} else if(!FRONT_FACING) NORMAL=-NORMAL;
 	vec2 d=tex.rg-.501;
 	vec3 bump=vec3(0.,d.y,d.x)*w.x+vec3(d.x,0.,d.y)*w.y+vec3(d.x,d.y,0.)*w.z;
 	bump=bump*(fabric?.58:(layer==8?.427:1.03))+fibre-axis*dot(fibre,axis);

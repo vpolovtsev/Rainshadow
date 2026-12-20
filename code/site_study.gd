@@ -18,6 +18,7 @@ var piece
 var subject
 var order=0
 var phase=0
+var porter=0
 var dressing
 var room
 var rubble
@@ -32,6 +33,7 @@ var status=""
 var span:Vector2
 var construction_time=0.
 var bags_time=0.
+var return_clock=.0
 var party
 var people
 var passage
@@ -116,8 +118,11 @@ func setup(game,index:int,step:int,faction:int,base:Vector2,heading:float):
 	if phase==1 and order in [1,2,3]: subject.queue=[0]
 	if phase==2:
 		room={id=subject.id,box=Rect2(base-span*.5,span),span=span,yaw=heading,facility=order,progress=0.}
+		Rooms.frontage(room)
 		dressing=Bags.new()
 		add_child(dressing)
+		dressing.contact.connect(game.atmos.mix.construction)
+		dressing.steps.connect(game.atmos.crew_steps)
 	if phase==5:
 		# [FICTIONAL] Pick a ground-floor light above a ledge, or a
 		# workshop side bay. The focus point comes from the actual surface.
@@ -211,6 +216,7 @@ func handoff_view():
 func frame_range():
 	if phase==8: return maxf(1.911,wall_spot.r*4.864) if detail_camera else wall_frame
 	if not detail_camera: return WIDE[order]
+	if phase==2: return 4.68
 	if phase==BENCH: return 2.97
 	if phase==CARRY: return 3.76
 	if phase==7: return lerpf(7.83,5.64,_rise())-1.98*handoff_view()
@@ -223,10 +229,67 @@ func frame_range():
 # [FICTIONAL] In the closest crew view the lens rides with the working
 # hand. The load mesh can be hidden after release, so the hand itself is
 # the persistent point to follow. The bench tool remains visible.
+func _course():
+	return dressing.signs.get(room.id) if dressing and phase==2 else null
+
+func wall_turn(distance_m:float):
+	var decor=_course()
+	if not decor or not detail_camera: return .0
+	var face=decor.parts[porter*2].rotation.y
+	# Orbit from the outer corner. Following a worker from the centre
+	# would put the returning partner between this lens and the seam.
+	var angle=1.414 if order in [2,3] else 1.682
+	var arrival=smoothstep(-.408,-.221,room.progress-Bags.Props.HANDOFF[porter])
+	angle-=.53*(1.-arrival)
+	var close=1.-smoothstep(1.66,3.61,distance_m)
+	angle+=close*(.53+.09*arrival)
+	if order==3: angle+=close*(.095+.183*arrival)
+	var yaw=face-subject.yaw-2.64+(-angle if porter==0 else angle)
+	var reverse=PI-2.64+(.247 if porter==0 else -.247)
+	return lerp_angle(yaw,reverse,(1.-close)*smoothstep(.0,1.53,return_clock))
+
+# The carrier departs before the viewer resets. Settle the close camera
+# on the course itself so that removing a worker never sweeps the lens.
+func _load(distance_m:float) -> Vector3:
+	var decor=_course()
+	if not decor: return piece.position
+	var block=decor.parts[porter*2]
+	var at=block.global_transform*Bags.Props.seats[porter]
+	var away=Vector3.FORWARD.rotated(Vector3.UP,block.rotation.y)
+	var near=1.-smoothstep(1.65,3.91,distance_m)
+	var finish=Bags.Props.HANDOFF[porter]
+	var ahead=room.progress-finish
+	var edge=block.global_basis.x.normalized()*(.183 if porter==1 else -.183)
+	var end=at+away*.19*(1.-near)+Vector3.UP*.158*(1.-near)
+	if return_clock>.0:
+		# Hold the close view on the finished weave. At normal distance
+		# pick up the same worker again and let the doorway come to rest.
+		var door=Vector3(room.threshold.x,piece.global_position.y+1.232,room.threshold.y)
+		var target=door
+		if decor.returning:
+			var who=decor.returning.crew.members[porter]
+			var line=who.global_position+Vector3.UP*.921
+			var gap=who.location.distance_to(room.threshold)
+			if who.visible: target=door.lerp(line,smoothstep(.58,2.132,gap))
+		return end.lerp(target,(1.-near)*smoothstep(.0,.684,return_clock))
+	if not decor.delivery or ahead>.213: return end
+	var who=decor.delivery.crew.members[porter]
+	var follow=who.global_position-away*.164+Vector3.UP*(.919-.152*smoothstep(-.162,.04,ahead))
+	var chest=who.rig.global_transform*who.rig.get_bone_global_pose(who.bones[2])
+	var grip=(chest*who.gear.model.transform).origin
+	# Hold the seam for a moment after contact, even when the worker
+	# retracts both hands and the moving copy has already been hidden.
+	grip=grip.lerp(at,smoothstep(.0,.042,ahead))
+	grip+=(edge+away*.067-Vector3.UP*.058)*(1.-smoothstep(.034,.126,ahead))
+	var target=follow.lerp(grip,near)
+	return target.lerp(end,smoothstep(.021,.185,ahead))
+
 func close_crew() -> bool:
+	if phase==2: return detail_camera
 	return detail_camera and phase in [BENCH,CARRY] and piece.worksite!=null
 
 func hands_at(distance_m:float) -> Vector3:
+	if phase==2 and detail_camera: return _load(distance_m)
 	var base=mark()
 	if not close_crew() or distance_m>=2.54: return base
 	var who=piece.worksite.crew.members[1 if phase==BENCH else 0]
@@ -254,6 +317,7 @@ func carry_turn(distance_m:float) -> float:
 func hand_clearance(aim:Vector3,eye:Vector3) -> Vector2:
 	var near=1.-smoothstep(1.43,2.54,aim.distance_to(eye))
 	var lift=.0
+	if phase==2: return Vector2(.38,.0)
 	if near>.0:
 		var work=piece.worksite
 		for desk in [work.stock,work.fitted]:
@@ -296,7 +360,7 @@ func mark():
 			var edge=Vector3(bay*span.x,[2.26,1.93,2.68,2.97][order],-span.y*.30)
 			return point+edge.rotated(Vector3.UP,subject.yaw)
 		var offset=Vector3(-.66 if order<5 else 0.,1.03,-span.y*.5-1.32)
-		if phase==2: offset=Vector3(span.x*.35,.64,-span.y*.5-.52)
+		if phase==2: return _load(frame_range())
 		return point+offset.rotated(Vector3.UP,subject.yaw)
 	return point+Vector3.UP*HEIGHT[order]
 
@@ -410,10 +474,17 @@ func pose(game,t:float,dt:float,clock:float):
 			e.produced=fposmod(t*.135,1.)
 			status="READY    /    "+("SHELTER" if order<5 else "FIELDWORK")
 		2:
-			room.progress=minf(1.,fposmod(t,bags_time+2.4)/bags_time)
+			var cycle=fposmod(t,bags_time+10.1)
+			return_clock=maxf(.0,cycle-bags_time)
+			room.progress=minf(1.,cycle/bags_time)
 			dressing.show_work(room,game.terrain,game.terrain.earth_revision)
-			dressing.supply(room,game._artists[0],game.terrain,e.faction,2,dt,clock,game.camera.global_position)
+			dressing.supply(room,game._artists[0],game.terrain,e.faction,2,dt,clock,game.camera.global_position,piece)
 			status="FORTIFYING    %d%%"%floori(100.*room.progress) if room.progress<1. else "FORTIFIED"
+			if detail_camera:
+				var ahead=room.progress-Bags.Props.HANDOFF[porter]
+				var action="CARRY" if ahead<-.18 else ("SET DOWN" if ahead<.03 else "CLEAR")
+				if room.progress>=1.: action="RETURN" if _course().returning else "FORTIFIED"
+				status="CREW %d   /   "%(porter+1)+action
 		5:
 			var beat=fposmod(t,6.8)
 			var wear=.64*smoothstep(.62,3.81,beat)

@@ -76,9 +76,25 @@ func exercise():
 	for tick in 3: sim.quarters.advance(sim,unit)
 	dressing.sync(sim,self,people,.034,1.2,cam.global_position)
 	expect(half.delivery and half.stage>worked,"return resumes the existing work")
-	for tick in 180: sim.quarters.advance(sim,unit)
-	company.garrisons.sync(sim,self,people,.034,7.,cam.global_position)
-	expect(not half.delivery,"completion removes both carriers")
+	# Preserve the crew through the visible change of duty.
+	var entrance=MeshInstance3D.new()
+	entrance.position=Vector3(outside.x,.0,outside.y)
+	root.add_child(entrance)
+	site.entrances[number]=entrance
+	var actors=half.delivery.crew
+	for tick in 180:
+		sim.quarters.advance(sim,unit)
+		dressing.sync(sim,self,people,1./30.,1.2+tick/30.,cam.global_position,null,company._doorway)
+		if half.returning: break
+	expect(half.returning and half.returning.crew==actors and not half.delivery and dressing.reserved(number),"the same carriers start home before the room can reuse them")
+	unit.visible=false
+	dressing.sync(sim,self,people,.034,7.,cam.global_position,null,company._doorway)
+	expect(not dressing.reserved(number) and not entrance.has_meta(&"entry_motions"),"loss of visibility retires the crew and its door motion")
+	unit.visible=true
+	dressing.sync(sim,self,people,.034,7.04,cam.global_position,null,company._doorway)
+	expect(not half.delivery and not half.returning,"revealing a completed room never recreates the delivery")
+	site.entrances.erase(number)
+	entrance.free()
 	expect(company.garrisons.signs[number].stage==1. and company.garrisons.signs[number].parts.size()==4,"four visible courses assembled")
 	var scene=Gather.new()
 	scene._eye=cam.global_position

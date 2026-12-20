@@ -42,6 +42,12 @@ func settings(gfx: Dictionary):
 
 # The model studies have one independent moving subject. Retarget the
 # existing sound and weather emitters together; never carry marks back to play.
+# A visible work crew has no field entity of its own. Give its boots
+# the same contact sounds, rain, prints and debris as a passing section.
+func crew_steps(group:Node3D,previous:Dictionary):
+	if effects and effects.terrain:
+		effects._boots(group,previous,mix)
+
 func present(state, roots):
 	entities_by_id = roots
 	mix.sim = state

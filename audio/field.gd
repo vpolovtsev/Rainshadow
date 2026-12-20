@@ -53,6 +53,8 @@ const STREAMS = {
 	"uplink": preload("res://assets/sound/uplink.wav"),
 	"won": preload("res://assets/sound/won.wav"),
 	"defeat": preload("res://assets/sound/defeat.wav"),
+	"sack": [preload("res://assets/sound/sack0.wav"), preload("res://assets/sound/sack1.wav")],
+	"sacking": [preload("res://assets/sound/sacking0.wav"), preload("res://assets/sound/sacking1.wav")],
 	"nail": [preload("res://assets/sound/nail0.wav"), preload("res://assets/sound/nail1.wav"), preload("res://assets/sound/nail2.wav")],
 	"plank": [preload("res://assets/sound/plank0.wav"), preload("res://assets/sound/plank1.wav"), preload("res://assets/sound/plank2.wav")],
 	"cradle": [preload("res://assets/sound/cradle0.wav"), preload("res://assets/sound/cradle1.wav"), preload("res://assets/sound/cradle2.wav")],
