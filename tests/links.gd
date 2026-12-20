@@ -3,6 +3,7 @@ extends SceneTree
 # A rising ridge and a second cut under the loose length expose drift.
 const Fleet=preload("res://code/column.gd")
 const Mount=preload("res://code/column/traverse.gd")
+const Book=preload("res://code/book.gd")
 const Rays=preload("res://code/rays/scene.gd")
 var failures=0
 var fleet=Fleet.new()
@@ -14,6 +15,7 @@ var checks=0
 var worst=.0
 var time_us=0
 var cases=0
+var intact=0
 var peak=.0
 var low=INF
 var high=.0
@@ -111,6 +113,7 @@ func _motion(unit,marked:int,tag:String,choice:int):
 	var original=unit.band
 	check(loose.visible==(choice>0) and loose.running==(choice>0),tag+" visibility at release")
 	if choice==0:
+		intact+=1
 		check(not loose.ready_pose and _rays(unit),tag+" closed in reflection")
 		check(absf(original.data(marked).a-.1)<.001,tag+" restored scar")
 		return
@@ -174,7 +177,12 @@ func _motion(unit,marked:int,tag:String,choice:int):
 	unit.rest_on(self)
 
 func exercise():
+	# A rotating station also fits the wheeled patrols. Only tracked
+	# subjects have the linked belts and separable turret under test.
+	var tracked=0
 	for key in Mount.POINTS:
+		if not Book.UNITS[key/10].tracked: continue
+		tracked+=1
 		for variant in 4:
 			var side=variant%2
 			var rear=variant>=2
@@ -195,6 +203,8 @@ func exercise():
 			check(loose.side==side and (loose.direction>0)==rear and loose.mode==loose.Shed,tag+" clicked end")
 			for choice in [1,2,0]: _motion(unit,index,tag+"mode %d "%choice,choice)
 			unit.free()
+	check(tracked==8 and cases==tracked*8 and intact==tracked*4,
+		"two releases and one intact replay at four corners of every tracked subject")
 	check(cues>=16 and high>.19,"distinct taps and changed terrain")
 	print("Controlled releases ",cases," pin strain ",worst," unsupported ",peak," cut ",low," ... ",high," drift ",drift," audible ",cues," time ms ",time_us/1000.)
 	print("PASS ",checks-failures,"/",checks)

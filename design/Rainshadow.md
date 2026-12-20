@@ -7,6 +7,12 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### Patrol cars
+
+[FICTIONAL] Role 13 has four bodies with their own seats, windows, roof assemblies and wheels. Try **F4 → Left × 3 → V → H**. The M-ATV, GAZ Tigr and Toofan carry a second crew member in the ring. The CSK-181 has a remote head. The live driver follows the wheel as the suspension moves. A wheel hit can soften one tyre. When a car is lost, the roof swings down with the momentum from its last turn. The impact point, the road and the load can all change where the pieces settle. The existing patrol ratings and prices still come from the balance file.
+
+[Matched 4K views](atlas/patrols.html) · [Stereo pass](atlas/patrols/round.mp4) · [Crew, sound and damage](PATROLS.md)
+
 ### From the wall to the door
 
 [FICTIONAL] When infantry fortifies a building, two people bring the last bags into place. Watch one shift weight on the approach, lower the load, pull free and walk around the corner to the entrance. **F4**, **Tab**, **P** follows a worker. **N** changes sides, **H** brings the hands close and **R** replays the job. [Inspect four entrances](atlas/porters.html) or see [how the two motion captures fit the scanned bag](FORTIFY.md).
@@ -145,7 +151,7 @@ The design uses asymmetric game values. NATO spends more on its tank and gains b
 |10|Cavalry scouts|Recon section|Recon patrol|Light scouts|
 |11|Field engineers|Bridge crew|Sappers|Field pioneers|
 |12|Aid team|Medical section|Aid section|Relief team|
-|13|Patrol vehicle|Mobile patrol|Armored patrol|Light patrol|
+|13|M-ATV|CSK-181 Mengshi|GAZ Tigr|Toofan|
 |14|Rocket battery|Rocket company|Rocket artillery|Rocket group|
 |15|Recovery team|Field workshop|Recovery truck|Supply convoy|
 

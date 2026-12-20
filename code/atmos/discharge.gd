@@ -38,7 +38,7 @@ func bind(parent):
 		light.light_volumetric_fog_energy=.16
 		node.add_child(light)
 		parent.add_child(node)
-		pieces.append({node=node,light=light,birth=.0,take=.0,steps=16.,pale=false})
+		pieces.append({node=node,light=light,birth=.0,take=.0,steps=16.,pale=false,small=false})
 
 func clear():
 	residue.clear()
@@ -46,16 +46,22 @@ func clear():
 	for i in count: pieces[i].node.visible=false
 	count=0
 
-func ignite(at:Vector3,bearing:Vector3,detail:bool,long_gun=false) -> bool:
+func ignite(at:Vector3,bearing:Vector3,detail:bool,long_gun=false,small=false) -> bool:
 	if count>=pieces.size(): return false
 	var item=pieces[count]
 	count+=1
 	serial+=1
 	item.pale=long_gun
+	item.small=small
 	item.take=fposmod(serial*.62437,9.)
 	item.birth=-1.
 	item.steps=32. if detail else 18.
-	item.node.global_transform=Transform3D(Basis.looking_at(bearing,Vector3.UP),at+bearing*1.57)
+	# Scale the depth-correct proxy and the light together. The engine
+	# still owns a rigid frame, so the camera lookup stays orthonormal.
+	var scale=.114+.032*sin(serial*4.917) if small else 1.
+	item.node.set_instance_shader_parameter(&"footprint",scale)
+	item.light.omni_range=1.913 if small else 9.5
+	item.node.global_transform=Transform3D(Basis.looking_at(bearing,Vector3.UP),at+bearing*(1.57*scale))
 	item.node.visible=true
 	_show(item,.076)
 	return true
@@ -64,8 +70,9 @@ func _show(item,age:float):
 	var energy=1.-smoothstep(.08,.99,age)
 	# A pale glint at the lip, quickly lost in the two side jets.
 	var glow=-.38*energy if item.pale else .27+1.62*energy
+	if item.small: glow*=.717+.24*sin(item.take*5.7)
 	item.node.set_instance_shader_parameter(&"burst",Vector4(age,item.take,item.steps,glow))
-	item.light.light_energy=(7.3 if item.pale else 54.)*energy*energy
+	item.light.light_energy=(1.764 if item.small else (7.3 if item.pale else 54.))*energy*energy
 
 func draw(now:float,dt:float):
 	if dt<=0.: return
@@ -75,7 +82,7 @@ func draw(now:float,dt:float):
 		var item=pieces[i]
 		# Never skip the first exposure at high playback speeds.
 		if item.birth<0.: item.birth=now-minf(dt*.61,.024)
-		var age=(now-item.birth)/(.057 if item.pale else LIFE)
+		var age=(now-item.birth)/(.051 if item.small else (.057 if item.pale else LIFE))
 		if age>=1.:
 			item.node.visible=false
 			count-=1

@@ -85,6 +85,9 @@ func _inspect(ride,key,donor):
 	for i in model.mesh.get_surface_count():
 		var mat=model.get_active_material(i)
 		if mat.get_shader_parameter(&"glass"):
+			if model.mesh.surface_get_material(i).resource_name=="visionUpper":
+				if key not in [130,133] or mat.shader!=Fleet.CabGlass: return false
+				continue
 			glass=mat
 			if not _light(model.mesh.surface_get_arrays(i),ride.front_glass): return false
 		if mat.get_shader_parameter(&"trim"): trim=mat
@@ -130,6 +133,6 @@ func exercise():
 				fine=false
 			ride.free()
 	expect(fine and count==16 and lenses==32,"%d carriers, %d pane centres on the meshes"%[count,lenses])
-	expect(moving==14 and sheets.size()==7,"%d animated pairs, %d shared fittings triangles across seven cabs"%[moving,fittings])
+	expect(moving==15 and sheets.size()==11,"%d animated pairs, %d shared fittings triangles across eleven cabs"%[moving,fittings])
 	print("END failures=",failures)
 	quit(1 if failures else 0)

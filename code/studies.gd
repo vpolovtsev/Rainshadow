@@ -234,7 +234,7 @@ func _choices():
 	gear_key.visible=faces
 	member_key.visible=faces
 	stride_key.visible=faces
-	var can_fire=_tracked() or (role==14 and not (site_mode or earth_mode))
+	var can_fire=_tracked() or (role in [13,14] and not (site_mode or earth_mode))
 	drill_key.visible=faces or can_fire
 	low_key.visible=faces
 	if not faces:
@@ -336,7 +336,7 @@ func _restart():
 		_member((member_index+1)%model.members.size(),pack_mode,gear_mode)
 	elif not site_mode and rack_view>=0:
 		_rack_station((rack_view+1)%3)
-	elif (_tracked() or (role==14 and firing and not (windscreen or lamp_view))) and not wrecked and panel_index<0 and tyre_view<0:
+	elif (_tracked() or (role in [13,14] and firing and not (windscreen or lamp_view))) and not wrecked and panel_index<0 and tyre_view<0:
 		_restage()
 	elif tyre_view>=0 and not wrecked:
 		if _tracked():
@@ -362,6 +362,7 @@ func _restart():
 		_reframe=true
 	elif driver_view:
 		driver_view=driver_view%3+1
+		if role==13: game.camera.elevation=([-.076,.057,-.083,.012][faction] if driver_view==2 else .017)
 		seat_turn=Vector2.ZERO
 		seat_zoom=1.
 		game.camera.cut()
@@ -450,10 +451,10 @@ func _glass_controls():
 	windscreen_key.hint="C" if wrecked else "W"
 	lamp_key.caption="Replay" if wrecked else ("Next" if tyre_view>=0 else ("Whole" if lamp_view else "Lights"))
 	lamp_key.hint="R" if wrecked or tyre_view>=0 else "L"
-	if front and role==14 and firing and not wrecked and tyre_view<0:
-		lamp_key.caption="Whole" if gun_view else "Rack"
+	if front and role in [13,14] and firing and not wrecked and tyre_view<0:
+		lamp_key.caption="Whole" if gun_view else ("Roof" if role==13 else "Rack")
 		lamp_key.hint="H"
-		lamp_key.tooltip_text="Follow the lift. R cycles through the ends."
+		lamp_key.tooltip_text=("Follow the roof station. R repeats the turn." if role==13 else "Follow the lift. R cycles through the ends.")
 	else:
 		lamp_key.tooltip_text=""
 	action_key.caption=["Pane" if windscreen else "Damage","Rear","Front"][lamp_view]
@@ -486,7 +487,7 @@ func _glass_action():
 # [FICTIONAL] A travelling camera with a per-wheel detail view. The
 # exterior pose survives switching stations, freezing and replaying.
 func _gun_view():
-	var rack=not (site_mode or earth_mode or wrecked) and role==14 and firing
+	var rack=not (site_mode or earth_mode or wrecked) and role in [13,14] and firing
 	if not (_tracked() or rack) or not model.mount: return
 	if rack and windscreen: _windscreen()
 	if panel_index>=0: _panel_view(-1)
@@ -512,7 +513,9 @@ func _gun_view():
 		theta=exterior.x
 		zoom=exterior.y
 		cam.elevation=exterior.z
-	if rack:
+	if rack and role==13:
+		_glass_controls()
+	elif rack:
 		if gun_view:
 			glass_hint=pace_line.text
 			_rack_station(0)
@@ -626,13 +629,13 @@ func _front_action():
 
 func _lamp_action():
 	if wrecked or tyre_view>=0: _restart()
-	elif role==14 and firing: _gun_view()
+	elif role in [13,14] and firing: _gun_view()
 	else: _lamp_view()
 
 # [FICTIONAL] A separate circuit for light inspection. Both ends use
 # the sprung body, including when the user changes magnification on pause.
 func _lamp_view():
-	if role==14 and firing: return
+	if role in [13,14] and firing: return
 	if tyre_view>=0 and not wrecked: _wheel_view()
 	if site_mode or earth_mode or wrecked or shell!=9: return
 	if panel_index>=0: _panel_view(-1)
@@ -692,7 +695,7 @@ static func _lamp_pace(t:float,speed:float) -> float:
 	return speed*roll-minf(2.31,speed*.53)*reverse
 
 func _windscreen():
-	if rack_view>=0: _gun_view()
+	if rack_view>=0 or (gun_view and role==13): _gun_view()
 	if tyre_view>=0 and not wrecked: _wheel_view()
 	if site_mode or earth_mode or wrecked or shell!=9: return
 	if panel_index>=0: _panel_view(-1)
@@ -734,7 +737,7 @@ func _driver_lens():
 		driver_view=1
 		theta=.0
 		zoom=1.
-		cam.elevation=.041
+		cam.elevation=.017 if role==13 else .041
 		cam.follow_min=1.231
 	_glass_text()
 	_glass_controls()
@@ -745,10 +748,13 @@ func _driver_lens():
 # One vehicle has a centre divider, so its eye stays on the left.
 func _inside_view(cam):
 	var lens=model.driver.passenger(seat_turn,seat_zoom,clean)
-	cam.mounted(model.body.global_transform,lens.eye,lens.at,lens.width)
+	# A shorter view through the dark cab interior costs about a stop.
+	var gain=[1.56,1.99,2.12,1.81][faction] if role==13 else 1.
+	cam.mounted(model.body.global_transform,lens.eye,lens.at,lens.width,gain)
 
 func _driver_angle():
 	if driver_view==1: return PI+.149
+	if role==13: return -PI*.5+[.536,.127,.405,.589][faction]
 	# The narrow side cladding of the second body blocks a full profile.
 	if model.seat.donor==91: return PI+.418
 	if model.seat.cab==140: return -PI*.5+.274
@@ -949,10 +955,10 @@ func _restage():
 
 func _drill():
 	if site_mode or earth_mode: return
-	if _tracked() or role==14:
-		if rack_view>=0: _gun_view()
+	if _tracked() or role in [13,14]:
+		if rack_view>=0 or (role==13 and gun_view): _gun_view()
 		firing=not firing
-		if role==14 and (windscreen or lamp_view or cabin or driver_view): _change()
+		if role in [13,14] and (windscreen or lamp_view or cabin or driver_view): _change()
 		else: _restage()
 	elif shell<2:
 		low_walk=false
@@ -1060,6 +1066,7 @@ func _change():
 	game.atmos.present(stage,{actor.id:model})
 	if firing:
 		if role==14: model.mount.activate(game.atmos.liftoff)
+		elif role==13: model.mount.activate(game.atmos.patrol_report)
 		else: model.mount.activate(game.atmos.discharge.bind(role==3))
 	_unit_title(actor.spec)
 	var cam = game.camera
@@ -1102,7 +1109,7 @@ func _site_setup():
 	game.cue("ui")
 
 func _hands():
-	if _tracked() or (role==14 and firing):
+	if _tracked() or (role in [13,14] and firing):
 		_gun_view()
 		return
 	if not site_mode and not earth_mode and shell<2:
@@ -1139,7 +1146,7 @@ func _site_view(dt,real_dt):
 
 func _framing_range():
 	if rack_view>=0: return [5.1,5.27,5.72][rack_view]*(1.28 if faction==1 else 1.)
-	if gun_view: return 5.42
+	if gun_view: return 3.281 if role==13 else 5.42
 	if tyre_view>=0:
 		if _tracked() and wrecked: return 6.21 if model.broken.mode==2 else 4.63
 		return 3.12 if _tracked() else 3.74
@@ -1155,7 +1162,8 @@ func _framing_range():
 	if role==14:
 		var distance=[16.74,22.35,16.98,18.56][faction]
 		return distance*(1.31 if firing else 1.)
-	return RANGES[shell]*1.26 if role==15 or (role==13 and faction>1) else RANGES[shell]
+	if role==13: return [11.77,11.91,12.408,12.921][faction]*(1.096 if firing else 1.)
+	return RANGES[shell]*1.26 if role==15 else RANGES[shell]
 
 # A stretch of road and two headland turns. The group can travel straight
 # without driving sideways, reversing abruptly or resetting on a loop.
@@ -1234,6 +1242,9 @@ func update_view(real_dt:float):
 		# the next turn, with a separate run-out and brake before repeat.
 		if role in [3,14]:
 			pace=.0
+		elif role==13:
+			var time=fposmod(stream,8.)
+			pace*=.733*smoothstep(2.15,4.23,time)*(1.-smoothstep(5.72,7.74,time))
 		else:
 			var phase_t=fposmod(stream,9.)
 			pace*=.63*smoothstep(2.61,4.82,phase_t)*(1.-smoothstep(6.53,8.86,phase_t))
@@ -1331,7 +1342,8 @@ func update_view(real_dt:float):
 		# The stable frame makes both recoil and return visible at 1/2 speed.
 		var gun=model.mount
 		var along=Basis(Vector3.RIGHT,gun.pitch)*gun.axis
-		mark=gun.upper.to_global(gun.hinge+along*(1.04 if gun.long_gun else .744))
+		mark=gun.upper.to_global(gun.hinge+along*(.178 if role==13 else (1.04 if gun.long_gun else .744)))
+		if role==13 and faction!=1: mark.y+=.077
 		cam.bearing=actor.yaw+gun.yaw+PI*.5+theta
 	elif panel_index>=0:
 		var wear=model.get_meta(&"surface_wear")

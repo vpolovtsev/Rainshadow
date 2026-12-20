@@ -35,6 +35,7 @@ REPLAYS = {
     'fracture-720': ('--fracture', '1280x720', 30),
     'fracture-load': ('--fracture --fracture-load', '1280x720', 30),
     'fracture-film': ('--fracture --motion', '1920x1080', 30),
+    'patrol-report': ('--patrol-report', '1280x720', 30),
     'road-report': ('--road-report', '1280x720', 30),
     'foot-report': ('--foot-report', '1280x720', 30),
     'foot-film': ('--foot-report --motion', '1920x1080', 30),
@@ -68,6 +69,8 @@ REPLAYS = {
     'links-view': ('--stride --fleet --links', '1280x720', 30),
     'porters': ('--stride --porters --all', '1280x720', 30),
     'porters-film': ('--stride --porters --motion', '1920x1080', 30),
+    'patrols': ('--stride --patrols --all', '1280x720', 30),
+    'patrols-film': ('--stride --patrols --motion', '1920x1080', 30),
     'carriers': ('--stride --carriers --all', '1280x720', 30),
     'carriers-film': ('--stride --carriers --motion', '1920x1080', 30),
     'guns': ('--stride --fleet --guns', '1280x720', 30),
@@ -186,7 +189,7 @@ def main():
             trace = (ROOT if source else out)/'captures'/label/'run.txt'
             # Damage lenses can drain thousands of dummy frames waiting for a
             # skin. Both the skin test and this runner have wall-time deadlines.
-            streams = name=='guns' or name.startswith(('carriers','links','loss','workshops','scrap','tyres','plumes','cinders','bays'))
+            streams = name=='guns' or name.startswith(('carriers','patrols','patrol-report','links','loss','workshops','scrap','tyres','plumes','cinders','bays'))
             guard = [] if streams else ['--quit-after','5000']
             cmd = [exe,*DUMMY,'--resolution',size,'--fixed-fps',str(fps),*guard,
                    *(['--path',ROOT] if source else []),'--log-file',engine,'--','--inspect-field','--logic-size='+size,

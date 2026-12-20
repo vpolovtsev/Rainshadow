@@ -58,13 +58,13 @@ func _roster():
 				for end in [r.front,r.rear]:
 					var p=end[index]
 					ok=ok and signf(p.x)==(-1. if index==0 else 1.) and p.y>.74
-			if number==131: ok=ok and r.style==131
+			if design==13: ok=ok and r.style==number
 			if number==90: ok=ok and absf(r.front[0].x+r.front[1].x)>.044
 			ride.position=Vector3(-2.+side,0.,-13.-rigs.size()*3.)
 			rigs.append(ride)
 	for key in [20,21,22,23,30,31,32,33]:
 		ok=ok and Lens.catalogue(key,key)==null
-	return ok and rigs.size()==16 and types.size()==11 and lenses>=180
+	return ok and rigs.size()==16 and types.size()==14 and lenses>=180
 
 func _pick(quality:int,power=1.):
 	for vehicle in rigs:

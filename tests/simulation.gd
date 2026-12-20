@@ -35,6 +35,25 @@ func presentation():
 		var visible=match_test.events.filter(func(e): return e.type=="discharge")
 		expect(visible.size()==int(unit.owner==0),"only publish own ordered ground point %d"%unit.owner)
 
+	# Roof stations follow the same visibility boundary in a normal match.
+	for owner in [0,1]:
+		var car=match_test.create(match_test.players[owner],13,false,Vector2(3.,9.),.0)
+		var other=victim if owner==0 else source
+		var cases=0
+		for mask in 8:
+			car.visible=bool(mask&1)
+			other.visible=bool(mask&2)
+			var at=other.pos if mask&4 else Vector2(24.,-37.)
+			other.hp=other.max_hp
+			match_test.events.clear()
+			Combat._pressure(match_test,car,at,other if mask&4 else null)
+			var events=match_test.events.filter(func(e): return e.type=="discharge")
+			var visible=car.visible and (other.visible if mask&4 else owner==0)
+			if events.size()!=int(visible): continue
+			if visible and (events[0].id!=car.id or events[0].pos!=at or events[0].raised!=bool(mask&4)): continue
+			cases+=1
+		expect(cases==8,"Patrol contact and ordered points respect visibility for owner %d"%owner)
+
 	# A click may turn the visible section. A hidden target, garrison or
 	# enemy order must never give the presentation an observation point.
 	for owner in [0,1]:

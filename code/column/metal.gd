@@ -11,6 +11,7 @@ static func parts(pack:ArrayMesh) -> Array:
 	if pack.has_meta(&"pieces"):
 		for child in pack.get_meta(&"pieces"):
 			meshes.append(child)
+			if child.has_meta(&"mounted"): meshes.append(child.get_meta(&"mounted"))
 			if child.has_meta(&"gathered"): meshes.append(child.get_meta(&"gathered"))
 	return meshes
 

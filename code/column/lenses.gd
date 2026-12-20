@@ -23,10 +23,9 @@ var marks=[]
 var lens_count=0
 
 static func catalogue(key:int,donor:int):
-	if not (donor in range(90,94) or donor in range(140,144)): return null
+	if not (donor in range(90,94) or donor in range(130,134) or donor in range(140,144)): return null
 	var style=donor
-	if key==131: style=131
-	elif key>=130 and donor in [92,93]: style=donor+100
+	if key>=150 and donor in [92,93]: style=donor+100
 	if not library.has(style):
 		var profile=load("res://code/column/lenses.gd").new()
 		library[style]=profile._make(style,donor)
@@ -41,10 +40,7 @@ func _make(style:int,donor:int):
 		91:
 			_pair(HEAD,[-.888,.886,1.432,-2.618,.191,.141],false,.472,.017)
 			_pair(SIGNAL,[-1.049,1.049,1.434,-2.62,.062,.139],false,.472,.009)
-			if style==131:
-				_tail([-.862,.862,.921,2.641,.199,.099])
-			else:
-				_tail([-.891,.891,.849,2.701,.182,.073])
+			_tail([-.891,.891,.849,2.701,.182,.073])
 		92:
 			_pair(HEAD,[-.876,.900,1.265,-3.428,.204,.204],true,.099,.021)
 			_pair(SIGNAL,[-.972,.996,.822,-3.526,.129,.129],true,.0,.012)
@@ -57,6 +53,24 @@ func _make(style:int,donor:int):
 			_pair(SIGNAL,[-.913,.913,1.735,-2.852,.151,.063])
 			_tail([-.954,.949,.968,3.076,.259,.118])
 			if style==193: _pair(DECK,[-.842,.842,1.175,3.147,.356,.095])
+		130:
+			_pair(HEAD,[-.967,.967,1.343,-2.749,.139,.139],true,.0,.009)
+			_pair(SIGNAL,[-1.093,1.093,1.415,-2.726,.054,.054],true)
+			_set_rear(.886,1.206,2.745,[[.049,.0,TAIL],[-.049,.0,TAIL],[.145,.0,BLINK],[-.146,.0,BACKING]],.075,.075,true)
+		131:
+			_pair(HEAD,[-.811,.811,1.116,-2.561,.113,.113],true)
+			_pair(SIGNAL,[-.991,.991,1.116,-2.506,.108,.108],true)
+			_set_rear(.977,1.368,2.868,[[.0,.0,TAIL],[.0,.117,BLINK],[.0,-.117,BACKING]],.131,.071,false)
+		132:
+			_pair(HEAD,[-.758,.758,1.209,-2.405,.132,.132],true)
+			_pair(SIGNAL,[-.97,.97,1.225,-2.258,.085,.085],true)
+			_set_rear(.972,1.015,2.698,[[.0,.0,TAIL],[.0,.136,BLINK]],.105,.105,true)
+			_pair(BACKING,[-.784,.784,.755,2.616,.093,.087])
+		133:
+			_pair(HEAD,[-.769,.769,1.451,-3.024,.121,.121],true)
+			_pair(SIGNAL,[-1.024,1.024,1.498,-2.978,.111,.111],true)
+			_pair(SMALL,[-.436,.436,1.389,-3.205,.123,.123],true)
+			_set_rear(.918,1.831,2.929,[[.0,.0,TAIL],[.0,.143,BLINK],[.0,-.143,BACKING]],.103,.103,true)
 		140:
 			_pair(HEAD,[-.742,.742,.924,-3.89,.205,.205],true,.0,.012)
 			_pair(SIGNAL,[-.962,.962,.924,-3.889,.139,.139],true)
@@ -85,6 +99,16 @@ func _make(style:int,donor:int):
 	var result=ArrayMesh.new()
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 	return {mesh=result,front=front,rear=rear,marks=marks,lamps=lens_count,style=style}
+
+# Patrols have stacked or individually recessed lenses. Keep the
+# reflecting marks on the physical lamps when changing direction.
+func _set_rear(x:float,y:float,z:float,rows:Array,w:float,h:float,round_lens:bool):
+	for i in 2:
+		var side=1. if i else -1.
+		var p=Vector3(side*x,y,z)
+		rear.append(p+Vector3.BACK*.023)
+		for row in rows:
+			_lens(p+Vector3(side*row[0],row[1],.0),Vector2(w,h),row[2],i,round_lens,.0,.006,.0)
 
 func _tail(row):
 	var w=row[4]

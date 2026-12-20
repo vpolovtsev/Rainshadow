@@ -79,6 +79,24 @@ func _attach(groups,item,reach:float) -> bool:
 	winner.islands.append(item)
 	return true
 
+# [FICTIONAL] Break whole welded fittings loose. Keep steps with their
+# struts and tread strips, mirror glass with the casing, tools in their
+# brackets. All points in trimLower on a patrol belong to one such kit.
+func _bracket(key:int,item,kits:Dictionary):
+	var p:Vector3=item.box.get_center()
+	var k=0
+	if key==130: k=2 if p.z>2. else int(p.y>1.376)
+	elif key==131: k=int(p.z>.0)
+	else: k=2 if p.z>1.8 else int(p.z>.0)
+	var index=k*2+int(p.x>.0)
+	if kits.has(index):
+		var group=kits[index]
+		group.box=group.box.merge(item.box)
+		group.islands.append(item)
+	else:
+		kits[index]=_group(item)
+		kits[index].bracket=index
+
 func _split(key,cloth:Array,trim:Array):
 	var gun=key in [30,31,32,33]
 	var soft=[]
@@ -98,12 +116,19 @@ func _split(key,cloth:Array,trim:Array):
 		if not _attach(soft,item,.18): retained.append(item)
 	var rack={}
 	var choices=[]
+	var kits={}
 	extras=[]
 	for item in trim:
 		var p:Vector3=item.box.get_center()
 		var size:Vector3=item.box.size
+		if key/10==13 and item.has("chassis"):
+			_bracket(key,item,kits)
+			continue
+		if item.has("socket"):
+			retained.append(item)
+			continue
 		if size.length()<.54 and _attach(soft,item,.092): continue
-		if key in [90,130] and p.y>1.966 and absf(p.x)<.935 and p.z>-.61 and p.z<.83:
+		if key==90 and p.y>1.966 and absf(p.x)<.935 and p.z>-.61 and p.z<.83:
 			if rack.is_empty():
 				rack=_group(item)
 				hard.append(rack)
@@ -132,6 +157,9 @@ func _split(key,cloth:Array,trim:Array):
 		else: extras.append(item)
 	for item in extras:
 		if not _attach(hard,item,.153): retained.append(item)
+	if key/10==13:
+		assert(kits.size()==(4 if key==131 else 6))
+		for i in kits.size(): hard.append(kits[i])
 	return [retained,soft+hard]
 
 # [FICTIONAL] For each possible resting side store a sparse envelope of
@@ -234,7 +262,7 @@ func _mesh(islands,streams,pivot:Vector3):
 
 func _build(key:int):
 	var mesh=depot._mesh("body%d"%key)
-	if not cloth_only and (key in range(90,94) or key in range(140,144)):
+	if not cloth_only and (key in range(90,94) or key in range(130,134) or key in range(140,144)):
 		var press=preload("res://pipeline/column/press.gd").new()
 		var result=ResourceSaver.save(press.shell(mesh),OUT+"sheet%d.res"%key,ResourceSaver.FLAG_COMPRESS)
 		assert(result==OK,"Cannot write subdivided sheets")
@@ -255,6 +283,10 @@ func _build(key:int):
 		for item in parts:
 			item.slot=i
 			if label=="trimLower": item.chassis=true
+			# The base pins stay with the patrol windshield even if the
+			# two blades and both arms detach alongside the luggage.
+			if key/10==13 and label=="trim" and absf(arrays[Mesh.ARRAY_TEX_UV][item.faces[0]].y+30.)<.1:
+				item.socket=true
 			total+=item.faces.size()
 		if label.begins_with("glazing"):
 			for item in parts:
@@ -286,7 +318,12 @@ func _build(key:int):
 		if group.islands[0].has("torn"):
 			part=preload("res://pipeline/column/gather.gd").new().gather(part)
 			has_cloth=true
-		_supports(part,key in [30,31,32,33])
+		if group.has("bracket"):
+			# Original vertex space is needed by the hull crumple shader
+			# when the bracket survives on the far side of the impact.
+			part.set_meta(&"mounted",_mesh(group.islands,streams,Vector3.ZERO))
+			part.set_meta(&"bracket",group.bracket)
+		_supports(part,key in [30,31,32,33] or group.has("bracket"))
 		pieces.append(part)
 		info.append([str(group.box.get_center()),str(group.box.size),group.islands.size()])
 		for item in group.islands: check+=item.faces.size()
@@ -295,6 +332,8 @@ func _build(key:int):
 	frame.set_meta(&"notice","[FICTIONAL] Cosmetic breakup groups")
 	frame.set_meta(&"stripped",PackedInt32Array(streams.keys()))
 	frame.set_meta(&"pieces",pieces)
+	if key/10==13:
+		frame.set_meta(&"roof",preload("res://pipeline/column/clearance.gd").new().measure(mesh,key))
 	var result=ResourceSaver.save(frame,OUT+"body%d.res"%key,ResourceSaver.FLAG_COMPRESS)
 	if result!=OK:
 		push_error("Cannot write body ",key," ",result)

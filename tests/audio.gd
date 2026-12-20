@@ -213,6 +213,55 @@ func fires(sound):
 	print("PASS " if ok else "FAIL ","two fire layers, local quiet, range, Fast, phase continuity, cooling, priority, pause and mute")
 	return ok
 
+func patrol(sound):
+	var car=Node3D.new()
+	sound.add_child(car)
+	car.position=Vector3(7.,2.,-3.)
+	var actors={80:car}
+	var e={id=80,hp=20.,visible=true,air=false,kind=9,design=13,faction=0,pace=8.,vel=Vector2.ZERO}
+	sound.sim.entities={80:e}
+	sound.pause_world(false)
+	var ok=sound.clips.patrol_low.loop and sound.clips.patrol_high.loop
+	for i in 3:
+		var cue=sound.clips["roof%d"%i]
+		ok=ok and cue.get_length()>.45 and cue.get_length()<.67
+	for side in 4:
+		e.hp=20.
+		e.faction=side
+		e.vel=Vector2.ZERO
+		sound.begin_audition()
+		sound.audition(e,4.)
+		sound.finish_audition(actors)
+		var voice=sound.engines[0]
+		sound.update_motors(Vector3.ZERO,.3,actors)
+		ok=ok and voice.patrol and voice.intake and voice.motor.stream==sound.clips.patrol_low
+		ok=ok and voice.intake.stream==sound.clips.patrol_high and voice.motor.volume_db>voice.intake.volume_db+13.
+		var idle=voice.motor.pitch_scale
+		e.vel=Vector2(-8.,.0)
+		for j in 30:
+			car.position.x+=.01
+			sound.update_motors(Vector3.ZERO,.032,actors)
+		ok=ok and voice.intake.volume_db>voice.motor.volume_db+11. and voice.motor.pitch_scale>idle
+		ok=ok and voice.intake.global_position.distance_to(voice.motor.global_position)>.88
+		var old=voice.intake.pitch_scale
+		e.vel=-e.vel
+		sound.update_motors(Vector3.ZERO,.34,actors)
+		ok=ok and voice.intake.pitch_scale<old
+		for j in 2: await physics_frame
+		sound.pause_world(true)
+		for j in 2: await physics_frame
+		ok=ok and voice.intake.stream_paused and voice.motor.stream_paused
+		sound.pause_world(false)
+		e.hp=.0
+		sound.update_motors(Vector3.ZERO,.1,actors)
+		ok=ok and not voice.patrol and not voice.intake.playing and not voice.motor.playing
+	sound.begin_audition()
+	sound.audition(e,.0)
+	ok=ok and sound.short_list.is_empty()
+	car.free()
+	print("PASS " if ok else "FAIL ","Four moving patrol mixes, idle, pass, hold and loss")
+	return ok
+
 func _initialize(): call_deferred("exercise")
 
 func exercise():
@@ -232,6 +281,7 @@ func exercise():
 		if not workshop(sound): failures+=1
 		if not await fires(sound): failures+=1
 		if not await held_edit(sound): failures+=1
+		if not await patrol(sound): failures+=1
 		for i in 6:
 			sound._place(sound.engines[i].motor,sound.clips.diesel,Vector3(1.,2.,3.),5.,-2.,1.,true)
 			sound._place(sound.engines[i].ground,sound.clips.tracks,Vector3(1.,2.,3.),5.,-2.,1.,true)

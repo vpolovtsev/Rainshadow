@@ -1,0 +1,188 @@
+RAINSHADOW  /  PATROL CARS AND CREW
+
+[FICTIONAL] Exterior art, combinations of equipment, markings, gestures,
+damage, performance and sound in this game are authored interpretations.
+The names identify visual subjects. Other configurations appear in the
+photographs. The authors and institutions do not endorse Rainshadow.
+
+ADAPTED MODELS
+
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+See CC-BY-4.0.txt in the credits. Each of the four files below contains
+the original author, title, source and license in its GLB asset.extras.
+The second URL locates the same file in the public Objaverse collection.
+The game and training pictures use adapted geometry and materials.
+Alterations by the Rainshadow project.
+
+130  /  M-ATV
+Oshkosh M ATV "Puma" by macadaneo (https://sketchfab.com/macadaneo)
+https://sketchfab.com/3d-models/oshkosh-m-atv-puma-2d8b77e32c5e4f53b67d704245518d86
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-120/2d8b77e32c5e4f53b67d704245518d86.glb
+The chassis, body, equipment and PBR maps were rescaled, cropped and
+reworked. Modified the colour map, opened the windows, replaced mirrors,
+tyres, spare, platform, steps, lights, panes, controls and door details.
+
+131  /  CSK-181 Mengshi
+猛士三代突击车 Mengshi three generation assault vehicle by 博格博士 (https://sketchfab.com/BGBS)
+https://sketchfab.com/3d-models/mengshi-three-generation-assault-vehicle-cdd61bf53fbc4e368b4f9afdad0192b1
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-099/cdd61bf53fbc4e368b4f9afdad0192b1.glb
+Removed static wheels and opaque screens. Retained the hood, cab and
+rear silhouette with new paint, windows, remote station, running boards,
+wheel openings, lamps, stowage, crews' seats and steering gear.
+
+132  /  GAZ Tigr
+GAZ-2975 Tigr by maxwikdahl (https://sketchfab.com/maxwikdahl)
+https://sketchfab.com/3d-models/gaz-2975-tigr-3822ce58f7534f4fa1c032d750ac0246
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-062/3822ce58f7534f4fa1c032d750ac0246.glb
+Rescaled the exterior, changed the window openings and running gear,
+retouched the finish, preserved painted stars and added hardware, rear
+deck, optics, elevated mount, lights, handholds and bags.
+
+132  /  Roof casting
+NSV-12,7 by SiMaI (https://sketchfab.com/SiMaI)
+https://sketchfab.com/3d-models/nsv-127-86bda8015c6348a19eedd73108489134
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-125/86bda8015c6348a19eedd73108489134.glb
+Cropped the display support, sampled material colours, simplified the
+mesh, restored missing connections and split the pitching assembly.
+
+The following three CC BY 4.0 models are also credited in fleet.txt.
+Here the roof castings have new scale, simplified surfaces, baked colour,
+pivot hardware and moving mounts. The display stands are omitted.
+
+130  /  “M2 Browning Machine Gun” by Ajay Kumar
+https://sketchfab.com/3d-models/70a737b00d7643978a1884fa026e56c4
+131  /  “QJC88A” by Nth Engine
+https://sketchfab.com/3d-models/0a52d7fcb3b549dbaa28372871919f99
+133  /  “dshk” by hensyu_leader
+https://sketchfab.com/3d-models/070de1ca5d664160b3fd489c412f871e
+
+133  /  Toofan
+Original Rainshadow body, cabin, guards, racks, glazing and carrier
+geometry authored from photo studies. No external vehicle mesh. The
+earlier drawings called this vehicle Toophan in some source titles.
+
+All four wheel sets, stencilled tags, luggage layout, fittings,
+registration, joins, glass masks, wear streams, separate pieces and
+animation are project work. See column.txt, people.txt and fleet.txt for
+the shared canvas, rubber, paint, lettering, crew and helmet sources.
+
+MOTION
+
+Carnegie Mellon Graphics Lab, CMU Motion Capture Database
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+https://mocap.cs.cmu.edu/
+https://mocap.cs.cmu.edu/search.php?subjectnumber=79
+https://mocap.cs.cmu.edu/search.php?subjectnumber=80
+https://mocap.cs.cmu.edu/search.php?subjectnumber=77
+https://mocap.cs.cmu.edu/search.php?subjectnumber=139
+ASF and AMC files from the public copy at
+https://www.kaggle.com/datasets/kmader/cmu-mocap
+Motion index
+https://github.com/una-dinosauria/cmu-mocap/blob/master/cmu-mocap-index-text.txt
+
+79_76 and 80_38  /  Standing driving mime. The game uses upper-body
+movement and changes in reach. The steering pose, leg placement, grip
+and seated posture are solved against the individual vehicle art.
+77_04 and 139_03  /  Lookout. The upper body follows portions of two
+scanning performances. Retimed the quickest looks, blended their ends,
+sampled at 60 Hz and constrained hands to the posed rails.
+The original performer data remains outside the player. Adapted gestures
+are stored in motorists.tres. Pipeline in pipeline/people/motorists.py.
+
+FIELD SOUND AND MOTION REFERENCES
+
+90450  /  MATV B-Roll
+Capt. Peter Shinn, 734th Agri-Business Development Team
+https://www.dvidshub.net/video/90450/matv-b-roll
+https://d34w7g4gy10iej.cloudfront.net/video/1007/DOD_100076047/DOD_100076047-640x360-1200k.m3u8
+Cab, running gear, motion and dust study. The approach and close pass
+from 42.97 to 53.358 seconds supply two edited mono engine layers.
+Flattened the recorded speed change, filtered wind, adjusted levels,
+crossfaded loops and added movement-dependent pitch in the player.
+
+926492  /  M2A1 range B-roll
+Nathaniel Delgado, Exercise News Day
+https://www.dvidshub.net/video/926492/m2a1-range-b-roll
+https://d34w7g4gy10iej.cloudfront.net/video/2406/DOD_110363318/DOD_110363318-768x432-1200k-hls_5.m3u8
+Separate attacks around 110.05, 204.046 and 215.199 seconds, combined
+with quieter outdoor reflections from the same track. Edited, filtered,
+trimmed and mastered in pipeline/atmos/patrol.py. Both these edits and
+the M-ATV layers are shared by the four patrols.
+
+DVIDS marks both works PUBLIC DOMAIN. The appearance of U.S. Department
+of Defense (DoD) visual information does not imply or constitute DoD
+endorsement. https://www.dvidshub.net/about/copyright
+
+PHOTOGRAPHIC STUDIES
+
+Silhouette, finish, lighting and equipment placement only. The game
+and gallery do not redistribute these stills. The CSK-181 front view
+shows a different equipment variant. The locally named 133-rear frame
+shows the front grille. Each file page includes the original credit.
+
+130-bay.jpg  /  Loki69 • CC BY-SA 2.0
+https://commons.wikimedia.org/wiki/File:Unarmed_Oshkosh_M-ATV.jpg
+
+130-line.jpg  /  Staff Sgt. Timothy Koster • Public domain
+https://commons.wikimedia.org/wiki/File:US_M-ATVs.jpg
+
+131-flank.jpg  /  Thehistorianisaac • CC0
+https://commons.wikimedia.org/wiki/File:CSK181.jpg
+
+131-front.jpg  /  Mil.ru • CC BY 4.0
+https://commons.wikimedia.org/wiki/File:CSK-181_Electronic_Warfare_Variant.jpg
+
+132-nose.jpg  /  Vitaliy Ragulin • CC BY-SA 3.0
+https://commons.wikimedia.org/wiki/File:Russian_GAZ-2975_Tigr.jpg
+
+132-side.jpg  /  Vitaly Kuzmin • CC BY-SA 3.0
+https://commons.wikimedia.org/wiki/File:VPK-233114_Tigr-M.jpg
+
+132-cabin.jpg  /  Boevaya mashina • CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:GAZ_ASN_233115_Tigr-M_inside.jpg
+
+133-forward.jpg  /  Fars News Agency / Fars Media Corporation • CC BY 4.0
+https://commons.wikimedia.org/wiki/File:Toophan_MRAP_front_angle_shot.jpg
+
+133-wheel.jpg  /  Mahdi Afrakhteh / Student News Agency • Attribution
+https://commons.wikimedia.org/wiki/File:Toofan_MRAP_Sacred_Defence_Week_parade_2019.jpg
+
+133-side.jpg  /  Hossein Velayati • CC BY 4.0
+https://commons.wikimedia.org/wiki/File:Toophan_MRAP.jpg
+
+133-rear.jpg  /  Hossein Mersadi • CC BY 4.0
+https://commons.wikimedia.org/wiki/File:Toophan_MRAP_2.jpg
+
+LOCAL SOURCE CHECKSUMS
+
+Check the four GLBs in reference/column/models, motion in
+reference/people/original and photos and local video remuxes in
+reference/patrol/original. These masters are excluded from the public
+repository. Re-encoding or remuxing media can change a file hash.
+
+130-bay.jpg  SHA-256 4c36b90de12b5dd7360815cea9b38817201a90d4c24cbdff94ea4bda33fd7b69
+130-line.jpg  SHA-256 6bf0ad3e5a8ddc8558aab7ce5963ae1dc67e79f9cd7acbaaeac03ac9aeffa1a2
+131-flank.jpg  SHA-256 2a58312d415012dfb7283de116f86d0fefcaeb04269862f65812485358f9bd19
+131-front.jpg  SHA-256 75ba4af97a297764ecd895070452a288e4817b88da0ac4318e1524eb480dd1f7
+132-cabin.jpg  SHA-256 79d7826ac847d9c1de4bd3dc45cb577d50add9020ae43679fc68c6cdc6b759e4
+132-nose.jpg  SHA-256 f906fc3b8ec2de8fd83d0f673c75ace7b5780002a96acf32c79678e860eb9da7
+132-side.jpg  SHA-256 9bec86da6f6ae280138b274f8f40e4d8c9962d67406d3ac3072750f43d75b9f0
+133-forward.jpg  SHA-256 d9fdbba6b34f9eb89f7f9378285bdc84cbaf23eda3fc8b6f57b71e5f31fa8834
+133-rear.jpg  SHA-256 93edd45a220b876302b58e591ecc5176a19f80f32b46fa2b2f5d860b3af0ae45
+133-side.jpg  SHA-256 7be60ad7eeae6d796a6f7e4641581cb9f2bea9372f70feb779e3d469490ef4bf
+133-wheel.jpg  SHA-256 e92e1f8a3e4c719375e81e9ff4a28954a5b19abd7f2aace9b1f011c6cf767b3f
+90450.mp4  SHA-256 a3410d0c473da7726dea8198957bb0315c9a498baac6b61cbf6a4c3eb991acc6
+926492.mp4  SHA-256 7d3d75c26ebb3dc7b47d13b7768f16ea864354d6750a03596f616b6af1699d45
+2d8b77e32.glb  SHA-256 ad940dd95927e689db75ee3775476fa032c9715e70c1d7968a829b9bae9501a9
+cdd61bf53.glb  SHA-256 f9843d93313cb5c4400a89ef526c91860a3e8c6127702cb359596f511a0a34fd
+3822ce58f.glb  SHA-256 72d0c9ff3e092271a647274b76430daa7351f24c6d5b55edb7bfeb65edb3574a
+86bda8015.glb  SHA-256 65c2c64365db6f96a1e9c32619d66b89e21291209c7d91dcd58c6e044bf3cd34
+79.asf  SHA-256 aa7fb254b0e7b9155df59e0f0cf76cbe34c476c6f4b3f015e63d5ae170d2fe2d
+79_76.amc  SHA-256 daf12067fe2a81b1dd9ad13425e705f4ba17a59d8efd8cac822f7b89e7c3c311
+80.asf  SHA-256 5fd77816c7506adcffe141fb4ce679aaf75102d1857e0f2da00e8dec2c49f7cc
+80_38.amc  SHA-256 9cfc4ba0b895f54bb72a9b2150f6dfd2dad4d4d0e95b0892d72d04a5c0020e84
+77.asf  SHA-256 c72f244092c214c2c4fd496d214a20ec7bb58dbb626458dda2a2b953a465ae85
+77_04.amc  SHA-256 90c00a1c151565246d71eebdefc661753d63076245bcb5faacd7381c9876c543
+139.asf  SHA-256 c72f244092c214c2c4fd496d214a20ec7bb58dbb626458dda2a2b953a465ae85
+139_03.amc  SHA-256 c5b7def3ff4f07c75040d26d2d35e46750e5fb255ad04e991c4eb36f05364736

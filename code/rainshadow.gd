@@ -706,6 +706,9 @@ func _process(raw_delta:float):
 		delta*=lab.RATES[speed] if lab else Book.SPEEDS[speed]
 		_advance(delta)
 	if studies:
+		# [FICTIONAL] The first resumed step can release a roof and its
+		# sound before update_view runs the rest of the effects.
+		atmos.mix.pause_world(studies.playback==0)
 		var before = studies.stream
 		studies.update_view(dt)
 		delta = studies.stream - before

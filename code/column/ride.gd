@@ -10,6 +10,7 @@ var mount
 var lamps
 var seat={}
 var driver
+var lookout
 var wipers:MeshInstance3D
 var front_glass:Vector3
 var wheels = MultiMeshInstance3D.new()
@@ -261,7 +262,7 @@ func fit(profile, id: int):
 	add_child(carriage)
 	carriage.add_child(body)
 	if profile.get("mount"):
-		mount=(preload("res://code/column/traverse.gd").new() if profile.tracked
+		mount=(preload("res://code/column/traverse.gd").new() if not profile.mount.hydraulic
 			else preload("res://code/column/launcher.gd").new())
 		mount.bind(profile.mount,body)
 	if profile.get("lights"):
@@ -613,6 +614,9 @@ func retire(prior=null):
 		tyres.capture(self,body.transform if prior==null else prior)
 	wrecked=true
 	empty_seat()
+	if lookout:
+		lookout.leave()
+		lookout=null
 	if wipers: wipers.hide()
 	if lamps: lamps.retire()
 	# A wheeled shell is about to pass all surfaces to separate parts.
@@ -642,7 +646,9 @@ func retire(prior=null):
 	if mount:
 		if mount.design.hydraulic:
 			rack_loss=preload("res://code/column/rack_loss.gd").new()
-			rack_loss.capture(self)
+		elif mount.patrol:
+			rack_loss=preload("res://code/column/roof_loss.gd").new()
+		if rack_loss: rack_loss.capture(self)
 		mount.clear()
 		mount.sync_materials()
 

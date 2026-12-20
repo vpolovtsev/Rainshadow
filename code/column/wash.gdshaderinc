@@ -1,4 +1,4 @@
-// [FICTIONAL] The seven cab fittings follow their own pivots, hinge,
+// [FICTIONAL] The cab fittings follow their own pivots, hinge,
 // sweep, dwell and return. Every copy uses the same field clock as rain.
 // washer holds the base height, depth, rake and horizontal scale.
 // linkage contains the arm and blade angles, the wing slope and chart.

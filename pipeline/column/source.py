@@ -28,8 +28,9 @@ class Panel:
 
 
 class Original:
-    def __init__(self, key):
-        with open(REF / 'models' / (key + '.glb'), 'rb') as f:
+    def __init__(self, key, library=None):
+        directory = REF / 'models' if library is None else library
+        with open(directory / (key + '.glb'), 'rb') as f:
             f.seek(12)
             self.data = json.loads(f.read(struct.unpack('<I4x', f.read(8))[0]))
             self.blob = f.read(struct.unpack('<I4x', f.read(8))[0])

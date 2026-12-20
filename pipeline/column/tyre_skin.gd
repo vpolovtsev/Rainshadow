@@ -139,7 +139,7 @@ func _init():
 			return
 		keys.append("")
 	for key in keys:
-		if key not in ["","140","141","142","143"] or not _form(key):
+		if key not in ["","130","131","132","133","140","141","142","143"] or not _form(key):
 			push_error("Cannot pack wheel group ",key)
 			quit(1)
 			return

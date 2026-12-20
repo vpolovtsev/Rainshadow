@@ -1,6 +1,7 @@
 shader_type spatial;
 // [FICTIONAL] Fine grain and woven seat inserts in the sheltered cab.
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+uniform sampler2D dials : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 instance uniform vec2 motion=vec2(.0);
 varying vec3 cabin;
@@ -32,21 +33,27 @@ void fragment(){
 		if(dial>1.5) reading=.437+motion.y*.035;
 		if(dial>2.5) reading=.76-.04*motion.x;
 		float pos=4.64*(reading-.5);
-		float d=abs(sin(theta-pos))*r;
-		float line=(1.-smoothstep(.019,.022+.57*w,d))*step(.0,cos(theta-pos))*(1.-smoothstep(.508,.55+w,r));
-		float sectors=theta*4.322;
-		float ticks=mix(1.-smoothstep(.075,.102+w,abs(fract(sectors+.5)-.5)),
-			1.-smoothstep(.047,.084+.46*w,abs(fract(sectors*.25+.5)-.5)),1.-smoothstep(.58,.59+w,r));
-		ticks*=smoothstep(.473,.49+w,r)*(1.-smoothstep(.698,.712+w,r))*(1.-smoothstep(2.35,2.42,abs(theta)));
-		ticks*=1.-smoothstep(.098,.26,w);
-		float lip=smoothstep(.745,.788+w,r)*(1.-smoothstep(.901,.927+w,r));
-		float spark=.086+.071*cos(theta+.32);
-		float hub=1.-smoothstep(.076,.107+w,r);
-		vec3 ink=mix(vec3(.611,.659,.549),vec3(.704,.169,.056),smoothstep(1.62,1.71,theta));
-		ALBEDO=vec3(.012,.014,.012)+lip*spark+ink*ticks+line*vec3(.59,.128,.037)+vec3(hub*.151);
-		ALBEDO+=vec3(.047,.056,.067)*smoothstep(-.12,.49,p.y)*(1.-smoothstep(.61,.769,r));
-		ROUGHNESS=.31-.14*lip;
-		METALLIC=.69*lip;
-		EMISSION=ink*.174*ticks+vec3(.306,.061,.013)*line;
+		vec2 pointer=vec2(sin(pos),cos(pos));
+		float radial=dot(p,pointer);
+		float side=abs(dot(p,vec2(pointer.y,-pointer.x)));
+		float taper=mix(.026,.011,smoothstep(.01,.621,radial));
+		float line=(1.-smoothstep(taper,taper+.62*w,side))*
+			smoothstep(-.152,-.126+w,radial)*(1.-smoothstep(.578,.634+w,radial));
+		float hub=1.-smoothstep(.064,.086+w,r);
+		float lip=smoothstep(.802,.834+w,r)*(1.-smoothstep(.938,.979+w,r));
+		float spark=.096+.082*cos(theta+.32);
+		vec2 tile=vec2(mod(dial,2.),floor(dial*.5));
+		vec2 coord=tile*.5+vec2(1.+p.x,1.-p.y)*.25;
+		vec3 art=texture(dials,coord).rgb*(1.-smoothstep(.148,.534,w));
+		vec3 ink=art.r*vec3(.741,.753,.666)+art.g*vec3(.861,.113,.021)+art.b*vec3(.907,.536,.125);
+		vec3 lit=vec3(.823,.153,.038)*line;
+		float arc=smoothstep(.236,.515,p.y-p.x*.235)*(1.-smoothstep(.738,.816,r));
+		float bevel=1.-smoothstep(.015,.027+w,abs(r-.86));
+		ALBEDO=vec3(.012,.014,.012)+ink+lip*spark+vec3(.08*bevel);
+		ALBEDO=mix(ALBEDO+lit,vec3(.055,.051,.041),hub);
+		ALBEDO+=vec3(.056,.065,.073)*arc;
+		ROUGHNESS=.243-.128*lip;
+		METALLIC=.73*lip;
+		EMISSION=ink*.303+lit*(1.-hub)*.436;
 	}
 }

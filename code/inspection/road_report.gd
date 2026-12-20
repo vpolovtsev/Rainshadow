@@ -92,6 +92,8 @@ func _edit(k:int):
 	await rig.key(KEY_F)
 	lab.impact=0
 
+func _edits_per_car(): return 1
+
 func run(review):
 	rig=review
 	game=rig.game
@@ -109,7 +111,7 @@ func run(review):
 	lab.impact=0
 	if game.gfx.night_vision: await rig.key(KEY_F7)
 	for k in 4: await _edit(k)
-	rig.check(lab.shots==4 and lab.placed==4,"Four clicks, four models, no extras")
+	rig.check(lab.shots==4*_edits_per_car() and lab.placed==4,"Four models and exactly %d edits"%(4*_edits_per_car()))
 	game.cfg=original
 	await game._load_field(true)
 	await rig.draw(6)

@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Patrols.** [Cab, roof and wheel](PATROLS.md) describes the adapted M-ATV, Mengshi and Tigr exteriors and the original Toofan. [Credits](../reference/patrol/SOURCES.txt) include the adapted meshes, eleven photo studies, two field recordings and four CMU performances. Compare the [moving roof, wet streets and cabins](atlas/patrols.html). The driving and look-around takes supply upper body motion. Both hand contacts, seating and roof movement are fitted to each mesh.
+
 **[FICTIONAL] Fortification.** [Carrying the last course](FORTIFY.md) fits CMU 113_26 and 143_13 to Ziggy Van Onacker’s sandbag scan. A separate Hessian 380 swatch supplies the weave. Footage by Brandy Fowler and Stephen Gifford informed the two-handed approach and the landing. The game uses short cuts of Fowler’s location sound. [Credits and adaptation details](../reference/people/SOURCES.txt) · [Follow the hands and the walk back to the door](atlas/porters.html).
 
 **[FICTIONAL] Rocket trucks.** [Four wheeled exteriors and their drivers](CARRIERS.md) combine parts of two CC BY models by DeadLink and lm9241221 with two original bodies. Photographs informed the wheels, doors, frames and cabs. Footage by Bernardo Fuller and Stephen M. Wright guided the light and smoke. Two short cuts from Wright’s recording supply the location sounds. [Source record](../reference/carriers/SOURCES.txt) · [Four registered angles, six comparisons per truck and the stereo film](atlas/carriers.html).
@@ -90,7 +92,7 @@ Compare the same framing before and after an art change. Start at the command he
 | Tank | [Front](../reference/column/photos/01-front.jpg), [side](../reference/column/photos/02-front-right.jpg), [wear](../reference/column/photos/03-front-left.jpg), [snow](../reference/aftermath/993641.mp4) | Wheel occlusion, road contact, weight on turns, contrast between the underside and sunlit paint |
 | Artillery | [Dust and finish](../reference/column/photos/wrigley.jpg), [mud](../reference/aftermath/384044.jpg) | Silhouette in haze, dirt line, chipped paint and broken specular highlights |
 | Signals | [Covered truck](../reference/column/photos/truck.jpg), [convoy](../reference/aftermath/965675.mp4) | Cloth tension, cab glazing, suspension and summer exposure |
-| Patrol | [Utility cab](../reference/aftermath/9236125.jpg), [spray](../reference/aftermath/1515834.jpg) | Short roof, dark opening above the tyre, loose grime and ground contact |
+| Patrol | [Four vehicles and crew](../reference/patrol/SOURCES.txt), [spray](../reference/aftermath/1515834.jpg) | Canopy shadows, glazing, steering, moving roof and tyre contact |
 | Rockets | [Truck body](../reference/column/photos/truck.jpg), [yard](../reference/works/freight_station.jpg) | Original closed freight body, load height and fabric, shared donor cabs |
 | Recovery | [Service crew](../reference/aftermath/10030354.jpg), [muddy work](../reference/aftermath/8479403.jpg) | Relative scale, folded service frame, heavy body and dark wet trim |
 | Recon | [Raised camera body](../reference/drones/cinema.png) | Hover movement and rotor exposure, open gaps around the body |

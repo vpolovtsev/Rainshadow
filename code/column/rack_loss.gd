@@ -116,6 +116,9 @@ func _step():
 		angle=stop
 		finished=true
 
+func _contact_point():
+	return rack.tube.to_global(rack.tip_eye)
+
 func advance(delta:float):
 	if delta<=.0 or finished: return
 	stamp=minf(stamp+delta,LIMIT*STEP)
@@ -127,4 +130,4 @@ func advance(delta:float):
 	if delta>.5: return
 	if was<4 and tick>=4: pile.shifted.emit(rack.tube.to_global(heavy+rack.hinge),0)
 	if not count and contact and hit_speed>.041:
-		pile.jammed.emit(rack.tube.to_global(rack.tip_eye),clampf(hit_speed,.0,1.))
+		pile.jammed.emit(_contact_point(),clampf(hit_speed,.0,1.))

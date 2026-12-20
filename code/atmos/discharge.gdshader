@@ -5,6 +5,7 @@ render_mode unshaded, cull_front, depth_draw_never, depth_test_disabled, fog_dis
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler3D turbulence : filter_linear, repeat_enable;
 instance uniform vec4 burst : instance_index(0);
+instance uniform float footprint : instance_index(1) = 1.;
 varying flat vec3 eye;
 varying vec3 place;
 const vec3 half_box=vec3(2.76,2.76,3.54);
@@ -12,7 +13,8 @@ const vec3 half_box=vec3(2.76,2.76,3.54);
 void vertex(){
     VERTEX=VERTEX*2.*half_box;
     place=VERTEX;
-    eye=transpose(mat3(MODEL_MATRIX))*(CAMERA_POSITION_WORLD-MODEL_MATRIX[3].xyz);
+    VERTEX*=footprint;
+    eye=transpose(mat3(MODEL_MATRIX))*(CAMERA_POSITION_WORLD-MODEL_MATRIX[3].xyz)/footprint;
 }
 
 vec4 eddy(vec3 q) {
@@ -30,7 +32,7 @@ void fragment(){
     float finish=min(high.x,min(high.y,high.z));
     float z=textureLod(scene_depth,SCREEN_UV,.0).r;
     vec4 back=INV_PROJECTION_MATRIX*vec4(2.*SCREEN_UV-1.,z,1.);
-    float stop=min(finish,length(back.xyz)/max(.000001,back.w));
+    float stop=min(finish,length(back.xyz)/(max(.000001,back.w)*footprint));
     if(stop<=start) discard;
     float age=burst.x;
     float grow=1.-exp(-6.4*age);
@@ -50,6 +52,7 @@ void fragment(){
         p.z=forward-offset;
         p.y-=.22*age;
         p/=radius;
+        if(footprint<.5) p.xy*=1.91;
         float core=length(p*vec3(1.,1.22,.71));
         if(core>=2.09) continue;
         vec3 q=p*.154+drift;
@@ -64,6 +67,7 @@ void fragment(){
         // connection fades first, leaving separate curling fingers.
         float stem=1.-length(p.xy)*2.84-abs(forward-.62)*.92;
         heat=max(heat,stem+breaks*.53-1.96*age);
+        if(footprint<.5) heat-=.95*smoothstep(.0,.77,age);
         heat-=.83*smoothstep(.3,1.,age);
         float density=smoothstep(-.19,.52,heat)*(1.-smoothstep(1.58,2.09,core));
         float glow=(1.-exp(-density*w*2.46))*room;

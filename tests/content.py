@@ -317,7 +317,16 @@ def main():
     porters=[f'{f}-{view}' for f in range(4)
              for view in 'walk weight reach rest hands back cloth controls home door'.split()]
     stereo_reel('porters','course',888,porters)
-    for review in ('fleet','guns','loss','links','posture','carriers','porters'):
+    angles=[f'{k}-{view}-{state}' for k in range(130,134)
+            for view in ('front','line','back','top') for state in ('old','new')]
+    angles += [f'{k}-{view}' for k in range(130,134)
+               for view in ('pane seat0 seat1 seat2 tyre lamps stop first guard face near turn '
+                            'wreck loose inside wet wiper evening').split()]
+    angles += [f'{k}-street-{view}' for k in range(130,134)
+               for view in 'hold report puncture strike street'.split()]
+    assert len(angles)==124
+    stereo_reel('patrols','round',1051,angles)
+    for review in ('fleet','guns','loss','links','posture','carriers','porters','patrols'):
         study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
         for part in ('vehicle.css','vehicle.js'):
             assert part in study and (atlas_dir/part).is_file(),(review,part)
@@ -462,7 +471,7 @@ def main():
     # [FICTIONAL] Road bodies, separate hydraulic pivots, hit surfaces
     # and the two edited clips must travel together in a clean checkout.
     road=(ROOT/'reference/carriers/SOURCES.txt').read_text(encoding='utf8')
-    assert ' carriers)' in (ROOT/'Build.cmd').read_text(encoding='utf8')
+    assert ' carriers patrol)' in (ROOT/'Build.cmd').read_text(encoding='utf8')
     assert all(name in road for name in ('DeadLink','lm9241221','Attribution 4.0',
         'Poly Haven','698988','671005','PHL-03','Fajr-5','Johannes Maximilian'))
     sources=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',road,re.M)
@@ -479,8 +488,32 @@ def main():
             assert 21500<max(map(abs,samples))<30200
             reports.add(hashlib.sha256(data).digest())
     assert len(reports)==9
+    patrol=(ROOT/'reference/patrol/SOURCES.txt').read_text(encoding='utf8')
+    assert all(name in patrol for name in ('macadaneo','博格博士','maxwikdahl','SiMaI',
+        'Attribution 4.0','Carnegie Mellon','90450','926492','Toofan','QJC88A'))
+    sources=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',patrol,re.M)
+    # CMU 77 and 139 use identical skeletons and distinct motion data.
+    assert len(sources)==len(dict(sources))==25 and len(set(h for _,h in sources))==24
+    assert dict(sources)['77.asf']==dict(sources)['139.asf']
+    if not source_only:
+        for name,digest in sources:
+            path='column/models' if name.endswith('.glb') else (
+                'people/original' if name.endswith(('.asf','.amc')) else 'patrol/original')
+            assert hashlib.sha256((ROOT/'reference'/path/name).read_bytes()).hexdigest()==digest,name
+    for i in range(3):
+        with wave.open(str(ROOT/'assets/sound'/f'roof{i}.wav'),'rb') as cue:
+            n=18272
+            assert (cue.getframerate(),cue.getnchannels(),cue.getsampwidth(),cue.getnframes())==(32000,1,2,n)
+            data=cue.readframes(n)
+            assert 21500<max(map(abs,struct.unpack('<%dh'%n,data)))<30200
+            reports.add(hashlib.sha256(data).digest())
+    for rpm in ('low','high'):
+        data=(ROOT/'assets/sound'/f'patrol_{rpm}.ogg').read_bytes()
+        assert data.startswith(b'OggS') and len(data)>24000
+        reports.add(hashlib.sha256(data).digest())
+    assert len(reports)==14
     geometry=set()
-    for key in range(140,144):
+    for key in [*range(140,144),*range(130,134)]:
         for kind,threshold in (('body',90000),('tyre',12000)):
             path=column/f'{kind}{key}.glb'
             with path.open('rb') as part:
@@ -490,7 +523,10 @@ def main():
             prim=doc['meshes'][0]['primitives']
             names=[doc['materials'][p['material']]['name'] for p in prim]
             expected=['paintLower','paintUpper','paintTube','paintJack','paintRod','trim','textile','glazing']
-            assert (names[-8:]==expected if kind=='body' else names==['wheel']),path
+            if key<140:
+                expected=['paintLower','paintUpper','paintTube','trim','trimLower','textile','glazing']
+                if key in (130,133): expected.append('visionUpper')
+            assert (names[-len(expected):]==expected if kind=='body' else names==['wheel']),path
             faces=sum(doc['accessors'][p['indices']]['count'] for p in prim)//3
             assert faces>=threshold and all('COLOR_0' in p['attributes'] for p in prim),path
             geometry.add(hashlib.sha256(path.read_bytes()).digest())
@@ -499,7 +535,8 @@ def main():
             path=column/folder/f'{prefix}{key}.res'
             assert path.stat().st_size>4096,path
             geometry.add(hashlib.sha256(path.read_bytes()).digest())
-    assert len(geometry)==28
+    assert len(geometry)==56
+    print('PASS four patrol cars, four tyres, 20 damage resources, crew and five location cues')
     print('PASS four moving road bodies, four tyres, 20 damage resources, two clips and carrier credits')
     print('PASS two low takes, location recording and three independent game sounds')
     files=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',fleet,re.M)

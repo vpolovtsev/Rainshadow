@@ -169,9 +169,9 @@ func _spent():
 		await rig.key(KEY_H)
 		await rig.key(KEY_V)
 
-func _cabins():
+func _cabins(first:int=140):
 	for side in 4:
-		var key=140+side
+		var key=first+side
 		await rig.key(KEY_1+side)
 		rig.game.set_hour([13.22,15.66,11.5,14.18][side])
 		await _advance(.26)
@@ -183,11 +183,14 @@ func _cabins():
 			if j: await rig.key(KEY_R)
 			await rig.draw(12)
 			rig.check(v.driver_view==j+1 and v.model.driver and v.model.driver.visible,"Cab angle %d %d"%[key,j])
+			if first==130 and j==2:
+				rig.check(rig.game.camera.attributes.exposure_multiplier>1.4,"Passenger exposure %d"%key)
 			await rig.shot("%d-seat%d"%[key,j])
 		await rig.key(KEY_C)
 		await rig.key(KEY_W)
 		await rig.key(KEY_Y)
 		await rig.draw(9)
+		rig.check(is_equal_approx(rig.game.camera.attributes.exposure_multiplier,1.),"Restore exterior exposure %d"%key)
 		await rig.shot("%d-tyre"%key)
 		await rig.key(KEY_Y)
 		await rig.key(KEY_L)
@@ -208,6 +211,10 @@ func _take(tag:String,n:int,side:int,hour:float,turn:bool,start:int,a:Vector3,b:
 	await rig.key(KEY_1+side)
 	if v.firing!=turn: await rig.key(KEY_V)
 	if wheel==-2: await rig.key(KEY_H)
+	if wheel==-6 or wheel==-7:
+		await rig.key(KEY_W)
+		if wheel==-6: await rig.key(KEY_C)
+	if wheel==-8: await rig.key(KEY_L)
 	if wheel in [-3,-4]:
 		await rig.key(KEY_W)
 		await rig.key(KEY_C)
@@ -235,6 +242,7 @@ func _take(tag:String,n:int,side:int,hour:float,turn:bool,start:int,a:Vector3,b:
 	var ok=true
 	var t=v.stream
 	var first=Engine.get_frames_drawn()
+	var previous=rig.game.atmos.mix.last.get("blast",0)
 	v._rate(2)
 	for i in n:
 		var f=float(i)/(n-1)
@@ -257,11 +265,21 @@ func _take(tag:String,n:int,side:int,hour:float,turn:bool,start:int,a:Vector3,b:
 	rig.record("TAKE %s engine frames %d..%d / clock %.4f"%[tag,first,Engine.get_frames_drawn(),age])
 	await rig.draw(3)
 	if wheel==-5:
+		rig.check(rig.game.atmos.mix.last.get("blast",0)>previous,"Blast audible on first resumed frame")
 		rig.check(v.model.rack_loss.finished and v.model.rack_loss.contact>0 and
 			rig.game.atmos.mix.last.has("rack"),"Recorded the first jam on the last angle")
+	var patrol=v.role==13
+	var joint=v.gun_view and (v.rack_view==0 if not patrol else v.rack_view<0)
+	var posed=v.model.mount.pitch>.127 if not patrol else v.model.mount.released>0
+	if patrol and wheel!=-5:
+		var mix=rig.game.atmos.mix
+		rig.check(mix.engines.any(func(o): return o.id==v.actor.id and o.patrol and o.intake.stream==mix.clips.patrol_high),
+			"Pass follows the moving car "+tag)
 	rig.check(ok and v.playback==0 and absf(age-n/30.)<.001 and v.firing==turn and
 		(wheel<0 or v.tyre_view>=0) and (wheel!=-3 or v.driver_view==2) and (wheel!=-4 or v.driver_view==3) and
-		(wheel!=-2 or (v.gun_view and v.rack_view==0)) and (not turn or wheel==-5 or v.model.mount.pitch>.127) and
+		(wheel!=-2 or joint) and (wheel!=-6 or v.driver_view==1) and
+		(wheel!=-7 or v.windscreen) and (wheel!=-8 or v.lamp_view) and
+		(not turn or wheel==-5 or posed) and
 		(not turn or wheel in [-2,-5] or v.model.mount.released>=2),
 		"Record "+tag+" over "+str(n)+" frames")
 

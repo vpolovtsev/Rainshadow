@@ -268,7 +268,10 @@ def object_data(name,pose=None):
             ids[:]=material('',.24)
         elif mode in ('glazing','cab_glass','laminate'):
             color[:]=[.035,.078,.099]
-            ids[:]=material('',.15)
+            if name.endswith('-13'):
+                color[:]=[.022,.039,.041]
+                ids[:]=material('',.26)
+            else: ids[:]=material('',.15)
         elif mode=='fieldwork':
             color*=color
             if 'stage' in part:
@@ -311,10 +314,11 @@ def object_data(name,pose=None):
             # The high bits tag paired openings for the animated game.
             style=np.rint(uv[:,0]).astype('i')
             paint=(style%8==0) if key in (140,141,142,143) else uv[:,0]<.5
-            if key in (21,31,141):
+            if key in (21,31,131,141):
                 x,y,z=p[paint].T
                 uv[paint]=np.stack([z+.719*x,-y+.691*x],axis=1)*.142+tint[0]
                 color[paint]/=[.185,.205,.057]
+                if key==131: color[paint]*=[.821,.794,.858]
                 ids[paint[faces[:,0]]]=material('assets/units/column/blocks.png',.67)
             if key==20:
                 color[paint]*=[.761,.624,.498]

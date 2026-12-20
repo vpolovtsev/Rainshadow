@@ -13,7 +13,7 @@ void fragment() {
     float steel = smoothstep(.058,.131,COLOR.r);
     // [FICTIONAL] Use the actual dish boundary on the four trucks. Even a
     // painted-black hub is steel. Preserve the alloy and paint in the mesh.
-    bool dish=pneumatic && livery>=140 && livery<=143 && length(texel.yz)<.574;
+    bool dish=pneumatic && ((livery>=130 && livery<=133) || (livery>=140 && livery<=143)) && length(texel.yz)<.574;
     if (dish) steel=1.;
     float grit_patch = smoothstep(.448,.756,grit.a+.079*weather);
     float outer = 0.;

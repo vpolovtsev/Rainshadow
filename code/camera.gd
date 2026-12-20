@@ -210,7 +210,7 @@ func ground_at(screen:Vector2) -> Vector2:
 # [FICTIONAL] Parent the optical centre to a supplied local cabin frame.
 # At this scale the normal roof lift and slow orbit would pan through
 # the glass. Use a fixed eye and vary focal length for the scroll wheel.
-func mounted(frame:Transform3D,eye:Vector3,mark:Vector3,width:float):
+func mounted(frame:Transform3D,eye:Vector3,mark:Vector3,width:float,exposure=1.):
 	var from=frame*eye
 	optical_axis=frame*mark
 	var local=Vector2(optical_axis.x,optical_axis.z)
@@ -224,6 +224,7 @@ func mounted(frame:Transform3D,eye:Vector3,mark:Vector3,width:float):
 	fov=rad_to_deg(2.*atan(.5*width/(range_m*get_viewport().get_visible_rect().size.aspect())))
 	if not _mounted: _cut_frame=Engine.get_process_frames()
 	_mounted=true
+	_focus_lens.exposure_multiplier=exposure
 	Optics.apply(_focus_lens,.0,range_m)
 	# A subsequent exterior view must begin at the new exterior pose.
 	cut()
@@ -346,6 +347,7 @@ func view(dt:float, brief:bool, motion:bool, enable_keys:bool, quality:int,hold_
 	# 4x a compact aircraft can outpace its whole portrait in one frame.
 	_aim = here if follows or _anchor_active else _aim.lerp(here,b)
 	if _boot: _cut_frame=Engine.get_process_frames()
+	if _mounted: _focus_lens.exposure_multiplier=1.
 	_mounted=false
 	_boot = false
 	near = clampf(_actual_range*.0035,.065,2.3)

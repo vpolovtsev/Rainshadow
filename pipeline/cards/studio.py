@@ -178,7 +178,7 @@ def render(tag):
     if site or not wing: pts=pts[pts[:,2]>-.09]
     frame=pts@basis
     low,high=frame.min(0),frame.max(0)
-    if site or not wing and not infantry and k not in [14,15]:
+    if site or not wing and not infantry and k not in [13,14,15]:
         high[1]=min(high[1],np.quantile(frame[:,1],.997)+.079)
     dim=high-low
     size=max(dim[0]*1.096,dim[1]*(1.756 if not infantry else (1.05 if k==10 else 1.29)))

@@ -1,18 +1,18 @@
-"""[FICTIONAL] Original patrol and recovery silhouettes on credited cab art."""
+"""[FICTIONAL] Original recovery vehicles on credited cab art."""
 from concurrent.futures import ProcessPoolExecutor
-from math import pi, atan2
+from math import pi
 from functools import partial
 import sys
 import numpy as np
 from scipy.spatial.transform import Rotation
 from detail import Detail, rgb
 from column import body, coat
-from workshop import utility, hamper, rack, tie, slats, plate, OCHRE, RUBBER, FADED
-from drape import satchel, canopy, roll, MOSS, WEB, SHALE, KHAKI
+from workshop import utility, hamper, tie, plate, OCHRE, RUBBER
+from drape import roll, MOSS, WEB, SHALE, KHAKI
 from export import Exhibit
 
 # Keep the wheel profiles in code/column.gd paired with these artist meshes.
-FAMILIES = {13: ('90','91','93','93'), 15: ('93','92','92','93')}
+FAMILIES = {15: ('93','92','92','93')}
 PALETTE = list(map(rgb,['baa077','6f785a','555947','a88760']))
 LIGHT = rgb('dbd7ba')
 ORANGE = rgb('d87c2e')
@@ -23,29 +23,6 @@ def lamp(a,p):
     x,y,z = p
     for level,r,color in [(0,.107,SHALE),(.034,.085,ORANGE),(.108,.073,rgb('ffb039'))]:
         a.rod((x,y+level,z),(x,y+level+.061,z),r,color,12)
-
-
-def compact(a,cloth,key,colour):
-    w,y,front,end = (.89,2.003,-.39,.76) if key=='90' else (.91,2.364,-.65,2.16)
-    rack(a,w,y,front,end,.11,SHALE)
-    for i in range(6):
-        x = (i-2.5)*.237
-        a.case((x,y+.09,front-.029),(.204,.155,.185),SHALE,.023)
-        a.case((x,y+.092,front-.119),(.179,.129,.035),METAL,.009)
-        a.case((x,y+.093,front-.139),(.145,.107,.01),LIGHT,.003)
-    if key=='91':
-        for s in (-1,1):
-            a.case((s*.52,1.532,2.597),(.993,1.373,.081),colour,.021)
-            a.rod((s*.093,1.244,2.686),(s*.093,1.683,2.686),.02,SHALE)
-            slats(a,s*1.138,1.6,1.398,1.671,.473,5,colour)
-        hamper(a,(0,2.584,1.304),(1.432,.36,1.129),colour*.71)
-    else:
-        roll(a,cloth,(-.066,y+.151,.48),1.531,.116,WEB)
-        for sign in [-1,1]:
-            a.rod((sign*1.064,1.217,-.51),(sign*1.064,1.217,.872),.023,WEB)
-            tie(a,cloth,sign*1.094,1.263,.118,.285,.456,KHAKI)
-    satchel(a,cloth,(-.428,y+.178,front+.392),(.623,.285,.528),MOSS,.065)
-    satchel(a,cloth,(.385,y+.144,front+.393),(.748,.249,.539),colour,-.04)
 
 
 def flatbed(a,key,colour):
@@ -64,49 +41,34 @@ def flatbed(a,key,colour):
     return w,base+.081,start,end
 
 
-def bed(a,cloth,key,f,role):
+def bed(a,cloth,key,f):
     colour = PALETTE[f]
-    if key in ('90','91'):
-        compact(a,cloth,key,colour)
-        return
     w,y,start,end = flatbed(a,key,colour)
     z,length = (start+end)*.5,end-start
-    if role==13:
-        for s in (-1,1):
-            for i in range(3):
-                a.case((s*(w-.054),y+.145+i*.187,z),(.067,.18,length-.013),colour*(1.-.08*i),.009)
-            for zz in np.linspace(start+.06,end-.04,5):
-                a.case((s*w,y+.347,zz),(.076,.716,.076),colour*.77,.012)
-            satchel(a,cloth,(s*(w+.091),y+.259,z+.48),(.799,.447,.223),MOSS,pi*.5,.015*s)
-        canopy(a,cloth,(0,y+.61,z-.758),(1.98*w,.84,1.898+f*.025),4,colour*.82,.227,truck=True,open_back=True)
-        hamper(a,(.362,y+.22,z+.834),(.84,.414,.658),KHAKI)
-        roll(a,cloth,(-.56,y+.24,z+.74),1.477,.225,MOSS,pi*.5)
-        lamp(a,(-.783,y+1.832,start-.574))
-    else:
-        # Closed workshop drawers and a folded towing frame with a cloth sling.
-        for s in (-1,1):
-            x = s*(w-.341)
-            a.case((x,y+.405,z),(.692,.882,length-.027),colour,.034)
-            for j in range(4):
-                zz = start+(j+.5)*length*.25
-                a.case((x+s*.352,y+.432,zz),(.048,.749,length*.25-.053),SHALE,.016)
-                a.case((x+s*.384,y+.432,zz),(.04,.689,length*.25-.107),colour*.931,.013)
-                a.case((x+s*.414,y+.661,zz),(.039,.046,.257),METAL,.011)
-            a.rod((x,y+.853,z-.266),(x,y+1.535,z-.266),.073,SHALE)
-            a.rod((x,y+.866,z+.54),(x,y+1.509,z-.266),.055,colour)
-            lamp(a,(x,y+1.62,z-.266))
-            for j in range(6):
-                a.case((x+s*.426,y+.167,start+.26+j*.181),(.01,.114,.094),ORANGE if j%2 else LIGHT,.002)
-        a.rod((-w+.34,y+1.57,z-.266),(w-.34,y+1.57,z-.266),.08,OCHRE)
-        a.case((0,y+.61,z-.578),(.739,1.108,.726),SHALE,.046)
-        theta = -.277
-        a.case((0,y+1.52,z+.573),(.477,.566,length*.815),colour,.054,Rotation.from_euler('x',theta).as_matrix())
-        for s in (-1,1):
-            a.rod((s*.228,y+.719,z+.016),(s*.21,y+1.66,z+1.44),.09,OCHRE)
-        a.rod((-.211,y+1.959,end+.108),(.21,y+1.959,end+.108),.196,SHALE,16)
-        tie(a,cloth,.18,y+1.94,end+.217,.337,.735,WEB)
-        roll(a,cloth,(w-.34,y+1.,z+.824),1.19,.187,KHAKI,pi*.5)
-        hamper(a,(-w+.341,y+1.099,z-.975),(.511,.473,.74),MOSS)
+    # Closed workshop drawers and a folded towing frame with a cloth sling.
+    for s in (-1,1):
+        x = s*(w-.341)
+        a.case((x,y+.405,z),(.692,.882,length-.027),colour,.034)
+        for j in range(4):
+            zz = start+(j+.5)*length*.25
+            a.case((x+s*.352,y+.432,zz),(.048,.749,length*.25-.053),SHALE,.016)
+            a.case((x+s*.384,y+.432,zz),(.04,.689,length*.25-.107),colour*.931,.013)
+            a.case((x+s*.414,y+.661,zz),(.039,.046,.257),METAL,.011)
+        a.rod((x,y+.853,z-.266),(x,y+1.535,z-.266),.073,SHALE)
+        a.rod((x,y+.866,z+.54),(x,y+1.509,z-.266),.055,colour)
+        lamp(a,(x,y+1.62,z-.266))
+        for j in range(6):
+            a.case((x+s*.426,y+.167,start+.26+j*.181),(.01,.114,.094),ORANGE if j%2 else LIGHT,.002)
+    a.rod((-w+.34,y+1.57,z-.266),(w-.34,y+1.57,z-.266),.08,OCHRE)
+    a.case((0,y+.61,z-.578),(.739,1.108,.726),SHALE,.046)
+    theta = -.277
+    a.case((0,y+1.52,z+.573),(.477,.566,length*.815),colour,.054,Rotation.from_euler('x',theta).as_matrix())
+    for s in (-1,1):
+        a.rod((s*.228,y+.719,z+.016),(s*.21,y+1.66,z+1.44),.09,OCHRE)
+    a.rod((-.211,y+1.959,end+.108),(.21,y+1.959,end+.108),.196,SHALE,16)
+    tie(a,cloth,.18,y+1.94,end+.217,.337,.735,WEB)
+    roll(a,cloth,(w-.34,y+1.,z+.824),1.19,.187,KHAKI,pi*.5)
+    hamper(a,(-w+.341,y+1.099,z-.975),(.511,.473,.74),MOSS)
 
 
 def build(code):
@@ -116,7 +78,7 @@ def build(code):
     out = Exhibit('body'+str(code))
     coat(v,key,out)
     art,cloth = Detail(),Detail()
-    utility(art,cloth,key,partial(bed,f=f,role=role))
+    utility(art,cloth,key,partial(bed,f=f))
     art.surface(out)
     cloth.surface(out,'textile')
     out.write()

@@ -62,10 +62,10 @@ func _bake(key:int) -> int:
 		var mat=source.surface_get_material(i)
 		var stream=source.surface_get_arrays(i)
 		var packed=press._press(stream)
-		if mat.resource_name.begins_with("glazing"):
+		if mat.resource_name.begins_with("glazing") or mat.resource_name=="visionUpper":
 			var count=_panes(packed,14. if key==141 else 10.)
 			assert(count>0)
-			result.set_meta("panes",count)
+			result.set_meta("guard_panes" if mat.resource_name=="visionUpper" else "panes",count)
 		var a=stream[Mesh.ARRAY_INDEX]
 		var b=packed[Mesh.ARRAY_INDEX]
 		var lods=_levels(raw[i],a,press.half_density,b.size()-a.size())

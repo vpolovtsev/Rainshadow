@@ -15,6 +15,7 @@ var fixture=[]
 var worst=0.
 var window_count=0
 var wheeled=0
+var guards=0
 
 func expect(ok,label):
 	if not ok: failures+=1
@@ -89,9 +90,11 @@ func _glass(mesh:ArrayMesh,idx:int) -> bool:
 		if id<1 or id>16: return false
 		nodes[id]=tag
 		packed[(id*7+29)&15]=true
-	if nodes.size()!=mesh.get_meta(&"panes",0) or nodes.size()!=packed.size(): return false
+	var guard_panel=mesh.surface_get_name(idx)=="visionUpper"
+	if nodes.size()!=mesh.get_meta(&"guard_panes" if guard_panel else &"panes",0) or nodes.size()!=packed.size(): return false
 	window_count+=nodes.size()
-	wheeled+=1
+	if guard_panel: guards+=nodes.size()
+	else: wheeled+=1
 	return true
 
 func _lights():
@@ -264,7 +267,7 @@ func exercise():
 		else:
 			clean=clean and ride.body.mesh==ride.panels.skin
 		ride.free()
-	expect(wheeled==16 and window_count>64 and _lights(),"%d separate panes on %d bodies, no duplicate tiles or cracked light lenses"%[window_count,wheeled])
+	expect(wheeled==16 and guards==7 and window_count>71 and _lights(),"%d separate panes on %d bodies, no duplicate tiles or cracked light lenses"%[window_count,wheeled])
 	expect(clean,"late arrivals preserve every stripped slot and wheeled cabin")
 	expect(slots and tagged and mapped,"immutable slots and shared exterior texture with developer metadata")
 	expect(sites>10000,"%d painted surface samples across all body meshes"%sites)

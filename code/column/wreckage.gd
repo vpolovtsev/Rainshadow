@@ -12,6 +12,7 @@ var last_veil=INF
 const OMIT=preload("res://code/column/stripped.gdshader")
 const AXES=[Vector3.RIGHT,Vector3.UP,Vector3.BACK]
 var pieces=[]
+var retained={}
 var elapsed=0.
 var duration=0.
 var finished=false
@@ -143,6 +144,32 @@ func _destination(item:Loose,rng:RandomNumberGenerator):
 	item.bounce=.171+item.hop*1.16+rng.randf_range(.02,.076)
 	duration=maxf(duration,item.delay+item.flight+item.bounce)
 
+# [FICTIONAL] Choose failures in chassis space before the body pitches
+# onto its rims. A hit forward reaches the mirror and front step before
+# the rear mudflap. Hits on a turning roof use that joint's actual pose.
+func _brackets(unit,pack:ArrayMesh):
+	var mark=unit.get_meta(&"surface_wear",{})
+	var p:Vector3=mark.get("local",Vector3(.0,1.,.0))
+	var group=mark.get("group",-1)
+	if group>=0: p=unit.mount.local_pose(group)*p
+	var load_at={}
+	for mesh in pack.get_meta(&"pieces"):
+		if not mesh.has_meta(&"bracket"): continue
+		var pivot:Vector3=mesh.get_meta(&"pivot")
+		var lever=mesh.get_aabb().size.length()
+		var receiver=Vector3(pivot.x*.86,pivot.y,pivot.z)
+		var span=(receiver-p)*Vector3(1.09,.61,.841)
+		var flex=.836+.23*lever+.15*sin(seed_id*2.71+mesh.get_meta(&"bracket")*3.64)
+		load_at[mesh]=flex/(.65+span.length_squared())
+	var ordered=load_at.keys()
+	ordered.sort_custom(func(a,b): return load_at[a]>load_at[b])
+	# Retain the least stressed bracket. Let the nearest pair break off
+	# even when a roof strike lies between two widely separated feet.
+	for i in range(2,ordered.size()):
+		var mesh=ordered[i]
+		if i==ordered.size()-1 or load_at[mesh]<.267:
+			retained[mesh]=mesh.get_meta(&"mounted")
+
 func open(unit,pack:ArrayMesh,id:int,prior=null):
 	seed_id=id
 	home=Vector2(unit.position.x,unit.position.z)
@@ -186,13 +213,20 @@ func open(unit,pack:ArrayMesh,id:int,prior=null):
 			scorched.set_shader_parameter(&"creases",preload("res://assets/units/column/shaped/creases.dds"))
 		var cab=_part(unit.body,pack.get_meta(&"interior"),unit,Vector3.ZERO,false)
 		cab.name="Cabin"
+	if unit.mount and unit.mount.patrol: _brackets(unit,pack)
 	for mesh in pack.get_meta(&"pieces"):
+		if retained.has(mesh):
+			var hardware=_part(unit.body,retained[mesh],unit,Vector3.ZERO,false)
+			hardware.name="Held%d"%mesh.get_meta(&"bracket")
+			attached.append(hardware)
+			continue
 		var item=Loose.new()
 		item.pivot=mesh.get_meta(&"pivot")
 		item.node=_part(self,mesh,unit,item.pivot,true)
 		item.node.name="Loose%d"%pieces.size()
 		item.soft=item.node.get_meta(&"fabric")
 		item.radius=clampf(mesh.get_aabb().size.length()*.395,.15,1.13)
+		if mesh.has_meta(&"bracket"): item.radius=mesh.get_aabb().size.length()*.5+.037
 		var basis=unit.carriage.transform
 		if unit.mount:
 			# Use the pose just before the body settles. Stitch photos,

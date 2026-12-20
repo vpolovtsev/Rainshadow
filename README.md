@@ -2,6 +2,8 @@
 
 Rainshadow is an offline Windows RTS built with Godot 4.8 and Vulkan. Choose a force, a landscape and a starting light at deployment. The match simulates connected territory, construction, garrisons and damage to the field. F1 opens the controls and F4 opens the interactive model and terrain studies.
 
+To try the patrol cars, open **F4** and press **Left** three times from the first rifle section. Switch forces with **1–4**. Use **V** to run the firing pass, **H** to follow the roof and **W C R R** to watch the driver steer. Press **D** four times in a turn to see the mount drop and the fittings break away. [Compare all four in 4K](design/atlas/patrols.html) · [Watch the stereo film](design/atlas/patrols/round.mp4) · [Sources and controls](design/PATROLS.md)
+
 To follow the fortification crew use **F4**, **Tab**, then **P**. **H** shows the hands, **N** changes worker and **R** replays the job. [See the four entrances and 4K close-ups](design/atlas/porters.html) · [Play the 29.6-second film](design/atlas/porters/course.mp4) · [Motion and material notes](design/FORTIFY.md)
 
 For the rocket trucks use **F4** and press **Left** twice from the first rifle section. **1–4** changes forces. **V** runs the lifting and firing sequence. Use **H** and **R** for the moving details, or press **D** four times to see the bed settle with the damaged truck. [Compare the four trucks](design/atlas/carriers.html) · [Watch the stereo film](design/atlas/carriers/rise.mp4) · [Read the art and source notes](design/CARRIERS.md).

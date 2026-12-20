@@ -156,7 +156,14 @@ vec3 apply_ink(vec3 paint, vec3 p, vec3 n, float id, vec4 mark, float amount) {
     float size=.0;
     float row=.0;
     vec2 mid=vec2(.0);
-    if (livery==140 && abs(p.x)>1.289 && p.y<1.8) {
+    if (livery==131 && abs(p.x)>.989) {
+        mid=vec2(1.643,1.343);
+        size=.49;
+    } else if (livery==133 && abs(p.x)>1.109) {
+        row=1.;
+        mid=vec2(-.914,1.729);
+        size=.398;
+    } else if (livery==140 && abs(p.x)>1.289 && p.y<1.8) {
         row=1.;
         mid=vec2(-.93,1.574);
         size=.431;
@@ -391,13 +398,20 @@ void fragment() {
             // Oblique projection keeps a patch in register as it bends over
             // a corner. Sample the stepped field with normal texture gradients.
             vec2 screenprint = vec2(steel.z+.719*steel.x, -steel.y+.691*steel.x)*.142+patina;
-            if ((livery==21 || livery==31 || livery==141) && surface_id<.5) {
+            if ((livery==21 || livery==31 || livery==131 || livery==141) && surface_id<.5) {
                 vec3 print_rgb=texture(base,screenprint).rgb;
                 paint *= print_rgb / vec3(.185,.205,.057);
+                if (livery==131) paint *= vec3(.821,.794,.858);
             } else if (surface_id<.5) {
                 float soft = smoothstep(.342,.64,runs.a+.063*(detail.b-.5));
                 float sun = smoothstep(.2,.88,axis.y)*(.47+.62*runs.b);
                 vec3 layer = mix(vec3(.884,.882,.855),vec3(1.052,1.045,1.061),soft);
+                if (livery==133) {
+                    // Buff paint fades most at exposed roof corners and in
+                    // wide patches above the wheels. Keep the doors warmer.
+                    float fade=smoothstep(.274,.831,runs.a+.291*(detail.b-.5)+sun*.387);
+                    layer *= mix(vec3(.753,.69,.592),vec3(1.066,1.049,1.017),fade);
+                }
                 if (livery==22 || livery==32) {
                     float stain = sin(steel.x*2.1+steel.y*1.3+sin(steel.z*2.8))
                                 + cos(steel.z*2.97+steel.x*3.31+patina*9.);

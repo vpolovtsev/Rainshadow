@@ -177,6 +177,9 @@ func exercise():
 	var shards=0
 	var windows=0
 	var folded=0
+	var sheets=0
+	var broken_kits=0
+	var fixed_kits=0
 	for series in [2,3,9,13,14,15]:
 		for side in 4:
 			var id=series*10+side
@@ -186,7 +189,7 @@ func exercise():
 			var source=unit.body.mesh
 			var pack=unit.salvage
 			var slots=pack.get_meta(&"stripped")
-			expect(unit.scatter==null and slots.size()==3 and pack.get_meta(&"notice").begins_with("[FICTIONAL]"),"body %d keeps full trim before loss"%id)
+			expect(unit.scatter==null and slots.size()==(4 if series==13 else 3) and pack.get_meta(&"notice").begins_with("[FICTIONAL]"),"body %d keeps full trim before loss"%id)
 			var counts={}
 			var original={}
 			for slot in slots:
@@ -219,6 +222,13 @@ func exercise():
 			fragments+=total
 			if series==3:
 				if total>=12 and total<=19: checked+=1
+			elif series==13:
+				var lost=cluster.pieces.filter(func(o): return o.node.mesh.has_meta(&"bracket")).size()
+				var held=cluster.retained.size()
+				var kits=4 if id==131 else 6
+				if total>=6 and total<=10 and lost>=2 and held>0 and lost+held==kits: checked+=1
+				broken_kits+=lost
+				fixed_kits+=held
 			elif total>=6 and total<=10: checked+=1
 			for slot in slots:
 				transferred=transferred and unit.body.get_active_material(slot).shader.resource_path.ends_with("stripped.gdshader")
@@ -229,6 +239,7 @@ func exercise():
 					transferred=transferred and original[map[j]]==part.node.get_active_material(j)
 				transferred=transferred and part.node.global_position.distance_to(start*part.pivot)<.0001
 				if part.soft: packed+=1
+				if part.torn: sheets+=1
 			if id==130:
 				view.instances.clear()
 				view._rigid(unit)
@@ -240,7 +251,7 @@ func exercise():
 					if ref.node.get_parent()==cluster: loose+=1
 					if ref.node==unit.body: live+=1
 					if ref.node.name=="FoldedPanels": folded_panels+=1
-				expect(loose>=total and live==0 and folded_panels==source.get_surface_count()-slots.size(),"ray geometry replaces the original shell once")
+				expect(loose>=total and live==0 and folded_panels==unit.sheet.get_surface_count() and folded_panels==source.get_surface_count()-slots.size()-unit.mount.design.groups[1].size()-unit.mount.design.groups[2].size(),"ray geometry replaces the original shell once")
 			var prior=touchdowns.size()
 			cluster.landed.connect(_land)
 			var release=_pose(unit)
@@ -325,8 +336,9 @@ func exercise():
 	expect(highest_rise<1.15 and peak_bag<.7,"low loose trim and packed bundles")
 	expect(checked==24 and fragments>170 and packed>48,"%d pieces in %d variants including %d fabric pieces"%[fragments,checked,packed])
 	expect(transferred,"all trim faces, poses, materials and removed glass accounted for")
-	expect(folded>=16,"%d torn sections flatten at rest"%folded)
-	expect(panels==16 and skins.size()==8 and not skins.values().has(false),"eight sheets retain original positions and UVs across %d variants"%panels)
+	expect(broken_kits>=8 and fixed_kits>=4 and broken_kits+fixed_kits==22,"%d patrol fittings detached, %d held"%[broken_kits,fixed_kits])
+	expect(folded==sheets and sheets>=11,"%d torn sections flatten at rest"%folded)
+	expect(panels==16 and skins.size()==12 and not skins.values().has(false),"twelve sheets retain original positions and UVs across %d variants"%panels)
 	expect(contacts==16,"all collapsed rims sit on the slope")
 	expect(glass==16 and windows>=96 and shards>1400,"%d cabins with %d real apertures and %d edge chips"%[glass,windows,shards])
 	expect(rigid and airborne,"outward tumble and no motion while frozen")

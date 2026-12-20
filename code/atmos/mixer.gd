@@ -3,7 +3,7 @@ extends Node
 
 # Each match owns its buses. Overlapping scene teardown must not change the
 # next field's levels, or the enclosing application's Master bus.
-const LOOP = ["air", "gust", "rain", "city", "dawn", "night", "diesel", "tracks", "tyres", "rotor", "drone", "turbine", "hearth", "crackle"]
+const LOOP = ["air", "gust", "rain", "city", "dawn", "night", "diesel", "patrol_low", "patrol_high", "tracks", "tyres", "rotor", "drone", "turbine", "hearth", "crackle"]
 const SkyClock=preload("res://code/sky_clock.gd")
 const RANGE = [0., 0., 22., 20., 11., 11., 7., 57., 43., 15.]
 const PROFILE = ["", "", "diesel", "diesel", "drone", "drone", "drone", "turbine", "rotor", "diesel"]
@@ -70,7 +70,8 @@ func setup(game, field, weather):
 	for i in 6: panes.append(_local("Encounters"))
 	for i in 12: strikes.append(_local("Encounters"))
 	for i in N_MOTORS:
-		engines.append({id=0, motor=_local("Motion"), ground=_local("Motion"), gain=0., phase=0., fading=false})
+		engines.append({id=0, motor=_local("Motion"), ground=_local("Motion"), intake=null, patrol=false,
+			load_ratio=.0, gain=0., phase=0., fading=false})
 	for layer in ["air", "gust", "rain", "dawn", "night", "city"]:
 		if layer == "rain" and climate != 2: continue
 		if layer == "city" and sim.cfg.region != 2: continue
@@ -382,7 +383,7 @@ func begin_audition():
 	ranking.clear()
 
 func audition(e, d2):
-	if muted: return
+	if muted or e.get("hp",1.)<=.0: return
 	var r = RANGE[e.kind]
 	var cost = d2 / (r * r)
 	if cost > 130.: return
@@ -414,13 +415,23 @@ func finish_audition(roots):
 		v.phase = TONE[e.kind] * rng.randf_range(.95, 1.05)
 		v.gain = 0.
 		v.fading = false
-		_place(v.motor, clips[PROFILE[e.kind]], p, RANGE[e.kind], -60., v.phase, true)
+		v.patrol=e.get("design",-1)==13
+		if v.patrol:
+			# A quiet approach and a close pass from the same recording.
+			# Keep both voices running so there is no restart on a turn.
+			if not v.intake: v.intake=_local("Motion")
+			v.phase*=[.971,1.056,1.119,.924][e.faction]
+			v.load_ratio=clampf(e.vel.length()/maxf(1.,e.pace),.0,1.)
+			_place(v.intake,clips.patrol_high,p,RANGE[e.kind],-60.,v.phase,true)
+		_place(v.motor,clips.patrol_low if v.patrol else clips[PROFILE[e.kind]],p,RANGE[e.kind],-60.,v.phase,true)
 		if not e.air:
 			_place(v.ground, clips.tyres if e.kind == 9 else clips.tracks, p, RANGE[e.kind] * .72, -60., v.phase, true)
 
 func _release(v):
 	v.motor.stop()
 	v.ground.stop()
+	if v.intake: v.intake.stop()
+	v.patrol=false
 	v.id = 0
 
 func update_motors(eye, dt, roots):
@@ -428,7 +439,7 @@ func update_motors(eye, dt, roots):
 	for v in engines:
 		if v.id == 0: continue
 		var e = sim.entities.get(v.id)
-		if muted or e == null or not e.visible or not roots.has(v.id):
+		if muted or e == null or not e.visible or not roots.has(v.id) or e.get("hp",1.)<=.0:
 			_release(v)
 			continue
 		var p = roots[v.id].global_position + Vector3.UP * (.12 if e.air else .82)
@@ -439,13 +450,25 @@ func update_motors(eye, dt, roots):
 		var speed = minf(1., e.vel.length() / maxf(1., e.pace))
 		var doppler = clampf(Vector3(e.vel.x, 0., e.vel.y).dot(p.direction_to(eye)) / 343., -.085, .085)
 		var rpm = v.phase * (1. + doppler + (.055 if e.air else .29) * speed)
+		if v.patrol:
+			var response=4.46 if speed>v.load_ratio else 2.214
+			v.load_ratio=lerpf(v.load_ratio,speed,1.-exp(-response*dt))
+			rpm=v.phase*(.935+doppler+.232*v.load_ratio)
+			v.intake.global_position=p-roots[v.id].global_basis.z*1.076
+			var high=v.phase*(.802+.268*v.load_ratio+doppler+.122*maxf(.0,speed-v.load_ratio))
+			v.intake.pitch_scale=lerpf(v.intake.pitch_scale,high,ease)
 		v.motor.global_position = p
 		v.motor.pitch_scale = lerpf(v.motor.pitch_scale, rpm, ease)
 		var db = linear_to_db(maxf(.001, v.gain))
 		if e.air:
 			_volume(v.motor, db - (5.5 if e.kind >= 7 else 11.))
 		else:
-			_volume(v.motor, db + lerpf(-16., -7.5, speed))
+			var level=db+lerpf(-16.,-7.5,speed)
+			if v.patrol:
+				var blend=.071+.842*smoothstep(.036,.91,v.load_ratio)
+				_volume(v.motor,level+linear_to_db(cos(blend*PI*.5)))
+				_volume(v.intake,level+linear_to_db(sin(blend*PI*.5)))
+			else: _volume(v.motor,level)
 			v.ground.global_position = p - Vector3.UP * .61
 			v.ground.pitch_scale = lerpf(v.ground.pitch_scale, .59 + speed * .67, ease)
 			_volume(v.ground, db - 11. + linear_to_db(maxf(.001, speed)))

@@ -11,6 +11,10 @@ const SEATS={
 # New road cabs use the hand spacing on steering column 92 with separate
 # seat mounts, independent interior meshes and distinct windshield heights.
 const DRIVING={
+	130:[Vector3(-.491,1.435,-.269),Vector2(1.909,-.993),2.359],
+	131:[Vector3(-.54,.896,-.312),Vector2(1.335,-1.049),1.834],
+	132:[Vector3(-.588,1.127,-.14),Vector2(1.541,-.879),2.137],
+	133:[Vector3(-.573,1.413,-1.078),Vector2(1.847,-1.816),2.383],
 	140:[Vector3(-.508,1.983,-3.006),Vector2(2.478,-3.688),2.914],
 	141:[Vector3(-.657,1.946,-5.204),Vector2(2.199,-5.902),3.118],
 	142:[Vector3(-.566,1.858,-1.291),Vector2(2.298,-2.104),2.839],
@@ -124,7 +128,7 @@ func _boss(at:Vector3,axis:Basis,r:float,length:float,col:Color,count:int=16):
 func _spokes(cab:int,r:float):
 	var base=Vector3(.0,.0,-.029)
 	var steel=Color(.289,.298,.283,.931)
-	if cab==143:
+	if cab==143 or cab==133:
 		_pad(base,Vector3(.163,.091,.053),TRIM,.025)
 		for i in [-1.,1.]:
 			for j in [-1.,.0,1.]:
@@ -136,14 +140,14 @@ func _spokes(cab:int,r:float):
 		for j in 3:
 			var t=TAU*j/3.
 			_tube(Vector3.BACK*.011,Vector3(sin(t)*.026,cos(t)*.026,.011),.0027,steel)
-	elif cab==142:
+	elif cab==142 or cab==132:
 		for j in 4:
 			var t=(j+.5)*TAU/4.
 			_tube(base,Vector3(cos(t)*r,sin(t)*r,.0),.0086,DARK)
 		_boss(Vector3.BACK*.002,Basis.IDENTITY,.051,.051,DARK,24)
 		_boss(Vector3.BACK*.006,Basis.IDENTITY,.038,.005,STEEL,24)
 		_boss(Vector3.BACK*.012,Basis.IDENTITY,.035,.007,RUBBER,24)
-	elif cab==141:
+	elif cab==141 or cab==131:
 		_pad(base,Vector3(.154,.125,.081),RUBBER,.029)
 		for i in [-1.,1.]:
 			_tube(base,Vector3(i*r*.983,.035,.0),.023,TRIM)
@@ -251,7 +255,7 @@ func _panel(base:Vector3,steering:Vector3,donor:int):
 # wheel. The stamped steel in the older cab remains behind the cluster.
 func _cluster(p):
 	var cab=p.cab
-	var row=cab-140
+	var row=cab%10
 	var tilt=[-.216,-.182,-.127,-.279][row]
 	var basis=Basis(Vector3.RIGHT,tilt)
 	var center=p.hub+Vector3(.0,[.063,.073,.055,.077][row],[-.207,-.218,-.204,-.223][row])
@@ -278,6 +282,9 @@ func _cluster(p):
 	for dial in gauge:
 		var at=center+basis*Vector3(dial[0],dial[1],.017)
 		_boss(at-basis.z*.0007,basis,dial[2]*1.014,.012,STEEL if row==2 else TRIM,24)
+		if cab/10==13:
+			_boss(at-basis.z*.008,basis,dial[2]*1.076,.008,RUBBER,28)
+			_boss(at-basis.z*.002,basis,dial[2]*1.034,.005,Color(.239,.212,.178,.914),32)
 		_instrument(at,basis,dial[2],dial[3])
 	# Control stalk with a short offset and a shallow rubber end.
 	var stem=p.hub+Vector3(.0,-.053,-.096)
@@ -328,6 +335,53 @@ func _jamb(side:float):
 	_tube(Vector3(side*1.095,2.082,-3.141),Vector3(side*1.031,2.699,-2.969),.031,RUBBER,10)
 	_tube(Vector3(side*1.066,2.083,-3.138),Vector3(side*1.011,2.697,-2.969),.017,TRIM,8)
 
+# [FICTIONAL] Front door upholstery stays below each distinct glass
+# reveal. A separate interior face keeps the exterior door decal and
+# paint on the outside. The hardware shares the existing cabin draw.
+func _lining(p,side:float):
+	var trim=[
+		[.865,1.916,-.671,.872,Color(.157,.137,.086,.53)],
+		[1.008,1.389,-.946,1.029,Color(.056,.068,.052,.52)],
+		[1.013,1.553,-.849,.925,Color(.104,.121,.096,.57)],
+		[.958,1.953,-1.572,1.356,Color(.149,.117,.074,.61)]
+	][p.faction]
+	var length:float=trim[3]
+	var shade:Color=trim[4]
+	var upper=Vector3(side*trim[0],trim[1],trim[2]+length*.5)
+	var axis=Basis(Vector3.UP,-PI*.5*side)
+	var n=axis.z
+	var edge=Vector3.BACK
+	var top=Vector3.UP
+	_pad(upper-top*.343,Vector3(.057,.687,length),shade,.014)
+	_pad(upper+n*.017-top*.018,Vector3(.061,.047,length-.013),RUBBER,.009)
+	_pad(upper+n*.029-top*.343,Vector3(.043,.583,length-.093),TRIM,.019)
+	var patch=upper+n*.049-top*.378
+	_pad(patch,Vector3(.017,.278,length-.177),WEAVE,.008)
+	for i in 6:
+		var strip=patch+edge*((i-2.5)*(length-.216)/6.)
+		_pad(strip,Vector3(.021,.202,(length-.233)/6.),WEAVE,.01)
+	# Recessed lock and scuffed pull. Each bolt has an inset centre.
+	var metal=Color(.212,.216,.177,.88)
+	var lock_at=upper-top*.115+edge*.115+n*.053
+	_pad(lock_at,Vector3(.025,.106,.168),RUBBER,.012)
+	_pad(lock_at+n*.014,Vector3(.016,.071,.135),DARK,.007)
+	_tube(lock_at+n*.037-edge*.034,lock_at+n*.039+edge*.035,.012,metal,9)
+	for s in [-1.,1.]:
+		_boss(lock_at+n*.041+edge*.041*s,axis,.016,.027,TRIM,12)
+		for y in [.089,.367,.606]:
+			var at=upper+edge*s*(length*.5-.085)-top*y+n*.056
+			_boss(at,axis,.012,.012,metal,8)
+			_boss(at+n*.0012,axis,.005,.002,DARK,6)
+	var brace=upper+n*.065-top*.269
+	_pad(brace,Vector3(.063,.046,.456),TRIM,.013)
+	_pad(brace+top*.018,Vector3(.066,.026,.452),SOFT,.009)
+	var handle=upper+n*.064+edge*.182-top*.173
+	_tube(handle-edge*.122,handle+edge*.122,.018,shade,12)
+	for s in [-1.,1.]:
+		var tip=handle+edge*s*.122
+		_tube(tip-n*.032,tip,.021,shade,8)
+		_boss(tip+n*.014,axis,.015,.025,STEEL,10)
+
 func _furniture(p):
 	var base=Vector3(.0,p.dash.x,p.dash.y)
 	var board_base=base+Vector3.FORWARD*[.031,.0,.0,.024][p.donor-90]
@@ -335,6 +389,10 @@ func _furniture(p):
 	var truck=p.donor>=92
 	var width=2.616 if p.cab==141 else (2.016 if truck else 1.891)
 	var board=.076 if p.cab==140 else [.073,.134,.236,.189][p.donor-90]
+	var patrol=p.cab/10==13
+	if patrol:
+		width=[1.65,1.963,1.947,1.828][p.faction]
+		board=.116
 	_pad(board_base+Vector3(.0,-.147,.0),Vector3(width,.267,board),TRIM,.032)
 	_pad(board_base+Vector3(.0,-.033,.0),Vector3(width,.042,board+.061),RUBBER,.019)
 	for side in [-1.,1.]:
@@ -343,6 +401,10 @@ func _furniture(p):
 			place.x=absf(place.x)*side
 			_chair(place)
 			if p.donor==90 or p.donor==91: _chair(place+Vector3.BACK*.823)
+			if patrol:
+				_lining(p,side)
+				_chair(place+Vector3.BACK*[.919,.983,1.011,1.362][p.faction])
+				if p.cab==133: _chair(place+Vector3.BACK*2.509)
 		for j in 12:
 			var x=side*(.254+j*.031)
 			_pad(board_base+Vector3(x,-.01,.0),Vector3(.019,.008,.089),DARK,.0026)
@@ -350,7 +412,7 @@ func _furniture(p):
 		var z=base.z+[.053,.107,.216,.151][p.donor-90]
 		if DRIVING.has(p.cab):
 			y=DRIVING[p.cab][2]
-			z=base.z+.182
+			z=base.z+([.428,.231,.168,.381][p.faction] if patrol else .182)
 		var visor=Vector3(.518*side,y,z)
 		_pad(visor,Vector3(.62,.081,.032),SOFT,.013,.467)
 		_tube(visor+Vector3(-.174,.054,.0),visor+Vector3(.174,.054,.0),.008,TRIM)
@@ -367,6 +429,7 @@ func _finish():
 	if not material:
 		material=ShaderMaterial.new()
 		material.shader=preload("res://code/column/cab_trim.gdshader")
+		material.set_shader_parameter(&"dials",preload("res://assets/units/column/dials.png"))
 		material.set_shader_parameter(&"grain",preload("res://assets/units/column/enamel.png"))
 	var mesh=ArrayMesh.new()
 	var a=[]

@@ -170,7 +170,7 @@ func _cluster(unit):
 			centers.append(pos[i])
 			i+=33
 		else: i+=1
-	var ok=centers.size()==[4,4,5,3][d.profile.cab-140]
+	var ok=centers.size()==[4,4,5,3][d.profile.cab%10]
 	for eye in [d.eye_point(),d.passenger(Vector2.ZERO,1.,true).eye]:
 		for p in centers:
 			var to=p.lerp(eye,.001)
@@ -236,14 +236,95 @@ func _case(key:int):
 	unit.free()
 	return ok
 
+# [FICTIONAL] Exercise both turns and a second wrap. The palms meet
+# the grab rails fixed to the upper section. Probe the skinned hands
+# against the cylinder, including the recovery from a firing cue.
+func _grip_clearance(d,i):
+	var slot=d.bones[&"LHand" if i==0 else &"RHand"]
+	var hand=d.person.transform*d.rig.get_bone_global_pose(slot)
+	var gap=INF
+	var inside=0
+	for v in _glove(d,i):
+		var q=hand*v-d.grips[i]
+		var edge=Vector2(Vector2(q.x,q.z).length(),maxf(.0,absf(q.y)-.081)).length()-.019
+		gap=minf(gap,edge)
+		if absf(edge)<.006: inside+=1
+	return Vector2(gap,inside)
+
+func _lookout(side:int):
+	var key=130+side
+	var subject={design=13,faction=side,id=key,kind=9,vel=Vector2(.0,-3.),air=false,hp=40.,max_hp=40.,strikes=0}
+	var unit=fleet.spawn(subject)
+	root.add_child(unit)
+	fleet.pose(unit,subject,self,.0,.0,96.)
+	var ok=not unit.lookout
+	fleet.pose(unit,subject,self,.0,.021,9.)
+	if key==131:
+		check(ok and not unit.lookout and unit.driver,"Remote observation with a seated driver")
+		unit.free()
+		return
+	var d=unit.lookout
+	if not d:
+		check(false,"Missing observer %d"%key)
+		unit.free()
+		return
+	var rig=unit.mount
+	ok=ok and d.get_parent()==rig.upper and d.face!=unit.driver.face
+	var hip=d.bones[&"Chest"]
+	var previous=d.head_frame
+	var low=Vector3(1.,1.,1.)
+	var high=-low
+	var peak=.0
+	var far=.0
+	var tip=.0
+	var gaps=Vector2.ZERO
+	var samples=Vector2(1.e8,1.e8)
+	var flash=[]
+	rig.activate(func(at,axis):flash.append([at,axis]))
+	for j in 957:
+		var t=(j+2)*1./60.
+		unit.sway=Vector3(sin(t*6.23)*.054,.0,.079*cos(t*4.013))
+		rig.simulate(1./60.,subject)
+		d.advance(unit,t,9.)
+		peak=maxf(peak,previous.angle_to(d.head_frame))
+		previous=d.head_frame
+		var p=d.eye_point()
+		low=low.min(p)
+		high=high.max(p)
+		far=maxf(far,d.misses[d.misses.max_axis_index()])
+		var chest=d.person.transform*d.rig.get_bone_global_pose(hip)
+		tip=maxf(tip,absf(chest.origin.x))
+		ok=ok and p.is_finite() and d.head_frame.is_normalized()
+		if j%142==0:
+			for i in 2:
+				var probe=_grip_clearance(d,i)
+				gaps[i]=maxf(gaps[i],absf(probe.x))
+				samples[i]=minf(samples[i],probe.y)
+	print("Crew ",key," eyes ",low," to ",high," torso ",tip," turn ",peak," reach ",far," touch ",gaps," samples ",samples)
+	check(ok and low.y>.64 and high.y<1.14 and (high-low).x>.106 and tip<.094 and peak<.153 and flash.size()==12,"Sight line and steady return through both turns %d"%key)
+	check(far<.0002 and maxf(gaps.x,gaps.y)<.0047 and minf(samples.x,samples.y)>=20,"Both gloves in contact %d"%key)
+	var start=d.eye_point()
+	d.advance(unit,d.previous_clock,.0)
+	ok=d.eye_point()==start
+	fleet.pose(unit,subject,self,.0,16.,62.)
+	ok=ok and not unit.driver and unit.lookout==d
+	fleet.pose(unit,subject,self,.0,16.1,91.)
+	ok=ok and not unit.lookout and not d.visible
+	fleet.pose(unit,subject,self,.0,16.2,7.)
+	ok=ok and unit.lookout and d!=unit.lookout and d.face==unit.lookout.face
+	unit.retire()
+	check(ok and not unit.lookout and not unit.driver,"Observer pause, gates, recovery and removal %d"%key)
+	unit.free()
+
 func exercise():
 	for model in [9,13,14,15]:
 		for faction in 4:
 			var id=model*10+faction
 			check(await _case(id),"cab %d through steering, pause, distance and loss"%id)
-	check(geometry.size()==16 and figures==16,"eight cab interiors, eight handwheels and shared hand poses")
+	check(geometry.size()==24 and figures==16,"sixteen drivers across twelve cab interiors and twelve handwheels")
 	check(cameras==288,"passenger camera lines and zoom in %d seat positions"%cameras)
 	check(worst<.0002,"reach %.4f mm across %d poses"%[worst*1000.,tested])
 	check(grip_error<.0047 and work>100000,"grip %.3f mm across %d glove samples"%[grip_error*1000.,work])
+	for side in 4: _lookout(side)
 	print("END failures=",failures)
 	quit(int(failures>0))

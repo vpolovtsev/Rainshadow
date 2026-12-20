@@ -75,7 +75,7 @@ func face_buttons(s):
 				verify(size.x+hint.x+12*button.unit<=button.size.x,"glass button "+title)
 				captions+=1
 		verify(s.windscreen_key.get_rect().end.x<=s.lamp_key.position.x and s.lamp_key.get_rect().end.x<=s.tyre_key.position.x and s.tyre_key.get_rect().end.x<=s.action_key.position.x,"glass and lamp buttons clear")
-	var weapon=tracked or (s.role==14 and not (s.site_mode or s.earth_mode))
+	var weapon=tracked or (s.role in [13,14] and not (s.site_mode or s.earth_mode))
 	verify(s.drill_key.visible==(active or weapon),"movement drill, tracked and wheeled fire availability")
 	verify(s.drill_key.caption==("Fire" if weapon else "Drill"),"context for V")
 	verify(s.low_key.visible==active and s.low_key.caption=="Low" and s.low_key.hint=="U","low walk on foot only")

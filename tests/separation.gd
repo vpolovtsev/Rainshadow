@@ -3,6 +3,7 @@ extends SceneTree
 # visible grade, including a later excavation and a change of frame rate.
 const Fleet=preload("res://code/column.gd")
 const Mount=preload("res://code/column/traverse.gd")
+const Book=preload("res://code/book.gd")
 const Rays=preload("res://code/rays/scene.gd")
 var failures=0
 var fleet=Fleet.new()
@@ -155,7 +156,12 @@ func _batch(loss,key:int):
 			"%d sample %d offset %.3f residual %.3f"%[key,i,offset,speed])
 
 func exercise():
+	# A rotating station also fits the wheeled patrols. Only tracked
+	# subjects have the linked belts and separable turret under test.
+	var tracked=0
 	for key in Mount.POINTS:
+		if not Book.UNITS[key/10].tracked: continue
+		tracked+=1
 		var e={id=key,kind=key/10,design=key/10,faction=key%10,vel=Vector2.ZERO}
 		var unit=fleet.spawn(e)
 		root.add_child(unit)
@@ -181,6 +187,7 @@ func exercise():
 		_motion(key,unit)
 		_batch(loss,key)
 		unit.free()
+	check(tracked==8,"all eight tracked subjects")
 	check(variation.size()>=2,"initial variation")
 	print(variants," secondary falls on the slope. Maximum unsupported margin ",worst)
 	print("PASS ",checks-failures,"/",checks," checks 8 rigs, modes ",variation.size()," samples ",samples," advance ",took/1000," ms max step ",peak," peak ",highest)

@@ -124,6 +124,12 @@ func _lanes():
 	var c=poses[split].origin
 	lanes.append(Vector3(a.x+hit_side*(1.59+.436*variable),a.z+reach,1.31+.048*f))
 	lanes.append(Vector3(c.x+hit_side*(1.023+.086*variable),c.z+.02+.129*along,1.69))
+	# The free end of the split band can reach further than its middle,
+	# especially with large tyres on a short wheelbase. Reserve space
+	# for the tip to walk outward as it unwinds on either slope.
+	if unit.mount and unit.mount.patrol:
+		var size=poses[split].basis.y.length()
+		lanes.append(Vector3(c.x+hit_side*1.732,c.z+.683+.132*along,1.086+size*1.36))
 
 func clearance(p:Vector2,radius:float):
 	var room=3.

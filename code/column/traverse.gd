@@ -15,6 +15,12 @@ const POINTS={
 	21:[-.017,Vector2(1.831,-1.616),Vector3(.0,2.12,-6.279)],
 	22:[.200,Vector2(1.622,-1.16),Vector3(.0,1.622,-5.576)],
 	23:[.037,Vector2(1.774,-1.741),Vector3(.0,1.966,-6.301)],
+	# [FICTIONAL] Roof stations in patrols.py. The gimbals and muzzle
+	# markers belong to the posed art, separate from the combat rules.
+	130:[.079,Vector2(3.012,-.193),Vector3(.0,3.012,-1.3444)],
+	131:[-.148,Vector2(2.357,-.222),Vector3(.0,2.357,-1.2031)],
+	132:[.284,Vector2(2.791,-.063),Vector3(.0,2.791,-1.2192)],
+	133:[-.071,Vector2(3.027,-.413),Vector3(.0,3.027,-1.4476)],
 	# Extra entries on the guns are the folding rest pivot and recoil in the film.
 	30:[1.08,Vector2(2.298,-.682),Vector3(.0,2.43784,-6.27425),Vector3(.0,1.426,-2.733),.411],
 	31:[.991,Vector2(2.184,-.793),Vector3(.0,2.4235,-8.04805),Vector3(.0,1.419,-2.854),.386],
@@ -37,6 +43,7 @@ class Design:
 	var slot=PackedInt32Array()
 	var dense:Array
 	var remains:Array
+	var roof=PackedVector2Array()
 
 	static func section(label:String) -> int:
 		if label.ends_with("Upper"): return UPPER
@@ -60,6 +67,9 @@ class Design:
 
 	func build(key:int,mesh:ArrayMesh,salvage:ArrayMesh,custom:Array=[]):
 		subject=key
+		if key/10==13:
+			roof=salvage.get_meta(&"roof")
+			assert(roof.size()>=90)
 		hydraulic=not custom.is_empty()
 		anchors=custom if hydraulic else POINTS[key]
 		if hydraulic or anchors.size()>3: groups.append_array([[],[]])
@@ -108,6 +118,7 @@ var parts:Array[MeshInstance3D]=[]
 var upper:MeshInstance3D
 var tube:MeshInstance3D
 var long_gun=false
+var patrol=false
 var foot:Vector3
 var stow=.0
 var throw_length=.254
@@ -143,6 +154,8 @@ func bind(value:Design,body:MeshInstance3D):
 	end=a[2]
 	axis=(end-hinge).normalized()
 	long_gun=a.size()>3
+	patrol=design.subject/10==13
+	if patrol: throw_length=[.052,.034,.042,.057][design.subject%10]
 	if long_gun:
 		foot=a[3]
 		throw_length=a[4]
@@ -199,6 +212,14 @@ func pickup(value:Vector4):
 func local_pose(section:int) -> Transform3D:
 	if parts[section].get_parent()==upper: return upper.transform*parts[section].transform
 	return parts[section].transform
+
+# [FICTIONAL] Baked deck and equipment limits under the moving tip.
+# Luggage changes the second value until its straps release on loss.
+func clearance(bearing:float) -> Vector2:
+	var sweep=design.roof
+	var station=fposmod(bearing,TAU)*sweep.size()/TAU
+	var i=floori(station)
+	return sweep[i%sweep.size()].lerp(sweep[(i+1)%sweep.size()],station-i)
 
 func mouth() -> Vector3:
 	return tube.to_global(end)
@@ -290,6 +311,19 @@ func simulate(dt:float,actor):
 			elif (stage>=FIRST and cue==0) or (stage>=SECOND and cue==1):
 				cue+=1
 				pending=true
+		elif demo and patrol:
+			phase+=part
+			var stage=fposmod(phase,8.)
+			var sign_side=-1. if design.subject%2 else 1.
+			horizontal=(.813 if stage<3.73 else -1.231)*sign_side
+			vertical=.028 if stage<3.73 else .127
+			if stage>=6.814:
+				horizontal=.0
+				vertical=.0
+			if stage<.85: cue=0
+			elif cue<6 and stage>=[1.486,1.607,1.739,5.381,5.532,5.658][cue]:
+				cue+=1
+				pending=true
 		elif demo:
 			phase+=part
 			var track=fposmod(phase,9.)
@@ -337,20 +371,27 @@ func simulate(dt:float,actor):
 				if raised: vertical=maxf(vertical,.116)
 			if stow>.0: vertical=maxf(vertical,.057)
 			if absf(yaw)>.077: vertical=maxf(vertical,.126)
+		elif patrol:
+			vertical=clampf(vertical,maxf(-.126,clearance(yaw).y),.317)
 		else:
 			vertical=clampf(vertical,-.016,.235)
 		var turn=_approach(yaw,horizontal,speed,part,1.93 if long_gun else (2.37 if demo else 3.07),5.29 if long_gun else 7.51)
 		var up=_approach(pitch,vertical,lift,part,.875 if long_gun else .641,2.233)
+		if patrol:
+			turn=_approach(yaw,horizontal,speed,part,3.576,11.234)
+			up=_approach(pitch,vertical,lift,part,1.048,4.632)
 		yaw=turn.x
 		speed=turn.y
 		pitch=up.x
 		lift=up.y
+		if patrol: pitch=maxf(pitch,clearance(yaw).y)
 		if pending and (not long_gun or stow>=.999) and absf(angle_difference(yaw,horizontal))<.025 and absf(vertical-pitch)<.015:
 			apply_pose()
 			_fire()
 		recoil=.0
 		var length=.836 if long_gun else .521
+		if patrol: length=.116
 		if elapsed<length:
-			var snap=.087 if long_gun else .064
+			var snap=.023 if patrol else (.087 if long_gun else .064)
 			recoil=throw_length*(1.-pow(1.-minf(elapsed/snap,1.),2.))*(1.-smoothstep(snap,length,elapsed))
 	apply_pose()

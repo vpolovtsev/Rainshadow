@@ -6,6 +6,7 @@ const Surface = preload("res://code/terrain/ruts.gd")
 const Metal=preload("res://code/column/metal.gd")
 const Ride = preload("res://code/column/ride.gd")
 const FINISH = preload("res://code/column/finish.gdshader")
+const Observer=preload("res://code/column/lookout.gd")
 const Cab=preload("res://code/column/driver.gd")
 const CabGlass=preload("res://code/column/cab_glass.gdshader")
 const ROLLING = preload("res://code/column/rolling.gdshader")
@@ -31,6 +32,10 @@ const COATS = {
 	90: ["b59c76", "918063", .26, .12, 1.01],
 	91: ["6c7755", "494a38", .55, .67, 1.13],
 	92: ["788068", "464c3c", .61, .47, 1.26],
+	130: ["b19a79", "8f8364", .106, .135, 1.012],
+	131: ["66774a", "8c8962", .0, .0, 1.],
+	132: ["636846", "3d4334", .293, .428, 1.067],
+	133: ["a69371", "7b7257", .0, .0, 1.],
 	140: ["717352", "51553a", .471, .217, 1.231],
 	141: ["757b43", "ac946c", .0, .0, 1.],
 	142: ["696d4e", "393f34", .461, .58, 1.109],
@@ -53,6 +58,10 @@ const GEAR = {
 	91: [.97,.339,.530, [-2.04,1.498], []],
 	92: [1.15,.335,.538, [-2.14,1.17,2.544], []],
 	93: [.96,.356,.579, [-1.786,1.733], []],
+	130:[1.072,.413,.568, [-1.918,1.985], []],
+	131:[.960,.349,.500, [-1.85,1.85], []],
+	132:[.937,.407,.568, [-1.752,1.752], []],
+	133:[1.062,.383,.574, [-1.93,1.913], []],
 	140:[.966,.425,.534, [-2.353,.893,1.975], []],
 	141:[1.214,.513,.69, [-3.441,-1.477,2.252,4.207], []],
 	142:[1.147,.438,.676, [-2.775,1.248,2.862], []],
@@ -61,7 +70,7 @@ const GEAR = {
 
 # [FICTIONAL] Variant codes select the baked fitout. Wheel spacing stays
 # tied to the donor vehicle used by pipeline/column/specialists.py.
-const DONORS = {13:[90,91,93,93],15:[93,92,92,93]}
+const DONORS = {15:[93,92,92,93]}
 var _fleet = {}
 var _meshes = {}
 
@@ -79,10 +88,10 @@ func _treat(mesh: Mesh, key: int, donor:int) -> Array:
 	for i in mesh.get_surface_count():
 		var source = mesh.surface_get_material(i) as StandardMaterial3D
 		var mat = ShaderMaterial.new()
-		mat.shader = FINISH
+		mat.shader = CabGlass if source.resource_name=="visionUpper" else FINISH
 		mat.set_shader_parameter(&"creases",preload("res://assets/units/column/shaped/creases.dds"))
 		mat.set_shader_parameter(&"sediment",Surface.grain())
-		if key in Traverse.POINTS:
+		if key in Traverse.POINTS and key in preload("res://code/column/sockets.gd").SHAPES:
 			var seat=preload("res://code/column/sockets.gd").SHAPES[key][0]
 			mat.set_shader_parameter(&"scale_map",preload("res://assets/units/column/tempered.png"))
 			mat.set_shader_parameter(&"fixed_seat",Vector2(seat,Traverse.POINTS[key][0]))
@@ -105,7 +114,7 @@ func _treat(mesh: Mesh, key: int, donor:int) -> Array:
 			mat.set_shader_parameter(&"coat",Color(coat[0]))
 			mat.set_shader_parameter(&"fleck",Color(coat[1]))
 			mat.set_shader_parameter(&"sand_wash",key==20)
-			if key in [21,31,141]: mat.set_shader_parameter(&"base",BLOCKS)
+			if key in [21,31,131,141]: mat.set_shader_parameter(&"base",BLOCKS)
 			elif key in [22,33] and slot=="paintLower": mat.set_shader_parameter(&"base",preload("res://assets/units/column/log.png"))
 		elif slot.begins_with("paint"):
 			if donor==93 and source.resource_name=="paint0": mat.set_shader_parameter("existing_wheel",true)
@@ -115,9 +124,9 @@ func _treat(mesh: Mesh, key: int, donor:int) -> Array:
 			mat.set_shader_parameter("pattern", coat[3])
 			mat.set_shader_parameter("gain", coat[4])
 			mat.set_shader_parameter("sand_wash", key==20)
-		elif source.resource_name.begins_with("glazing"):
+		elif slot.begins_with("glazing") or slot=="visionUpper":
 			mat.set_shader_parameter("glass", true)
-			preload("res://code/column/windscreen.gd").fit(mat,donor,true)
+			if slot!="visionUpper": preload("res://code/column/windscreen.gd").fit(mat,donor,true)
 			mat.set_shader_parameter("panes",preload("res://assets/structures/fractures.dds"))
 			mat.set_shader_parameter("base", TREELINE)
 		elif source.resource_name.begins_with("textile"):
@@ -136,7 +145,7 @@ func _treat(mesh: Mesh, key: int, donor:int) -> Array:
 func _seating(profile,key:int,donor:int):
 	for i in profile.finishes.size():
 		var far_glass=profile.finishes[i]
-		if not far_glass.get_shader_parameter("glass"): continue
+		if not far_glass.get_shader_parameter("glass") or far_glass.shader==CabGlass: continue
 		var pane=ShaderMaterial.new()
 		pane.shader=CabGlass
 		for param in [&"creases",&"sediment",&"wear_fields",&"grain",&"panes",&"base",&"glass",&"washer",&"linkage",&"passes",&"pane_span",&"blade_fit"]:
@@ -189,7 +198,7 @@ func _profile(key: int) -> Dictionary:
 	var shell = _mesh("body%d" % key)
 	var tracked = not spec[4].is_empty()
 	var gear=TRAIN.get(key,key)
-	var wheel_key=str(key) if family==14 else ""
+	var wheel_key=str(key) if family in [13,14] else ""
 	var running=_running(gear) if PITCH.has(gear) else {}
 	var profile = {"shell":shell, "finishes":_treat(shell, finish_key, donor), "spec":spec, "tracked":tracked,
 		"wheel":running.road if running else _mesh("roller" if tracked else "tyre"+wheel_key), "rim":_rolling(coat)}
@@ -203,7 +212,7 @@ func _profile(key: int) -> Dictionary:
 				break
 	profile.panels=preload("res://code/column/panels.gd").new(key)
 	profile.salvage=Metal.load_part("body%d"%key)
-	if tracked:
+	if tracked or family==13:
 		profile.mount=Traverse.layout(key,shell,profile.salvage)
 	elif family==14:
 		profile.mount=preload("res://code/column/launcher.gd").rig(key,shell,profile.salvage)
@@ -212,7 +221,7 @@ func _profile(key: int) -> Dictionary:
 		profile.sheet=Metal.load_part("sheet%d"%donor)
 		profile.casing=Metal.load_part("rim"+wheel_key)
 		profile.band_mesh=load(Metal.ART+"tread"+wheel_key+".res")
-		if family==14: profile.rim.set_shader_parameter(&"livery",key)
+		if family in [13,14]: profile.rim.set_shader_parameter(&"livery",key)
 	profile.rim.set_shader_parameter("pneumatic", not tracked)
 	if tracked:
 		profile.shoe = running.shoe if running else _mesh("shoe")
@@ -278,6 +287,15 @@ func pose(node: Node3D, e: Dictionary, terrain, dt: float, _clock: float, distan
 			var lift=node.mount.pitch
 			node.rate+=Vector3(.479*cos(a)*cos(lift),-.517*sin(lift),-.383*sin(a))
 	if node.wrecked or not node.seat: return
+	if node.seat.cab in Observer.SOCKETS:
+		if node.lookout and distance>=Observer.LEAVE:
+			node.lookout.leave()
+			node.lookout=null
+		elif not node.lookout and distance<Observer.ENTER:
+			node.lookout=Observer.new()
+			node.mount.upper.add_child(node.lookout)
+			node.lookout.fit(node)
+		if node.lookout: node.lookout.advance(node,_clock,distance)
 	if distance>=Cab.LEAVE and node.driver:
 		node.empty_seat()
 	elif distance<Cab.ENTER and not node.driver:

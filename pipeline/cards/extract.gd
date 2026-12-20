@@ -188,6 +188,10 @@ func make():
 			else:
 				artist.pose(model,e,self,.032,3.,4.)
 				# Show the rack above the cab at the small training size.
+				if k==13:
+					model.mount.pitch=.105
+					model.mount.yaw=-.389
+					model.mount.apply_pose()
 				if k==14:
 					model.mount.pitch=.278
 					model.mount.apply_pose()

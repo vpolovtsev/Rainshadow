@@ -10,6 +10,7 @@ var report_take=0
 var gun_take=0
 var lift_take=0
 var foot_take=0
+var patrol_take=0
 var landing_take=0
 var sim
 var terrain
@@ -133,7 +134,7 @@ func update_view(camera: Camera3D, dt: float, held=false):
 # a slope or a sprung deck. Only a visible contact is passed to the rig.
 func _mount(id:int):
 	var actor=sim.entities.get(id)
-	if not actor or actor.building or actor.design not in [2,3,14] or not actor.visible: return null
+	if not actor or actor.building or actor.design not in [2,3,13,14] or not actor.visible: return null
 	var root=entities_by_id.get(id)
 	if not root or not root.visible or root.wrecked: return null
 	return root.mount
@@ -162,7 +163,7 @@ func report(event):
 	if mount:
 		var point=event.pos
 		var end=Vector3(point.x,terrain.height(point)+(1.17 if event.raised else .14),point.y)
-		mount.cue_shot(end,liftoff if mount.design.hydraulic else discharge.bind(mount.long_gun))
+		mount.cue_shot(end,liftoff if mount.design.hydraulic else (patrol_report if mount.patrol else discharge.bind(mount.long_gun)))
 		return
 	var watch=_section(event.id)
 	if watch:
@@ -177,6 +178,22 @@ func _step_report(at:Vector3,axis:Vector3,end:Vector3,drawing:bool):
 	if drawing and at.distance_squared_to(end)>2.25: _trace(at,end,.015)
 	mix._impact("foot_report",52,"snap%d"%foot_take,at,39.,-3.94)
 	foot_take=(foot_take+1)%3
+
+# [FICTIONAL] A short-lived light, vapour and sound from the actual
+# moving tip. Leave the independent hit event on the simulation clock.
+func patrol_report(at:Vector3,bearing:Vector3,end:Vector3=Vector3.INF):
+	var d2=effects.eye.distance_squared_to(at)
+	if d2>201.*201.: return
+	if effects.quality==0 or d2>71.*71. or not effects.burst.ignite(at,bearing,d2<31.*31.,false,true):
+		effects._puff(effects.FLASH,at+bearing*.091,bearing*1.91,.289,.051,.841)
+	var tip=bearing.cross(Vector3.UP)
+	var drift=tip*sin(patrol_take*2.627+1.31)
+	effects._puff(effects.SMOKE,at+bearing*.047,bearing*1.717+Vector3.UP*.367+drift*.162,.435,.741,.396)
+	if d2<43.*43. and effects.quality>0:
+		effects._puff(effects.SMOKE,at+bearing*.195,bearing*.735+Vector3.UP*.141-drift*.23,.237,.516,.33)
+	if end.is_finite() and bearing.dot(end-at)>1.5: _trace(at,end,.021)
+	mix._impact("patrol",70,"roof%d"%patrol_take,at,51.,-2.16)
+	patrol_take=(patrol_take+1)%3
 
 func discharge(at:Vector3,bearing:Vector3,long_gun=false):
 	effects.discharge(at,bearing,long_gun)
@@ -215,7 +232,9 @@ func test_trace(event):
 	if not actor: return
 	var mount=_mount(event.id)
 	if mount:
-		mount.cue_shot(end,_test_lift.bind(end) if mount.design.hydraulic else _test_discharge.bind(end,mount.long_gun))
+		if mount.design.hydraulic: mount.cue_shot(end,_test_lift.bind(end))
+		elif mount.patrol: mount.cue_shot(end,patrol_report.bind(end))
+		else: mount.cue_shot(end,_test_discharge.bind(end,mount.long_gun))
 		return
 	var watch=_section(event.id)
 	if actor.kind<2:

@@ -39,7 +39,14 @@ func _reflections(rays,unit):
 			if row.key==part.key and row.pose==part.node.global_transform:
 				found+=1
 				break
-	return found==unit.body.mesh.get_surface_count()
+	# Transparent guard glass stays clear in the opaque ray scene.
+	# Every other surface remains part of its moving instance.
+	var transparent=0
+	for i in unit.body.mesh.get_surface_count():
+		if unit.body.get_active_material(i).shader==Fleet.CabGlass:
+			if unit.mount.design.slot[i]!=Mount.UPPER: return false
+			transparent+=1
+	return found+transparent==unit.body.mesh.get_surface_count() and transparent==(1 if unit.unit_id in [130,133] else 0)
 
 func _cycle(key:int,rig,e):
 	rig.clear()
@@ -298,7 +305,7 @@ func _probe(key:int):
 			var slot=rig.design.groups[i][j]
 			exact=exact and raw[slot].get("lods",[])==slices[j].get("lods",[])
 			exact=exact and rig.parts[i].get_active_material(j)==unit.body.get_active_material(slot)
-	check(exact and cached.joints.size()==rig.parts.size() and rig.parts.size()==(5 if key>=30 else 3) and count==shell.get_surface_count() and unit.body.layers==0,
+	check(exact and cached.joints.size()==rig.parts.size() and rig.parts.size()==(5 if (key/10 in [3,14]) else 3) and count==shell.get_surface_count() and unit.body.layers==0,
 		"%d split once with matching faces, levels, casts and finishes"%key)
 	if rig.long_gun: rig.stow=1.
 	rig.yaw=1.55
@@ -352,8 +359,8 @@ func _probe(key:int):
 		if rig.elapsed<.081:
 			peak=maxf(peak,rig.last.distance_to(rig.mouth()))
 	print("motion ",key," flashes ",flashes.size()," pull ",pulled," at ",rig.elapsed," residual ",rig.recoil," yaw ",rig.yaw," step ",max_step," attachment ",at.distance_to(wear.contact(unit)))
-	var ok=flashes.size()==1 and flashes[0]==rig.last and pulled>.242 and rig.recoil==.0 and max_step<.06
-	ok=ok and after_return and at.distance_to(wear.contact(unit))>4.
+	var ok=flashes.size()==1 and flashes[0]==rig.last and (pulled>.242 if key/10!=13 else absf(pulled-rig.throw_length)<.004) and rig.recoil==.0 and max_step<.06
+	ok=ok and after_return and at.distance_to(wear.contact(unit))>(1.2 if key/10==13 else 4.)
 	ok=ok and rig.tube.to_global(out.skin).distance_to(wear.contact(unit))<.0001
 	check(ok,"%d single discharge and return with an attached mark"%key)
 	check(_reflections(rays,unit) and rays.additions.is_empty(),"%d rigid queries follow without a second upload"%key)
@@ -371,26 +378,101 @@ func _probe(key:int):
 	check(automatic,"%d every wear patch stays on one section"%key)
 	if rig.long_gun: _cycle(key,rig,e)
 	var previous=unit.body.global_transform
-	var released=[]
+	var released={}
 	var coherent=true
 	for mesh in unit.salvage.get_meta(&"pieces"):
 		var slots=mesh.get_meta(&"slots")
 		var group=rig.design.slot[slots[0]]
 		for j in slots: coherent=coherent and group==rig.design.slot[j]
-		released.append(previous*rig.local_pose(group)*mesh.get_meta(&"pivot"))
+		released[mesh]=previous*rig.local_pose(group)*mesh.get_meta(&"pivot")
 	wear.wreck(unit,e)
 	unit.rest_on(self)
 	var err=.0
-	for i in released.size():
-		var loose=unit.scatter.pieces[i].node
-		err=maxf(err,released[i].distance_to(loose.global_position))
+	coherent=coherent and released.size()==unit.scatter.pieces.size()+unit.scatter.retained.size()
+	for piece in unit.scatter.pieces:
+		var loose=piece.node
+		err=maxf(err,released[loose.mesh].distance_to(loose.global_position))
+	for part in unit.scatter.retained:
+		var held=unit.body.get_node("Held%d"%part.get_meta(&"bracket"))
+		coherent=coherent and held.mesh==unit.scatter.retained[part] and held.transform==Transform3D.IDENTITY
 	check(coherent and err<.0001,"%d fixed rails and %d breakaway origins, max shift %.7f"%[key,released.size(),err])
 	unit.fall(10.)
 	unit.free()
 
+# [FICTIONAL] Lose a turning station at different headings over the roof
+# and the luggage. The actual load chooses the clearance. Compare a quiet
+# reveal to 120 Hz playback. The two sides must release different fittings.
+func _roof(key:int):
+	var good=true
+	var styles={}
+	var timings={}
+	var high=.0
+	var longest=0
+	var rebounds=0
+	for j in 24:
+		var e={id=319+key,design=13,kind=9,faction=key%10,air=false,hp=1.,max_hp=100.,
+			strikes=0,yaw=.713,vel=Vector2.ZERO,pos=Vector2(-33.,24.)}
+		var unit=fleet.spawn(e)
+		root.add_child(unit)
+		unit.position=Vector3(e.pos.x,height(e.pos),e.pos.y)
+		unit.rotation.y=e.yaw
+		unit.place(e,self,.016,4.)
+		var side=1. if j%2 else -1.
+		var rig=unit.mount
+		rig.yaw=TAU*j/24.
+		rig.pitch=maxf(.094+.214*cos(j),rig.clearance(rig.yaw).y)
+		rig.recoil=rig.throw_length*.866
+		rig.speed=side*2.62
+		rig.lift=.128*sin(j)
+		rig.apply_pose()
+		var pin=Vector3(1.24*side if j<16 else .0,.757,-.658 if j%4<2 else 2.364)
+		unit.set_meta(&"surface_wear",{group=0,local=pin})
+		var start=rig.local_pose(Mount.TUBE)
+		unit.retire()
+		unit.rest_on(self)
+		var pattern=0
+		for piece in unit.scatter.pieces:
+			if piece.node.mesh.has_meta(&"bracket"):
+				pattern|=1<<piece.node.mesh.get_meta(&"bracket")
+		styles[pattern]=true
+		var live=unit.rack_loss
+		var steps=[]
+		var clink=[]
+		unit.scatter.jammed.connect(func(at,w): clink.append([at,w]))
+		unit.fall(.0)
+		good=good and live.tick==0 and start.is_equal_approx(rig.local_pose(Mount.TUBE))
+		var saved=.0
+		for tick in 480:
+			live.advance(1./120.)
+			var roof=rig.clearance(rig.yaw)
+			good=good and rig.pitch>=roof.x-.0001 and rig.pitch<=.365 and roof.x<=roof.y
+			high=maxf(high,roof.y-roof.x)
+			if tick==47: saved=rig.pitch
+			if live.contact==1 and live.speed>.0: steps.append(rig.pitch-live.stop)
+			if live.finished: break
+		timings[live.tick]=true
+		longest=maxi(longest,live.tick)
+		if not steps.is_empty() and steps.max()>.0001: rebounds+=1
+		var rest=rig.local_pose(Mount.TUBE)
+		good=good and live.finished and live.tick<live.LIMIT and live.contact>0 and rig.recoil==0.
+		good=good and clink.size()==1 and absf(live.angle-live.stop)<.0001
+		live.reset()
+		live.advance(.4)
+		good=good and is_equal_approx(saved,rig.pitch)
+		good=good and clink.size()==(2 if live.contact else 1)
+		var sounded=clink.size()
+		live.reset()
+		live.advance(10.)
+		good=good and clink.size()==sounded and rest.is_equal_approx(rig.local_pose(Mount.TUBE))
+		unit.free()
+	check(good and longest<480 and styles.size()>=3 and timings.size()>4 and rebounds>=17,
+		"%d roof impact across 24 headings, %d fitting patterns, %d rebounds, %d recovery times, longest %d"%[key,styles.size(),rebounds,timings.size(),longest])
+	if key in [131,132]: check(high>.061,"%d equipment restricts live travel"%key)
+
 func exercise():
 	for key in Mount.POINTS:
 		await _probe(key)
+		if key/10==13: _roof(key)
 	for key in preload("res://code/column/launcher.gd").RACKS:
 		await _probe(key)
 	wear.close()

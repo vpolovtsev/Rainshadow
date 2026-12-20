@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Patrol cars</title>
+<!-- [FICTIONAL] In-engine vehicle study. -->
+<link href="vehicle.css" rel="stylesheet">
+<style>
+.guns{--green:#f3ca85;--mute:#bdc9c5;--edge:#40514c;background:#111816}
+.guns button,.guns select{background:#1b2622}
+.guns button[aria-pressed=true],.guns #steps [aria-pressed=true]{background:#3c3228}
+.guns #steps button{padding-block:6px}
+.viewbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0}
+.viewbar a,.jump{font-size:14px}
+.viewbar .row{gap:5px}
+#note{min-height:5.3em}
+#title{color:#f8f1e3}
+#compare-note{font-size:14px;max-width:55ch}
+#details{padding-top:16px;border-top:1px solid var(--edge)}
+#details button{padding:8px 10px}
+.guns .stills img{border:1px solid var(--edge)}
+.guns .stills a:hover img{border-color:var(--green)}
+#frame-links{gap:13px}
+#caption{max-width:65ch}
+@media(max-width:550px){.viewbar .row:not(#frame-links),#models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.viewbar .row button{font-size:13px}}
+</style>
+</head>
+<body class="guns">
+<main>
+<header>
+ <div><small>Rainshadow &nbsp; / &nbsp; Vehicle study &nbsp; · &nbsp; 90</small>
+ <h1>Patrol cars</h1></div>
+ <nav class="row" aria-label="Review"><a href="#comparison">Compare models ↓</a> &nbsp; <a href="../../reference/patrol/SOURCES.txt">Source record ↗</a></nav>
+</header>
+<div class="layout">
+<section class="panel" aria-label="Motion player">
+ <video id="film" controls playsinline preload="metadata" poster="patrols/130-front-new.webp" src="patrols/round.mp4" aria-label="Four patrol cars on dry and wet roads with the live stereo mix"></video>
+ <input type="range" min="0" max="1050" value="0" id="seek" aria-label="Frame number">
+ <div class="bar">
+ <button id="play">Play</button>
+ <button id="prev" title="Previous frame" aria-label="Previous frame">−1</button>
+ <button id="next" title="Next frame" aria-label="Next frame">+1</button>
+ <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+ <button id="loop" aria-pressed="false" title="Repeat this camera angle">Loop shot</button>
+ <output id="read" for="seek">0001 / 1051</output>
+ </div>
+ <div class="event-jump">
+ <button id="event" title="Pause on this event">At release</button>
+ <output id="delta" for="seek"></output>
+ </div>
+ <div id="status" role="status"></div>
+</section>
+<aside>
+ <div class="meta" id="number">01 &nbsp; / &nbsp; 13</div>
+ <h2 id="name">M-ATV</h2>
+ <p id="note"></p>
+ <div id="steps" aria-label="Camera angles"></div>
+ <button id="subject" class="jump">Compare this patrol ↓</button>
+ <p style="margin-top:12px">Space plays or pauses. Use the arrow keys to step and 1–9 or 0 for the first ten shots. The last three buttons show the rain.</p>
+ <a href="patrols/round.mp4">Open the stereo film ↗</a>
+</aside>
+</div>
+<section class="details" id="comparison">
+ <div class="model">
+ <div><small>Model comparison &nbsp; / &nbsp; 3840 × 2160</small>
+ <h2 id="title">M-ATV</h2></div>
+ <nav class="row" id="models" aria-label="Model"></nav>
+ </div>
+ <div class="viewbar">
+  <div id="angles" class="row" role="group" aria-label="View or moment"></div>
+  <nav class="row" id="frame-links" aria-label="Open full frames"><a id="first-link">Earlier ↗</a><a id="second-link">Current ↗</a></nav>
+ </div>
+ <p id="compare-note" aria-live="polite"></p>
+ <div class="split" id="split" style="--edgeX:43%">
+  <img id="latest" alt="Current model">
+  <img id="old" alt="Earlier model">
+  <div id="divider"></div>
+  <div class="stamp" id="early">EARLIER</div>
+  <div class="stamp" id="late">CURRENT</div>
+  <input type="range" min="0" max="100" value="43" step=".1" id="slide" aria-label="Share of the earlier model visible on the left">
+ </div>
+ <div class="remark">
+ <div class="row"><button id="left">Earlier</button><button id="middle">Split</button><button id="right">Current</button></div>
+ <p id="caption"></p>
+ </div>
+ <div class="viewbar" id="details">
+  <h3>Full frames &nbsp; / &nbsp; 3840 × 2160</h3>
+  <div class="row" id="groups" role="group" aria-label="Full frame sets"></div>
+ </div>
+ <div class="stills" id="stills"></div>
+</section>
+<div class="foot">Windows player · 1080p video at 30 frames per second · Stereo<br>
+From the first rifle section in F4, press ← three times. Use V to start the pass, H to follow the roof or W then C to see the driver. R changes the angle. Space pauses. See the <a href="../PATROLS.md">art and motion notes</a>.</div>
+</main>
+<script>
+// [FICTIONAL] Review two captured game scenes at their recorded cadence.
+const $=id=>document.getElementById(id)
+const folder='patrols',firstKey=130,total=1051
+const models=[
+ ['M-ATV','Compare the shape of the front wings and the raised cab. On the new model, five small windows travel with the roof shield.'],
+ ['CSK-181 Mengshi','Look for the low remote head, interrupted digital paint and short overhang behind the rear wheel.'],
+ ['GAZ Tigr','The spare and the broad rear doors replace the cargo bed. The crew member stands in a separate ring just behind the driver.'],
+ ['Toofan','Follow the stepped floor, side rails and recessed windows. The new body and roof shield were drawn from photographs.']
+]
+const shots=[
+ [0,0,'Roadside','The spare, mud flaps and steps move with the cab. Watch the weight shift over the front wheels as the M-ATV comes around.'],
+ [93,0,'Through the shield','Follow the lookout through the small panes. Step back a frame at the flash to see the barrel before it recoils.',120,'First flash'],
+ [164,2,'Passenger seat','Look between the driver’s gloves. The speed and rev needles move under the instrument glass as the wheel turns.'],
+ [227,2,'Rear quarter','The sidewall lettering turns as the tail lamps come into view. The tall spare stays fixed against the back door.'],
+ [310,2,'Across the roof','The roof carries the lookout around as the Tigr turns. Watch the line of smoke hang briefly above the hatch.',377,'First flash'],
+ [407,1,'Remote head','The sight box follows the roof swivel. Step through the flash to see light on the bonnet and the recoil inside the mount.',440,'First flash'],
+ [478,1,'Front wheel','Follow the shifting gap above the tread, then look at the brake housing behind the moving wheel.'],
+ [536,3,'High doors','Look along the line of storage cans and the rail under the doors as the Toofan passes the camera.'],
+ [632,3,'Behind the plates','As the shield turns, the lookout moves against the glass. The light plays across the front corner of the roof.',674,'First flash'],
+ [716,3,'Loss of support','Step through the burst or jump to the first knock. The mount pitches down, makes contact and lifts back off its stop.',723,'First contact'],
+ [826,0,'Rain on glass','The wipers clear two separate arcs. Watch the driver’s face as the reflections of the street move over the windscreen.'],
+ [889,1,'Wet street','The Mengshi crosses standing water at dusk. Follow the lamp reflections and listen to the rain under the engine.'],
+ [976,0,'Night vision','The last pass uses the game’s night vision. Look for the glow on the road ahead of the bumper as the M-ATV turns.']
+]
+const views=[
+ ['Front','front-old','front-new'],['Side','line-old','line-new'],['Rear','back-old','back-new'],['Overhead','top-old','top-new'],
+ ['Wreck','loose','wreck','Release','At rest','The same loss during the first second and once the debris stops moving. Compare the roof angle and the missing fittings.'],
+ ['Wet street','street-hold','street-report','Held','Flash','A queued shot in the Sandbox and its first visible flash. The camera stays on the same street.']
+]
+const sets=['Cab and road','Roof','Damage','Wet street']
+let viewIndex=0,album=0,current=0
+const details={}
+function labels(k){
+ if(album===0)return {pane:'Windscreen',seat0:'Face through glass',seat1:'Side window',seat2:'Passenger seat',tyre:'Tyre and rim',lamps:'Headlamps',stop:'Rear lights'}
+ if(album===1)return {first:'First flash',turn:'Turn across the road',guard:k===131?'Remote head':'Shield',face:k===131?'Optics':'Lookout',near:'Close view'}
+ if(album===2)return {loose:'First second',wreck:'Settled',inside:'Inside the wreck','street-puncture':'Wheel hit','street-strike':'Body hit','street-street':'After the fire'}
+ return {wet:'Rain in daylight',wiper:'Windshield sweep',evening:'Wet dusk','street-hold':'Queued in the Sandbox','street-report':'First light'}
+}
+function pressed(id,n){
+ Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
+}
+function choices(target,names,change){
+ for(const [k,label] of names.entries()){
+  const b=document.createElement('button')
+  b.textContent=label
+  b.onclick=()=>change(k)
+  $(target).append(b)
+ }
+}
+function showAngle(key,subject){
+ const [tag,before,after,first='Earlier',second='Current',note='The same road, lens and camera distance in both builds. Drag across the frame to compare.']=views[viewIndex]
+ for(const [id,link,stamp,button,suffix,label] of [['old','first-link','early','left',before,first],['latest','second-link','late','right',after,second]]){
+  const path=folder+'/'+key+'-'+suffix+'.webp'
+  $(id).alt=subject+' · '+tag+' · '+label
+  $(id).dataset.label=label
+  if($(id).getAttribute('src')!==path)$(id).src=path
+  $(link).href=path
+  $(link).textContent=label+' ↗'
+  $(stamp).textContent=label.toUpperCase()
+  $(button).textContent=label
+ }
+ $('compare-note').textContent=note
+ $('slide').setAttribute('aria-label','Share of '+first.toLowerCase()+' frame on the left')
+ pressed('angles',viewIndex)
+ divide(+$('slide').value)
+}
+function comparisonViews(key,subject){
+ current=Number(key)-firstKey
+ details[key]=labels(Number(key))
+ showAngle(key,subject)
+ pressed('groups',album)
+}
+choices('angles',views.map(v=>v[0]),k=>{viewIndex=k;showAngle(firstKey+current,models[current][0])})
+choices('groups',sets,k=>{album=k;select(current)})
+$('subject').onclick=()=>{
+ v.pause()
+ viewIndex=part===9?4:part>=10?5:part===3?2:part===6||part===7?1:0
+ album=part===9?2:part>=10?3:[1,4,5,8].includes(part)?1:0
+ select(shots[part][1])
+ $('comparison').scrollIntoView()
+}
+</script>
+<script src="vehicle.js"></script>
+</body>
+</html>
