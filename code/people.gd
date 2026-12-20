@@ -24,16 +24,19 @@ class Section extends Node3D:
 	var alignment: float
 	var members: Array = []
 	var featured=-1
+	var observation=preload("res://code/people/observation.gd").new()
 	func isolate(index:int):
 		featured=index
 		for i in members.size(): members[i].visible=index<0 or index==i
 
 	func _notification(what: int):
 		if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+			observation.clear()
 			# A hidden section may reappear in an entirely different street.
 			for actor in members:
 				actor.waiting = true
 				actor.clear_startle()
+				if actor.posture: actor.posture.reset(actor)
 
 var sources = {}
 var builders = {}
@@ -89,6 +92,9 @@ func spawn(e: Dictionary) -> Node3D:
 		actor.carriage = i
 		actor.fit(actors[e.faction].instantiate(), cloth(e.faction, face), slots[i]+shift, size, shades, heavy, rng)
 		actor.gear.fit(actor,e.design,e.faction)
+		if e.design>=0:
+			actor.posture=preload("res://code/people/posture.gd").new()
+			actor.posture.fit(actor)
 		actor.cycle = fposmod(e.id*.369 + i*.39 + actor.cycle*.068, 1.0)
 		actor.visible = i < e.count
 		group.add_child(actor)
@@ -113,6 +119,8 @@ func pose(node: Node3D, e: Dictionary, terrain, dt: float, clock: float, distanc
 	# turn into the nearest equivalent stance so paths never cross at the centre.
 	var error = wrapf(yaw-group.alignment, -PI*.5, PI*.5)
 	var pace: float = e.vel.length()
+	var cue=group.observation
+	if cue.remaining>.0: cue.update(dt)
 	var slew = dt*1.3*smoothstep(.26, 1.94, pace)
 	group.alignment += clampf(error, -slew, slew)
 	for i in group.members.size():
@@ -122,4 +130,16 @@ func pose(node: Node3D, e: Dictionary, terrain, dt: float, clock: float, distanc
 			continue
 		actor.visible = group.featured<0 or group.featured==i
 		var goal = origin + actor.offset.rotated(-group.alignment)
-		actor.advance(goal, yaw, pace, terrain, dt, clock, distance)
+		var facing=yaw
+		if actor.posture:
+			var watching=cue.pointing and actor.posture.carry
+			var raised=watching and cue.age>=actor.posture.delay and cue.clear_view(group,actor,goal)
+			actor.posture.focus=cue.point if raised else Vector3.INF
+			if watching:
+				var gap=Vector2(cue.point.x,cue.point.z)-goal
+				if gap.length_squared()>2.25: facing=atan2(-gap.x,-gap.y)-(actor.scan if pace<.05 else .0)
+			var reacting=actor.posture.signal_cover(clock)
+			actor.posture.low=watching or e.get("cover",1.)<.999 or reacting
+			actor.posture.alert=raised if watching else (e.get("hold",false) or (reacting and clock-actor.posture.react_at>1.15))
+		actor.advance(goal, facing, pace, terrain, dt, clock, distance)
+	if cue.pending.is_valid(): cue.present(group,dt)

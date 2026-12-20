@@ -35,6 +35,27 @@ func presentation():
 		var visible=match_test.events.filter(func(e): return e.type=="discharge")
 		expect(visible.size()==int(unit.owner==0),"only publish own ordered ground point %d"%unit.owner)
 
+	# A click may turn the visible section. A hidden target, garrison or
+	# enemy order must never give the presentation an observation point.
+	for owner in [0,1]:
+		var troop=match_test.create(match_test.players[owner],owner,false,Vector2(11.,-4.),.0)
+		var other=victim if owner==0 else source
+		var cases=0
+		for mask in 16:
+			troop.visible=bool(mask&1)
+			other.visible=bool(mask&2)
+			troop.room=12 if mask&4 else 0
+			var at=other.pos if mask&8 else Vector2(-30.,12.)
+			other.hp=other.max_hp
+			match_test.events.clear()
+			Combat._pressure(match_test,troop,at,other if mask&8 else null)
+			var cues=match_test.events.filter(func(e): return e.type=="discharge")
+			var ok=troop.visible and troop.room==0 and (other.visible if mask&8 else owner==0)
+			if cues.size()!=int(ok): continue
+			if ok and (cues[0].id!=troop.id or cues[0].pos!=at or cues[0].raised!=bool(mask&8)): continue
+			cases+=1
+		expect(cases==16,"All infantry visibility, building and ground cues for owner %d"%owner)
+
 func _initialize():
 	Book.configure()
 	presentation()

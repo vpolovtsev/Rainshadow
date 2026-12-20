@@ -119,7 +119,11 @@ func _poses():
 	await _frame(true,-.32,2.927)
 	await _still("returned")
 	rig.check(person.startle==null and person.body.get_instance_shader_parameter(&"startle_time").z==.0 and
-		subject.pos==where and game.sim.sandbox.frozen,"Idle animation resumes with the original position")
+		subject.pos==where and game.sim.sandbox.frozen,"Brief reaction finishes at the original position")
+	rig.check(person.posture.down>.96 and person.posture.action>.97,"The reaction continues into cover")
+	await _hold_pose("ease",123)
+	rig.check(person.posture.down==.0 and person.posture.action==.0 and subject.pos==where,
+		"Rise from cover without a new order")
 	if "--short" in rig.args: return
 	for other in [[2,10,"reader"],[3,12,"satchel"],[1,1,"load"]]:
 		if not await _players(other[0],other[1]): continue

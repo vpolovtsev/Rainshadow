@@ -172,6 +172,7 @@ func run(app):
 	if "--scrap" in args: await preload("res://code/inspection/scrap.gd").new().run(self)
 	if "--sampling" in args: await preload("res://code/inspection/sampling.gd").new().run(self)
 	if "--fracture" in args: await preload("res://code/inspection/fracture.gd").new().run(self)
+	if "--foot-report" in args: await preload("res://code/inspection/foot_report.gd").new().run(self)
 	if "--startle" in args: await preload("res://code/inspection/startle.gd").new().run(self)
 	if "--winter" in args: await preload("res://code/inspection/winter.gd").new().run(self)
 	if "--yards" in args: await preload("res://code/inspection/yards.gd").new().run(self)
@@ -211,7 +212,7 @@ func run(app):
 		await shot("02-command")
 		if "--sandbox" in args:
 			check(not game.sim.sandbox and not game.desk.lab_tools.visible and game.desk._panel.visible,"Normal desk restored after sandbox")
-		elif "--sampling" in args or "--fracture" in args or "--startle" in args or "--winter" in args or "--plumes" in args or "--tyres" in args or "--yards" in args or "--skyline" in args or "--corners" in args or "--streets" in args or "--tailoring" in args or "--lenses" in args or "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--rollover" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
+		elif "--sampling" in args or "--fracture" in args or "--startle" in args or "--foot-report" in args or "--winter" in args or "--plumes" in args or "--tyres" in args or "--yards" in args or "--skyline" in args or "--corners" in args or "--streets" in args or "--tailoring" in args or "--lenses" in args or "--joiners" in args or "--meadow" in args or "--bays" in args or "--scrap" in args or "--rollover" in args or "--scenery" in args or "--scenery-art" in args or "--frames" in args or "--bankfall" in args or "--parked" in args or "--districts" in args or "--gloss" in args or "--stride" in args: pass
 		elif "--catalogue" in args or "--workshops" in args:
 			pass
 		elif "--landscapes" in args:
@@ -1741,6 +1742,9 @@ func _stride():
 	if "--fleet" in args:
 		await preload("res://code/inspection/fleet.gd").new().run(self)
 		return
+	if "--low-walk" in args:
+		await preload("res://code/inspection/posture.gd").new().run(self)
+		return
 	if "--drill" in args:
 		await preload("res://code/inspection/drill.gd").new().run(self)
 		return
@@ -2018,6 +2022,7 @@ func _clip(tag:String,n:int):
 	var dir = base.path_join(tag)
 	DirAccess.make_dir_recursive_absolute(dir)
 	var t = game.studies.stream if game.studies else game.sim.time
+	var first=Engine.get_frames_drawn()
 	for i in n:
 		if "--costume" in args and tag.begins_with("look"):
 			var idx=int(tag.right(1))
@@ -2033,6 +2038,7 @@ func _clip(tag:String,n:int):
 			check(false,"Failed to record %s frame %d"%[tag,i])
 			return
 	var elapsed=(game.studies.stream if game.studies else game.sim.time)-t
+	record("TAKE %s engine frames %d..%d / clock %.4f"%[tag,first,Engine.get_frames_drawn(),elapsed])
 	record("%s %d frames in %.3fs %s"%[tag,n,elapsed,"viewer" if game.studies else "simulation"])
 	if "--scrap" in args:
 		check(absf(elapsed-n/60.)<.035,tag+" follows half speed")

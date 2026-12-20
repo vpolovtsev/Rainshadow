@@ -63,7 +63,10 @@ func startle(at:Vector2,clock:float,scale:float):
 		if frame.sample.building or frame.sample.kind>=2: continue
 		if frame.pos.distance_squared_to(at)>gate: continue
 		for person in frame.node.members:
-			preload("res://code/people/startle.gd").cue(person,at,clock,reach,power)
+			if preload("res://code/people/startle.gd").cue(person,at,clock,reach,power):
+				if person.posture and person.startle.strength>.32:
+					# A separate, slower weight transfer follows the involuntary duck.
+					person.posture.react_at=person.startle.start+.584/person.startle.rate
 
 func settle(p:Vector2, radius:float):
 	for root in remains:
@@ -138,7 +141,10 @@ func _cross(frame,e):
 	if not hamlet or not frame.active or not e.visible or e.kind>=2: return
 	# Indoor poses use their own reach targets. Leave the outside
 	# reaction behind even when the room has lost its door.
-	for person in frame.node.members: person.clear_startle()
+	frame.node.observation.clear()
+	for person in frame.node.members:
+		person.clear_startle()
+		if person.posture: person.posture.reset(person)
 	var id:int=next if next else prev
 	var room=sim.quarters.rooms.get(id)
 	if not room or not Passage.aligned(room,e.door):
@@ -257,6 +263,11 @@ func _pose(frame, dt:float, clock:float, distance:float):
 		frame.fresh=false
 		frame.delta = 0.
 		return
+	if sim.sandbox and e.kind<2 and dt>.0:
+		# The laboratory skips encounters. Read the same shelter into
+		# the presentation copy only, including cuts and missing bays.
+		var ground=sim.ground
+		e.cover=minf(.85 if ground.surface(e.pos)<1. else 1.,ground.protection(e.pos))
 	sources[e.kind].pose(frame.node,e,footing,frame.delta if dt>0. else 0.,clock,distance)
 	if dt>0.: frame.delta = 0.
 	frame.fresh = false

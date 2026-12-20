@@ -67,7 +67,10 @@ def weights(p):
         if y<.115 and z>.006:
             return mix(side+'Boot',side+'Toe',smooth((z-.006)/.092))
         return mix(side+'Boot',side+'Knee',smooth((y-.084)/.102))
-    if x>.182 and 1.085<y<1.685:
+    # The narrow side panels overlap the upper arm in X. Below the
+    # armpit the visible underlayer follows the waist, even on a raised
+    # elbow. The undersleeve stays outside this cut. Test in a deep bend.
+    if x>.182 and 1.085<y<1.685 and (x>.251 or y>=1.38):
         d=x-.433-.70*(y-1.349)
         if d<-.198:
             return mix('Chest',side+'Arm',smooth((x-.183)/.092))

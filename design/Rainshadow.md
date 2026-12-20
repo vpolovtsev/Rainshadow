@@ -7,6 +7,10 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### Infantry in cover
+
+[FICTIONAL] A section can enter cover between steps. A strong nearby disturbance also leads into a lower stance after the initial duck. As people turn, the front hands travel along their grips and neighbours keep clear of one another. [Two recorded walks](POSTURE.md) provide the weight shifts and foot timing. **F4** and **U** start the study. In **F8**, use **F** with a rifle section selected. [Compare all four sections](atlas/posture.html).
+
 ### Tracked vehicles
 
 [FICTIONAL] A wreck retains its current aim. The [separation study](LOSS.md) follows the moving weight onto the vehicle deck and the local ground. **F4**, then **D** four times, **H** to change the result and **C** to inspect the torn lining. [Compare the eight vehicles](atlas/loss.html).

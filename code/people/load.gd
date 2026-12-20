@@ -13,6 +13,7 @@ var handling = true
 var station:Node3D
 var model
 var variant = 0
+var costume=0
 var style = 0
 var kit
 var job
@@ -32,6 +33,7 @@ static func workwear(design:int) -> bool:
 
 func fit(actor,design:int,faction:int):
 	variant = design
+	costume=faction
 	style = actor.carriage
 	var rig = actor.rig
 	var chest = _mount(rig,&"Chest")
@@ -73,6 +75,7 @@ func fit(actor,design:int,faction:int):
 		actor.body.mesh=load("res://assets/fieldwork/sleeves%d.res"%faction)
 		var delta=actor.body.mesh.get_meta("tailoring")
 		cuffs=[CUFF[0]+delta[0],CUFF[1]+delta[1]]
+		palm=cuffs[0]
 		var dyes=[Vector3.ONE,Vector3(1.18,1.11,.891),Vector3(.824,.897,.934),Vector3(1.033,.964,.883),Vector3(.896,.915,.84)]
 		model.set_instance_shader_parameter(&"cloth_tint",dyes[style])
 	for bone in [6,9]:
@@ -88,6 +91,7 @@ func _reach(actor,index:int,goal:Vector3,out:float,twist:float):
 	var socket = sockets[index]
 	var span = goal-socket[0]
 	if actor.startle: span-=actor.startle.raised[index]
+	if actor.posture and actor.posture.displaced: span-=actor.posture.shoulder_delta[index]
 	var u:float = socket[3]
 	var v:float = socket[4]
 	var length = clampf(span.length(),.108,u+v-.002)
@@ -179,6 +183,7 @@ func _read(actor,clock,rise,walk,pitch):
 # rigid. Register the two palm frames in prop space, then let the shoulders
 # absorb the movement. All four art variants share the contact patches.
 const CUFF=[Vector3(-.237,-.059,.0542),Vector3(.1768,-.0976,.0542)]
+var palm=Vector3.ZERO
 var cuffs=CUFF
 const ROLL=[Vector3(1.5745,.5442,1.9779),Vector3(.8285,1.39,-.626)]
 var contact_orientations=[]
@@ -193,6 +198,7 @@ func _pose_load(actor,carry:Transform3D,lag:Vector3,close:bool):
 		var arm=sockets[i]
 		var ray=carry*cuffs[i]-arm[0]
 		if actor.startle: ray-=actor.startle.raised[i]
+		if actor.posture and actor.posture.displaced: ray-=actor.posture.shoulder_delta[i]
 		var length=ray.length()
 		var spare=arm[3]+arm[4]-length
 		if spare<.027:
@@ -204,8 +210,11 @@ func _pose_load(actor,carry:Transform3D,lag:Vector3,close:bool):
 			contact_orientations.append(Quaternion(vector.normalized(),vector.length()))
 	var pose=carry.basis.get_rotation_quaternion()
 	for i in 2:
-		var q=_reach(actor,i,carry*cuffs[i],.62+.15*actor.gait+.07*sin(actor.offset_time+i),.0)
+		var opening=.62+.15*actor.gait+.07*sin(actor.offset_time+i)
+		if actor.posture: opening+=actor.posture.caution*(.18 if i==0 else 1.12)
+		var q=_reach(actor,i,carry*cuffs[i],opening,.0)
 		actor.rig.set_bone_pose_rotation(actor.bones[8+3*i],q.inverse()*pose*contact_orientations[i])
+	if actor.posture and actor.posture.action>.0: actor.posture.settle(actor,carry)
 	# Sweep the centre over the shoulder and in front of the pouches.
 	# The same transform works for both drawing levels and every frame.
 	if close or not wears_tape:
@@ -267,4 +276,7 @@ func move(actor,clock:float,rest:float,breath:float,lag=Vector3.ZERO,close=true)
 		var carry=Transform3D(Basis.from_euler(Vector3(-.073+pitch-.067*running+lag.y,
 			-.21-.179*float(style%2)+.069*walk+.29*actor.sway+.47*lag.x,y)),
 			Vector3(.021+.025*walk+lag.x*.32,-.012-.036*float(style%3)+shift,near))
+		cuffs[0]=palm
+		if actor.posture and actor.posture.caution>.0:
+			carry=actor.posture.hands(actor,carry,lag)
 		_pose_load(actor,carry,lag,close)

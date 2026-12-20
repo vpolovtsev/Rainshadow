@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','FLEET','ARTILLERY','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','POSTURE','FLEET','ARTILLERY','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -267,8 +267,14 @@ def main():
     inspect_movie('movement',[],{'drill':484,'startle':396},
                   ('launch','cut','catch','eyes','lids','group'),(1920,1080))
     people=(ROOT/'reference/people/SOURCES.txt').read_text(encoding='utf8')
-    for take in ('16_17','16_19','16_33','16_41','16_44','16_57','128_07','143_02','143_03','77_09'):
+    for take in ('16_17','16_19','16_33','16_41','16_44','16_57','128_07','143_02','143_03','77_09','136_09','136_10'):
         assert re.search('^'+take+r'\.amc [0-9a-f]{64}$',people,re.M),take
+    for name in ('136.asf','136_09.amc','136_10.amc','886127.mp4'):
+        digest=re.search('^'+re.escape(name)+r' ([0-9a-f]{64})$',people,re.M)
+        assert digest,name
+        if not source_only:
+            original=(ROOT/'reference/people/original'/name).read_bytes()
+            assert hashlib.sha256(original).hexdigest()==digest[1],name
     print('PASS 12 movement clips, six 4K stills and two 1080p films')
     vehicles=('20-bow 20-roof 20-drive 20-burst 21-bow 21-sun 21-road 21-lift '
               '22-bow 22-drive 22-roof 22-smoke 23-bow 23-back 23-return 23-broken').split()
@@ -287,7 +293,14 @@ def main():
     linked=[k+'-'+shot for k in losses for shot in ('hooks','loose','shed','pins')]
     linked += [k+'-'+shot for k in ('front','rear') for shot in ('whole','hub','chip','flight','land','rest')]
     stereo_reel('links','run',660,linked)
-    for review in ('fleet','guns','loss','links'):
+    steps=[str(i) for i in range(4)]
+    streets=['street-'+name for name in steps]
+    inspect_movie('posture',steps+streets,{})
+    staged=[i+'-'+k for i in steps for k in 'up low step hands stock watch bent'.split()]
+    street=[i+'-'+k for i in streets for k in 'settled report rise steady'.split()]
+    stereo_reel('posture','walk',600,staged+['controls','cases'])
+    stereo_reel('posture','street',412,street)
+    for review in ('fleet','guns','loss','links','posture'):
         study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
         for part in ('vehicle.css','vehicle.js'):
             assert part in study and (atlas_dir/part).is_file(),(review,part)
@@ -422,6 +435,14 @@ def main():
             samples=struct.unpack('<%dh'%count,data)
             assert 13000<max(map(abs,samples))<32000
     assert len(reports)==4
+    for index,n in enumerate((19072,20256,21824)):
+        with wave.open(str(ROOT/'assets/sound'/f'snap{index}.wav'),'rb') as cue:
+            assert (cue.getframerate(),cue.getnchannels(),cue.getsampwidth(),cue.getnframes())==(32000,1,2,n)
+            data=cue.readframes(n)
+            reports.add(hashlib.sha256(data).digest())
+            assert 19000<max(map(abs,struct.unpack('<%dh'%n,data)))<30200
+    assert len(reports)==7
+    print('PASS two low takes, location recording and three independent game sounds')
     files=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',fleet,re.M)
     assert len(files)>=12 and 'Bark Brown 02' in fleet and 'Poly Haven' in fleet
     if not source_only:

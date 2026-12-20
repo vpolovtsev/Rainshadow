@@ -22,11 +22,15 @@ The same contacts work with normal movement orders in a match. [Compare the pass
 
 Select a tank or self-propelled gun with **V**, then press **F** and move over a target. The turret turns and the barrel follows. Click to fire. Use **K** and **Period** to study the sleeve, suspension and smoke. A Shift-click holds on the target's first hit. The visual turn can finish later, so advance to see the source fire. For repeatable side and rear views, return to deployment, open **F4** and try the [artillery study](ARTILLERY.md).
 
+## Follow a rifle section
+
+[FICTIONAL] Place infantry with rifles. Select the group with **V**, choose **F** and move across a road while the game runs. Hold the view off one shoulder. The group turns and some members lift their rifles. **Shift-click** on a point beyond the group. **Period** advances the held moment. A visible flash, a trace and a short sound follow one moving muzzle, then the stock comes back. The edit applies on the click. A neighbouring member in the way, a very close or steep mark, or a unit without a rifle can leave the source silent. [Compare four streets](atlas/posture.html) · [Fitting and timing](POSTURE.md).
+
 ## First test
 
 1. Pick a card and click on open ground. **R** turns the footprint. Hold **Shift** while placing to make several copies. In Structures choose **Watch build** to see the crew and scaffolding.
 2. Press **V** for selection and right-click to move a formation. **Space** follows it. The wheel changes distance, **Q / E** rotate and **Page Up / Down** change the angle.
-3. Use **F** for Fire and choose Light, Heavy or Ruin. Click the subject. Use **Shift-click** to freeze on the initial contact. A selection adds a short streak. You can test a surface with nothing selected.
+3. Use **F** for Fire and choose Light, Heavy or Ruin. Click the subject. Use **Shift-click** to freeze on the initial contact. A selected source can add a short streak. You can test a surface with nothing selected.
 4. Use **period** or **+1 frame** to move forward one simulation tick. Move the camera around the result. Try **Ctrl+Shift-click** underneath the subject to cut the ground. The counter restarts at zero for the new impact.
 
    [FICTIONAL] A held edit is silent. Press **K** immediately to hear the contact and collapse. If you step first, you will hear only the part that is still playing at that frame. A long hold with no steps preserves the onset. Repeated edits keep only the latest sound in each of those two layers. Muting clears both.

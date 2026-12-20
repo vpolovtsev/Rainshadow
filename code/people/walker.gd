@@ -64,6 +64,7 @@ var gait = 0.0
 var gait_mix = 0.0
 var sway = 0.0
 var startle
+var posture
 var turn_rate = 0.0
 var look_ahead = 0.0
 var push = 0.0
@@ -204,6 +205,10 @@ func approach(goal: Vector2, yaw: float, pace: float, dt: float):
 	# Shorter downhill contacts let a heel meet the ground without straightening
 	# the knee. Ease the stride length, especially on a sudden stop mid-flight.
 	var length = .35 + .65*smoothstep(.0,1.12,speed) + .075*maxf(speed-2.8,0.)
+	# Both low takes cover about 1.12 m between like heel strikes.
+	# Shorten the period and the moving sole by the same proportion.
+	if posture:
+		length*=lerpf(1.,1.124/1.295,posture.curves.x*(1.-gait_mix))
 	var shortening = clampf(absf(grade)*.77,0.,.18)
 	stride = move_toward(stride,step_scale*length*(1.-shortening),dt*3.7)
 	if stepping:
@@ -423,6 +428,9 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 		if gait_mix > 0.:
 			sample(jog, cycle, run, gait_mix if stepping else 0.)
 	transfer.pose(self)
+	if posture:
+		posture.update(self,dt,first)
+		posture.walk(self)
 	# The recorded spine already reacts to changes in momentum. Keep
 	# only part of the old additive correction during the hand-off.
 	var extra = push*(1.-.78*transfer.amount)
@@ -448,10 +456,19 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	var chest = q(3) * Quaternion(Vector3.UP, twist) * Quaternion(Vector3.BACK, sway*.70 + cant)
 	chest *= Quaternion(Vector3.RIGHT, breath*.021 - extra*.42)
 	var gaze = glance(clock)
+	if posture and posture.action>.0:
+		gaze=gaze.slerp(Quaternion.IDENTITY,.74*posture.lift())
 	var neck = q(4) * Quaternion(Vector3.UP, look_ahead*.38 + scan*rest*.25) * Quaternion.IDENTITY.slerp(gaze, .39)
 	var head = q(5) * Quaternion(Vector3.UP, look_ahead*.32 - tug*.055) * Quaternion.IDENTITY.slerp(gaze, .61)
 	head *= Quaternion(Vector3.RIGHT, burden*.059 + drive*.77 + extra*.74 - breath*.023 - gear.lean*.19)
 	head *= Quaternion(Vector3.BACK, -sway*.51 - cant*.54)
+	if posture and (posture.down>.0 or posture.caution>.0):
+		var angles=posture.body(self,pelvis,spine,chest,neck,head)
+		pelvis=angles[0]
+		spine=angles[1]
+		chest=angles[2]
+		neck=angles[3]
+		head=angles[4]
 	if startle:
 		if not startle.sample(clock-offset_time,gait,running):
 			clear_startle()
@@ -466,6 +483,7 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 			chest*=fold
 			neck*=Quaternion.IDENTITY.slerp(reaction.glance,.45)
 			head*=Quaternion.IDENTITY.slerp(reaction.glance,.55)
+	if posture: posture.shoulders(self)
 	var load_pose = q(6) * Quaternion(Vector3.UP, -sway*.93) * Quaternion(Vector3.BACK, -cant*.72)
 	rig.set_bone_pose_rotation(bones[0], pelvis)
 	rig.set_bone_pose_rotation(bones[1], spine)
@@ -494,6 +512,7 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	var h = frames[0]
 	var weight: float = right.load_share() - left.load_share()
 	var root = Vector3(h.x + weight*.022, h.y - burden*.022 - absf(extra)*.29 + breath*.004 - gear.lean*.064-gear.crouch*.215, h.z - extra*.22)
+	if posture and posture.down>.0: root+=posture.shift(self)
 	if startle: root+=startle.shift
 	# A fixed worktop is the same height for every build and every grade.
 	if gear.kit=="mallet" and gear.station:
@@ -509,5 +528,6 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	_inertia(root,load_pose,first,dt)
 	gear.move(self,clock,rest,breath,carry_lag,close)
 	expression(dt,close,first)
-	left.bend(rig, root, pelvis)
-	right.bend(rig, root, pelvis)
+	var open_knee=posture.curves.x*.174 if posture else .0
+	left.bend(rig, root, pelvis,open_knee)
+	right.bend(rig, root, pelvis,open_knee)

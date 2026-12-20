@@ -30,6 +30,8 @@ var stride_key
 var stride_mode=0
 var drill_key
 var drill=false
+var low_key
+var low_walk=false
 var firing=false
 var gun_view=false
 var transit_lead=.0
@@ -142,6 +144,9 @@ func _controls():
 	earth.controls(self)
 	panel.heading(545,"Playback","F9 DAYLIGHT   SPACE")
 	modes = panel.strip(Rect2(18,567,332,31),["Freeze","Half speed","Live"],_rate)
+	low_key=panel.key(Rect2(222,567,54,31),"Low",_crouch,Plate.BUTTON,"U")
+	low_key.accessibility_name="Crouched walk"
+	low_key.tooltip_text="Lower into cover, walk, pause and rise. Press U again to leave."
 	drill_key=panel.key(Rect2(278,567,72,31),"Drill",_drill,Plate.BUTTON,"V")
 	help=panel.label(Rect2(18,600,332,26),"",12,Plate.SECONDARY,true)
 	portrait_key=panel.key(Rect2(18,601,66,26),"Face",_focus,Plate.BUTTON,"C")
@@ -211,17 +216,22 @@ func _choices():
 	stride_key.visible=faces
 	var tracked=_tracked()
 	drill_key.visible=faces or tracked
-	if not faces: drill=false
+	low_key.visible=faces
+	if not faces:
+		drill=false
+		low_walk=false
+	low_key.set_choice(low_walk)
 	if not tracked: firing=false
 	drill_key.caption="Fire" if tracked else "Drill"
 	drill_key.accessibility_name="Traverse and fire" if tracked else "Movement drill"
 	drill_key.tooltip_text="Traverse, fire, recover and repeat. Press V again to leave." if tracked else "Rehearse a sprint, two turns, a stop and a walking start. Press V again to leave."
 	drill_key.set_choice(drill or firing)
-	stride_key.caption="Pace" if drill else FOOT_MODES[stride_mode]
-	stride_key.set_choice(not drill and stride_mode!=0)
+	stride_key.caption="Pace" if drill or low_walk else FOOT_MODES[stride_mode]
+	stride_key.set_choice(not drill and not low_walk and stride_mode!=0)
 	# Change only the playback row. Keep the caller's scale and
 	# allocated viewport, including when rendering an offscreen preview.
 	var edges=[18.,98.,200.,276.] if drill_key.visible else [18.,129.3333,240.6667,352.]
+	if faces: edges=[18.,80.,172.,222.]
 	for i in modes.size():
 		var cell=Rect2(edges[i],567,edges[i+1]-edges[i]-2.,31)
 		modes[i].set_meta(&"bounds",cell)
@@ -878,12 +888,28 @@ func _drill():
 		firing=not firing
 		_restage()
 	elif shell<2:
+		low_walk=false
 		drill=not drill
 		_change()
+
+func _crouch():
+	if not low_key.visible or shell>=2: return
+	drill=false
+	low_walk=not low_walk
+	_change()
+
+# [FICTIONAL] The F4 study drives the same presentation fields used on
+# the street. Move into cover, pause to look up and straighten in place.
+func _low_pace(t:float):
+	var age=fposmod(t,11.58)
+	actor.cover=.58 if age>=.66 and age<8.83 else 1.
+	actor.hold=age>=6.24 and age<8.47
+	return 1.113*(smoothstep(1.88,2.55,age)-smoothstep(5.26,6.14,age))
 
 func _stride():
 	if site_mode or earth_mode or shell>=2: return
 	if drill: _drill()
+	if low_walk: _crouch()
 	stride_mode=(stride_mode+1)%FOOT_MODES.size()
 	stride_key.caption=FOOT_MODES[stride_mode]
 	stride_key.accessibility_name="Walking pace "+FOOT_MODES[stride_mode]
@@ -1136,10 +1162,11 @@ func update_view(real_dt:float):
 	if shell<2:
 		# Ease a change of gait without restarting the motion or moving the
 		# isolated viewer off this member. Rest still lets the actor breathe.
-		if drill: pace=_drill_pace(stream)
+		if low_walk: pace=_low_pace(stream)
+		elif drill: pace=_drill_pace(stream)
 		elif stride_mode>0: pace=[0.,1.26,3.26,0.][stride_mode]
 		if foot_speed<0.: foot_speed=pace
-		foot_speed=pace if drill else move_toward(foot_speed,pace,dt*3.85)
+		foot_speed=pace if drill or low_walk else move_toward(foot_speed,pace,dt*3.85)
 		pace=foot_speed
 	if lamp_view:
 		lamp_clock+=dt
@@ -1158,7 +1185,7 @@ func update_view(real_dt:float):
 		requested=maxf(requested,lerpf(.323,.591,smoothstep(1.22,2.71,aside)))
 	# Pull out from the kit to a stable full-figure view. A fast
 	# shoulder and the loose end of the load should move in frame.
-	var full=smoothstep(1.28,2.36,zoom) if gear_mode and drill else .0
+	var full=smoothstep(1.28,2.36,zoom) if gear_mode and (drill or low_walk) else .0
 	cam.range_m=requested+1.38*full
 	var motion = game.gfx.motion and playback>0
 	var range_m = cam.next_range(real_dt,motion)
@@ -1286,6 +1313,7 @@ func _unhandled_input(event):
 				elif not earth_mode: _lamp_view()
 			KEY_V,KEY_U:
 				if site_mode: _phase(5 if event.keycode==KEY_V else 6)
+				elif event.keycode==KEY_U and low_key.visible: _crouch()
 				elif event.keycode==KEY_U and _tracked() and wrecked: _links()
 				elif event.keycode==KEY_V and drill_key.visible: _drill()
 				else: return

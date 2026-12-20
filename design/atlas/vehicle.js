@@ -44,14 +44,18 @@ function sync(){
  }
  ticket=requestAnimationFrame(sync)
 }
-for(const [n,k,title] of shots){
- const b=document.createElement('button'), t=document.createElement('span')
- t.textContent=pad(Math.floor(n/fps))+'·'+pad(n%fps)
- b.title=models[k][0]+' at frame '+(n+1)
- b.append(t,title)
- b.onclick=()=>go(n)
- $('steps').append(b)
+function shotButtons(){
+ $('steps').replaceChildren()
+ for(const [n,k,title] of shots){
+  const b=document.createElement('button'), t=document.createElement('span')
+  t.textContent=pad(Math.floor(n/fps))+'·'+pad(n%fps)
+  b.title=models[k][0]+' at frame '+(n+1)
+  b.append(t,title)
+  b.onclick=()=>go(n)
+  $('steps').append(b)
+ }
 }
+shotButtons()
 if($('event'))$('event').onclick=()=>go(shots[part][4])
 v.onplay=()=>{$('play').textContent='Pause';cancelAnimationFrame(ticket);sync()}
 v.onpause=()=>{$('play').textContent='Play';cancelAnimationFrame(ticket)}

@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Low walk.** [Two CMU takes, four strides and two changes of height](POSTURE.md) share a distance clock with the ordinary walk. Footage by Sgt. Joshua Oh and Staff Sgt. Christopher Jelle informed the poses. A location recording by Spc. Kevin Reece supplied the three sounds. [Clips, edits and source hashes](../reference/people/SOURCES.txt) · [Matched views and stereo films](atlas/posture.html).
+
 **[FICTIONAL] Tracked vehicle losses.** The [interior study](LOSS.md) uses a small section of 3dtomchuk’s T-72B scan, three Poly Haven metal sets and short isolated sounds from Cpl. Marco Mancha’s footage. [Source list and changes](../reference/loss/SOURCES.txt) · [Compare the eight models](atlas/loss.html).
 
 **[FICTIONAL] Track links.** The [running gear study](LINKS.md) adds a DVIDS close-up by Leon Cook, a comparison photograph by Vitaly V. Kuzmin, and three more cues cut from Cpl. Marco Mancha’s recording. The same Poly Haven maps now travel with the wheels and track. [Photo and audio record](../reference/loss/SOURCES.txt) · [Eight comparisons](atlas/links.html).

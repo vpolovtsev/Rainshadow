@@ -4,6 +4,8 @@
 
 [Compare the nine matched 4K views](atlas/costume.html) or [watch the four moving views](atlas/costume/carried.mp4). Both halves of the slider use the same kit camera, weather, pose clock and light. The left side uses the earlier prop, body and clothing code from commit `abd9fe7`. The right side comes from the Windows player. The 30 fps film contains four 76-frame takes. It is silent.
 
+[The low walk](POSTURE.md) adds a travelling support hand and an individual shoulder point for each of these meshes. The [moving-grip study](atlas/posture.html) shows each rifle both at rest and in the raised pose. In the infantry viewer, use **U**, then **H**.
+
 ## What changed
 
 [Tabasco](https://opengameart.org/content/various-small-arms-assault-rifles-sniper-pistol) and [loafbrr_1](https://opengameart.org/content/ak) published their game artwork under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The [credit record](../reference/costume/SOURCES.txt) lists both archives and checksums. The player includes a copy in `credits/costume.txt`. The original photographs of [a loaded pack](../reference/people/091215-F-2405V-399.jpg) and [shoulder straps](../reference/people/130812-A-ZR192-086.jpg) informed the spacing and the line the fabric takes over the clothing.

@@ -87,7 +87,7 @@ static func _pressure(game, e, at: Vector2, target):
 		points *= 1.08
 	# [FICTIONAL] The renderer can turn toward a visible incident. Never
 	# publish the destination of a contact that the observer cannot see.
-	if e.visible and not e.building and e.design in [2,3] and (target.visible if target else e.owner==0):
+	if e.visible and not e.building and (e.design in [2,3] or (e.kind<2 and not e.room)) and (target.visible if target else e.owner==0):
 		game.events.append({type="discharge",id=e.id,pos=at,raised=target!=null})
 	if target != null:
 		var bonus = 1.65 if not e.building and kind == 1 and not target.building and target.spec.tracked else 1.0

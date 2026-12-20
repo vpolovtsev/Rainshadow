@@ -84,3 +84,56 @@ CMU Graphics Lab subject 77, take 09, duck to avoid a flying object. This record
 SHA256
 77.asf c72f244092c214c2c4fd496d214a20ec7bb58dbb626458dda2a2b953a465ae85
 77_09.amc f43bf0118df112568d809fedc97dab0ee7633b1fec19505c892e86f9e0b50a67
+
+Low stance and loaded walk
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+https://mocap.cs.cmu.edu/search.php?subjectnumber=136
+https://www.kaggle.com/datasets/kmader/cmu-mocap
+https://github.com/una-dinosauria/cmu-mocap/blob/master/cmu-mocap-index-text.txt
+
+CMU Graphics Lab subject 136, recordings 09 and 10, Walk Crouched.
+Acclaim mirror directory allasfamc/all_asfamc/subjects/136. Held and travelling
+retargets in assets/units/people/posture.tres. The source samples include the
+drop at the beginning of 09, the rise before the turn at the end of 10 and
+four complete strides. See pipeline/people/posture.py for the cut points.
+
+Movement reference only
+Sgt. Joshua Oh, I Corps, via DVIDS. 5-20 Infantry Regiment, 1-2 SBCT conducts
+MOUT Training. https://www.dvidshub.net/video/919759/5-20-infantry-regiment-1-2-sbct-conducts-mout-training
+The opening exterior angle around 00:13 to 00:18 shows the outline of the
+shoulders, wrists, loose webbing and the height of a helmet above a vest.
+No moving images or sound from this clip appear in the game.
+
+[FICTIONAL] Timing, posture in cover, grip placement, and joint limits
+are game animation choices. The original static artwork credits are in
+reference/costume/SOURCES.txt.
+
+SHA256
+136.asf 48eb3f19477086e28495d841c604157b354fc76be054fa662ff10843ac698427
+136_09.amc 2d42440a0cd5abe84a5e4728073425ecfab53787928134536e6e8da84207e79c
+136_10.amc 1d405f6d991acbfef749073ca3caf7e6e347af3d3a60e579509d2424028eee68
+
+Animation and sound study of field movement
+
+Staff Sgt. Christopher Jelle, I Corps, via DVIDS. I Corps Day 3 Best Warrior
+Competition M-4 Rifle Range B-Roll. Visual reference for the brief movement
+of the shoulder, the loose sling, small daylight report and fading haze.
+https://www.dvidshub.net/video/600955/corps-day-3-best-warrior-competition-m-4-rifle-range-b-roll
+
+Spc. Kevin Reece, 28th Public Affairs Detachment, via DVIDS. USARPAC BSC
+2023 M4 Qualifications. Frame and sound reference, adapted excerpts.
+https://www.dvidshub.net/video/886127/usarpac-bsc-2023-m4-qualifications
+https://d34w7g4gy10iej.cloudfront.net/video/2306/DOD_109689419/DOD_109689419.mp4
+The two records above are marked Public Domain. The appearance of U.S.
+Department of Defense (DoD) visual information does not imply or constitute
+DoD endorsement. https://www.dvidshub.net/about/copyright
+
+[FICTIONAL] Three game effects cut at 23.261, 27.879 and 30.279 seconds,
+filtered, shaped and faded in pipeline/atmos/snap.py. Only the three short
+audio excerpts are used from this video in the game. The field reaction,
+the choice of actor and the visible motion are artistic choices.
+
+SHA256
+600955.mp4 55e4800092f8d970099b559a40a6975d0d80fc710d7a3f87938d2c9c3b1fee1d
+886127.mp4 12a90e22ca330a20400d34a835e29db9f79e7ba15dfb2ea46e7f36e2277f42a6

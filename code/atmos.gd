@@ -8,6 +8,7 @@ var entities_by_id: Dictionary = {}
 var traces=[]
 var report_take=0
 var gun_take=0
+var foot_take=0
 var landing_take=0
 var sim
 var terrain
@@ -124,10 +125,24 @@ func _mount(id:int):
 	if not root or not root.visible or root.wrecked: return null
 	return root.mount
 
+# [FICTIONAL] The field owns the target and impact. The visible
+# performance can still be turning, moving or screened by another actor.
+func _section(id:int):
+	var actor=sim.entities.get(id)
+	if not actor or actor.building or actor.kind>=2 or actor.room or not actor.visible: return null
+	var group=entities_by_id.get(id)
+	if not group or not group.visible: return null
+	for member in group.members:
+		if member.visible and member.posture and member.posture.carry: return group.observation
+	return null
+
 func sight(id:int,point:Vector2):
 	if not point.is_finite() or maxf(absf(point.x),absf(point.y))>sim.half: return
 	var mount=_mount(id)
 	if mount: mount.preview(Vector3(point.x,terrain.height(point)+.67,point.y))
+	else:
+		var watch=_section(id)
+		if watch: watch.look(Vector3(point.x,terrain.height(point)+.76,point.y))
 
 func report(event):
 	var mount=_mount(event.id)
@@ -135,6 +150,20 @@ func report(event):
 		var point=event.pos
 		var end=Vector3(point.x,terrain.height(point)+(1.17 if event.raised else .14),point.y)
 		mount.cue_shot(end,discharge.bind(mount.long_gun))
+		return
+	var watch=_section(event.id)
+	if watch:
+		var point=event.pos
+		var end=Vector3(point.x,terrain.height(point)+(1.16 if event.raised else .12),point.y)
+		watch.cue(end,_step_report.bind(false))
+
+func _step_report(at:Vector3,axis:Vector3,end:Vector3,drawing:bool):
+	if effects.eye.distance_squared_to(at)>163.*163.: return
+	effects._puff(effects.FLASH,at+axis*.065,axis*1.09,.193,.051,.74)
+	effects._puff(effects.SMOKE,at+axis*.04,axis*.72+Vector3.UP*.29,.246,.487,.337)
+	if drawing and at.distance_squared_to(end)>2.25: _trace(at,end,.015)
+	mix._impact("foot_report",52,"snap%d"%foot_take,at,39.,-3.94)
+	foot_take=(foot_take+1)%3
 
 func discharge(at:Vector3,bearing:Vector3,long_gun=false):
 	effects.discharge(at,bearing,long_gun)
@@ -163,19 +192,25 @@ func test_trace(event):
 	if mount:
 		mount.cue_shot(end,_test_discharge.bind(end,mount.long_gun))
 		return
-	if not actor.air: start+=Vector3.UP*(1.33 if actor.kind<2 else 2.29)
+	var watch=_section(event.id)
+	if actor.kind<2:
+		# An unarmed member has no source socket. Keep the ground edit
+		# without adding a generic burst in the centre of the section.
+		if watch and start.distance_squared_to(end)>3.: watch.cue(end,_step_report.bind(true))
+		return
+	if not actor.air: start+=Vector3.UP*2.29
 	var axis=start.direction_to(end)
 	if start.distance_squared_to(end)<3.: return
-	var launch=start+axis*(.67 if actor.kind<2 else 2.4)
+	var launch=start+axis*2.4
 	effects._puff(effects.FLASH,launch,axis*2.,.95,.092,.84)
 	effects._puff(effects.SMOKE,launch,axis+Vector3.UP*.76,1.17,.63,.48)
 	_trace(start,end)
 
-func _trace(start:Vector3,end:Vector3):
+func _trace(start:Vector3,end:Vector3,width=.047):
 	var axis=start.direction_to(end)
 	var tip=start.lerp(end,.72)
 	var head=tip-axis*minf(5.,start.distance_to(end)*.22)
-	var side=axis.cross(effects.eye-tip).normalized()*.047
+	var side=axis.cross(effects.eye-tip).normalized()*width
 	var strip=ImmediateMesh.new()
 	var glow=StandardMaterial3D.new()
 	glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED

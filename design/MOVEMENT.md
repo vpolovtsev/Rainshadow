@@ -4,6 +4,8 @@
 
 [Review both films a frame at a time](atlas/movement.html) · [Drill](atlas/movement/drill.mp4) · [Street](atlas/movement/startle.mp4)
 
+**Release 87.** [The low walk](POSTURE.md) adds two recorded strides per take. After a strong enough nearby disturbance the short flinch now leads into a crouch, then a separate standing recovery. The earlier films below preserve the release 81 sequence. [Watch the current poses](atlas/posture.html).
+
 ## Rehearse a change of pace
 
 Open **F4**, choose a foot unit and press **V** or click **Drill**. The first sprint takes the group around two opposing bends. Watch the outside member catch up and the inside member shorten their step. A walking restart leads into a hairpin. **Half speed** slows the whole circuit. **Space** holds the pose for an orbit.
