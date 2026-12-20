@@ -2,6 +2,8 @@
 
 Rainshadow is an offline Windows RTS built with Godot 4.8 and Vulkan. Choose a force, a landscape and a starting light at deployment. The match simulates connected territory, construction, garrisons and damage to the field. F1 opens the controls and F4 opens the interactive model and terrain studies.
 
+For the self-propelled guns open **F4**, choose artillery and switch forces with **1–4**. **V** starts a two-shot exercise. **H** follows the gun and **Space** holds the scene. [Compare the models and step through each shot](design/atlas/guns.html) or [watch the film](design/atlas/guns/elevation.mp4).
+
 For a drive test choose **Sandbox** or press **F8**. Press **I** to prepare the lane and **K** to go. **Period** steps one frame. Try a second pass with a right-click beyond the car. [View the moving pressure map](design/atlas/roll.html) or read the [collision notes](design/ROLLOVER.md).
 
 Choose **Sandbox** or press **F8** at deployment for an open test field. Use Units, Structures, Scenery, Streets and Yards to place formations, build facilities and lay out a neighborhood. **R** turns the preview. With infantry selected, **G** enters a house and **U** fortifies it. Press **F** to fire. Choose Light, Heavy or Ruin and click anywhere on the field. Ctrl-click reaches the ground. **Shift-click** freezes the first impact. **Period** advances one 30 Hz step, **K** resumes or freezes the field and **J / L** change playback speed. The camera stays live. **P** pauses, resets or changes setup. See the [Sandbox controls](design/SANDBOX.md). A day lasts 48 match minutes by default. Choose Fixed for a steady light or use the sandbox clock. F7 toggles automatic night vision.
@@ -30,7 +32,7 @@ For a closer look, press **C** and scroll toward the eyes. Drag around to see th
 
 In either close view, **right-drag** to pan or **right-click** to centre. **R** keeps the crop as you change people. [Compare the fitted headsets and covers](design/atlas/fittings.html), [watch the change of pace](design/atlas/fittings/fit.mp4) or see the [wardrobe notes](design/HEADWEAR.md).
 
-To inspect a tank, open **F4**, select the tank and press **V**. **Space** holds the action. **Y** follows a wheel and **R** moves along the track. In Sandbox a selected tank now turns toward the Fire cursor. [Compare four models](design/atlas/fleet.html), [watch the stereo film](design/atlas/fleet/turrets.mp4) or [read the vehicle notes](design/FLEET.md).
+To inspect a tank, open **F4**, select the tank and press **V**. **Space** holds the action. **H** follows the gun. **Y** follows a wheel and **R** moves along the track. In Sandbox a selected tank now turns toward the Fire cursor. [Compare four models](design/atlas/fleet.html), [watch the stereo film](design/atlas/fleet/turrets.mp4) or [read the vehicle notes](design/FLEET.md).
 
 For infantry movement, choose a foot unit in **F4** and press **V** for the drill. **H** follows one person. Zoom out to see the feet and pack. Try **Half speed** or **Space** to inspect the turn. In Sandbox, a nearby impact can make the squad blink and duck. [Review the two films frame by frame](design/atlas/movement.html) or [read about the recordings](design/MOVEMENT.md).
 

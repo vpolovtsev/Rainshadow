@@ -231,15 +231,20 @@ func _wake(e, origin, state, pose):
 
 # [FICTIONAL] Camera-local light and dust only. The visual neither queries
 # a victim nor determines where the command applies its result.
-func discharge(at:Vector3,bearing:Vector3):
+func discharge(at:Vector3,bearing:Vector3,long_gun=false):
 	var d2=eye.distance_squared_to(at)
 	if d2>270.*270.: return
-	if quality==0 or d2>127.*127. or not burst.ignite(at,bearing,quality>1 and d2<53.*53.):
+	if quality==0 or d2>127.*127. or not burst.ignite(at,bearing,quality>1 and d2<53.*53.,long_gun):
+		if long_gun:
+			var side=bearing.cross(Vector3.UP).normalized()
+			for offset in [side,-side,bearing]:
+				_puff(SMOKE,at+offset*1.07,offset*3.48+Vector3.UP*.71,5.2,2.43,.63)
+			return
 		_puff(FLASH,at+bearing*1.31,bearing*3.1,3.9,.123,.94)
 		_puff(SMOKE,at+bearing,bearing*2.4+Vector3.UP*.81,4.2,1.76,.53)
 		return
-	var near=d2<48.*48. and burst.residue.emit(at,bearing,terrain,climate,sim.cfg.region,quality>1 and d2<36.*36.,burst.serial)
-	billows.report(at,bearing,now,sim.cfg.region,near)
+	var near=d2<48.*48. and burst.residue.emit(at,bearing,terrain,climate,sim.cfg.region,quality>1 and d2<36.*36.,burst.serial,long_gun)
+	billows.report(at,bearing,now,sim.cfg.region,near,long_gun)
 
 func _wash(origin, state):
 	if state.next > now: return

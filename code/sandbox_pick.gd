@@ -33,7 +33,7 @@ static func _painted(out:Dictionary,root,id:int,damage) -> bool:
 	var mesh:Mesh=root.get_meta(&"surface_wear",{}).get("source",body.mesh)
 	var mount=root.mount
 	var found=false
-	for i in (3 if mount else 1):
+	for i in (mount.parts.size() if mount else 1):
 		var part=mount.parts[i] if mount else body
 		var frame=part.global_transform.affine_inverse()
 		var from:Vector3=frame*out.eye

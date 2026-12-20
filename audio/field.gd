@@ -22,6 +22,8 @@ const STREAMS = {
 	"depart": preload("res://assets/sound/depart.ogg"),
 	"report0": preload("res://assets/sound/report0.wav"),
 	"report1": preload("res://assets/sound/report1.wav"),
+	"gun0": preload("res://assets/sound/gun0.wav"),
+	"gun1": preload("res://assets/sound/gun1.wav"),
 	"contact": preload("res://assets/sound/contact.wav"),
 	"stone": preload("res://assets/sound/stone.wav"),
 	"metal": preload("res://assets/sound/metal.wav"),

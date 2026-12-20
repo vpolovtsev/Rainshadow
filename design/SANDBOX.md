@@ -12,6 +12,10 @@ Another **I** adds a different course on clear ground. The first crosses a saloo
 
 The same contacts work with normal movement orders in a match. [Compare the passes](atlas/roll.html) or read [how the contact model works](ROLLOVER.md).
 
+## Follow the gun
+
+Select a tank or self-propelled gun with **V**, then press **F** and move over a target. The turret turns and the barrel follows. Click to fire. Use **K** and **Period** to study the sleeve, suspension and smoke. A Shift-click holds on the target's first hit. The visual turn can finish later, so advance to see the source fire. For repeatable side and rear views, return to deployment, open **F4** and try the [artillery study](ARTILLERY.md).
+
 ## First test
 
 1. Pick a card and click on open ground. **R** turns the footprint. Hold **Shift** while placing to make several copies. In Structures choose **Watch build** to see the crew and scaffolding.

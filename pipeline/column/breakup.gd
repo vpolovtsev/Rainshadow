@@ -80,6 +80,7 @@ func _attach(groups,item,reach:float) -> bool:
 	return true
 
 func _split(key,cloth:Array,trim:Array):
+	var gun=key in [30,31,32,33]
 	var soft=[]
 	var hard=[]
 	var retained=[]
@@ -113,7 +114,9 @@ func _split(key,cloth:Array,trim:Array):
 		if size.length()>2.52 or p.y<.48:
 			retained.append(item)
 			continue
-		if size.length()>.46:
+		# Broad side panels can release on either side. Smaller stowed
+		# boxes and hand rails use their own centres of mass on the gun rigs.
+		if size.length()>(.343 if gun else .46):
 			# Prefer flat external plates over narrow wire and little fittings.
 			var span:float=size[size.max_axis_index()]
 			var broad:float=size.x+size.y+size.z-span
@@ -122,9 +125,9 @@ func _split(key,cloth:Array,trim:Array):
 			choices.append(item)
 		else: extras.append(item)
 	choices.sort_custom(func(a,b):return a.weight>b.weight)
-	var maximum=mini(6,10-soft.size())
+	var maximum=mini(16,19-soft.size()) if gun else mini(6,10-soft.size())
 	for item in choices:
-		if _attach(hard,item,.185): continue
+		if _attach(hard,item,.113 if gun else .185): continue
 		if hard.size()<maximum: hard.append(_group(item))
 		else: extras.append(item)
 	for item in extras:

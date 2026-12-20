@@ -186,7 +186,7 @@ func exercise():
 			var source=unit.body.mesh
 			var pack=unit.salvage
 			var slots=pack.get_meta(&"stripped")
-			expect(unit.scatter==null and slots.size()==(2 if series==3 else 3) and pack.get_meta(&"notice").begins_with("[FICTIONAL]"),"body %d keeps full trim before loss"%id)
+			expect(unit.scatter==null and slots.size()==3 and pack.get_meta(&"notice").begins_with("[FICTIONAL]"),"body %d keeps full trim before loss"%id)
 			var counts={}
 			var original={}
 			for slot in slots:
@@ -217,7 +217,9 @@ func exercise():
 				transferred=transferred and not apertures.is_empty() and series>=9
 			var total=cluster.pieces.size()
 			fragments+=total
-			if total>=6 and total<=10: checked+=1
+			if series==3:
+				if total>=12 and total<=19: checked+=1
+			elif total>=6 and total<=10: checked+=1
 			for slot in slots:
 				transferred=transferred and unit.body.get_active_material(slot).shader.resource_path.ends_with("stripped.gdshader")
 			for part in cluster.pieces:

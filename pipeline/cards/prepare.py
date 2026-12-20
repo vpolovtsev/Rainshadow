@@ -307,6 +307,13 @@ def object_data(name,pose=None):
                 ids[paint[faces[:,0]]]=material('assets/units/column/blocks.png',.67)
             if key==20:
                 color[paint]*=[.761,.624,.498]
+            if key==30:
+                color[paint]*=[.943,.861,.716]
+            if key==33:
+                x,y,z=(p[paint]*[.896,1.31,1.94]).T
+                mask=np.sin(z+.77*np.sin(x+1.3*y)+6*tint[0])+.39*np.cos(x*2.131+z*1.91-.93*y)>.054
+                tones=([.801,.957,.73],[.319,.36,.427]) if tint[0]>.65 else ([1.61,1.51,1.51],[.83,.544,.461])
+                color[paint]*=np.where(mask[:,None],tones[1],tones[0])
             dust=np.clip((1.7-p[:,1])*.193,0.,.3)[:,None]
             color+=dust*([.125,.091,.059]-color)
         elif mode=='finish' and not np.allclose(tint,1.):

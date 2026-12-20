@@ -122,23 +122,44 @@ vec3 apply_ink(vec3 paint, vec3 p, vec3 n, float id, vec4 mark, float amount) {
     float size=.0;
     float row=.0;
     vec2 mid=vec2(.0);
-    if (livery==20 || livery==30) {
+    if (livery==30) {
+        if (abs(p.x)>1.69 && p.y<1.67) {
+            row=1.;
+            mid=vec2(1.652,1.384);
+            size=.522;
+        }
+    } else if (livery==31) {
+        if (abs(p.x)>1.636 && p.y<1.696) {
+            mid=vec2(.601,1.346);
+            size=.618;
+        }
+    } else if (livery==32) {
+        if (abs(p.x)>1.393 && p.y>1.748) {
+            mid=vec2(.771,2.004);
+            size=.606;
+        }
+    } else if (livery==33) {
+        if (abs(p.x)>1.631 && p.y<1.371) {
+            mid=vec2(-.934,.955);
+            size=.317;
+        }
+    } else if (livery==20) {
         if (abs(p.x)>1.79 && p.y<1.39) {
             row=p.z<.2?2.:1.;
             mid=vec2(p.z<.2?-.569:1.795,.993);
             size=row>1.?1.372:.517;
         }
-    } else if (livery==21 || livery==31) {
+    } else if (livery==21) {
         if (abs(p.x)>1.439 && p.y>1.47) {
             mid=vec2(.926,1.876);
             size=1.009;
         }
-    } else if (livery==22 || livery==32) {
+    } else if (livery==22) {
         if(abs(p.x)>1.088 && p.y>1.27) {
             mid=vec2(.341,1.707);
             size=.893;
         }
-    } else if (livery==23 || livery==33) {
+    } else if (livery==23) {
         if(abs(p.x)>1.84 && p.y<1.4){
             mid=vec2(-.353,1.129);
             size=.458;
@@ -332,8 +353,21 @@ void fragment() {
                     float variation=smoothstep(.19,.32,stain+.6*(runs.a-.5));
                     layer *= mix(vec3(.856,.899,.863),vec3(1.02,.997,.947),variation);
                 }
+                if (livery==33) {
+                    // Long olive or desert bands across a different base coat.
+                    // Project in body space, including the independent side panels.
+                    vec3 q=steel*vec3(.896,1.31,1.94);
+                    float patch=sin(q.z+.77*sin(q.x+q.y*1.3)+6.*patina)
+                               +.39*cos(q.x*2.131+q.z*1.91-.93*q.y)+.317*(runs.a-.5);
+                    float blur=clamp(fwidth(patch),.04,.35);
+                    float bar=smoothstep(.021-blur,.086+blur,patch);
+                    vec3 band=patina>.65 ? vec3(.319,.36,.427) : vec3(.83,.544,.461);
+                    vec3 cover=patina>.65 ? vec3(.801,.957,.73) : vec3(1.61,1.51,1.51);
+                    layer*=mix(cover,band,bar);
+                }
                 paint *= layer + vec3(.094,.085,.062)*sun;
                 if(livery==20) paint *= vec3(.761,.624,.498);
+                if(livery==30) paint *= vec3(.943,.861,.716);
             }
         }
         float track = 1.-smoothstep(.37,1.947,steel.y-.73*(runs.a-.5)-.58*(detail.a-.5));
@@ -426,17 +460,22 @@ void fragment() {
             } else if (surface_id>4.5) {
                 // Scanned bark and end grain, with the original sunlight and
                 // rain. The wrap gradients stay continuous at the underside.
-                vec2 r=rest_point.yz-vec2(.657,3.476);
+                vec3 timber=rest_point;
+                if(livery==33) {
+                    timber=vec3(rest_point.z-.78,rest_point.y-1.492,1.769-rest_point.x)/.817
+                          +vec3(.0,.657,3.476);
+                }
+                vec2 r=timber.yz-vec2(.657,3.476);
                 vec2 uv_log;
                 vec2 dx;
                 vec2 dy;
                 if(surface_id<5.5) {
                     vec2 a=vec2(-r.y,r.x)*(.0795775/max(.001,dot(r,r)));
-                    uv_log=vec2(rest_point.x*.619,.25+atan(r.y,r.x)*.0788);
-                    dx=vec2(dFdx(rest_point.x)*.619,dot(a,dFdx(r)));
-                    dy=vec2(dFdy(rest_point.x)*.619,dot(a,dFdy(r)));
+                    uv_log=vec2(timber.x*.619,.25+atan(r.y,r.x)*.0788);
+                    dx=vec2(dFdx(timber.x)*.619,dot(a,dFdx(r)));
+                    dy=vec2(dFdy(timber.x)*.619,dot(a,dFdy(r)));
                 } else {
-                    uv_log=vec2(rest_point.x>.0?.75:.25,.75)+r*1.72;
+                    uv_log=vec2(timber.x>.0?.75:.25,.75)+r*1.72;
                     dx=dFdx(r)*1.72;
                     dy=dFdy(r)*1.72;
                 }

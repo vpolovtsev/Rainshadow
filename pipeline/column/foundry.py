@@ -183,14 +183,25 @@ class Body:
         self.panels = Skin()
         self.trim = Detail()
         self.cloth = Detail()
+        self.carrier = Skin()
+        self.rest = Skin()
+
+    def segments(self):
+        # Slot endings are consumed by Traverse, the contact baker and
+        # the loss-of-parts pass. Conventional tank rigs use just three.
+        groups = [('Lower', self.hull), ('Upper', self.upper), ('Tube', self.tube)]
+        if self.carrier.parts or self.rest.parts:
+            assert self.carrier.parts and self.rest.parts
+            groups.extend([('Carrier', self.carrier), ('Rest', self.rest)])
+        return groups
 
     def raw(self):
-        return [p for group in (self.hull, self.upper, self.tube, self.panels, self.trim, self.cloth)
-                for p in group.parts]
+        skins = [s for _, s in self.segments()]
+        return [p for group in skins+[self.panels, self.trim, self.cloth] for p in group.parts]
 
     def write(self, fast=False):
         out = Exhibit('body'+self.key)
-        for label, section in [('Lower', self.hull), ('Upper', self.upper), ('Tube', self.tube)]:
+        for label, section in self.segments():
             p, colours = section.assembly(.38 if fast else .27)
             out.surface([p], 'paint'+label, colours, ao=False)
         if self.panels.parts:
@@ -199,6 +210,9 @@ class Body:
         self.trim.surface(out, 'trimUpper', ao=False)
         self.cloth.surface(out, 'textileUpper', ao=False)
         chunks = [Panel(*s[:4], 0) for s in out.surfaces]
+        for part in chunks:
+            assert all(np.isfinite(v).all() for v in (part.position, part.normal, part.uv))
+            assert part.faces.min() >= 0 and part.faces.max() < len(part.position)
         mask = daylight(chunks, 8 if fast else 52)
         start = 0
         for s, p in zip(out.surfaces, chunks):

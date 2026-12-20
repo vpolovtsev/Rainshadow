@@ -3,6 +3,7 @@
 // For the tracked sets the rubber stencil takes the place of the tyre
 // mould. Zero preserves the original pneumatic and shed-tread materials.
 uniform float running=0.;
+uniform int livery=0;
 uniform sampler2D mould : filter_linear_mipmap_anisotropic,repeat_enable;
 void fragment() {
     vec2 plane = texel.zy + vec2(.51,-.79)*texel.x;
@@ -30,7 +31,13 @@ void fragment() {
         outer = smoothstep(bead,bead+.113,radius);
         rub_strip = smoothstep(.873,1.,radius);
         burnish = steel*(border*.69+.164*rub)*rings;
-        paint = mix(COLOR.rgb,enamel*(COLOR.r*4.8),steel*.76);
+        vec3 cast_paint=enamel;
+        if(livery==31) {
+            if(weather>.776) cast_paint=vec3(.51,.289,.152);
+            else if(weather<.21) cast_paint=vec3(.083,.101,.064);
+            else cast_paint=vec3(.182,.223,.057);
+        }
+        paint = mix(COLOR.rgb,cast_paint*(COLOR.r*4.8),steel*.76);
         paint *= 1.+rings*(.41*edge-.314*border);
         paint *= .73+.27*smoothstep(.27,.486,texel.x);
     }

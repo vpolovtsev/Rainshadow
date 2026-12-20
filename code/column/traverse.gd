@@ -4,12 +4,19 @@ extends RefCounted
 const HULL=0
 const UPPER=1
 const TUBE=2
+const CARRIER=3
+const REST=4
 # Turntable centre Z, gun hinge (height,Z), mouth in the rest shape.
 const POINTS={
 	20:[-.243,Vector2(1.907,-2.054),Vector3(-.003,2.257,-6.292)],
 	21:[-.017,Vector2(1.831,-1.616),Vector3(.0,2.12,-6.279)],
 	22:[.200,Vector2(1.622,-1.16),Vector3(.0,1.622,-5.576)],
 	23:[.037,Vector2(1.774,-1.741),Vector3(.0,1.966,-6.301)],
+	# Extra entries on the guns are the folding rest pivot and recoil in the film.
+	30:[1.08,Vector2(2.298,-.682),Vector3(.0,2.43784,-6.27425),Vector3(.0,1.426,-2.733),.411],
+	31:[.991,Vector2(2.184,-.793),Vector3(.0,2.4235,-8.04805),Vector3(.0,1.419,-2.854),.386],
+	32:[.526,Vector2(2.106,-1.149),Vector3(.0,2.20704,-7.88424),Vector3(.0,1.228,-2.842),.465],
+	33:[1.308,Vector2(2.189,-.592),Vector3(.0,2.34865,-6.09568),Vector3(.0,1.409,-2.834),.426],
 }
 const UNIFORMS=[&"patina",&"arches",&"pickup",&"loss",&"fire_seed",
 	&"strike0",&"strike1",&"strike2",&"strike3"]
@@ -26,6 +33,13 @@ class Design:
 	var dense:Array
 	var remains:Array
 
+	static func section(label:String) -> int:
+		if label.ends_with("Upper"): return UPPER
+		if label.ends_with("Tube"): return TUBE
+		if label.ends_with("Carrier"): return CARRIER
+		if label.ends_with("Rest"): return REST
+		return HULL
+
 	static func surfaces(mesh:ArrayMesh,indices:Array):
 		var data=mesh.get("_surfaces")
 		var out=[]
@@ -39,24 +53,26 @@ class Design:
 
 	func build(key:int,mesh:ArrayMesh,salvage:ArrayMesh):
 		anchors=POINTS[key]
+		if anchors.size()>3: groups.append_array([[],[]])
 		for j in mesh.get_surface_count():
 			var label=String(mesh.surface_get_material(j).resource_name)
-			var index=UPPER if label.ends_with("Upper") else (TUBE if label.ends_with("Tube") else HULL)
+			var index=section(label)
 			groups[index].append(j)
 			slot.append(index)
-		assert(groups[TUBE].size()==1 and not groups[UPPER].is_empty())
+		assert(groups[TUBE].size()==1 and groups.all(func(g): return not g.is_empty()))
 		sources=surfaces(mesh,groups)
 		var shadow=mesh.shadow_mesh
 		if shadow and shadow.get_surface_count()==mesh.get_surface_count():
 			var simple=surfaces(shadow,groups)
-			for i in 3: sources[i].shadow_mesh=simple[i]
+			for i in groups.size(): sources[i].shadow_mesh=simple[i]
 		# Keep the frame's old streams for the ray scene, split only where
 		# something remains attached to the moving part after the breakup.
 		var map=salvage.get_meta(&"slots")
-		var installed=[[],[],[]]
+		var installed=[]
+		for i in groups.size(): installed.append([])
 		for i in map.size(): installed[slot[map[i]]].append(i)
 		var result=surfaces(salvage,installed)
-		for i in 3:
+		for i in installed.size():
 			if installed[i].is_empty(): continue
 			var rays=[]
 			var ids=PackedInt32Array()
@@ -82,6 +98,10 @@ var frame:MeshInstance3D
 var parts:Array[MeshInstance3D]=[]
 var upper:MeshInstance3D
 var tube:MeshInstance3D
+var long_gun=false
+var foot:Vector3
+var stow=.0
+var throw_length=.254
 var ring:Vector3
 var hinge:Vector3
 var end:Vector3
@@ -101,6 +121,9 @@ var phase=.0
 var flash:Callable
 var last=Vector3.INF
 var cue=0
+const EXERCISE=12.
+const FIRST=2.24
+const SECOND=6.95
 
 func bind(value:Design,body:MeshInstance3D):
 	design=value
@@ -110,17 +133,21 @@ func bind(value:Design,body:MeshInstance3D):
 	hinge=Vector3(0.,a[1].x,a[1].y)
 	end=a[2]
 	axis=(end-hinge).normalized()
+	long_gun=a.size()>3
+	if long_gun:
+		foot=a[3]
+		throw_length=a[4]
 	# The original mesh owns the slot table used by the common close skin
-	# loader and breakup code. Only the three child instances draw or cast.
+	# loader and breakup code. Only the child instances draw or cast.
 	frame.layers=0
 	frame.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	frame.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
-	for i in 3:
+	for i in design.groups.size():
 		var node=MeshInstance3D.new()
-		node.name=["Lower","Upper","Sleeve"][i]
+		node.name=["Lower","Upper","Sleeve","Carrier","TravelRest"][i]
 		node.mesh=design.sources[i]
 		parts.append(node)
-		if i==TUBE: parts[UPPER].add_child(node)
+		if i in [TUBE,CARRIER]: parts[UPPER].add_child(node)
 		else: frame.add_child(node)
 	upper=parts[UPPER]
 	tube=parts[TUBE]
@@ -128,14 +155,14 @@ func bind(value:Design,body:MeshInstance3D):
 	sync_paint()
 
 func sync_materials():
-	for i in 3:
+	for i in parts.size():
 		var slots=design.groups[i]
 		for j in slots.size():
 			parts[i].set_surface_override_material(j,frame.get_active_material(slots[j]))
 
 func pressure(mesh:ArrayMesh):
 	var dense=design.close_mesh(mesh)
-	for i in 3:
+	for i in parts.size():
 		parts[i].set_meta(&"rest_mesh",design.sources[i])
 		parts[i].mesh=dense[i]
 	sync_materials()
@@ -154,7 +181,7 @@ func pickup(value:Vector4):
 	for node in parts: node.set_instance_shader_parameter(&"pickup",value)
 
 func local_pose(section:int) -> Transform3D:
-	if section==TUBE: return upper.transform*tube.transform
+	if section==TUBE or section==CARRIER: return upper.transform*parts[section].transform
 	return parts[section].transform
 
 func mouth() -> Vector3:
@@ -165,7 +192,11 @@ func _about(point:Vector3,orientation:Basis) -> Transform3D:
 
 func apply_pose():
 	upper.transform=_about(ring,Basis(Vector3.UP,yaw))
-	tube.transform=_about(hinge,Basis(Vector3.RIGHT,pitch)).translated_local(-axis*recoil)
+	var rise=_about(hinge,Basis(Vector3.RIGHT,pitch))
+	tube.transform=rise.translated_local(-axis*recoil)
+	if long_gun:
+		parts[CARRIER].transform=rise
+		parts[REST].transform=_about(foot,Basis(Vector3.RIGHT,-1.176*smoothstep(0.,1.,stow)))
 
 # [FICTIONAL] A restrained, accelerating turn. Use small fixed upper bounds
 # on substeps when a distant unit returns after skipping poses.
@@ -186,6 +217,7 @@ func clear():
 	speed=.0
 	lift=.0
 	recoil=.0
+	stow=.0
 	elapsed=9.
 	target=Vector3.INF
 	remaining=.0
@@ -230,7 +262,19 @@ func simulate(dt:float,actor):
 		# Counter a little sprung pitch on the move. Retain a safe margin
 		# above the deck while passing the higher overhangs on either side.
 		var vertical=clampf(heading.z.y*.76,-.016,.135)
-		if demo:
+		if demo and long_gun:
+			phase+=part
+			var stage=fposmod(phase,EXERCISE)
+			horizontal=.671 if stage<4.321 else -.993
+			vertical=.481 if stage<4.321 else .713
+			if stage>=8.713:
+				horizontal=.0
+				vertical=.0
+			if stage<1.35: cue=0
+			elif (stage>=FIRST and cue==0) or (stage>=SECOND and cue==1):
+				cue+=1
+				pending=true
+		elif demo:
 			phase+=part
 			var track=fposmod(phase,9.)
 			var around=1 if track<4.3 else 2
@@ -248,25 +292,49 @@ func simulate(dt:float,actor):
 			horizontal=atan2(-offset.x,-offset.z+ring.z)
 			var projected=Basis(Vector3.UP,-horizontal)*(offset-ring)+ring-hinge
 			vertical=atan2(projected.y,maxf(-projected.z,.41))-asin(axis.y)
+			if long_gun:
+				# [FICTIONAL] A changing pose for the code's flat command
+				# surface. This angle has no influence on actual attacks.
+				var distance=sqrt(offset.x*offset.x+offset.z*offset.z)
+				vertical=clampf(vertical*.44,-.135,.272)+.383+.251*smoothstep(19.,91.,distance)
 		elif actor.get("order","")=="ground" and actor.get("owner",0)==0 and actor.has("dest"):
 			var to:Vector2=actor.dest-actor.pos
 			if to.length_squared()>4.:
 				horizontal=angle_difference(actor.yaw,atan2(-to.x,-to.y))
+				if long_gun: vertical=.383+.251*smoothstep(19.,91.,to.length())
 		elif not demo:
 			target=Vector3.INF
 			vertical+=.227*smoothstep(.0,2.63,actor.get("haul",.0))
 			horizontal=actor.get("clearance",.0)
-		vertical=clampf(vertical,-.016,.235)
-		var turn=_approach(yaw,horizontal,speed,part,2.37 if demo else 3.07,7.51)
-		var up=_approach(pitch,vertical,lift,part,.641,2.233)
+		if long_gun:
+			# Raise clear of the saddle before rotating. Let it fold back
+			# under the barrel only after both axes have settled over it.
+			vertical=clampf(vertical,.0,.839)
+			var engaging=absf(horizontal)>.012 or vertical>.096 or pending
+			var raised=engaging or absf(yaw)>.009 or pitch>.094 or elapsed<.92
+			if raised:
+				if pitch>.038 or stow>.1: stow=move_toward(stow,1.,part*1.813)
+			else:
+				stow=move_toward(stow,.0,part*1.543)
+			if stow<.92:
+				horizontal=.0
+				if raised: vertical=maxf(vertical,.116)
+			if stow>.0: vertical=maxf(vertical,.057)
+			if absf(yaw)>.077: vertical=maxf(vertical,.126)
+		else:
+			vertical=clampf(vertical,-.016,.235)
+		var turn=_approach(yaw,horizontal,speed,part,1.93 if long_gun else (2.37 if demo else 3.07),5.29 if long_gun else 7.51)
+		var up=_approach(pitch,vertical,lift,part,.875 if long_gun else .641,2.233)
 		yaw=turn.x
 		speed=turn.y
 		pitch=up.x
 		lift=up.y
-		if pending and absf(angle_difference(yaw,horizontal))<.025 and absf(vertical-pitch)<.015:
+		if pending and (not long_gun or stow>=.999) and absf(angle_difference(yaw,horizontal))<.025 and absf(vertical-pitch)<.015:
 			apply_pose()
 			_fire()
 		recoil=.0
-		if elapsed<.521:
-			recoil=.254*(1.-pow(1.-minf(elapsed/.064,1.),2.))*(1.-smoothstep(.064,.521,elapsed))
+		var length=.836 if long_gun else .521
+		if elapsed<length:
+			var snap=.087 if long_gun else .064
+			recoil=throw_length*(1.-pow(1.-minf(elapsed/snap,1.),2.))*(1.-smoothstep(snap,length,elapsed))
 	apply_pose()

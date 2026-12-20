@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Self-propelled guns.** The [artillery study](ARTILLERY.md) covers the four exterior models, folding supports and the use of two shots from Eric Franklin’s Fort Cavazos recording. The [source record](../reference/fleet/SOURCES.txt) includes each new adaptation, original credit and the photo studies of the rear deck, running gear and roof lines. [Compare seven camera angles](atlas/guns.html).
+
 **[FICTIONAL] Vehicle contact.** The [street contact record](../reference/rollover/SOURCES.txt) identifies the car, bollard, rail, post, fence and ground references, Sullivan Laramie’s car crush footage and five CC0 sound recordings. The [test drive](ROLLOVER.md) compares the car before and after a return pass. The [pressure map](atlas/roll.html) uses values recorded by the player on each draw.
 
 **[FICTIONAL] Tanks on the move.** The [fleet source record](../reference/fleet/SOURCES.txt) names the seven CC BY artists, original models, scanned finishes, archive photos and three reference films. Two recordings from the Abrams footage also supply the new reports. [Tracked vehicles](FLEET.md) describes the visual changes and the limits of the adaptations. [Review the six shots and matching views](atlas/fleet.html).

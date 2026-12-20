@@ -58,6 +58,8 @@ REPLAYS = {
     'costume-film': ('--stride --costume --motion', '1920x1080', 30),
     'drive-lane': ('--rollover', '1280x720', 30),
     'drive-film': ('--rollover --motion', '1920x1080', 30),
+    'guns': ('--stride --fleet --guns', '1280x720', 30),
+    'guns-film': ('--stride --fleet --guns --motion', '1920x1080', 30),
     'fleet-film': ('--stride --fleet --motion', '1920x1080', 30),
     'fleet': ('--stride --fleet --short', '1280x720', 30),
     'drill': ('--stride --drill', '1280x720', 30),
@@ -140,8 +142,9 @@ def main():
         required = []
         if name in SCRIPTS:
             script = 'campaign' if name=='ten' else name
-            # Shared meshes stream in while the scene tree advances in bodywork.
-            cadence = ['--max-fps', '100', '--quit-after', '9000'] if name in ('bodywork','drivers','wear','paint','hangar','fire_mix') else ['--quit-after', '210']
+            # Skin streaming waits for worker threads while the frame clock runs.
+            # Bound the frame rate so busy disk I/O cannot exhaust 210 empty frames.
+            cadence = ['--max-fps', '100', '--quit-after', '9000'] if name in ('bodywork','drivers','wear','paint','hangar','fire_mix','traverse') else ['--quit-after', '210']
             cmd = [ENGINE,*DUMMY,'--path',ROOT,'--log-file',engine,*cadence,
                    '--script','res://tests/'+script+'.gd']
             if name=='ten':
@@ -167,9 +170,10 @@ def main():
             exe = ENGINE if source else release/'Rainshadow.exe'
             label = f'{tag}-{name}' if source else name
             trace = (ROOT if source else out)/'captures'/label/'run.txt'
-            # A workshop may drain thousands of idle frames while a mesh is
-            # streaming. Its load and the runner have wall-time deadlines.
-            guard = [] if name.startswith(('workshops','scrap','tyres','plumes','cinders','bays')) else ['--quit-after','5000']
+            # Damage lenses can drain thousands of dummy frames waiting for a
+            # skin. Both the skin test and this runner have wall-time deadlines.
+            streams = name=='guns' or name.startswith(('workshops','scrap','tyres','plumes','cinders','bays'))
+            guard = [] if streams else ['--quit-after','5000']
             cmd = [exe,*DUMMY,'--resolution',size,'--fixed-fps',str(fps),*guard,
                    *(['--path',ROOT] if source else []),'--log-file',engine,'--','--inspect-field','--logic-size='+size,
                    '--set='+label,*flags.split()]

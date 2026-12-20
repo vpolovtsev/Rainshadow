@@ -58,7 +58,7 @@ func _sides(mesh):
 	quality.fill(0.)
 	for j in mesh.get_surface_count():
 		var label=mesh.surface_get_material(j).resource_name
-		var part=1 if label.ends_with("Upper") else (2 if label.ends_with("Tube") else 0)
+		var part=Fleet.Traverse.Design.section(label)
 		var weight=1. if label.begins_with("paint") else (.76 if label.begins_with("trim") else 0.)
 		var a=mesh.surface_get_arrays(j)
 		var p=a[Mesh.ARRAY_VERTEX]

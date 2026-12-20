@@ -14,6 +14,7 @@ const NEEDED={
 	"code/atmos/ash.gdshader":["origin_age","opacity"],
 	"code/atmos/thermal.gdshader":["plume","draft","fuel","turbulence"],
 	"code/atmos/column_shade.gdshader":["plume","draft","fuel","turbulence"],
+	"code/atmos/propellant.gdshader":["turbulence","pocket","ground","grade","weather"],
 	"code/atmos/overpressure.gdshader":["turbulence","pocket","ground","grade","weather"],
 	"code/atmos/discharge.gdshader":["burst","turbulence"],
 	"code/atmos/plume.gdshader":["plume","draft","fuel","turbulence"],

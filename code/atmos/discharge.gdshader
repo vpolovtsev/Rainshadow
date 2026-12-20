@@ -34,8 +34,9 @@ void fragment(){
     if(stop<=start) discard;
     float age=burst.x;
     float grow=1.-exp(-6.4*age);
-    float radius=.49+grow*.81;
-    float offset=.79+.97*grow+.45*age;
+    bool pale=burst.w<0.;
+    float radius=pale?.26+.314*grow:.49+grow*.81;
+    float offset=pale?.34+.615*grow:.79+.97*grow+.45*age;
     vec3 drift=vec3(.92,.32,.81)*burst.y+vec3(.0,-.063*age,.176*age);
     float step_size=(finish-start)/burst.z;
     float room=1.;
@@ -68,12 +69,13 @@ void fragment(){
         float glow=(1.-exp(-density*w*2.46))*room;
         vec3 warm=mix(vec3(1.,.052,.004),vec3(1.,.295,.023),smoothstep(-.2,.57,heat));
         vec3 color=mix(warm,vec3(1.,.91,.617),smoothstep(.59,1.19,heat));
+        if(pale) color=mix(color,vec3(1.,.866,.715),.79);
         emission+=glow*color*(1.23+15.8*smoothstep(-.31,.91,heat));
         room-=glow;
     }
     float opacity=(1.-room)*(1.-smoothstep(.33,1.,age));
     if(opacity<.003) discard;
     // Unshaded volume passes write their integrated radiance directly.
-    ALBEDO=emission*burst.w/max(.001,1.-room);
+    ALBEDO=emission*abs(burst.w)/max(.001,1.-room);
     ALPHA=opacity;
 }

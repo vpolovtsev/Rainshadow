@@ -148,13 +148,18 @@ func tracks(at:Vector3,roll:Vector3,start:float,lift:float):
 	roll_cloud.turn*=.43
 	roll_cloud.color=rng.randf_range(3.57,3.93) if climate==3 else rng.randf_range(2.11,2.39)
 
-func report(at:Vector3,bearing:Vector3,start:float,region:int,volume_shot=false):
+func report(at:Vector3,bearing:Vector3,start:float,region:int,volume_shot=false,long_gun=false):
 	if quality==0: return
 	var side=bearing.cross(Vector3.UP).normalized()
 	# The pale column leaves the muzzle first. Keep a much thinner strand
 	# close to its origin as the front rolls, rises and drifts away.
 	var near=quality>1 and (not eye.is_finite() or eye.distance_squared_to(at)<64.*64.)
 	rng.seed=roundi(at.x*371.7+at.z*457.34+start*4727.)
+	if long_gun and not volume_shot:
+		for direction in [-side,side]:
+			var jet=direction*5.57-bearing*.69+Vector3.UP*.82
+			_cloud(0,at+direction*1.55,start,3.51,6.97,.78,jet)
+			plumes.back().color=rng.randf_range(4.08,4.94)
 	var rolls=3 if volume_shot else (5 if near else 3)
 	for i in rolls:
 		var across=rng.randf_range(-1.06,1.06)
@@ -179,11 +184,12 @@ func report(at:Vector3,bearing:Vector3,start:float,region:int,volume_shot=false)
 			var p=at+shoulder*(.49+.56*i)+bearing*rng.randf_range(-2.48,1.98)
 			var flat=Vector2(p.x,p.z)
 			p.y=ground.height(flat)+.09
-			var amount=dry*(1.-.71*ground.road(flat))*(1.-smoothstep(3.76,6.,at.y-p.y))
+			var falloff=smoothstep(5.1,10.7,at.y-p.y) if long_gun else smoothstep(3.76,6.,at.y-p.y)
+			var amount=dry*(1.-.71*ground.road(flat))*(1.-falloff)
 			if amount<=.072: continue
 			var lift=shoulder*rng.randf_range(3.17,6.23)+bearing*rng.randf_range(-1.89,1.17)
 			lift.y=rng.randf_range(.37,1.08)
-			_cloud(i%2,p,start+.014+i*.032,rng.randf_range(2.94,4.23),
+			_cloud(i%2,p,start+(.118 if long_gun else .014)+i*.032,rng.randf_range(2.94,4.23),
 					rng.randf_range(5.95,8.43),amount*rng.randf_range(.71,.98),lift)
 			var c=plumes.back()
 			c.shape=rng.randf_range(.39,.57)

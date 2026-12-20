@@ -7,6 +7,7 @@ const Weather = preload("res://code/atmos/weather.gd")
 var entities_by_id: Dictionary = {}
 var traces=[]
 var report_take=0
+var gun_take=0
 var sim
 var terrain
 var mix
@@ -92,7 +93,7 @@ func update_view(camera: Camera3D, dt: float, held=false):
 # a slope or a sprung deck. Only a visible contact is passed to the rig.
 func _mount(id:int):
 	var actor=sim.entities.get(id)
-	if not actor or actor.building or actor.design!=2 or not actor.visible: return null
+	if not actor or actor.building or actor.design not in [2,3] or not actor.visible: return null
 	var root=entities_by_id.get(id)
 	if not root or not root.visible or root.wrecked: return null
 	return root.mount
@@ -107,15 +108,19 @@ func report(event):
 	if mount:
 		var point=event.pos
 		var end=Vector3(point.x,terrain.height(point)+(1.17 if event.raised else .14),point.y)
-		mount.cue_shot(end,discharge)
+		mount.cue_shot(end,discharge.bind(mount.long_gun))
 
-func discharge(at:Vector3,bearing:Vector3):
-	effects.discharge(at,bearing)
-	mix._impact("report",76,"report%d"%report_take,at,53.,-1.8)
-	report_take=1-report_take
+func discharge(at:Vector3,bearing:Vector3,long_gun=false):
+	effects.discharge(at,bearing,long_gun)
+	if long_gun:
+		mix._impact("report",76,"gun%d"%gun_take,at,67.,-1.3)
+		gun_take=1-gun_take
+	else:
+		mix._impact("report",76,"report%d"%report_take,at,53.,-1.8)
+		report_take=1-report_take
 
-func _test_discharge(at:Vector3,bearing:Vector3,end:Vector3):
-	discharge(at,bearing)
+func _test_discharge(at:Vector3,bearing:Vector3,end:Vector3,long_gun:bool):
+	discharge(at,bearing,long_gun)
 	if bearing.dot(end-at)>1.5: _trace(at,end)
 
 # [FICTIONAL] A short exposure streak documents the selected source in
@@ -130,7 +135,7 @@ func test_trace(event):
 	if not actor: return
 	var mount=_mount(event.id)
 	if mount:
-		mount.cue_shot(end,_test_discharge.bind(end))
+		mount.cue_shot(end,_test_discharge.bind(end,mount.long_gun))
 		return
 	if not actor.air: start+=Vector3.UP*(1.33 if actor.kind<2 else 2.29)
 	var axis=start.direction_to(end)

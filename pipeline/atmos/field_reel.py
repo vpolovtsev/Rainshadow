@@ -18,6 +18,8 @@ CHUNK = RATE // FPS
 # that take. The encoder keeps the draw-clock cross-check on every cut.
 REELS = {
     'roll': ('crossings', [('saloon', 168), ('van', 168), ('estate', 168)]),
+    'guns': ('elevation', [('support', 137), ('ridge', 78), ('jets', 126),
+                           ('wheel', 62), ('slide', 79), ('cheek', 125), ('high', 143)]),
     'fleet': ('turrets', [('cross', 112), ('deck', 66), ('spur', 70), ('drive', 93),
                           ('echo', 109), ('return', 129)]),
     'cinders': ('air', [('edge', 124), ('gust', 113), ('coals', 124), ('ground', 126)]),

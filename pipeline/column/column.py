@@ -1,6 +1,5 @@
-"""Run python -B column.py with NumPy, SciPy and Pillow. No network inputs."""
+"""Run python -B column.py with the offline art tools in design/ARTILLERY.md."""
 # [FICTIONAL] Visual profiles and suspension poses serve the in-game models.
-from math import pi
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -11,8 +10,7 @@ from scipy.sparse.csgraph import connected_components
 from source import ART, REF, Original
 from export import Exhibit
 from detail import Detail, belt, rgb, wheel
-from drape import roll
-from workshop import utility, dress
+from workshop import utility
 
 # Bind-pose registration from whole-vehicle projections. Exclude display plinths,
 # baked wheels and plants. None of the original scene nodes or animations survive.
@@ -29,7 +27,7 @@ BIND = {
     'gaz':(180,.0084,(-2.27,23.226,-11),[1,8,9,10])}
 
 FLEET = {'20':'m1-abrams-source','21':'type98','22':'oak','23':'t72',
-         '30':'lys','31':'msta','32':'msta','33':'lys',
+         '30':None,'31':None,'32':'msta','33':'lys',
          '90':'mesa','91':'komodo','92':'birch','93':'gaz'}
 
 
@@ -72,8 +70,6 @@ def body(key):
             side = ((lo[:,0]>.99)|(hi[:,0]<-.99)) & (hi[:,1]<1.205)
             rolling = side & (lo[:,1]<.67) & (hi[:,2]-lo[:,2]<1.1)
             v.panels[i] = p.crop(~rolling[g])
-        if key=='31':
-            v.transform(np.eye(3),scale=(1.035,1.085,.925))
     elif key=='92':
         # Keep the lower edging of the original bed; replace the planar box above it.
         p = v.panels[-1]
@@ -83,87 +79,6 @@ def body(key):
         del v.panels[5]
     v.panels = [p for p in v.panels if len(p.faces)]
     return v
-
-
-def tracked(art,cloth,key):
-    shade = rgb({'20':'9a896a','21':'645a42','22':'565a47','23':'827353',
-                 '30':'b2a081','31':'687054','32':'67654d','33':'857359'}[key])
-    if key in ('20','21','22','23'):
-        x,y,z,w = {'20':(.09,2.16,2.401,1.79),'21':(.11,1.522,2.871,1.52),
-                   '22':(.06,1.515,2.94,1.79),'23':(.02,1.538,2.856,2.17)}[key]
-        roll(art,cloth,(x,y,z),w,.159,shade*.69)
-        if key=='23':
-            for s in (-1,1):
-                art.luggage((s*.89,1.545,2.26),(.53,.26,.62),shade)
-                for j in range(7):
-                    zz = (j-3)*.736
-                    art.case((s*1.811,.965,zz),(.052,.384,.723),shade*(.86+.08*np.sin(j*2.24)),.008)
-                    for dx in (-.243,.243):
-                        art.rod((s*1.82,1.083,zz+dx),(s*1.86,1.083,zz+dx),.021,shade*.59,6)
-    else:
-        # Side stowage and scalloped skirt panels belong to the invented liveries.
-        low = key in ('31','32')
-        x = {'30':1.77,'31':1.73,'32':1.683,'33':1.72}[key]
-        y = {'30':1.364,'31':1.305,'32':1.218,'33':1.24}[key]
-        span = {'30':5.12,'31':5.49,'32':5.4,'33':5.56}[key]
-        count = {'30':5,'31':7,'32':6,'33':8}[key]
-        size = span/count
-        if not low:
-            # The scan is open beneath the old museum base. Bridge the rough lower edge
-            # with a tapered, shadowed belly and a narrow folded lip above each belt.
-            profile = np.array([[1.1,-3.22],[.54,-2.59],[.426,-2.14],[.426,2.51],
-                                [.67,2.95],[1.21,3.04],[1.24,-3.19]])
-            a = np.c_[np.full(len(profile),-1.12),profile]
-            b = np.c_[np.full(len(profile),1.12),profile]
-            art.loft(b,a,shade*.35)
-            art.face(a,shade*.25)
-            art.face(b[::-1],shade*.25)
-            # Folded dirt valance follows the rake of the lower return. Anchor
-            # the two short rubber splash curtains under the forward overhang.
-            for height,depth in ((.96,-3.083),(.69,-2.789)):
-                art.case((0,height,depth),(2.31,.091,.114),shade*.42,.018)
-            for side in (-1,1):
-                art.case((side*1.394,.94,-3.141),(.582,.381,.049),rgb('393630'),.012,
-                         Rotation.from_euler('x',-.54).as_matrix())
-                art.case((side*1.394,1.096,-3.232),(.601,.071,.074),shade*.64,.008)
-                art.case((side*1.41,1.099,0),(.716,.172,6.24),shade*.78,.052)
-            # The pedestal cut crosses the rear overhang at different heights on
-            # the two scans. Tuck its ragged lower edge behind folded sill trim.
-            rear = 3.19 if key=='30' else 3.335
-            art.case((0,1.074,rear-.129),(2.863,.35,.324),shade*.74,.041)
-            art.case((0,.931,rear+.019),(2.672,.091,.119),shade*.46,.021)
-            for side in (-1,1):
-                art.case((side*1.491,1.093,rear),(.568,.124,.379),shade*.81,.032)
-                art.case((side*1.036,1.096,rear+.052),(.212,.096,.067),rgb('843f2f'),.015)
-                art.case((side*.84,1.067,rear+.051),(.087,.164,.068),shade*.56,.018)
-        for s in (-1,1):
-            for i in range(count):
-                zz = (i-(count-1)*.5)*size
-                h = (.46 if key in ('30','31') else .29) + .028*np.sin(i*1.62)
-                art.case((s*x,y,zz),(.08,h,size-.012),shade*(1+.026*np.sin(i*2.34)),.011)
-                for sign in (-1,1):
-                    art.rod((s*(x+.038),y+h*.31,zz+sign*.23),(s*(x+.052),y+h*.31,zz+sign*.23),.016,shade*.64,6)
-            if key=='33':
-                roll(art,cloth,(s*1.515,1.84,-2.01),1.34,.156,shade*.69,pi*.5)
-        if low:
-            art.rod((-1.51,y+.192,-2.588),(1.51,y+.192,-2.588),.04,shade*.61)
-        if key=='30':
-            # Recessed wicker-like rear rack with a bundled cover. Readable against
-            # the sky in profile, but only a few centimetres thick in silhouette.
-            for height in (2.09,2.32,2.55):
-                art.rod((-1.27,height,3.39),(1.27,height,3.39),.022,shade)
-                for s in (-1,1):
-                    art.rod((s*1.27,height,2.76),(s*1.27,height,3.39),.022,shade)
-            for xx in np.linspace(-1.27,1.27,7):
-                art.rod((xx,2.09,2.76),(xx,2.09,3.39),.027,shade)
-                art.rod((xx,2.09,3.39),(xx,2.55,3.39),.027,shade)
-            roll(art,cloth,(.07,2.284,3.196),1.92,.169,shade*.66)
-    if key in ('31','32','33'):
-        for s in (-1,1):
-            x = 1.66*s
-            for i in range(8):
-                zz = (i-3.5)*.687
-                art.case((x,1.036,zz),(.087,.263,.677),shade*.73,.009)
 
 
 def sand_livery(base, rough):
@@ -357,6 +272,10 @@ def enamel():
 
 
 def build(key):
+    if key in ('30','31','32','33'):
+        from guns import build as gun
+        gun(key).write()
+        return
     if key in ('20', '21', '22', '23'):
         from armour import TANKS
         TANKS[key]().write()
@@ -368,11 +287,7 @@ def build(key):
     out = Exhibit('body'+key)
     v = body(key)
     coat(v,key,out)
-    if key[0]=='9':
-        utility(art,cloth,key)
-    else:
-        tracked(art,cloth,key)
-        dress(art,cloth,key)
+    utility(art,cloth,key)
     art.surface(out)
     cloth.surface(out,'textile')
     out.write()

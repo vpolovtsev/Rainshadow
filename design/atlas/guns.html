@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Self-propelled guns</title>
+<!-- [FICTIONAL] In-engine vehicle study. -->
+<link href="vehicle.css" rel="stylesheet">
+</head>
+<body class="guns">
+<main>
+<header>
+ <div><small>Rainshadow &nbsp; / &nbsp; Vehicle study &nbsp; · &nbsp; 84</small>
+ <h1>Self-propelled guns</h1></div>
+ <nav class="row" aria-label="Review"><a href="#comparison">Compare models ↓</a> &nbsp; <a href="../../reference/fleet/SOURCES.txt">Source record ↗</a></nav>
+</header>
+<div class="layout">
+<section class="panel" aria-label="Motion player">
+ <video id="film" controls playsinline preload="metadata" poster="guns/30-cross.webp" src="guns/elevation.mp4" aria-label="Four tracked guns in motion with the live stereo mix"></video>
+ <input type="range" min="0" max="749" value="0" id="seek" aria-label="Frame number">
+ <div class="bar">
+ <button id="play">Play</button>
+ <button id="prev" title="Previous frame" aria-label="Previous frame">−1</button>
+ <button id="next" title="Next frame" aria-label="Next frame">+1</button>
+ <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+ <button id="loop" aria-pressed="false" title="Repeat this camera angle">Loop shot</button>
+ <output id="read" for="seek">0001 / 0750</output>
+ </div>
+ <div class="event-jump">
+ <button id="event" title="Pause on the first frame of discharge">At release</button>
+ <output id="delta" for="seek"></output>
+ </div>
+ <div id="status" role="status"></div>
+</section>
+<aside>
+ <div class="meta" id="number">01 &nbsp; / &nbsp; 07</div>
+ <h2 id="name">M109A7 Paladin</h2>
+ <p id="note"></p>
+ <div id="steps" aria-label="Camera angles"></div>
+ <p style="margin-top:18px">Space plays or pauses. Use the arrow keys to step and 1–7 to change shots.</p>
+ <a href="guns/elevation.mp4">Open the stereo film ↗</a>
+</aside>
+</div>
+<section class="details" id="comparison">
+ <div class="model">
+ <div><small>Model comparison &nbsp; / &nbsp; 1920 × 1080</small>
+ <h2 id="title">M109A7 Paladin</h2></div>
+ <nav class="row" id="models" aria-label="Model"></nav>
+ </div>
+ <div class="split" id="split" style="--edgeX:43%">
+  <img id="latest" alt="Current model">
+  <img id="old" alt="Earlier model">
+  <div id="divider"></div>
+  <div class="stamp" id="early">EARLIER</div>
+  <div class="stamp" id="late">CURRENT</div>
+  <input type="range" min="0" max="100" value="43" step=".1" id="slide" aria-label="Share of the earlier model visible on the left">
+ </div>
+ <div class="remark">
+ <div class="row"><button id="left">Earlier</button><button id="middle">Split</button><button id="right">Current</button></div>
+ <p id="caption"></p>
+ </div>
+ <h3>Full frames &nbsp; / &nbsp; 3840 × 2160</h3>
+ <div class="stills" id="stills"></div>
+</section>
+<div class="foot">Windows player · 1080p video at 30 frames per second · Stereo<br>
+Open F4 and select artillery. Press V to begin, H to follow the gun and Space to hold the pose. See the <a href="../ARTILLERY.md">art and motion notes</a>.</div>
+</main>
+<script>
+// [FICTIONAL] Playback and comparison of actual game captures.
+const $=id=>document.getElementById(id)
+const models=[
+ ['M109A7 Paladin','Look for the squared rear overhang, short deck, new running gear and the travelling support under the barrel.'],
+ ['PLZ-05','The stepped roof and a much longer barrel change the profile. A broken green pattern runs across the turret and sides.'],
+ ['2S19 Msta-S','Look for the slanted ramp, cooling deck, rear lamps and the shaped cover between the tracks.'],
+ ['Raad-2','The rounded shoulders meet an open slatted rack. The tube and its supports now move independently of the hull.']
+]
+const details={
+ "30": {
+  "bow": "Travel support and glacis",
+  "back": "Strapped roll and rear hatch",
+  "hinge": "Hinge and recoil housing",
+  "drive": "Front sprocket",
+  "cross": "Two side jets",
+  "smoke": "Drift over the track"
+ },
+ "31": {
+  "bow": "Raised deck",
+  "sun": "Paint and number plate",
+  "roof": "Roof station",
+  "hinge": "Sleeve and support",
+  "cross": "Smoke from behind",
+  "broken": "Released panels"
+ },
+ "32": {
+  "bow": "Front panels",
+  "back": "Rear deck and ramp",
+  "port": "Suspended skirt",
+  "road": "Road wheel and track",
+  "return": "High angle",
+  "lift": "Drift and dust"
+ },
+ "33": {
+  "bow": "Cradle and supports",
+  "back": "Rear screen",
+  "roof": "Upper fittings",
+  "hinge": "Cast shoulders",
+  "roll": "Side profile",
+  "scar": "Impact wear"
+ }
+}
+// First image, subject, chapter, caption and optional release frame.
+const shots=[
+ [0,0,'Clear the rest','Watch the barrel rise and the support fold. The turret turns only once the barrel has cleared the support.',67],
+ [137,1,'Along the road','Follow the front drive sprocket and the shadow of the long tube as the camera comes around to the side.'],
+ [215,1,'Three jets','Two clouds spread to either side of the barrel. The third follows the bore, and dust rolls out below them.',276],
+ [341,2,'Running gear','Watch the tread meet the road beneath the second wheel. The dark strip above it flexes over the uneven ground.'],
+ [403,0,'Return stroke','Watch the tube slip into the cradle, then slide forward. The camera follows the mounting through its turn.',438],
+ [482,3,'Across the bow','The barrel rotates across the front of the hull. Look through the smoke as wind draws the cloud away.',542],
+ [607,2,'Second bearing','Watch the turret change direction. The second shot leaves a higher cloud above the bend in the road.',676]
+]
+const folder='guns',firstKey=30,total=750
+</script>
+<script src="vehicle.js"></script>
+</body>
+</html>

@@ -21,10 +21,10 @@ https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-121/9bb8
 23 • t72.glb — “T-72” by jorasketch
 https://sketchfab.com/3d-models/t-72-44642db0628240a89c205e9a4c1e334b
 
-30 & 33 • lys.glb — “Howitzer Artillery Tank” by Mathias
+33 • lys.glb — “Howitzer Artillery Tank” by Mathias
 https://sketchfab.com/3d-models/howitzer-artillery-tank-3a3fe13e103a490f989e2192b1998d06
 
-31 & 32 • msta.glb — “2S19 MSTA-S (LOW POLY)” by LM3D
+32 • msta.glb — “2S19 MSTA-S (LOW POLY)” by LM3D
 https://sketchfab.com/3d-models/2s19-msta-s-low-poly-64f3ecce8fb747b08dc99d24b569f02d
 
 90 • mesa.glb — “HUMVEE(LOW POLY)” by LM3D

@@ -4,7 +4,7 @@ from math import pi
 import numpy as np
 from scipy.spatial.transform import Rotation
 from detail import rgb
-from drape import canopy, satchel, apron, roll, cloth_grid, SHALE, WEB, BRASS, MOSS, KHAKI
+from drape import canopy, satchel, roll, cloth_grid, SHALE, WEB, BRASS, MOSS, KHAKI
 from cab import coachwork
 
 
@@ -83,134 +83,6 @@ def tie(art,cloth,x,y,z,wide,drop,dye):
         cloth_grid(cloth,np.stack((xx,yy,zz),axis=2),dye*(1-.13*j),1.,True)
     art.case((x,y,z),(.141,.117,.104),WEB,.011)
     art.rod((x-side*.17,y,z),(x+side*.081,y,z),.023,BRASS)
-
-
-def dress(art,cloth,key):
-    x,y,z = {'20':(1.861,1.108,-1.688),'21':(1.947,1.174,-1.58),
-             '22':(1.866,.983,-1.273),'23':(1.867,.96,-1.855),
-             '30':(1.843,1.34,-.997),'31':(1.796,1.233,-1.564),
-             '32':(1.756,1.184,-1.354),'33':(1.809,1.224,-1.743)}[key]
-    for s in (-1,1):
-        plate(art,key,(s*x,y,z),(s,0,0))
-    if key=='20':
-        for s in (-1,1):
-            # Pale, tightly packed bedrolls in the rectangular side basket.
-            for i in range(2 if s==-1 else 3):
-                satchel(art,cloth,(s*1.54,2.278+.036*i,.31+.645*i),(.627,.414,.389),
-                        [KHAKI,MOSS,FADED][i],pi*.5,.067*s)
-            art.rod((s*1.747,2.213,.02),(s*1.747,2.249,1.98),.017,WEB)
-            for dz in (.04,1.26,1.96):
-                art.rod((s*1.747,2.245,dz),(s*1.5,2.414,dz),.017,WEB)
-        art.case((-.68,2.382,1.385),(1.285,.223,.358),WEB,.046)
-        roll(art,cloth,(-.68,2.569,1.385),1.265,.155,FADED)
-        # Overlapping low load, shaded overhang and a hanging coil on the open
-        # stretch between the basket and depot plate. Keep the leading sill clear.
-        art.luggage((.708,2.475,1.53),(1.071,.228,.858),rgb('796847'))
-        satchel(art,cloth,(.675,2.737,1.476),(1.164,.336,.633),rgb('9b885f'),-.048,.061)
-        for s in (-1,1):
-            apron(art,cloth,s*1.884,1.538,1.861,2.195,.584 if s>0 else .447,
-                  KHAKI if s>0 else MOSS,3)
-            for zz in (.814,1.844,2.931):
-                art.rod((s*1.896,1.546,zz),(s*1.77,1.334,zz),.021,SHALE)
-            art.case((s*1.813,1.438,-.071),(.123,.083,1.481),SHALE,.014)
-            if s>0:
-                tie(art,cloth,1.901,1.438,-.075,.654,.452,FADED)
-            else:
-                satchel(art,cloth,(-1.833,1.267,-.089),(1.088,.346,.236),MOSS,pi*.5)
-            art.case((s*1.844,1.148,-2.634),(.049,.116,.229),SHALE,.01)
-            art.case((s*1.871,1.148,-2.634),(.014,.077,.18),rgb('bd7233'),.004)
-    elif key=='21':
-        rack(art,1.014,1.525,1.92,2.93,.182,MOSS)
-        satchel(art,cloth,(-.465,1.805,2.43),(.925,.509,.843),KHAKI,.08)
-        hamper(art,(.492,1.813,2.48),(.876,.541,.741),rgb('9e774e'))
-        roll(art,cloth,(.422,2.213,2.528),.914,.151,BLUE)
-        for s in (-1,1):
-            apron(art,cloth,s*1.941,1.362,1.44,2.25,.478,MOSS,3)
-            art.case((s*1.638,1.431,2.073),(.338,.197,1.186),MOSS,.024)
-            roll(art,cloth,(s*1.638,1.609,2.073),1.12,.133,WEB,pi*.5)
-            satchel(art,cloth,(s*1.535,1.579,1.021),(.801,.361,.476),MOSS,pi*.5,s*.079)
-    elif key=='22':
-        for s in (-1,1):
-            art.case((s*1.326,1.347,1.984),(.723,.108,1.725),SHALE,.03)
-            satchel(art,cloth,(s*1.357,1.655,1.97),(1.514,.509,.627),
-                    MOSS if s==1 else KHAKI,pi*.5,s*.046)
-            slats(art,s*1.772,1.116,1.915,1.471,.426,4,MOSS)
-            art.case((s*1.445,1.223,-1.819),(.373,.217,1.353),MOSS,.037)
-            roll(art,cloth,(s*1.445,1.433,-1.819),1.284,.142,MOSS*.69,pi*.5)
-            for zz in (1.338,2.534):
-                art.rod((s*1.747,1.322,zz),(s*1.747,1.738,zz),.021,SHALE)
-            art.rod((s*1.747,1.738,1.338),(s*1.747,1.738,2.534),.019,SHALE)
-        hamper(art,(-.095,1.595,2.367),(1.579,.517,.763),rgb('71614a'))
-        satchel(art,cloth,(-.31,1.981,2.36),(.921,.368,.648),BLUE,.116)
-        tie(art,cloth,1.795,1.193,.122,.513,.359,KHAKI)
-    elif key=='23':
-        for s in (-1,1):
-            apron(art,cloth,s*1.872,1.293,.632,2.911,.487,KHAKI*.82,4)
-            satchel(art,cloth,(s*1.488,1.626,1.74),(1.455,.373,.545),MOSS,pi*.5)
-            art.case((s*1.533,1.266,-1.625),(.347,.187,1.09),KHAKI,.026)
-            roll(art,cloth,(s*1.533,1.489,-1.621),1.049,.142,WEB,pi*.5)
-        rack(art,.92,1.506,1.677,2.774,.29,KHAKI)
-        art.luggage((0,1.661,2.316),(1.806,.274,.791),WEB)
-        canopy(art,cloth,(0,1.777,2.297),(1.945,.537,.938),2,FADED,.19,slope=.19)
-    elif key=='30':
-        # Low, unroofed rear basket, ivory luggage lashed individually to the sides.
-        for s in (-1,1):
-            art.rod((s*1.481,2.518,.215),(s*1.553,2.528,2.494),.023,WEB)
-            for j in range(2 if s==1 else 3):
-                zz = .704+j*.652
-                satchel(art,cloth,(s*(1.587+j*.026),2.212+.035*j,zz),
-                        (.573,.554,.344),[KHAKI,FADED,WEB][j],pi*.5,s*.091)
-                art.rod((s*1.77,2.4,zz),(s*1.49,2.545,zz),.025,WEB)
-            for zz in (1.282,2.367):
-                art.case((s*1.422,2.661,zz),(.323,.173,.072),WEB,.021)
-            roll(art,cloth,(s*1.441,2.795,1.846),1.82,.144,KHAKI,pi*.5)
-            # A pair of tall, pale wicker trunks flanks the open rear basket.
-            hamper(art,(s*1.783,1.563,1.928),(.354,.608,1.152),rgb('a58b65'))
-            art.rod((s*1.783,1.237,1.318),(s*1.783,1.237,2.538),.042,WEB)
-            tie(art,cloth,s*1.848,1.566,.355,.759,.339,WEB)
-        satchel(art,cloth,(-.004,2.623,3.133),(1.549,.379,.446),KHAKI)
-        satchel(art,cloth,(.651,2.954,3.054),(1.127,.389,.478),MOSS,.058,.088)
-    elif key=='31':
-        # Stepped high luggage deck, wrapped with rain cloth, on the short green study.
-        rack(art,1.13,3.006,.133,2.423,.251,WEB)
-        art.case((0,3.097,1.29),(2.246,.364,2.282),MOSS,.067)
-        canopy(art,cloth,(0,3.201,1.265),(2.358,.662,2.277),3,KHAKI,.249,slope=.256)
-        for s in (-1,1):
-            apron(art,cloth,s*1.566,2.763,1.076,2.79,.988,MOSS,3)
-            roll(art,cloth,(s*1.538,2.84,1.123),2.831,.129,KHAKI,pi*.5)
-            art.case((s*1.716,1.424,1.144),(.214,.083,2.773),WEB,.01)
-            for j in range(2):
-                satchel(art,cloth,(s*1.806,1.262,.387+1.33*j),(1.247,.37,.249),
-                        BLUE if j else KHAKI,pi*.5)
-            art.rod((s*1.4,2.746,.159),(s*.88,3.075,.297),.024,WEB)
-            art.rod((s*1.4,2.746,2.35),(s*.88,3.075,2.29),.024,WEB)
-    elif key=='32':
-        # A lower, hard travelling workshop, ventilated luggage trunks along the sill.
-        for s in (-1,1):
-            for j in range(3):
-                slats(art,s*1.469,1.869,-.21+j*.934,.907,.63,5,MOSS if j!=1 else BLUE)
-                art.case((s*1.389,2.191,-.21+j*.934),(.404,.052,.943),MOSS,.018)
-            art.rod((s*1.577,2.272,-.665),(s*1.577,2.272,2.117),.029,WEB)
-            for j in (-.6,.624,2.077):
-                art.rod((s*1.577,2.272,j),(s*1.474,2.063,j),.023,SHALE)
-            satchel(art,cloth,(s*1.49,1.489,-1.829),(1.217,.369,.432),BLUE,pi*.5)
-            apron(art,cloth,s*1.739,1.321,1.102,2.486,.581,BLUE*.82,3)
-        rack(art,.995,2.691,.796,2.054,.169,SHALE)
-        art.luggage((-.558,2.899,1.362),(.754,.335,.984),BLUE)
-        art.luggage((.392,2.866,1.317),(1.041,.287,.906),MOSS)
-        roll(art,cloth,(-.537,3.162,1.403),.894,.134,KHAKI,pi*.5)
-    else:
-        # Long chestnut study: stepped, offset crates and a short rust-red
-        # rain sheet, leaving one row of open battens visible from above.
-        rack(art,1.222,2.745,1.313,3.132,.228,WEB)
-        hamper(art,(.836,3.076,2.209),(.653,.582,1.523),rgb('927954'))
-        hamper(art,(-.423,2.964,2.287),(1.664,.377,1.657),WEB)
-        canopy(art,cloth,(-.407,3.112,2.335),(1.726,.47,1.633),2,rgb('955f41'),.16,slope=.203)
-        for s in (-1,1):
-            apron(art,cloth,s*1.682,2.471,1.783,2.346,.708,KHAKI,4)
-            roll(art,cloth,(s*1.593,2.55,1.75),2.495,.208,MOSS,pi*.5)
-            slats(art,s*1.771,1.397,1.968,1.179,.437,4,WEB)
-            satchel(art,cloth,(s*1.476,1.849,-.748),(.756,.398,.528),FADED,pi*.5)
 
 
 def freight(art,cloth,key):

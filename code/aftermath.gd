@@ -38,7 +38,9 @@ class PaintSurface:
 		if not cuts.is_empty():
 			# The cooked file follows the original surface order. Reuse its
 			# packed bytes if the full bind-pose tree is ever explicitly requested.
-			var chunks=[PackedByteArray(),PackedByteArray(),PackedByteArray()]
+			var chunks=[]
+			for cut in cuts:
+				while chunks.size()<=cut.x: chunks.append(PackedByteArray())
 			var start=0
 			for cut in cuts:
 				chunks[cut.x].append_array(faces.slice(start,start+cut.y))
@@ -50,7 +52,7 @@ class PaintSurface:
 						joints.clear()
 						break
 					joints.append(part)
-				if joints.size()==3:
+				if joints.size()==chunks.size():
 					whole_size=size
 					packed_body=packed
 					return
@@ -77,7 +79,7 @@ func prepare(mesh:Mesh,key:int):
 	if preload("res://code/column/traverse.gd").POINTS.has(key):
 		for i in mesh.get_surface_count():
 			var name=mesh.surface_get_material(i).resource_name
-			var group=1 if name.ends_with("Upper") else (2 if name.ends_with("Tube") else 0)
+			var group=preload("res://code/column/traverse.gd").Design.section(name)
 			batch.cuts.append(Vector2i(group,12*mesh.surface_get_array_index_len(i)))
 	batch.job=WorkerThreadPool.add_task(batch.build.bind(key),false,"Sandbox paint")
 	surfaces[mesh]=batch
@@ -93,7 +95,7 @@ func section(mesh:Mesh,mount,index:int) -> TriangleMesh:
 	if surfaces.has(mesh):
 		var batch=surfaces[mesh]
 		batch.join()
-		if batch.joints.size()==3: return batch.joints[index]
+		if batch.joints.size()==mount.parts.size(): return batch.joints[index]
 	return mount.design.sources[index].generate_triangle_mesh()
 
 func close():

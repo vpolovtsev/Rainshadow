@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','FLEET','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','FLEET','ARTILLERY','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -274,6 +274,16 @@ def main():
               '22-bow 22-drive 22-roof 22-smoke 23-bow 23-back 23-return 23-broken').split()
     inspect_movie('fleet',['20','21','22','23'],{})
     stereo_reel('fleet','turrets',579,vehicles)
+    guns=('30-bow 30-back 30-hinge 30-drive 30-cross 30-smoke '
+          '31-bow 31-sun 31-roof 31-hinge 31-cross 31-broken '
+          '32-bow 32-back 32-port 32-road 32-return 32-lift '
+          '33-bow 33-back 33-roof 33-hinge 33-roll 33-scar').split()
+    inspect_movie('guns',['30','31','32','33'],{})
+    stereo_reel('guns','elevation',750,guns)
+    for review in ('fleet','guns'):
+        study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
+        for part in ('vehicle.css','vehicle.js'):
+            assert part in study and (atlas_dir/part).is_file(),(review,part)
     # [FICTIONAL] Verify all frame links and monotonically retained
     # compression, independently of the audio-video synchronization pass.
     import base64
@@ -342,31 +352,41 @@ def main():
                'running':['road','idler','drive','shoe']}
     for kind,names in mesh_sets.items():
         versions=set()
-        for subject in (20,21,22,23):
+        subjects=(20,21,22,23,30,31,32,33) if kind=='body' else (20,21,22,23)
+        for subject in subjects:
             path=column/f'{kind}{subject}.glb'
             data=path.read_bytes()
             sig,v,n,size,tag=struct.unpack_from('<4sIII4s',data)
             assert sig==b'glTF' and v==2 and n==len(data) and tag==b'JSON',path
             doc=json.loads(data[20:20+size])
             mesh=doc['meshes'][0]['primitives']
-            assert [doc['materials'][p['material']]['name'] for p in mesh]==names,path
+            expected=names
+            if subject>=30:
+                expected=names[:3]+['paintCarrier','paintRest']+names[3:]
+                n=sum(doc['accessors'][p['indices']]['count']//3 for p in mesh)
+                assert 100000<n<185000,(path,n)
+            assert [doc['materials'][p['material']]['name'] for p in mesh]==expected,path
             assert all('COLOR_0' in p['attributes'] and doc['accessors'][p['indices']]['count']>0 for p in mesh),path
             versions.add(hashlib.sha256(data[20+size:]).digest())
-        assert len(versions)==4,kind
+        assert len(versions)==len(subjects),kind
     for name,shape in {'blocks':(1024,1024),'workshop':(2048,2048),
                        'log':(1024,1024),'stencils':(2048,1024)}.items():
         p=column/(name+'.png')
         assert struct.unpack_from('>II',p.read_bytes(),16)==shape,name
         assert 'mipmaps/generate=true' in p.with_suffix('.png.import').read_text(encoding='utf8'),name
-    for take in (0,1):
-        with wave.open(str(ROOT/'assets/sound'/f'report{take}.wav'),'rb') as cue:
+    reports=set()
+    for name in ('report0','report1','gun0','gun1'):
+        with wave.open(str(ROOT/'assets/sound'/f'{name}.wav'),'rb') as cue:
             count=cue.getnframes()
             assert (cue.getframerate(),cue.getnchannels(),cue.getsampwidth())==(32000,1,2)
             assert 46000<count<66000
-            samples=struct.unpack('<%dh'%count,cue.readframes(count))
+            data=cue.readframes(count)
+            reports.add(hashlib.sha256(data).digest())
+            samples=struct.unpack('<%dh'%count,data)
             assert 13000<max(map(abs,samples))<32000
+    assert len(reports)==4
     files=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',fleet,re.M)
-    assert len(files)>=9 and 'Bark Brown 02' in fleet and 'Poly Haven' in fleet
+    assert len(files)>=12 and 'Bark Brown 02' in fleet and 'Poly Haven' in fleet
     if not source_only:
         for name,digest in files:
             folder='fleet' if name.startswith('video/') else ('column/models' if name.endswith('.glb') else 'column/coats')
@@ -375,7 +395,7 @@ def main():
                 checksum=hashlib.sha256()
                 for block in iter(lambda:f.read(1<<20),b''): checksum.update(block)
             assert checksum.hexdigest()==digest,source
-    print('PASS four separate moving models and running sets, mip chains, two reports and fleet credits')
+    print('PASS eight moving models, four running sets, mip chains, four reports and fleet credits')
     # [FICTIONAL] The same vertex stream drives the close, medium and
     # distant draws. Verify lengths and index bounds on a clean checkout.
     from array import array

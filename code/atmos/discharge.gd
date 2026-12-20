@@ -36,18 +36,19 @@ func bind(parent):
 		light.light_volumetric_fog_energy=.16
 		node.add_child(light)
 		parent.add_child(node)
-		pieces.append({node=node,light=light,birth=.0,take=.0,steps=16.})
+		pieces.append({node=node,light=light,birth=.0,take=.0,steps=16.,pale=false})
 
 func clear():
 	residue.clear()
 	for i in count: pieces[i].node.visible=false
 	count=0
 
-func ignite(at:Vector3,bearing:Vector3,detail:bool) -> bool:
+func ignite(at:Vector3,bearing:Vector3,detail:bool,long_gun=false) -> bool:
 	if count>=pieces.size(): return false
 	var item=pieces[count]
 	count+=1
 	serial+=1
+	item.pale=long_gun
 	item.take=fposmod(serial*.62437,9.)
 	item.birth=-1.
 	item.steps=32. if detail else 18.
@@ -58,8 +59,10 @@ func ignite(at:Vector3,bearing:Vector3,detail:bool) -> bool:
 
 func _show(item,age:float):
 	var energy=1.-smoothstep(.08,.99,age)
-	item.node.set_instance_shader_parameter(&"burst",Vector4(age,item.take,item.steps,.27+1.62*energy))
-	item.light.light_energy=54.*energy*energy
+	# A pale glint at the lip, quickly lost in the two side jets.
+	var glow=-.38*energy if item.pale else .27+1.62*energy
+	item.node.set_instance_shader_parameter(&"burst",Vector4(age,item.take,item.steps,glow))
+	item.light.light_energy=(7.3 if item.pale else 54.)*energy*energy
 
 func draw(now:float,dt:float):
 	if dt<=0.: return
@@ -68,7 +71,7 @@ func draw(now:float,dt:float):
 		var item=pieces[i]
 		# Never skip the first exposure at high playback speeds.
 		if item.birth<0.: item.birth=now-minf(dt*.61,.024)
-		var age=(now-item.birth)/LIFE
+		var age=(now-item.birth)/(.057 if item.pale else LIFE)
 		if age>=1.:
 			item.node.visible=false
 			count-=1

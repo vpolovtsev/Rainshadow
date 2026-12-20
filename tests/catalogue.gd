@@ -26,7 +26,7 @@ func lines(s):
 
 func face_buttons(s):
 	var active=not (s.site_mode or s.earth_mode) and Book.CHASSIS[s.role]<2
-	var tracked=not (s.site_mode or s.earth_mode) and s.role==2
+	var tracked=not (s.site_mode or s.earth_mode) and s.role in [2,3]
 	var glass=not (s.site_mode or s.earth_mode) and Book.CHASSIS[s.role]==9
 	var wall=s.site_mode and s.site_index<4
 	var workers=s.site_mode and s.site_index in [1,2,3,4]
@@ -51,14 +51,16 @@ func face_buttons(s):
 		for other in [s.next_wall,s.wall_help]:
 			verify(not s.steps[8].get_rect().intersects(other.get_rect()),"finish clears alternative hint")
 	var track_x=0.
-	for n in s.tracked_keys.size():
+	verify(s.tracked_keys.size()==4,"four tracked vehicle controls")
+	# Physical order along the strip is Y,H,R,D.
+	for n in [0,3,1,2]:
 		var button=s.tracked_keys[n]
 		verify(button.visible==tracked,"track detail controls")
 		if not tracked: continue
 		verify(button.position.x>=track_x and button.position.y>=s.modes[0].get_rect().end.y and
 			Rect2(Vector2.ZERO,s.panel.size).encloses(button.get_rect()),"track detail placement")
 		var hotkey=Plate.MONO.get_string_size(button.hint,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(12*button.unit))
-		for label in [["Tracks","Whole"],["Replay","Next"],["Damage","Reset"]][n]:
+		for label in [["Tracks","Whole"],["Replay","Next"],["Damage","Reset"],["Gun","Whole"]][n]:
 			var size=Plate.SANS.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(16*button.unit))
 			verify(size.x+hotkey.x+12*button.unit<=button.size.x,"track button "+label)
 		track_x=button.get_rect().end.x

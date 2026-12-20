@@ -67,6 +67,8 @@ class Detail:
         a, b = np.asarray(start), np.asarray(end)
         d = b-a
         length = np.linalg.norm(d)
+        if not length > 1.e-9:
+            raise ValueError(f'Degenerate fitting at {a}')
         x = d/length
         y = np.cross(x, [0,1,0] if abs(x[1])<.9 else [1,0,0])
         y /= np.linalg.norm(y)

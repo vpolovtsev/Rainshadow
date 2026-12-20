@@ -41,10 +41,10 @@ const GEAR = {
 	21: [1.48,.62,.363, [-2.14,-1.36,-.55,.31,1.26,2.20], [-2.72,2.78,.743,.26]],
 	22: [1.39,.61,.344, [-2.06,-1.24,-.42,.40,1.22,2.05], [-2.81,2.78,.65,.292]],
 	23: [1.43,.62,.352, [-2.22,-1.37,-.56,.23,1.09,1.93], [-2.82,2.68,.69,.26]],
-	30: [1.42,.56,.299, [-1.96,-1.24,-.52,.20,.92,1.64,2.36], [-2.69,2.98,.679,.282]],
+	30: [1.42,.56,.313, [-1.96,-1.15,-.34,.47,1.28,2.09], [-2.69,2.98,.679,.282]],
 	31: [1.36,.56,.345, [-2.02,-1.17,-.33,.48,1.26,2.04], [-2.67,2.75,.68,.28]],
 	32: [1.32,.55,.32, [-2.19,-1.23,-.21,.65,1.38,2.14], [-2.90,2.81,.65,.285]],
-	33: [1.38,.54,.305, [-2.08,-1.33,-.58,.17,.92,1.67,2.42], [-2.79,3.04,.648,.268]],
+	33: [1.38,.54,.378, [-2.097,-1.222,-.352,.516,1.384,2.252], [-2.79,3.04,.648,.268]],
 	90: [.92,.333,.496, [-1.82,1.59], []],
 	91: [.97,.339,.530, [-2.04,1.498], []],
 	92: [1.15,.335,.538, [-2.14,1.17,2.544], []],
@@ -85,7 +85,7 @@ func _treat(mesh: Mesh, key: int, donor:int) -> Array:
 			mat.set_shader_parameter("rough", source.roughness_texture)
 			mat.set_shader_parameter("surface_pass", true)
 		var slot=source.resource_name
-		if slot in ["paintLower","paintUpper","paintTube","trimLower"]:
+		if slot in ["paintLower","paintUpper","paintTube","paintCarrier","paintRest","trimLower"]:
 			mat.set_shader_parameter(&"livery",key)
 			mat.set_shader_parameter(&"lettering",STENCILS)
 			mat.set_shader_parameter(&"grain",WORKSHOP)
@@ -93,7 +93,7 @@ func _treat(mesh: Mesh, key: int, donor:int) -> Array:
 			mat.set_shader_parameter(&"fleck",Color(coat[1]))
 			mat.set_shader_parameter(&"sand_wash",key==20)
 			if key in [21,31]: mat.set_shader_parameter(&"base",BLOCKS)
-			elif key==22 and slot=="paintLower": mat.set_shader_parameter(&"base",preload("res://assets/units/column/log.png"))
+			elif key in [22,33] and slot=="paintLower": mat.set_shader_parameter(&"base",preload("res://assets/units/column/log.png"))
 		elif slot.begins_with("paint"):
 			if donor==93 and source.resource_name=="paint0": mat.set_shader_parameter("existing_wheel",true)
 			mat.set_shader_parameter("coat", Color(coat[0]))
@@ -147,7 +147,11 @@ func _rolling(coat: Array) -> ShaderMaterial:
 # [FICTIONAL] Pitch is the appearance of this game's joint spacing.
 # Keep the original four reduced shadow surfaces and all imported LODs.
 const PITCH={20:.194,21:.216,22:.159,23:.213}
+const TRAIN={30:20,31:21,32:22,33:23}
+var _running_meshes={}
+
 func _running(key:int):
+	if _running_meshes.has(key): return _running_meshes[key]
 	var mesh=_mesh("running%d"%key)
 	var blocks=[]
 	var names=[]
@@ -160,6 +164,7 @@ func _running(key:int):
 		for i in pieces.size(): pieces[i].shadow_mesh=simple[i]
 	var result={pitch=PITCH[key]}
 	for i in pieces.size(): result[names[i]]=pieces[i]
+	_running_meshes[key]=result
 	return result
 
 func _profile(key: int) -> Dictionary:
@@ -170,7 +175,8 @@ func _profile(key: int) -> Dictionary:
 	var coat = COATS[finish_key]
 	var shell = _mesh("body%d" % key)
 	var tracked = not spec[4].is_empty()
-	var running=_running(key) if PITCH.has(key) else {}
+	var gear=TRAIN.get(key,key)
+	var running=_running(gear) if PITCH.has(gear) else {}
 	var profile = {"shell":shell, "finishes":_treat(shell, finish_key, donor), "spec":spec, "tracked":tracked,
 		"wheel":running.road if running else _mesh("roller" if tracked else "tyre"), "rim":_rolling(coat)}
 	profile.lights=preload("res://code/column/lenses.gd").catalogue(key,donor)
@@ -196,7 +202,9 @@ func _profile(key: int) -> Dictionary:
 		if running:
 			profile.ends=[running.idler,running.drive]
 			profile.pitch=running.pitch
-			profile.rubber_idler=key==20
+			profile.rubber_idler=gear==20
+			profile.front_drive=key in [30,31,33]
+			profile.rim.set_shader_parameter(&"livery",key)
 			profile.rim.set_shader_parameter(&"grain",WORKSHOP)
 			profile.rim.set_shader_parameter(&"mould",STENCILS)
 			profile.rim.set_shader_parameter(&"running",[.822,.802,.879,.884][key%10])
@@ -240,7 +248,14 @@ func spawn(e: Dictionary) -> Node3D:
 
 func pose(node: Node3D, e: Dictionary, terrain, dt: float, _clock: float, distance: float):
 	node.place(e,terrain,dt,distance)
-	if node.mount and not node.wrecked: node.mount.simulate(dt,e)
+	if node.mount and not node.wrecked:
+		var prior=node.mount.released
+		node.mount.simulate(dt,e)
+		if node.mount.long_gun and node.mount.released!=prior:
+			# Feed the suspension once, in its own tilted frame.
+			var a=node.mount.yaw
+			var lift=node.mount.pitch
+			node.rate+=Vector3(.479*cos(a)*cos(lift),-.517*sin(lift),-.383*sin(a))
 	if node.wrecked or not node.seat: return
 	if distance>=Cab.LEAVE and node.driver:
 		node.empty_seat()

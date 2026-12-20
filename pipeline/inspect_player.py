@@ -80,6 +80,8 @@ SCENES = {
     'fleet-2160': (3840, 2160, 30, '--stride --fleet'),
     'guns': (1280, 720, 30, '--stride --fleet --guns --short'),
     'guns-1080': (1920, 1080, 30, '--stride --fleet --guns --brief'),
+    'guns-fire': (1920, 1080, 30, '--stride --fleet --guns --burst --brief'),
+    'guns-film': (1920, 1080, 30, '--stride --fleet --guns --motion --record-mix'),
     'guns-2160': (3840, 2160, 30, '--stride --fleet --guns'),
     'drill': (1280, 720, 30, '--stride --drill'),
     'drill-1080': (1920, 1080, 30, '--stride --drill'),

@@ -62,6 +62,36 @@ optics, boxes, supports and cables. Baked with the upper vehicle surfaces.
 Only the exterior forms appear in the game. Model names credit the source art.
 The combinations and depicted variants are artistic interpretations.
 
+Four self-propelled vehicles • original and adapted artwork
+
+30  M109A7 Paladin
+Original exterior with adapted running gear from Calvin Parsons (20)
+and a roof station from Ajay Kumar. New basket, cover, bags and fittings.
+
+31  PLZ-05
+Original exterior with adapted running gear from Risama (21)
+and a roof station from Nth Engine. New paint, optical housings and louvres.
+
+32  2S19 Msta-S
+“2S19 MSTA-S (LOW POLY)” by LM3D
+https://sketchfab.com/3d-models/2s19-msta-s-low-poly-64f3ecce8fb747b08dc99d24b569f02d
+msta.glb   SHA-256 3957c2f24d25ac0946bbe1f38a7fcec1c29b926bc6a2da2e1edd67617e324c59
+Retained the lower shell and part of the front tooling. Running gear
+and roof station from alexxx_xarchenko (22). New turret, rear equipment,
+wheel guards, cooling deck, handrails and door furniture.
+
+33  Raad-2
+“Howitzer Artillery Tank” by Mathias
+https://sketchfab.com/3d-models/howitzer-artillery-tank-3a3fe13e103a490f989e2192b1998d06
+lys.glb   SHA-256 d0c31f9d420af6f42f54f09f88c9ed982c73d224d9585f5f6baec643c42318a4
+Cropped upper shell with new colour, cages, cast shoulders, rear deck,
+stowage and straps. Running gear from jorasketch (23).
+
+These sources are under the same CC BY 4.0 notice above. All four have
+new articulated structures, tubes, travel supports, surface wear, damage
+and motion by pipeline/column/{carriages,guns,trunnions}.py and the game.
+The parts used to stand in for other vehicles are artistic substitutions.
+
 SURFACE FINISH
 
 Poly Haven • CC0 • https://polyhaven.com/license
@@ -117,6 +147,16 @@ https://www.dvidshub.net/video/876771/b-roll-bulldogs-fire-up-paladins-range
 https://d34w7g4gy10iej.cloudfront.net/video/2303/DOD_109515827/DOD_109515827.mp4
 video/876771.mp4   SHA-256 f1846de8da281610236471a6c5579437643788f5294774f328bee59db7cca5be
 Visual reference for the artillery studies.
+
+Alpha Battery Soldiers Conduct Live-Fire Exercise with M109A7 Paladins
+at Fort Cavazos • Eric Franklin
+https://www.dvidshub.net/video/944609/alpha-battery-soldiers-conduct-live-fire-exercise-with-m109a7-paladins-fort-cavazos
+https://d34w7g4gy10iej.cloudfront.net/video/2411/DOD_110698580/DOD_110698580.mp4
+video/944609.mp4   SHA-256 f54d3d2c2958a92dee3b0bccb98aad56276bb0828bb22d2b167c4f72646b243d
+Vehicle details, movement, light and lateral smoke at 13.8 and 25.1 s.
+Two new 32 kHz mono game sounds from these takes, trimmed, filtered,
+combined and levelled in pipeline/atmos/report.py. The four game vehicles
+share the sounds. No speech or source video frames used in the player.
 
 STILL PHOTOGRAPHS
 
@@ -199,3 +239,24 @@ https://commons.wikimedia.org/wiki/File:Holy_Defence_Week_Expo_-_Simorgh_Culture
 
 33-d   Sonia Sevilla   •   CC0
 https://commons.wikimedia.org/wiki/File:Holy_Defence_Week_Expo_-_Simorgh_Culture_House_-_Nishapur_151.jpg
+
+30-d   Pfc. Gabriel Martinez   •   Public domain
+https://commons.wikimedia.org/wiki/File:Soldiers_fire_M109A7_Paladin_during_Best_By_Test_Competition_in_Latvia_(9460375).jpg
+
+30-e   Sgt. Anthony Ford   •   Public domain
+https://commons.wikimedia.org/wiki/File:1st_Bn_,_9th_FAR_conducts_Table_XVIII_in_Lithuania_(8312260).jpg
+
+31-c   Tyg728   •   CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:PLZ-05_Self-Propelled_Artillery_20170919.jpg
+
+31-d   Ministry of Defence of the Russian Federation   •   CC BY 4.0
+https://commons.wikimedia.org/wiki/File:Army_Games_2019_in_Korla_China_(2019-08-04)_07.jpg
+
+32-d   Vitaly V. Kuzmin   •   CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:SPG_2S19M2_%22Msta-S%22_on_%22Oboronexpo%22_in_2014_(reart_view_2).jpg
+
+32-e   Vitaly V. Kuzmin   •   CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:SPG_2S19M2_%22Msta-S%22_on_%22Oboronexpo%22_in_2014_(front_view).jpg
+
+32-f   Vitaly V. Kuzmin   •   CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:2S19M1_Msta-S_-_Oboronexpo2014part1-27.jpg

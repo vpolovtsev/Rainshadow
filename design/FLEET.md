@@ -12,6 +12,7 @@ Open **F4** at deployment, pick the tank and switch forces with **1–4**. Drag 
 | --- | --- |
 | **V** | Turn, fire from rest, accelerate and fire while moving. Press again for a driving pass. |
 | **Space** | Hold or resume the action. The orbit still works while held. |
+| **H** | Follow the gun at the hinge. The camera stays with the turret during recoil. H again returns to the previous orbit. |
 | **Y** | Follow the guide wheel. Press again to return to the whole body. |
 | **R** | Step along a track to the drive, then around the other side. Outside a detail view, restart the action. |
 | **D** | Advance damage through three strikes, a wreck and a fresh model. Let time run to see pieces fall. A held wreck goes directly to rest. |
@@ -46,7 +47,7 @@ There are limits. The firing study is a repeatable viewer sequence. The smoke us
 
 Begin with the credited originals under `reference/column/models`, `reference/column/coats` and `reference/fleet/video`. Run from the game root. Use Python 3.11 with NumPy, Pillow, SciPy, trimesh, embreex and imageio-ffmpeg, the local Godot console runtime and Blender 4.5 for the UI cards.
 
-1. Run `python -B pipeline/column/coats.py`, then `python -B pipeline/column/stencils.py` and `python -B pipeline/column/column.py 20 21 22 23`. The art pass computes occlusion, edge weights and finish classes. Keep mipmaps enabled on the four new maps. Run `python -B pipeline/atmos/report.py` for the two positional report sounds.
+1. Run `python -B pipeline/column/coats.py`, then `python -B pipeline/column/stencils.py` and `python -B pipeline/column/column.py 20 21 22 23`. The art pass computes occlusion, edge weights and finish classes. Keep mipmaps enabled on the four new maps. Run `python -B pipeline/atmos/report.py` for the two tank recordings and the two [artillery recordings](ARTILLERY.md).
 2. Import with Godot. Under `pipeline/column` run `panels.gd` and `breakup.gd` with `-- 20 21 22 23`, then `metal_streams.gd`, `anchors.gd` and `picking.gd` without filters. Use `--headless --path . --script res://pipeline/column/<file>` for each script. Publish the four affected `body*.res` and `anchors.res` from `.work/panels42/shaped` to `assets/units/column/shaped`. Keep the shared archive and picking data from the same bake.
 3. Refresh the production images with `pipeline/cards/extract.gd`, `pipeline/cards/prepare.py` and Blender’s background `pipeline/cards/studio.py`, filtering each to `unit-0-2 unit-1-2 unit-2-2 unit-3-2`. Review the 400 × 250 renders in `.work/cards/stills`, copy them to the local `design/studies` archive and run `pipeline/cards/atlas.py` with all 73 images available.
 4. Run `python -B tests/check.py --replay source --only traverse fleet fleet-film sandbox-720 sandbox-2160 shaders simulation`. These are headless logic tests. For visual review use the [isolated capture setup](HANDOFF.md) with `fleet-2160` and `fleet-film`. Pass the film folder to `python -B pipeline/atmos/field_reel.py fleet <folder> --quality 19`. The encoder finds the matching draws in the movie writer, then checks the decoded video length and both audio channels on each cut.

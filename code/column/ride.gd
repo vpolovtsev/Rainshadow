@@ -294,6 +294,7 @@ func fit(profile, id: int):
 	var ids=[[],[],[]]
 	for i in hubs.size():
 		var kind=maxi(0,i%row-(row-3)) if not terminals.is_empty() else 0
+		if kind>0 and profile.front_drive: kind=3-kind
 		ids[kind].append(i)
 	stations.resize(hubs.size())
 	for j in parts.size():
