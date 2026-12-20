@@ -167,7 +167,8 @@ func run(app):
 	if "--bays" in args: await preload("res://code/inspection/bays.gd").new().run(self)
 	if "--cinders" in args: await preload("res://code/inspection/cinders.gd").new().run(self)
 	elif "--plumes" in args: await preload("res://code/inspection/plumes.gd").new().run(self)
-	if "--tyres" in args: await preload("res://code/inspection/tyres.gd").new().run(self)
+	if "--shoes" in args: await preload("res://code/inspection/shoes.gd").new().run(self)
+	elif "--tyres" in args: await preload("res://code/inspection/tyres.gd").new().run(self)
 	if "--scrap" in args: await preload("res://code/inspection/scrap.gd").new().run(self)
 	if "--sampling" in args: await preload("res://code/inspection/sampling.gd").new().run(self)
 	if "--fracture" in args: await preload("res://code/inspection/fracture.gd").new().run(self)
@@ -1731,6 +1732,9 @@ func _earth_study(s):
 # [FICTIONAL] Exercise the actual pace and orbit controls. These images show
 # the same formation that the player can inspect from deployment.
 func _stride():
+	if "--links" in args:
+		await preload("res://code/inspection/links.gd").new().run(self)
+		return
 	if "--loss" in args:
 		await preload("res://code/inspection/loss.gd").new().run(self)
 		return

@@ -67,6 +67,7 @@ func watch_debris(scatter,preview=false):
 		scatter.landed.connect(_landing)
 	if not scatter.dropped.is_connected(_thump):
 		scatter.dropped.connect(_thump)
+		scatter.clatter.connect(_clatter)
 		scatter.shifted.connect(_loosen.bind(preview))
 
 func _loosen(at:Vector3,mode:int,preview:bool):
@@ -82,6 +83,11 @@ func _thump(at:Vector2,slide:Vector2,radius:float,soft:bool,offset:float):
 	var p=Vector3(at.x,terrain.height(at)+.116,at.y)
 	mix._impact("landing",108,"land%d"%landing_take,p,31.,-2.7)
 	landing_take=1-landing_take
+
+func _clatter(at:Vector2,slide:Vector2,count:int):
+	_landing(at,slide,.384,false,.0)
+	var p=Vector3(at.x,terrain.height(at)+.085,at.y)
+	mix._impact("shoe",83,"link%d"%posmod(count-1,3),p,14.,-5.7-.8*count)
 
 func _landing(at:Vector2,slide:Vector2,radius:float,soft:bool,offset:float):
 	effects.billows.panel_contact(terrain,at,slide,radius,soft,effects.now+offset)

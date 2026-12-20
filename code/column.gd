@@ -209,6 +209,9 @@ func _profile(key: int) -> Dictionary:
 			profile.rubber_idler=gear==20
 			profile.front_drive=key in [30,31,33]
 			profile.rim.set_shader_parameter(&"livery",key)
+			var patinated=preload("res://assets/units/column/tempered.png")
+			profile.rim.set_shader_parameter(&"plate",patinated)
+			profile.belt.set_shader_parameter(&"plate",patinated)
 			profile.rim.set_shader_parameter(&"grain",WORKSHOP)
 			profile.rim.set_shader_parameter(&"mould",STENCILS)
 			profile.rim.set_shader_parameter(&"running",[.822,.802,.879,.884][key%10])

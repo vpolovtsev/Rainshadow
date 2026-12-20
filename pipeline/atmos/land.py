@@ -15,6 +15,17 @@ def contacts():
         a = audio[i:i+round(length*RATE)]
         return norm(pitch(fade(band(a,floor,11900),.004,.047),speed))
 
+    # [FICTIONAL] Distinct pairs of high, short transients. Stagger
+    # the second hit within each region of first contact, retaining
+    # the dry click of the tool on steel above its pitched tail.
+    for j,(first,second) in enumerate([(146.194,172.524),(153.26,169.806),(181.585,170.418)]):
+        pair = np.zeros_like(times(.379))
+        add(pair,clip(first-.017,.201,.599+j*.077,443),.0,.81)
+        add(pair,clip(first-.012,.106,1.08,2130),.003,.26)
+        add(pair,clip(second-.016,.154,.769,700),.064+j*.024,.43)
+        add(pair,clip(first-.017,.171,.786,743),.119,.127)
+        export('link%d'%j,fade(np.tanh(.168*pair),.004,.074))
+
     # Two ringing pieces, repeated hits on the larger casting and a
     # short run of bolts. Keep the slow decay of the first strike.
     chain = np.zeros_like(times(.823))

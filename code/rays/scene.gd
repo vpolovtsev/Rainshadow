@@ -296,6 +296,7 @@ func _parts(root: Node3D) -> Array:
 	if root is GeometryInstance3D: nodes.append(root)
 	for node: GeometryInstance3D in nodes:
 		if node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: continue
+		if node.has_meta(&"open_run") or node.has_meta(&"track_contour"): continue
 		var batch: MultiMesh
 		var mesh: ArrayMesh
 		if node is MultiMeshInstance3D and node.multimesh:
@@ -360,6 +361,17 @@ func _rigid(root: Node3D) -> void:
 		else:
 			instances.append({key=part.key, pose=pose, tint=part.tint, category=HARD})
 
+	if root is Ride and root.band and _eye.distance_squared_to(root.global_position)<52.*52.:
+		_tread_surface()
+		var frame=root.carriage.global_transform
+		for link in root.band.chords(root):
+			instances.append({key=_tread_key,pose=frame*link,tint=Color(.073,.064,.051),category=HARD})
+	if root is Ride and root.broken and root.broken.is_visible_in_tree() and root.broken.ready_pose:
+		var chain=root.broken
+		if _eye.distance_squared_to(root.global_position)<108.*108.:
+			_tread_surface()
+			for link in chain.chords():
+				instances.append({key=_tread_key,pose=chain.global_transform*link,tint=Color(.064,.051,.039),category=HARD})
 	var tread=root.get_node_or_null(^"LooseTreads")
 	if not tread or not tread.is_visible_in_tree() or not tread.ready_pose: return
 	var distance=_eye.distance_squared_to(root.global_position)

@@ -283,7 +283,11 @@ def main():
     losses=['20','21','22','23','30','31','32','33']
     inspect_movie('loss',losses,{})
     stereo_reel('loss','separation',720,[k+'-'+shot for k in losses for shot in ('gap','air','ring','ground')])
-    for review in ('fleet','guns','loss'):
+    inspect_movie('links',losses,{})
+    linked=[k+'-'+shot for k in losses for shot in ('hooks','loose','shed','pins')]
+    linked += [k+'-'+shot for k in ('front','rear') for shot in ('whole','hub','chip','flight','land','rest')]
+    stereo_reel('links','run',660,linked)
+    for review in ('fleet','guns','loss','links'):
         study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
         for part in ('vehicle.css','vehicle.js'):
             assert part in study and (atlas_dir/part).is_file(),(review,part)
@@ -383,7 +387,7 @@ def main():
     assert ' loss ' in (ROOT/'Build.cmd').read_text(encoding='utf8')
     assert all(token in loss for token in ('3dtomchuk','Attribution 4.0','Poly Haven','Mancha'))
     credit=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',loss,re.M)
-    assert len(credit)==17 and len(set(d for n,d in credit))==17
+    assert len(credit)==19 and len(set(d for n,d in credit))==19
     if not source_only:
         for file,digest in credit:
             assert hashlib.sha256((ROOT/'reference'/file).read_bytes()).hexdigest()==digest,file
@@ -397,15 +401,15 @@ def main():
     params=(column/'tempered.png.import').read_text(encoding='utf8')
     assert all(s in params for s in ['mipmaps/generate=true','compress/normal_map=0','process/fix_alpha_border=false'])
     records=set()
-    for name in ['land0','land1','unseat']:
+    for name in ['land0','land1','unseat','link0','link1','link2']:
         with wave.open(str(ROOT/'assets/sound'/f'{name}.wav'),'rb') as cue:
             assert (cue.getframerate(),cue.getnchannels(),cue.getsampwidth())==(32000,1,2)
             n=cue.getnframes()
-            assert 24100<n<59000
+            assert 11700<n<13700 if name.startswith("link") else 24100<n<59000
             samples=cue.readframes(n)
             records.add(hashlib.sha256(samples).digest())
             assert 17000<max(map(abs,struct.unpack('<%dh'%n,samples)))<29000
-    assert len(records)==3
+    assert len(records)==6
     print('PASS loss credits, interior and four variants, steel finish and positional recordings')
     reports=set()
     for name in ('report0','report1','gun0','gun1'):

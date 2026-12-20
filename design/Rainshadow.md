@@ -11,6 +11,8 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [FICTIONAL] A wreck retains its current aim. The [separation study](LOSS.md) follows the moving weight onto the vehicle deck and the local ground. **F4**, then **D** four times, **H** to change the result and **C** to inspect the torn lining. [Compare the eight vehicles](atlas/loss.html).
 
+[FICTIONAL] [Suspended and loose tracks](LINKS.md) come from the same individual links that run around each moving vehicle. In F4 use Y to see the end and U to change the break on a wreck. In F8 a click can mark a specific wheel or shoe. [Inspect the six stages on two roads](atlas/links.html#road).
+
 [FICTIONAL] Four [self-propelled guns](ARTILLERY.md) have individual bodies, travelling supports, recoil and a high, divided cloud. In **F4** choose artillery and use **V** for a two-shot pass. **H** follows the hinge on tanks and artillery. The [seven-shot study](atlas/guns.html) opens on the Paladin and compares each model with the earlier build.
 
 [FICTIONAL] The [drive test](ROLLOVER.md) uses ordinary Sandbox orders and a persistent grid for each crushed car. Open **F8**, choose a force, then press **I** and **K**. A tracked chassis can open a passage through kerbside cars and stacked goods. Buildings still block it. Trucks and wheeled carriers route around the larger piles. The [film and deformation map](atlas/roll.html) play together one frame at a time.

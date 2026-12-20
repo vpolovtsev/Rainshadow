@@ -16,6 +16,8 @@ var wheels = MultiMeshInstance3D.new()
 var terminals=[]
 var stations=[]
 var belts: MultiMeshInstance3D
+var band
+var broken
 var contact = MeshInstance3D.new()
 var hubs = PackedVector4Array() # x, y, z, radius
 var half_width: float
@@ -132,6 +134,7 @@ static func make_contour(profile):
 				continue
 			image.set_pixel(k,0,Color(center.x,center.y,tangent.x,tangent.y))
 			break
+	profile.loop_image=image
 	profile.perimeter = length
 	profile.count = roundi(length/profile.get("pitch",.176))
 	var mat = profile.belt
@@ -307,15 +310,17 @@ func fit(profile, id: int):
 			rims.set_instance_custom_data(index,Color(.0,1. if hubs[i].x>0. else .0,wheel_tint(i)))
 	if profile.tracked:
 		perimeter = profile.perimeter
+		band=preload("res://code/column/band.gd").new()
+		band.bind(profile)
 		belts = MultiMeshInstance3D.new()
 		var count = profile.count
 		var paving = _batch(belts,profile.shoe,profile.belt,count*2)
 		for i in count*2:
 			var offset = -half_width if i<count else half_width
-			var u = float(i%count)/float(count)
 			paving.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(offset,0,0)))
-			paving.set_instance_custom_data(i,Color(u,0.0 if i<count else 1.0,fposmod(i*.297,1.0)))
+			paving.set_instance_custom_data(i,band.data(i))
 		paving.custom_aabb = AABB(Vector3(-2.1,-.44,-4.0),Vector3(4.2,2.2,8.0))
+		belts.set_meta(&"track_contour",true)
 		belts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 # [FICTIONAL] A separate film on each side of the running gear. Distance,
@@ -602,6 +607,10 @@ func retire(prior=null):
 		_rollers()
 	scatter=preload("res://code/column/wreckage.gd").new()
 	add_child(scatter)
+	if mount:
+		broken=preload("res://code/column/broken.gd").new()
+		scatter.add_child(broken)
+		broken.capture(self)
 	scatter.open(self,salvage,unit_id,prior)
 	if mount:
 		separation=preload("res://code/column/separation.gd").new()
@@ -612,11 +621,13 @@ func retire(prior=null):
 func fall(delta:float):
 	if scatter and not scatter.finished: scatter.advance(delta)
 	if separation and not separation.finished: separation.advance(delta)
+	if broken and broken.running: broken.advance(delta)
 	if tyres and not tyres.settled: tyres.advance(delta)
 
 func replay(terrain):
 	if scatter: scatter.replay(terrain)
 	if separation: separation.reset(separation.mode)
+	if broken: broken.reset(broken.mode)
 	if tyres: tyres.replay()
 
 # [FICTIONAL] A wreck has no moving suspension. Fit its carriage to the
@@ -638,9 +649,19 @@ func rest_on(terrain):
 	_rollers()
 	if scatter: scatter.settle(terrain)
 	if separation: separation.settle(terrain)
+	if broken: broken.settle(terrain)
 	if tyres: tyres.settle(terrain)
 
+func track_shadows(distance_sq:float):
+	# Hold the last choice within the boundary band.
+	var casting=belts.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not casting and distance_sq<33.*33.:
+		belts.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	elif casting and distance_sq>43.*43.:
+		belts.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 func _apply_grade(node: GeometryInstance3D):
+	if band and node==belts: band.sections.clear()
 	node.set_instance_shader_parameter("left_ride",left_ride)
 	node.set_instance_shader_parameter("right_ride",right_ride)
 	node.set_instance_shader_parameter("left_inset",left_inset)
@@ -651,11 +672,13 @@ func _rollers():
 		var slot=stations[i]
 		slot[0].set_instance_transform(slot[1],_hub_transform(hubs[i]))
 	if belts:
-		belts.set_instance_shader_parameter("scroll",(path/perimeter).posmod(1.0))
+		band.phase=(path/perimeter).posmod(1.0)
+		belts.set_instance_shader_parameter("scroll",band.phase)
 	else:
 		wheels.set_instance_shader_parameter("axle_up",basis*carriage.basis.y)
 
 func place(e, terrain, dt: float, distance: float):
+	if band: track_shadows(distance*distance)
 	if dt<=0.0 and not first:
 		return
 	if softening: _compress(dt)

@@ -277,6 +277,12 @@ func wreck(root,e):
 		var prior=root.body.transform
 		root.body.rotation=Vector3(.04*sin(e.id*3.18),.086*sin(e.id*5.37),.095*cos(e.id*1.6))
 		root.body.position.y=-.087
+		# A tracked hull remains bolted to its two rows of wheels.
+		# A large independent yaw would pull an entire skirt through
+		# the return run. The suspension still sets the bed and grade.
+		if root.belts:
+			root.body.rotation*=Vector3(.178,.039,.073)
+			root.body.position.y=-.018
 		root.retire(prior)
 	else:
 		if e.kind == 8:

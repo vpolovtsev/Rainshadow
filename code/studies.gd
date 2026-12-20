@@ -160,7 +160,6 @@ func _controls():
 		panel.key(Rect2(180,601,79,26),"Replay",_restart,Plate.BUTTON,"R"),
 		panel.key(Rect2(262,601,88,26),"Damage",_wear,Plate.BUTTON,"D"),
 		panel.key(Rect2(103,601,74,26),"Gun",_gun_view,Plate.BUTTON,"H")]
-	tracked_keys[0].tooltip_text="Follow the running gear. Press R to move along the track."
 	panel.rules.append(629)
 	lens_key=panel.key(Rect2(18,639,150,36),"Lens",_lens,Plate.BUTTON,"O")
 	_lens_caption()
@@ -425,7 +424,9 @@ func _track_controls():
 	var tracked=_tracked()
 	for button in tracked_keys: button.visible=tracked
 	if not tracked: return
-	tracked_keys[0].caption="Whole" if tyre_view>=0 else "Tracks"
+	tracked_keys[0].caption="Whole" if tyre_view>=0 else ("Links" if wrecked else "Tracks")
+	tracked_keys[0].tooltip_text=("Inspect the hit end. U changes the break and R repeats the loss." if wrecked
+		else "Follow the running gear. Press R to move along the track.")
 	tracked_keys[1].caption="Next" if not wrecked and (tyre_view>=0 or panel_index>=0) else "Replay"
 	tracked_keys[2].caption="Reset" if wrecked else "Damage"
 	tracked_keys[3].caption="Loss" if wrecked else ("Whole" if gun_view else "Gun")
@@ -468,6 +469,19 @@ func _gun_view():
 	_reframe=true
 	cam.cut()
 
+# [FICTIONAL] Hold the turret outcome and the original wheel phase
+# constant. Change only how far the shoes are allowed to separate.
+func _links():
+	if tyre_view<0: _wheel_view()
+	var links=model.broken
+	links.mode=(links.mode+1)%3
+	model.replay(game.terrain)
+	if playback==0: model.fall(10.)
+	game.atmos.wreck_preview(model,playback!=0)
+	_wheel_text()
+	game.camera.cut()
+	_reframe=true
+
 func _wheel_view():
 	if gun_view: _gun_view()
 	if site_mode or earth_mode or (shell!=9 and not _tracked()): return
@@ -483,6 +497,9 @@ func _wheel_view():
 		theta=0.
 		zoom=1.
 		cam.elevation=.108 if _tracked() else .169
+		if wrecked and _tracked():
+			tyre_view=model.broken.anchor_index
+			cam.elevation=.163
 		cam.follow_min=.833
 		_wheel_text()
 	else:
@@ -503,6 +520,10 @@ func _wheel_text():
 	var nameplate_text="RIGHT" if tyre_view>=row else "LEFT"
 	var hint="R  REPLAY    D  RESET" if wrecked else "R  NEXT    D  DAMAGE"
 	if _tracked():
+		if wrecked:
+			var state=["CLOSED","SPLIT","SHED"][model.broken.mode]
+			panel.fit_line(pace_line,"%s   %s    U  LINKS    R  REPLAY"%[nameplate_text,state])
+			return
 		var i=tyre_view%row
 		var wheel="ROAD %d"%(i+1)
 		if i>=row-2:
@@ -512,7 +533,8 @@ func _wheel_text():
 	panel.fit_line(pace_line,"%s   %d/%d    %s"%[nameplate_text,tyre_view%row+1,row,hint])
 
 func _tyre_mark() -> Vector3:
-	if wrecked and not _tracked():
+	if wrecked:
+		if _tracked(): return model.broken.focus()
 		return model.tyres.to_global(model.tyres.hoop.centre)
 	var hub=model.hubs[tyre_view]
 	var frame=model.carriage.global_transform*model._hub_transform(hub)
@@ -520,6 +542,10 @@ func _tyre_mark() -> Vector3:
 
 func _wheel_wear():
 	var hub=model.hubs[tyre_view]
+	if _tracked():
+		var point=model.band.preview(model,tyre_view,preview_wear)
+		game.company.damage.apply(model,actor,false,Vector4(point.x,point.y,point.z,.238))
+		return
 	var frame=model.carriage.global_transform*model._hub_transform(hub)
 	var phi=.446+.39*preview_wear
 	var mark=frame*Vector3(.469,.806*cos(phi),.806*sin(phi))
@@ -803,13 +829,18 @@ func _wear():
 	wrecked=preview_wear==4
 	if wrecked:
 		if panel_index>=0: _panel_view(-1)
-		if tyre_view>=0 and not _tracked(): model.last_tyre=tyre_view
+		if tyre_view>=0:
+			if _tracked(): model.band.preview(model,tyre_view,preview_wear)
+			else: model.last_tyre=tyre_view
 		game.company.damage.wreck(model,actor)
 		model.rest_on(game.terrain)
+		if tyre_view>=0 and _tracked():
+			tyre_view=model.broken.anchor_index
+			game.camera.cut()
 		if playback==0: model.fall(10.)
 		game.atmos.wreck_preview(model,playback!=0)
 		actor.vel=Vector2.ZERO
-	elif tyre_view>=0 and not _tracked(): _wheel_wear()
+	elif tyre_view>=0: _wheel_wear()
 	elif lamp_view: game.company.damage.apply(model,actor,false,_lamp_strike())
 	else: game.company.damage.apply(model,actor)
 	if wrecked:
@@ -1008,7 +1039,9 @@ func _site_view(dt,real_dt):
 
 func _framing_range():
 	if gun_view: return 5.42
-	if tyre_view>=0: return 3.12 if _tracked() else 3.74
+	if tyre_view>=0:
+		if _tracked() and wrecked: return 6.21 if model.broken.mode==2 else 4.63
+		return 3.12 if _tracked() else 3.74
 	if driver_view: return 2.263
 	if windscreen: return 2.043
 	if lamp_view: return 5.02
@@ -1253,6 +1286,7 @@ func _unhandled_input(event):
 				elif not earth_mode: _lamp_view()
 			KEY_V,KEY_U:
 				if site_mode: _phase(5 if event.keycode==KEY_V else 6)
+				elif event.keycode==KEY_U and _tracked() and wrecked: _links()
 				elif event.keycode==KEY_V and drill_key.visible: _drill()
 				else: return
 			KEY_K: _phase(8)

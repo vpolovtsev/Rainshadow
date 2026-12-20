@@ -107,6 +107,15 @@ void vertex() {
     } else if (loose.w < .5) {
         VERTEX = fold_body(VERTEX) + panel_sag(rest_point);
         if (loss >= .999 && arches.w < .5) VERTEX += press_sheet(rest_point);
+        if (loss >= .999 && arches.w>.5) {
+            // Keep the side channels outboard of the return run. Thin
+            // rails can crease outward. The inner flange rests against
+            // the edges of the shoes instead of crossing through them.
+            float side=sign(rest_point.x);
+            float guard=smoothstep(.12,.241,abs(rest_point.x)-arches.z)
+                    *(1.-smoothstep(1.16,1.5,rest_point.y));
+            VERTEX.x+=side*guard*max(.0,side*(rest_point.x-VERTEX.x)+.018);
+        }
         if (loss >= .999 && fixed_seat.x>.1) {
             // Preserve the circular seat and the matching lip on the
             // moving assembly when thinner exterior plates sag.

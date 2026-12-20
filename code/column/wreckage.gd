@@ -1,6 +1,7 @@
 extends Node3D
 # [FICTIONAL] Loose trim and stowage come from the original hull. All paths
 # and resting angles are for presentation. They never affect match results.
+signal clatter(at:Vector2,slide:Vector2,count:int)
 signal shifted(at:Vector3,mode:int)
 signal dropped(at:Vector2,slide:Vector2,size:float,soft:bool,offset:float)
 signal landed(at:Vector2,slide:Vector2,size:float,soft:bool,offset:float)
@@ -82,7 +83,8 @@ func _destination(item:Loose,rng:RandomNumberGenerator):
 	var wide=smoothstep(.27,.97,item.radius)
 	var score=-INF
 	var tread=get_parent().tyres
-	for i in (36 if tread else 18):
+	var chain=get_parent().broken
+	for i in (36 if tread or chain else 18):
 		var run=item.radius+rng.randf_range(.18,lerpf(1.97,1.12,wide))
 		var cross=rng.randf_range(-1.82,1.82)
 		# On a crowded shoulder the panel can slide beyond the other
@@ -102,6 +104,9 @@ func _destination(item:Loose,rng:RandomNumberGenerator):
 			# The outermost run must clear the parked band even if
 			# the remaining panels leave no gap in the first row.
 			if clearance<.0: continue
+		if chain:
+			clearance=minf(clearance,chain.clearance(next,item.radius))
+			if clearance<.0 and i<18: continue
 		for neighbor in pieces:
 			clearance=minf(clearance,next.distance_to(neighbor.end)-item.radius-neighbor.radius)
 		var value=clearance-.097*next.distance_to(p)
@@ -200,7 +205,8 @@ func open(unit,pack:ArrayMesh,id:int,prior=null):
 		item.start.origin.y+=unit.position.y
 		item.node.transform=item.start
 		var flip=rng.randf()>.5
-		var axis=AXES[mesh.get_meta(&"short_axis")] * (-1. if flip else 1.)
+		var axis:Vector3=mesh.get_meta(&"bedding",AXES[mesh.get_meta(&"short_axis")])
+		if flip: axis=-axis
 		item.contact_points=mesh.get_meta(&"above" if flip else &"below")
 		item.torn=mesh.has_meta(&"torn")
 		if item.torn:

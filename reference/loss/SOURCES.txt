@@ -67,13 +67,15 @@ loss/video/114175.mp4  SHA-256 248531bd9acb53268b16168e057d89b0248738fc4a51a714c
 Short cuts of loose metal and tools from the last minute. Selected
 isolated transients away from speech and music, filtered, pitched down,
 layered, enveloped and mixed for mono positional playback in unseat.wav,
-land0.wav and land1.wav. See atmos.txt for the additional thud, gravel
-and storm recordings. Also used to study the track surface and weight.
+land0.wav and land1.wav. A second set of paired cuts supplies link0.wav,
+link1.wav and link2.wav when steel hits ground. See atmos.txt for the
+additional thud, gravel and storm recordings. Also used to study the
+track surface and weight.
 
 PHOTOGRAPHIC STUDIES
 
 Only viewed for reference. No pixels from these photographs are in the
-game or the review gallery. Originals on Wikimedia Commons.
+game or the review gallery. Originals on Wikimedia Commons or DVIDS.
 
 Berlin • Boevaya mashina • CC BY-SA 3.0
 https://commons.wikimedia.org/wiki/File:Soviet_T-72B1_from_Ukraine_in_Berlin.jpg
@@ -86,6 +88,18 @@ loss/photos/study1.jpg  SHA-256 69ce22da947618211a3a1c6d04f5e12941a2211b4b16fac1
 Kyiv • EleNte • CC BY-SA 4.0
 https://commons.wikimedia.org/wiki/File:Exhibition_of_destroyed_Russian_military_equipment_for_Independence_Day_of_Ukraine_2022-08-21_by_EleNte_23.jpg
 loss/photos/study2.jpg  SHA-256 142d450efb12c724d19437e9776bba6185e71eda5b10acad0dc8be4ec2cfd180
+
+Two close studies of track profiles and a displaced run
+
+XCTC 21-03 • Sgt. Leon Cook • DVIDS • Public domain
+https://www.dvidshub.net/image/6763955/xctc-21-03
+https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/2108/6763955/1000w_q95.jpg
+loss/photos/track0.jpg  SHA-256 a11d3d2fbd7c5169360043744fbda1b6275fdb59c37fd00d47f04cdd638cae1e
+
+T-72 tracks • Vitaly V. Kuzmin • CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:T-72_tracks.jpg
+https://upload.wikimedia.org/wikipedia/commons/d/d5/T-72_tracks.jpg
+loss/photos/track1.jpg  SHA-256 273b337feabe07490a0b0063183b907ef80eba2c90c1b075c94aec1c4e838b7e
 
 https://creativecommons.org/licenses/by-sa/3.0/
 https://creativecommons.org/licenses/by-sa/4.0/

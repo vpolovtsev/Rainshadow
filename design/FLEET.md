@@ -20,6 +20,8 @@ Open **F4** at deployment, pick the tank and switch forces with **1–4**. Drag 
 
 Once the wreck appears, H cycles through [three loss outcomes](LOSS.md). C moves in above the ring and R repeats the same event. Compare the exposed lower body, cast base and [interior variants](atlas/loss.html).
 
+Use Y on the wreck for the [broken track](LINKS.md). U changes the break and R repeats the release. Use Y and R before damage to choose which wheel to mark. [Compare closed and split runs](atlas/links.html#comparison).
+
 In **F8**, select a tank before choosing **F**. Move the pointer over the field. The turret turns with a little lag and comes to rest independently of the suspension. **Shift-click** holds the contact, **period** advances a frame and **K** resumes. Click at a different point with another vehicle selected to mark a moving part. The editor applies a shot at the click. A tank still turning can finish its visual response later. Rapid edits can replace an outstanding turn.
 
 ![M1A2 in the player](atlas/fleet/20-new.webp)

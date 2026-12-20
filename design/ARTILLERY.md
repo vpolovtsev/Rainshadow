@@ -19,6 +19,8 @@ Open **F4** and select artillery. The **1–4** keys switch forces. Drag to orbi
 
 After the fourth press of D, H cycles through [the three loss outcomes](LOSS.md). Use C for a close look into the mounting and R to repeat the release.
 
+Press Y on the wreck to see its [track links](LINKS.md). U cycles the three break patterns. R repeats the current release. To mark a particular wheel, follow it with Y and R before using D. [See all four gun carriages](atlas/links.html#comparison).
+
 To try it against another model, open [Sandbox](SANDBOX.md) and place artillery. Select it, press **F** and click a target. Select **K** to hold or resume the field. A **Shift-click** holds at the hit. Step with **Period** to see the gun catch up. The order applies damage on the simulation clock. Traverse, recoil and smoke are delayed presentation, so a hit can precede the visible shot. Neither the angle nor the streak computes an impact.
 
 ## The four models

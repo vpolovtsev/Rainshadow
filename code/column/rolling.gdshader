@@ -45,7 +45,21 @@ void vertex() {
     bruise = 0.;
     tooth_u=vec3(0.);
     tooth_v=vec3(0.);
-    if (belt) {
+    if (!pneumatic && INSTANCE_CUSTOM.w>.046 && INSTANCE_CUSTOM.w<.651) {
+        int slot=int(INSTANCE_CUSTOM.w*10.+.5);
+        scar=slot<=3?(slot==1?chip0:(slot==2?chip1:chip2)):
+                     (slot==4?chip3:(slot==5?chip4:chip5));
+    }
+    if (belt && scar.w>.0) scar.y+=weather;
+    if (belt && stripped) {
+        // The CPU owns the pose. Preserve the shoe coordinates used by
+        // the contour so a scratch stays with the very same link.
+        VERTEX*=vec3(scale_pad.x,1.,scale_pad.y);
+        NORMAL=normalize(NORMAL/vec3(scale_pad.x,1.,scale_pad.y));
+        texel=VERTEX+vec3(.0,weather,.0);
+        tooth_u=mat3(MODELVIEW_MATRIX)[0];
+        tooth_v=mat3(MODELVIEW_MATRIX)[1];
+    } else if (belt) {
         bool right = INSTANCE_CUSTOM.y > .5;
         float u = INSTANCE_CUSTOM.x + (right ? scroll.y : scroll.x);
         // RG: profile centre in longitudinal/vertical coordinates. BA: unit tangent.
@@ -60,7 +74,10 @@ void vertex() {
         VERTEX = vec3(local.x, p.y + lift*(1.0-smoothstep(.42,1.05,p.y)), p.x);
         NORMAL = normalize(NORMAL/vec3(scale_pad.x,1.,scale_pad.y));
         NORMAL.zy = frame*NORMAL.zy;
+        tooth_u=mat3(MODELVIEW_MATRIX)[0];
+        tooth_v=mat3(MODELVIEW_MATRIX)*vec3(.0,t.x,-t.y);
         texel = local + vec3(0.,weather,0.0);
+        if (INSTANCE_CUSTOM.w<.042) VERTEX=vec3(.0);
     } else if (pneumatic) {
         // Flatten the tread in road space, never in rotating tyre space. The bead
         // stays circular while the sidewall bulges a little just ahead of the patch.

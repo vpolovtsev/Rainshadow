@@ -4,6 +4,8 @@
 
 [Compare all eight vehicles](atlas/loss.html) · [Play the 24-second film](atlas/loss/separation.mp4) · [Source record](../reference/loss/SOURCES.txt)
 
+The [track study](LINKS.md) uses the same release frame. Y follows the affected end, U changes the break on a wreck and R repeats both motions together. [Inspect the split runs](atlas/links.html).
+
 ## Try it
 
 Open **F4** from deployment and choose a tank or artillery. Pick a force with **1–4**. Drag to orbit, use the wheel for distance and toggle **F3** for an unobstructed view. **V** starts the firing exercise. Stop midway through a turn to change the pose at breakup.

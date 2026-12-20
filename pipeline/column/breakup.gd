@@ -136,7 +136,37 @@ func _split(key,cloth:Array,trim:Array):
 
 # [FICTIONAL] For each possible resting side store a sparse envelope of
 # genuine contact vertices. This also handles a U-shaped frame on a slope.
-func _supports(mesh:ArrayMesh):
+# [FICTIONAL] An angled plate may be thinner than every axis of its
+# bounding box. Test the straight edges of all three projected silhouettes
+# offline. A rolled lip, handles and bolts are included in every span.
+func _bedding(points:PackedVector3Array,thickness:float,original:Vector3):
+	var shortest=thickness*.91
+	var chosen=original
+	for i in 3:
+		var u=(i+1)%3
+		var v=(i+2)%3
+		var face=PackedVector2Array()
+		for p in points: face.append(Vector2(p[u],p[v]))
+		var hull=Geometry2D.convex_hull(face)
+		for j in range(1,hull.size()):
+			var edge=hull[j]-hull[j-1]
+			if edge.length_squared()<.000625: continue
+			var normal=edge.orthogonal().normalized()
+			var top=-INF
+			var bottom=INF
+			for p in hull:
+				var level=normal.dot(p)
+				top=maxf(top,level)
+				bottom=minf(bottom,level)
+			if top-bottom>=shortest: continue
+			shortest=top-bottom
+			chosen=Vector3.ZERO
+			chosen[u]=normal.x
+			chosen[v]=normal.y
+			if chosen[chosen.abs().max_axis_index()]<0.: chosen=-chosen
+	return chosen
+
+func _supports(mesh:ArrayMesh,angled:bool):
 	var gathered=mesh.has_meta(&"torn")
 	var shape:Mesh=mesh.get_meta(&"gathered",mesh)
 	var size:Vector3=shape.get_aabb().size
@@ -145,13 +175,24 @@ func _supports(mesh:ArrayMesh):
 	var v=(axis+2)%3
 	var low={}
 	var high={}
+	var basis=Basis.IDENTITY
+	var points=PackedVector3Array()
+	for i in shape.get_surface_count(): points.append_array(shape.surface_get_arrays(i)[Mesh.ARRAY_VERTEX])
+	if angled and not gathered and size[axis]>.14:
+		var normal=_bedding(points,size[axis],basis[axis])
+		if not normal.is_equal_approx(basis[axis]):
+			mesh.set_meta(&"bedding",normal)
+			basis=Basis(Quaternion(basis[axis],normal))
+			var inverse=basis.transposed()
+			var projected=AABB(inverse*points[0],Vector3.ZERO)
+			for p in points: projected=projected.expand(inverse*p)
+			size=projected.size
 	var step=Vector2(5./maxf(.01,size[u]),5./maxf(.01,size[v]))
 	if gathered: step*=2.
-	for i in shape.get_surface_count():
-		for p in shape.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
-			var cell=Vector2i((Vector2(p[u],p[v])*step).floor())
-			if not low.has(cell) or low[cell][axis]>p[axis]: low[cell]=p
-			if not high.has(cell) or high[cell][axis]<p[axis]: high[cell]=p
+	for p in points:
+		var cell=Vector2i((Vector2(p.dot(basis[u]),p.dot(basis[v]))*step).floor())
+		if not low.has(cell) or low[cell].dot(basis[axis])>p.dot(basis[axis]): low[cell]=p
+		if not high.has(cell) or high[cell].dot(basis[axis])<p.dot(basis[axis]): high[cell]=p
 	mesh.set_meta(&"below",PackedVector3Array(low.values()))
 	mesh.set_meta(&"above",PackedVector3Array(high.values()))
 	mesh.set_meta(&"short_axis",axis)
@@ -245,7 +286,7 @@ func _build(key:int):
 		if group.islands[0].has("torn"):
 			part=preload("res://pipeline/column/gather.gd").new().gather(part)
 			has_cloth=true
-		_supports(part)
+		_supports(part,key in [30,31,32,33])
 		pieces.append(part)
 		info.append([str(group.box.get_center()),str(group.box.size),group.islands.size()])
 		for item in group.islands: check+=item.faces.size()

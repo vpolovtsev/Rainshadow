@@ -287,9 +287,10 @@ func pose_site(root,e,dt:float,clock:float,lens:Vector3):
 		root.worksite = null
 
 func animate(camera,dt:float,clock:float,posed:int):
-	if dt>0.:
-		for root in remains:
-			if root.has_method("fall"): root.fall(dt)
+	for root in remains:
+		if dt>0. and root.has_method("fall"): root.fall(dt)
+		if root.has_method("track_shadows") and root.belts:
+			root.track_shadows(root.global_position.distance_squared_to(camera.global_position))
 	garrisons.sync(sim,terrain,sources[0],dt,clock,camera.global_position,frames)
 	var lens = camera.global_position
 	var axis = -camera.global_basis.z

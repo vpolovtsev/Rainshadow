@@ -64,7 +64,7 @@ static func prepare_rubber():
 		rubber.create_from_faces(preload("res://assets/units/column/salvage/tread.res").get_meta(&"tyre_data")[0])
 
 static func _wheel(out:Dictionary,root,id:int) -> bool:
-	if root.belts: return false
+	if root.belts: return root.band.pick(out,root)
 	var origin:Vector3=root.global_position-out.eye
 	var along:float=origin.dot(out.dir)
 	if along< -5. or along>sqrt(out.nearest)+5. or (origin-out.dir*along).length_squared()>25.: return false
@@ -179,10 +179,8 @@ static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 		else:
 			if not e.air:
 				var paint=_painted(out,root,id,app.company.damage)
-				if _wheel(out,root,id) or paint: continue
+				if _wheel(out,root,id) or paint or root.mount: continue
 			var box=_bounds(SPAN[e.kind])
-			# On articulated hulls only the running gear uses a proxy box.
-			if not e.air and root.mount: box.size.y=.84
 			if e.air: box.position.y-=box.size.y*.5
 			_check(out,box,root.global_transform,id)
 	var town=app.hamlet
@@ -226,6 +224,8 @@ static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 			out.pos=app.sim.entities[raycast].pos
 			out.contact=at+Vector3.UP*.8
 	if out.get("wheel_root",-1)!=out.id:
+		out.erase("iron")
+		out.erase("running")
 		out.erase("tyre")
 		out.erase("dish")
 		out.erase("azimuth")

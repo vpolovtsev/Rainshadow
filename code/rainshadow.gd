@@ -466,6 +466,8 @@ func sandbox_click(at:Vector2,repeat:bool,ground:bool):
 			# Pin the painted point before a destructive edit can retire the
 			# actor or replace its exterior with loose pieces.
 			company.damage.pin(nodes[mark.id],sim.entities[mark.id].strikes-1,mark.skin,lab.impact,mark.get("group",-1))
+			if mark.has("running"):
+				nodes[mark.id].band.mark(nodes[mark.id],mark.running,mark.iron,lab.impact)
 			if mark.has("tyre"):
 				if mark.dish.is_finite():
 					nodes[mark.id].chip_wheel(mark.tyre,mark.dish,.094 if lab.impact==0 else .173)

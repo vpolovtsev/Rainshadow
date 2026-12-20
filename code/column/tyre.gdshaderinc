@@ -3,6 +3,7 @@
 // For the tracked sets the rubber stencil takes the place of the tyre
 // mould. Zero preserves the original pneumatic and shed-tread materials.
 uniform float running=0.;
+uniform sampler2D plate : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform int livery=0;
 uniform sampler2D mould : filter_linear_mipmap_anisotropic,repeat_enable;
 void fragment() {
@@ -49,6 +50,8 @@ void fragment() {
     // Differentiate the angle from the position across the texture seam.
     vec3 relief = vec3(0.);
     float nick = 0.;
+    mat3 turn = mat3(VIEW_MATRIX*MODEL_MATRIX);
+    if (belt) turn = mat3(tooth_u,tooth_v,cross(tooth_u,tooth_v));
     if(pneumatic) {
         float r=max(length(texel.yz),.001);
         vec2 spoke=texel.yz/r;
@@ -102,7 +105,7 @@ void fragment() {
         float rub_edge = smoothstep(.593,.84,pore.b+.32*(scuff.b-.5));
         float pit = smoothstep(.523,.804,pore.a+.31*(grit.a-.5));
         if(belt) {
-            float raised=smoothstep(.024,.043,-texel.y);
+            float raised=smoothstep(.024,.043,weather-texel.y);
             float pin=outer*steel*(.34+.63*smoothstep(.46,.75,grit.b));
             paint=mix(paint,vec3(.147,.127,.093),.384*pit);
             paint=mix(paint,vec3(.393,.374,.31),pin*.74);
@@ -164,18 +167,58 @@ void fragment() {
     ALBEDO = mix(ALBEDO,burned,burnout*.93);
     ROUGHNESS = mix(ROUGHNESS,.93,burnout);
     CLEARCOAT *= 1.-burnout;
-    if (scar.w>.0 && steel>.0) {
+    if (running>.0) {
+        // The sleeve rotates with the mesh. On the loaded run both
+        // tangents instead follow the grade and the return around the
+        // terminal. Carry the same photographed steel across a break.
+        vec2 uv=belt ? vec2(texel.x+.497*texel.y,texel.z-.327*texel.y) :
+                             texel.zy+vec2(.51,-.63)*texel.x;
+        vec4 plate_grain=texture(plate,uv*(belt ? 1.12 : .516)+vec2(.724,.486)*weather);
+        float bare=smoothstep(.16,.78,plate_grain.a);
+        float blotch=smoothstep(.29,.612,plate_grain.b+.13*grit.a-.064);
+        float temper=steel*(belt ? .93 : .718);
+        float ground_side=belt ? smoothstep(.018,.043,weather-texel.y) : .0;
+        float polish=clamp(.56*bare+.37*outer+.26*ground_side,.0,1.);
+        vec3 tint=mix(vec3(.093,.054,.025),vec3(.215,.202,.183),polish);
+        float worn=temper*(.092+.52*blotch)*(belt ? .982 : .183+.51*burnish);
+        ALBEDO=mix(ALBEDO,tint*(.41+.774*plate_grain.b),worn*(1.-.27*wet));
+        ALBEDO*=.697+.605*plate_grain.b;
+        vec2 pit=plate_grain.rg-.502;
+        vec3 grain_axis=belt ? vec3(pit.x,.41*pit.x-.33*pit.y,pit.y) :
+                               vec3(.34*pit.x-.48*pit.y,pit.y,pit.x);
+        relief+=turn*grain_axis*(.452+.663*temper);
+        ROUGHNESS=clamp(ROUGHNESS+temper*(.155-.268*blotch-.147*polish),.21,.982);
+        METALLIC=mix(METALLIC,.38+.38*polish,worn);
+    }
+    if (running>.0 && burnout>.18) {
+        // Bright crests, dark recessed pads and pockets of transferred
+        // earth survive the loss. Avoid a uniform coat over every tooth.
+        vec4 metal_grain=texture(grain,plane*1.54+vec2(.22,.15)*weather);
+        float grainy=.42*grit.a+.58*metal_grain.a;
+        float iron=smoothstep(.38,.72,grainy+.136*outer);
+        float polished=clamp(burnish*.79+.23*iron,.0,1.);
+        vec3 heated=mix(vec3(.022,.019,.018),vec3(.138,.077,.041),iron);
+        vec3 ridge=mix(heated,vec3(.174,.171,.162),polished);
+        float heat=smoothstep(.39,.95,burnout)*(.41+.46*steel);
+        ALBEDO=mix(ALBEDO,ridge*(.632+.74*grit.b),heat);
+        ROUGHNESS=mix(ROUGHNESS,.901-.38*polished,heat);
+        METALLIC=mix(METALLIC,.22+.55*polished,heat);
+    }
+    if (scar.w>.0 && (steel>.0 || belt)) {
         vec3 delta=(texel-scar.xyz)/scar.w;
         vec4 pits=texture(grain,plane*7.93+weather*.314);
         float d=length(delta)+.58*(pits.a-.5)+.436*(grit.b-.5);
         float rub_edge=(1.-smoothstep(.09,.238,abs(d-.69)))*smoothstep(.36,.64,pits.b);
-        float stain=(1.-smoothstep(.54,1.23,d))*steel;
+        float stain=(1.-smoothstep(.54,1.23,d))*(belt?1.:steel);
         vec3 oxidation=mix(vec3(.022,.015,.011),vec3(.115,.066,.031),pits.a);
         vec3 iron=mix(oxidation,vec3(.48,.41,.32),rub_edge);
         ALBEDO=mix(ALBEDO,iron*(.57+.61*pits.b),stain);
         METALLIC=mix(METALLIC,.27+.54*rub_edge,stain);
         ROUGHNESS=mix(ROUGHNESS,.77-.42*rub_edge,stain);
-        relief-=mat3(VIEW_MATRIX*MODEL_MATRIX)*delta*(.67*stain);
+        float lip=1.-smoothstep(.0,.26+fwidth(d),abs(d-.608));
+        float hole=(1.-smoothstep(.08,.54,d))*(.593+.389*pits.b);
+        ALBEDO*=1.-.761*hole;
+        relief+=turn*delta*stain*(.68+lip*.62-1.17*hole);
     }
     if (loose_rubber) {
         // Inner liner, cut section and exposed cords keep distinct
@@ -212,6 +255,6 @@ void fragment() {
     }
     vec2 slope = grit.rg-vec2(.502);
     vec3 wear = vec3(.51*slope.x-.79*slope.y,slope.y,slope.x);
-    NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX*MODEL_MATRIX)*wear*(.49+.71*dust)+relief);
+    NORMAL = normalize(NORMAL+turn*wear*(.49+.71*dust)+relief);
     ROUGHNESS=clamp(ROUGHNESS+.113*nick,.19,.962);
 }

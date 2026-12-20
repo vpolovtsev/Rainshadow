@@ -16,6 +16,8 @@ The same contacts work with normal movement orders in a match. [Compare the pass
 
 [FICTIONAL] Place a tank or artillery on a slope. Choose **Fire** and **Ruin** and **Shift-click** the vehicle. Use **Period** to inspect the deck and follow loose parts. The turret can stay seated, catch against the rim or tumble free. Watch where the corners and the end of the barrel touch. To try all three outcomes from the same pose, open the [F4 loss study](LOSS.md).
 
+[FICTIONAL] For [damage to individual wheels and shoes](LINKS.md), move close and use **Light** on a hub, **Heavy** on the outer face of a link, then **Ruin** at that end. **Shift-click** holds each result. Advance the field with **Period** to watch the loose lengths turn and strike the road. Try a ground cut under the settled section. [Compare both test roads](atlas/links.html#road).
+
 ## Follow the gun
 
 Select a tank or self-propelled gun with **V**, then press **F** and move over a target. The turret turns and the barrel follows. Click to fire. Use **K** and **Period** to study the sleeve, suspension and smoke. A Shift-click holds on the target's first hit. The visual turn can finish later, so advance to see the source fire. For repeatable side and rear views, return to deployment, open **F4** and try the [artillery study](ARTILLERY.md).
