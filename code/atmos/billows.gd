@@ -148,6 +148,43 @@ func tracks(at:Vector3,roll:Vector3,start:float,lift:float):
 	roll_cloud.turn*=.43
 	roll_cloud.color=rng.randf_range(3.57,3.93) if climate==3 else rng.randf_range(2.11,2.39)
 
+# [FICTIONAL] Leave a few wind-blown curls after the near volumes have
+# dispersed. They also carry the complete shape for distant formations.
+func liftoff(at:Vector3,bearing:Vector3,tail:Vector3,start:float,region:int,close:bool):
+	if not quality: return
+	var side=bearing.cross(Vector3.UP).normalized()
+	var flat=side.cross(Vector3.UP)
+	rng.seed=roundi(tail.x*655.43+tail.z*31.93+start*382.97)
+	for i in (4 if close else 7):
+		var k=i*.391
+		var puff=tail+flat*(.31+k*2.22)+side*rng.randf_range(-1.6,1.6)
+		var floor_y=ground.height(Vector2(puff.x,puff.z))
+		puff.y=maxf(floor_y+.39,puff.y-k*.62)
+		var out=flat*(2.72+k)+side*rng.randf_range(-3.3,3.3)
+		out.y=rng.randf_range(1.21,3.913)
+		_cloud(i%2,puff,start+k*.127+(.713 if close else .0),6.24,10.81,.228 if close else .91,out)
+		plumes.back().color=rng.randf_range(4.05,4.92)*(-1. if i%2 else 1.)
+	var count=5 if close else 12
+	for i in count:
+		var fraction=float(i)/count
+		var along=1.05+(29. if close else 42.)*fraction
+		var v=bearing*(.43+fraction*.73)+side*rng.randf_range(-.76,.76)+Vector3.UP*1.27
+		var delay=.156+(.83 if close else .624)*sqrt(fraction)
+		_cloud(i%2,at+bearing*along,start+delay,5.74,6.751-fraction*2.55,
+			(.146 if close else .84)*(1.-fraction*.51),v)
+		plumes.back().color=rng.randf_range(4.06,4.95)
+	if close: return
+	for i in 5:
+		var off=flat*3.+side*(i-2)*1.43
+		var p=tail+off
+		var cell=Vector2(p.x,p.z)
+		p.y=ground.height(cell)+.23
+		var amount=[.73,.61,.47,1.,.53][region]*(1.-.76*ground.road(cell))
+		if climate==2: amount*=.21
+		_cloud(i%2,p,start+.05,3.97,9.81,amount,off*1.71+Vector3.UP*.67)
+		plumes.back().shape=.543
+		plumes.back().color=rng.randf_range(3.42,3.93) if climate==3 else rng.randf_range(2.08,2.59)
+
 func report(at:Vector3,bearing:Vector3,start:float,region:int,volume_shot=false,long_gun=false):
 	if quality==0: return
 	var side=bearing.cross(Vector3.UP).normalized()

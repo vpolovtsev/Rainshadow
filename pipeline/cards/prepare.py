@@ -257,7 +257,16 @@ def object_data(name,pose=None):
                 tone[r<1.97]=[.003,.002,.002]
                 tone[r>5.54]=[.328,.284,.246]
                 color[globe]*=tone
-        elif mode in ('glazing','laminate'):
+        elif mode=='lamps':
+            # The game's vertex color describes the holder. The lens
+            # selection lives in UV2, including the neutral front glass.
+            kind=np.rint(uv2[:,0]).astype('i')
+            palette=np.array([[.028,.032,.031],[.384,.373,.311],[.793,.254,.044],
+                              [.231,.225,.193],[.473,.027,.012],[.684,.162,.027],
+                              [.29,.29,.269],[.516,.023,.014]])
+            color[:]=palette[kind]
+            ids[:]=material('',.24)
+        elif mode in ('glazing','cab_glass','laminate'):
             color[:]=[.035,.078,.099]
             ids[:]=material('',.15)
         elif mode=='fieldwork':
@@ -298,9 +307,11 @@ def object_data(name,pose=None):
         elif mode=='panel':
             # [FICTIONAL] Preserve the paint identifiers as stored in the
             # game mesh. The field camouflage uses the shader's oblique UVs.
-            paint=uv[:,0]<.5
             key=part['face']
-            if key in (21,31):
+            # The high bits tag paired openings for the animated game.
+            style=np.rint(uv[:,0]).astype('i')
+            paint=(style%8==0) if key in (140,141,142,143) else uv[:,0]<.5
+            if key in (21,31,141):
                 x,y,z=p[paint].T
                 uv[paint]=np.stack([z+.719*x,-y+.691*x],axis=1)*.142+tint[0]
                 color[paint]/=[.185,.205,.057]

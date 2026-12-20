@@ -8,6 +8,7 @@ var entities_by_id: Dictionary = {}
 var traces=[]
 var report_take=0
 var gun_take=0
+var lift_take=0
 var foot_take=0
 var landing_take=0
 var sim
@@ -69,6 +70,7 @@ func watch_debris(scatter,preview=false):
 	if not scatter.dropped.is_connected(_thump):
 		scatter.dropped.connect(_thump)
 		scatter.clatter.connect(_clatter)
+		scatter.jammed.connect(_rack_knock)
 		scatter.shifted.connect(_loosen.bind(preview))
 
 func _loosen(at:Vector3,mode:int,preview:bool):
@@ -84,6 +86,11 @@ func _thump(at:Vector2,slide:Vector2,radius:float,soft:bool,offset:float):
 	var p=Vector3(at.x,terrain.height(at)+.116,at.y)
 	mix._impact("landing",108,"land%d"%landing_take,p,31.,-2.7)
 	landing_take=1-landing_take
+
+# [FICTIONAL] The stop is above the deck, so the steel sound follows the
+# pinned eye. Kicking up road dust here would put it in the wrong place.
+func _rack_knock(at:Vector3,weight:float):
+	mix._impact("rack",80,"link%d"%(2 if weight>.63 else 0),at,27.,-11.1+6.2*weight)
 
 func _clatter(at:Vector2,slide:Vector2,count:int):
 	_landing(at,slide,.384,false,.0)
@@ -116,11 +123,11 @@ func update_view(camera: Camera3D, dt: float, held=false):
 		mix.update_air(camera.global_position, dt)
 		mix.update_motors(camera.global_position, dt, entities_by_id)
 
-# [FICTIONAL] Use the selected tracked model's hinge and muzzle, even on
+# [FICTIONAL] Use the selected model's hinge and muzzle, even on
 # a slope or a sprung deck. Only a visible contact is passed to the rig.
 func _mount(id:int):
 	var actor=sim.entities.get(id)
-	if not actor or actor.building or actor.design not in [2,3] or not actor.visible: return null
+	if not actor or actor.building or actor.design not in [2,3,14] or not actor.visible: return null
 	var root=entities_by_id.get(id)
 	if not root or not root.visible or root.wrecked: return null
 	return root.mount
@@ -149,7 +156,7 @@ func report(event):
 	if mount:
 		var point=event.pos
 		var end=Vector3(point.x,terrain.height(point)+(1.17 if event.raised else .14),point.y)
-		mount.cue_shot(end,discharge.bind(mount.long_gun))
+		mount.cue_shot(end,liftoff if mount.design.hydraulic else discharge.bind(mount.long_gun))
 		return
 	var watch=_section(event.id)
 	if watch:
@@ -174,6 +181,18 @@ func discharge(at:Vector3,bearing:Vector3,long_gun=false):
 		mix._impact("report",76,"report%d"%report_take,at,53.,-1.8)
 		report_take=1-report_take
 
+# [FICTIONAL] Capture both ends on the same presentation tick. A bright
+# travelling jet and a plume mark the release. The simulation has already
+# resolved the event, even if the bed is still catching up with the cue.
+func liftoff(at:Vector3,bearing:Vector3,tail:Vector3):
+	effects.liftoff(at,bearing,tail)
+	mix._impact("liftoff",78,"liftoff%d"%lift_take,tail,76.,-1.42)
+	lift_take=1-lift_take
+
+func _test_lift(at:Vector3,bearing:Vector3,tail:Vector3,end:Vector3):
+	liftoff(at,bearing,tail)
+	if bearing.dot(end-at)>1.5: _trace(at,end,.026)
+
 func _test_discharge(at:Vector3,bearing:Vector3,end:Vector3,long_gun:bool):
 	discharge(at,bearing,long_gun)
 	if bearing.dot(end-at)>1.5: _trace(at,end)
@@ -190,7 +209,7 @@ func test_trace(event):
 	if not actor: return
 	var mount=_mount(event.id)
 	if mount:
-		mount.cue_shot(end,_test_discharge.bind(end,mount.long_gun))
+		mount.cue_shot(end,_test_lift.bind(end) if mount.design.hydraulic else _test_discharge.bind(end,mount.long_gun))
 		return
 	var watch=_section(event.id)
 	if actor.kind<2:

@@ -56,28 +56,35 @@ static func _painted(out:Dictionary,root,id:int,damage) -> bool:
 # [FICTIONAL] The axle transform includes steering, grade, travel and
 # lowering. Share the moulded tyre triangles across all the paint tools.
 # The small rubber displacements in the material stay in the renderer.
-static var rubber:TriangleMesh
+static var rubber={}
+
+static func _tread(mesh:ArrayMesh) -> TriangleMesh:
+	if not rubber.has(mesh):
+		var shape=TriangleMesh.new()
+		shape.create_from_faces(mesh.get_meta(&"tyre_data")[0])
+		rubber[mesh]=shape
+	return rubber[mesh]
 
 static func prepare_rubber():
-	if not rubber:
-		rubber=TriangleMesh.new()
-		rubber.create_from_faces(preload("res://assets/units/column/salvage/tread.res").get_meta(&"tyre_data")[0])
+	for key in ["","140","141","142","143"]:
+		_tread(load("res://assets/units/column/salvage/tread"+key+".res"))
 
 static func _wheel(out:Dictionary,root,id:int) -> bool:
 	if root.belts: return root.band.pick(out,root)
 	var origin:Vector3=root.global_position-out.eye
 	var along:float=origin.dot(out.dir)
-	if along< -5. or along>sqrt(out.nearest)+5. or (origin-out.dir*along).length_squared()>25.: return false
+	# The trailing wheel on the long cab can reach past five metres on a grade.
+	var reach=5.75 if root.hubs.size()==8 else 5.
+	if along< -reach or along>sqrt(out.nearest)+reach or (origin-out.dir*along).length_squared()>reach*reach: return false
 	var found=false
 	for i in root.hubs.size():
 		var wheel:Transform3D=root.carriage.global_transform*root._hub_transform(root.hubs[i])
 		var offset=wheel.origin-out.eye
 		if (offset-out.dir*offset.dot(out.dir)).length_squared()>.64: continue
-		prepare_rubber()
 		var inverse=wheel.affine_inverse()
 		var start=inverse*out.eye
 		var end=start+inverse.basis*out.dir*sqrt(out.nearest)
-		var hit=rubber.intersect_segment(start,end)
+		var hit=_tread(root.band_mesh).intersect_segment(start,end)
 		if hit.is_empty(): continue
 		var point=wheel*hit.position
 		var d=out.eye.distance_squared_to(point)

@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Rocket trucks.** [Four wheeled exteriors and their drivers](CARRIERS.md) combine parts of two CC BY models by DeadLink and lm9241221 with two original bodies. Photographs informed the wheels, doors, frames and cabs. Footage by Bernardo Fuller and Stephen M. Wright guided the light and smoke. Two short cuts from Wright’s recording supply the location sounds. [Source record](../reference/carriers/SOURCES.txt) · [Four registered angles, six comparisons per truck and the stereo film](atlas/carriers.html).
+
 **[FICTIONAL] Low walk.** [Two CMU takes, four strides and two changes of height](POSTURE.md) share a distance clock with the ordinary walk. Footage by Sgt. Joshua Oh and Staff Sgt. Christopher Jelle informed the poses. A location recording by Spc. Kevin Reece supplied the three sounds. [Clips, edits and source hashes](../reference/people/SOURCES.txt) · [Matched views and stereo films](atlas/posture.html).
 
 **[FICTIONAL] Tracked vehicle losses.** The [interior study](LOSS.md) uses a small section of 3dtomchuk’s T-72B scan, three Poly Haven metal sets and short isolated sounds from Cpl. Marco Mancha’s footage. [Source list and changes](../reference/loss/SOURCES.txt) · [Compare the eight models](atlas/loss.html).

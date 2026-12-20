@@ -20,6 +20,9 @@ uniform bool normal_pass = false;
 uniform bool surface_pass = false;
 uniform bool glass = false;
 uniform bool existing_wheel = false;
+uniform bool apertures = false;
+instance uniform vec4 used_ports : instance_index(4) = vec4(.0);
+varying flat vec2 fired;
 instance uniform vec2 handwheel : instance_index(3) = vec2(.0);
 uniform bool textile = false;
 uniform bool trim = false;
@@ -74,7 +77,7 @@ void vertex() {
         if (dot(eye_offset,eye_offset)<4225.) {
             vec3 drive = wash_clock(field_time,patina);
             if (UV.y < -30.5) wash_driven(VERTEX,NORMAL,UV.y>-31.5,drive);
-            else if (UV.y > -29.5) wash_motion(VERTEX,NORMAL,COLOR.r,drive);
+            else if (UV.y > -29.5 && blade_fit.z==.0) wash_motion(VERTEX,NORMAL,COLOR.r,drive);
         }
     }
     // One donor already includes the steering wheel in its painted
@@ -92,6 +95,19 @@ void vertex() {
             float c=cos(handwheel.x);
             VERTEX=hub+u*c+cross(n,u)*s+n*dot(n,u)*(1.-c);
             NORMAL=NORMAL*c+cross(n,NORMAL)*s+n*dot(n,NORMAL)*(1.-c);
+        }
+    }
+    // [FICTIONAL] Both ends share one bit in this particular vehicle.
+    // Leave the inner wall, dark backing and metal rim on the rack as a
+    // seal clears. The lid and its studs retract behind the back plate.
+    fired=vec2(.0);
+    if (apertures && UV.x>7.5) {
+        int code=int(floor(UV.x+.5));
+        int slot=(code/8)-1;
+        int group=int(slot<20?used_ports.x:used_ports.y);
+        if ((group & (1 << (slot%20))) != 0) {
+            if (code%8==7) VERTEX.z+=VERTEX.z<.0?.347:-.347;
+            fired=vec2(1.,slot+1==int(used_ports.z)?used_ports.w:.0);
         }
     }
     rest_point = VERTEX + loose.xyz;
@@ -140,7 +156,20 @@ vec3 apply_ink(vec3 paint, vec3 p, vec3 n, float id, vec4 mark, float amount) {
     float size=.0;
     float row=.0;
     vec2 mid=vec2(.0);
-    if (livery==30) {
+    if (livery==140 && abs(p.x)>1.289 && p.y<1.8) {
+        row=1.;
+        mid=vec2(-.93,1.574);
+        size=.431;
+    } else if (livery==141 && abs(p.x)>1.4 && p.y<1.298) {
+        mid=vec2(.554,.935);
+        size=.521;
+    } else if (livery==142 && abs(p.x)>1.348 && p.y<1.567) {
+        mid=vec2(.03,1.272);
+        size=.515;
+    } else if (livery==143 && abs(p.x)>1.141 && p.y<1.31) {
+        mid=vec2(-.314,.876);
+        size=.56;
+    } else if (livery==30) {
         if (abs(p.x)>1.69 && p.y<1.67) {
             row=1.;
             mid=vec2(1.652,1.384);
@@ -244,7 +273,7 @@ void fragment() {
             // and the stroke chart are shared by both sides.
             float height = .464;
             if (windscreen && washer.w>.0) {
-                height = linkage.w<.5 ? .403 : (linkage.w<1.5 ? .646 : .542);
+                height = abs(blade_fit.y)*(linkage.w<.5 ? .403 : (linkage.w<1.5 ? .646 : .542));
             }
             vec2 place = vec2(w.x>w.z ? rest_point.z : rest_point.x,(1.-pane.y)*height);
             float index = 73.*patina + (w.x>w.z ? sign(rest_point.x)*13. : 0.);
@@ -339,6 +368,10 @@ void fragment() {
         // [FICTIONAL] The track studies carry a visibility-weighted ground
         // coat, finish class and exposed-edge measure from the art bake.
         float surface_id = livery>0 ? floor(UV.x+.5) : 0.;
+        if (apertures) {
+            surface_id=mod(surface_id,8.);
+            if (surface_id>6.5) surface_id=1.;
+        }
         if (livery==0 && (!trim || (UV.y < -8. && UV.y > -29.5))) {
             paint *= texture(base,trim ? UV+vec2(0.,12.) : UV).rgb;
         }
@@ -358,7 +391,7 @@ void fragment() {
             // Oblique projection keeps a patch in register as it bends over
             // a corner. Sample the stepped field with normal texture gradients.
             vec2 screenprint = vec2(steel.z+.719*steel.x, -steel.y+.691*steel.x)*.142+patina;
-            if ((livery==21 || livery==31) && surface_id<.5) {
+            if ((livery==21 || livery==31 || livery==141) && surface_id<.5) {
                 vec3 print_rgb=texture(base,screenprint).rgb;
                 paint *= print_rgb / vec3(.185,.205,.057);
             } else if (surface_id<.5) {
@@ -539,6 +572,15 @@ void fragment() {
         if (textile) coverage *= .65;
         clinging(chips,coverage,ALBEDO,ROUGHNESS,METALLIC,CLEARCOAT);
         NORMAL=normalize(NORMAL+local_view*vec3(chips.g-.5,chips.r-.5,chips.g-.5)*(.69*coverage));
+    }
+    if (apertures && fired.x>.5) {
+        float carbon=smoothstep(.12,.74,detail.a+.29*detail.b-.07*axis.z);
+        ALBEDO=mix(ALBEDO,ALBEDO*.056+vec3(.0031,.0028,.0022),.661+.337*carbon);
+        float heat=fired.y*fired.y;
+        EMISSION+=vec3(.857,.084,.007)*heat*(.24+.53*detail.b);
+        ROUGHNESS=mix(.677,.899,carbon);
+        METALLIC*=.14;
+        CLEARCOAT*=.19;
     }
     if (loss > .0 && textile) {
         // Broken cloth keeps a matte weave with frayed pale fibers.

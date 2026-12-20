@@ -64,7 +64,7 @@ func _roster():
 			rigs.append(ride)
 	for key in [20,21,22,23,30,31,32,33]:
 		ok=ok and Lens.catalogue(key,key)==null
-	return ok and rigs.size()==16 and types.size()==7 and lenses>=180
+	return ok and rigs.size()==16 and types.size()==11 and lenses>=180
 
 func _pick(quality:int,power=1.):
 	for vehicle in rigs:

@@ -122,7 +122,7 @@ func exercise():
 	for role in [9,13,14,15]:
 		for faction in 4:
 			var key=role*10+faction
-			var donor=key if role==9 else Fleet.DONORS[role][faction]
+			var donor=Fleet.DONORS[role][faction] if Fleet.DONORS.has(role) else key
 			var ride=fleet.spawn({design=role,faction=faction,id=key})
 			root.add_child(ride)
 			if not _inspect(ride,key,donor):
@@ -130,6 +130,6 @@ func exercise():
 				fine=false
 			ride.free()
 	expect(fine and count==16 and lenses==32,"%d carriers, %d pane centres on the meshes"%[count,lenses])
-	expect(moving==14 and sheets.size()==3,"%d animated pairs, %d shared fittings triangles across three cabs"%[moving,fittings])
+	expect(moving==14 and sheets.size()==7,"%d animated pairs, %d shared fittings triangles across seven cabs"%[moving,fittings])
 	print("END failures=",failures)
 	quit(1 if failures else 0)

@@ -32,7 +32,7 @@ func _levels(raw:Dictionary,original:PackedInt32Array,mid:PackedInt32Array,added
 # [FICTIONAL] The glazing's plain white colour channel is unused by paint.
 # Store the local centre and one small pane ordinal there. Every original
 # and inserted vertex of one light receives exactly the same four bytes.
-func _panes(stream:Array) -> int:
+func _panes(stream:Array,span:float) -> int:
 	var groups=preload("res://pipeline/column/islands.gd").groups(stream)
 	var tags=stream[Mesh.ARRAY_COLOR]
 	var count=0
@@ -40,7 +40,7 @@ func _panes(stream:Array) -> int:
 		var p:Vector3=group.box.get_center()
 		if p.y<1.4: continue
 		count+=1
-		var tag=Color(p.x*.25+.5,p.y*.25,p.z*.1+.5,count/255.)
+		var tag=Color(p.x*.25+.5,p.y*.25,p.z/span+.5,count/255.)
 		assert(tag.r>=0. and tag.r<=1. and tag.g<=1. and tag.b>=0. and tag.b<=1. and count<250)
 		for v in group.faces: tags[v]=tag
 	stream[Mesh.ARRAY_COLOR]=tags
@@ -63,7 +63,7 @@ func _bake(key:int) -> int:
 		var stream=source.surface_get_arrays(i)
 		var packed=press._press(stream)
 		if mat.resource_name.begins_with("glazing"):
-			var count=_panes(packed)
+			var count=_panes(packed,14. if key==141 else 10.)
 			assert(count>0)
 			result.set_meta("panes",count)
 		var a=stream[Mesh.ARRAY_INDEX]

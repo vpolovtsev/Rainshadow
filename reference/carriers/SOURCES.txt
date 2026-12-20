@@ -1,0 +1,110 @@
+RAINSHADOW  /  CARRIERS
+
+[FICTIONAL] Four exterior studies for the Rocket group. The proportions,
+fixtures, moving joints, firing cues, sounds, timing and damage are game art.
+The names identify the visual subjects. The suppliers and artists do not
+sponsor or endorse Rainshadow.
+
+MODEL AND TEXTURE CREDITS
+
+For both models the distributed GLB explicitly identifies the creator,
+title, original URL and Creative Commons Attribution 4.0 International
+license in asset.extras. See https://creativecommons.org/licenses/by/4.0/
+and CC-BY-4.0.txt in the player credits. The GLB source is also linked
+through the public Objaverse collection. The source files stay outside
+the player and repository. The game and its production cards incorporate
+adapted artwork. The edits are by the Rainshadow project.
+
+140  /  “HIMARS MLRS M142” by DeadLink
+https://sketchfab.com/hell3879
+https://sketchfab.com/3d-models/himars-mlrs-m142-8946d769d66d49849693d88b91e58360
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-022/8946d769d66d49849693d88b91e58360.glb
+The original listing was unavailable at review. The matching asset credit
+and license are preserved in the mirrored file. Parts of the cab, chassis,
+locker and outer lifting frame were cropped, scaled, simplified, recolored
+and reworked with the original PBR maps. Replacement inserts, suspension,
+lighting, seals, bed and moving fittings are Rainshadow art.
+
+142  /  “BM-21 GRAD (LOW POLY)” by lm9241221 (LM3D)
+https://sketchfab.com/lm9241221
+https://sketchfab.com/3d-models/bm-21-grad-low-poly-0a358a81e71140d7b0446c2fb25291cc
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-050/0a358a81e71140d7b0446c2fb25291cc.glb
+The cab, hood, frame, fenders and glazing were excerpted, rescaled and
+adapted. The cabin received a replacement dashboard, driver and steering
+wheel. The engine material was adapted for game paint. The running gear,
+separate rack, cradle, lift and open ends were modeled for this study.
+
+141 and 143 use original exterior meshes. All four share game art for
+wheels, field equipment, light lenses, instruments and crew. See column.txt,
+fleet.txt and people.txt for those credits, including the CC0 surfaces
+Green Metal Rust and Rusty Metal 06 from Poly Haven.
+https://polyhaven.com/a/green_metal_rust
+https://polyhaven.com/a/rusty_metal_06
+https://polyhaven.com/license
+
+LOCATION SOUND AND VISUAL TIMING
+
+HIMARS Night Live Fire, Cpl. Stephen M. Wright, 142nd Field Artillery
+Brigade, U.S. Army National Guard, via DVIDS. Public domain listing.
+https://www.dvidshub.net/video/698988/himars-night-live-fire
+https://d34w7g4gy10iej.cloudfront.net/video/1907/DOD_107051811/DOD_107051811-1024x576-1769k.mp4
+Two short location recordings starting at 1.482 and 45.569 seconds were
+trimmed, filtered, mixed to mono and faded for liftoff0.wav and liftoff1.wav.
+The original video also guided the night colors. No frames are distributed.
+
+Live Fire of M142 HIMARS, Sgt. 1st Class Bernardo Fuller, 10th Mountain
+Division, U.S. Army, via DVIDS. Public domain listing. Viewing only.
+https://www.dvidshub.net/video/671005/live-fire-m142-himars-high-mobility-artillery-rocket-system
+https://d34w7g4gy10iej.cloudfront.net/video/1904/DOD_106621888/DOD_106621888-1024x576-1769k.mp4
+The nearby pass around 92 seconds guided the lower flash, light on wet
+ground, delayed rising streak, turbulent trailing cloud and slow drift.
+
+The appearance of U.S. Department of Defense (DoD) visual information does
+not imply or constitute DoD endorsement.
+https://www.dvidshub.net/about/copyright
+
+PHOTOGRAPHS CONSULTED
+
+Viewing reference only. No photographs or pixels from these pages are
+used in the models, materials or cards. Image titles, creators and terms
+are available through the individual records.
+
+140  /  M142 HIMARS
+https://commons.wikimedia.org/wiki/File:M142_HIMARS_front_Radom-2023.jpg
+https://commons.wikimedia.org/wiki/File:M142_HIMARS.jpg
+141  /  PHL-03
+https://commons.wikimedia.org/wiki/File:PHL-03_Multiple_rocket_launchers_20170902.jpg
+https://commons.wikimedia.org/wiki/File:PHL-03_heavy_multiple_rocket_launcher.jpg
+142  /  BM-21 Grad
+https://commons.wikimedia.org/wiki/File:BM-21Ural-375D.jpg
+https://commons.wikimedia.org/wiki/File:BM-21_Grad_on_Ural-375D_chassis_in_a_museum_in_Herat,_Afghanistan.jpg
+https://commons.wikimedia.org/wiki/File:BM-21_Grad_on_Ural-375D_chassis_(438).jpg
+143  /  Fajr-5
+https://commons.wikimedia.org/wiki/File:Zelzal-2_and_Fajr-5.jpg
+https://commons.wikimedia.org/wiki/File:Fajr-5_rear_.jpg
+https://en.missilery.info/files/m/fadjr/f5_2.jpg
+
+143  /  dashboard and steering reference only
+Johannes Maximilian, Mercedes-Benz NG Fahrerplatz, 2016
+https://commons.wikimedia.org/wiki/File:Mercedes-Benz_NG_Fahrerplatz.jpg
+
+LOCAL SOURCE FINGERPRINTS
+
+The two models live in reference/column/models. The camera tracks and
+photographs live in reference/carriers/original.
+
+8946d769d.glb  SHA-256 b4a4dc3abb3e8d87cf08ef029e7db643a2dc5b69c9c80f2bc00bb580e3ce0bd9
+0a358a81e.glb  SHA-256 f0fe322bb74a9c10a802a91087335fc1b027adc350b318ae02c1a39b52ebb848
+671005.mp4  SHA-256 f25d65bb08acab09e86d367a439a7d195e9496599d6ba6f8791e4f072216bf34
+698988.mp4  SHA-256 2a610999fd897d88db74b4e89534f9aa9600758be87680aa82d838dc10d64b52
+140-fields.jpg  SHA-256 09fcb7ef6037477dd3e96d4ae03fed5f5721dd5467b6c1bdde7dd7d9bfcea243
+140-yard.jpg  SHA-256 b499131db1fa73c6da63f5533c54c0954c2115b5df4a8815f8adcc2e80e7c26f
+141-front.jpg  SHA-256 bca97e4e8e3fa45848c884b36c841b600ee5da640450a91961c08bde81151a76
+141-side.jpg  SHA-256 1cc9ca346f253b3c635a74cf80983c9535f44199e1ce17b7701f565eb33109eb
+142-herat.jpg  SHA-256 3f30119b7835c35f48ddbeea8a69562327b73d5e7f9fdfc6a7b960800b882890
+142-nose.jpg  SHA-256 11a4f750afce1535fa5cc1b355bf1b76001642e2c3cec1eaa1d16c02e69bd308
+142-park.jpg  SHA-256 5d179c48f56884667cf744cb5376b16c68853bcacc8862ebf0433de06e04f165
+143-back.jpg  SHA-256 7bcaf68b5875cb529cea341eda5a71041110f38310df0031594e82eb452aa821
+143-side.jpg  SHA-256 0d8c82b02ae48e4b44299f75fab323997850c4be974ce411084fd773fa0d4e22
+143-ng.jpg  SHA-256 21c633a927d79e78c1bb0e06a26c1e9802231852c529f98afb293dd529c0c1aa
+143-trio.jpg  SHA-256 9579d7eb84eda90ccc0f350a5dd63c0bd79191c387b8494d630357e8f51941da

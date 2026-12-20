@@ -11,6 +11,10 @@ void fragment() {
     vec4 grit = texture(grain,plane*.83);
     float rub = smoothstep(.56,.82,grit.b);
     float steel = smoothstep(.058,.131,COLOR.r);
+    // [FICTIONAL] Use the actual dish boundary on the four trucks. Even a
+    // painted-black hub is steel. Preserve the alloy and paint in the mesh.
+    bool dish=pneumatic && livery>=140 && livery<=143 && length(texel.yz)<.574;
+    if (dish) steel=1.;
     float grit_patch = smoothstep(.448,.756,grit.a+.079*weather);
     float outer = 0.;
     float burnish = 0.;
@@ -38,12 +42,17 @@ void fragment() {
             else if(weather<.21) cast_paint=vec3(.083,.101,.064);
             else cast_paint=vec3(.182,.223,.057);
         }
-        paint = mix(COLOR.rgb,cast_paint*(COLOR.r*4.8),steel*.76);
+        if (dish) {
+            if (livery==141 && weather>.248 && weather<.482)
+                paint*=vec3(1.613,.943,.571);
+            burnish*=.49;
+        } else paint = mix(COLOR.rgb,cast_paint*(COLOR.r*4.8),steel*.76);
         paint *= 1.+rings*(.41*edge-.314*border);
         paint *= .73+.27*smoothstep(.27,.486,texel.x);
     }
     float wet = wetness*clamp(.29+.84*grit.b+.19*outer,0.,1.);
     float dust = (.048+.073*weather+grit_patch*(.286+.215*outer))*(1.-.43*rub_strip);
+    if (dish) dust*=.621;
     vec3 earth = mix(vec3(.071,.048,.035),vec3(.205,.147,.098),grit_patch);
     paint = mix(paint,vec3(.267,.235,.189),burnish);
     // A shallow cavity and a pair of slopes, in mould coordinates.
@@ -148,6 +157,7 @@ void fragment() {
     float finish = mix(.837-.163*rub-.132*rub_strip,.592-.321*burnish,steel);
     ROUGHNESS = clamp(finish+.178*dust-.363*wet,.203,.956);
     METALLIC = (belt ? .33+.347*burnish : .093*steel+.677*burnish)*(1.-dust);
+    if (dish) METALLIC=max(METALLIC,(.12+.323*smoothstep(.119,.54,COLOR.r))*(1.-dust));
     CLEARCOAT = wet*(.31+.28*steel);
     CLEARCOAT_ROUGHNESS = .192+.22*dust;
     if (pickup.x+pickup.y>.002) {

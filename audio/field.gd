@@ -31,6 +31,8 @@ const STREAMS = {
 	"link2": preload("res://assets/sound/link2.wav"),
 	"land0": preload("res://assets/sound/land0.wav"),
 	"land1": preload("res://assets/sound/land1.wav"),
+	"liftoff0": preload("res://assets/sound/liftoff0.wav"),
+	"liftoff1": preload("res://assets/sound/liftoff1.wav"),
 	"gun0": preload("res://assets/sound/gun0.wav"),
 	"gun1": preload("res://assets/sound/gun1.wav"),
 	"contact": preload("res://assets/sound/contact.wav"),

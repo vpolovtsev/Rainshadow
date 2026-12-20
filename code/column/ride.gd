@@ -18,6 +18,7 @@ var stations=[]
 var belts: MultiMeshInstance3D
 var band
 var broken
+var rack_loss
 var contact = MeshInstance3D.new()
 var hubs = PackedVector4Array() # x, y, z, radius
 var half_width: float
@@ -43,6 +44,7 @@ var salvage:ArrayMesh
 var sheet:ArrayMesh
 var panels:RefCounted
 var casing:ArrayMesh
+var band_mesh:ArrayMesh
 var unit_id:int
 var scatter:Node3D
 var separation
@@ -54,6 +56,7 @@ var middle_z:Vector3
 var primary_mix:Projection
 var middle_mix:Projection
 var third_axle=-1
+var fourth_axle=-1
 var _direct_ground=false
 var _ground_provider=0
 var _cached_ground=false
@@ -159,7 +162,9 @@ static func contact_map(profile):
 	var s = profile.spec
 	var front: float = s[3][0]
 	var rear: float = s[3][-1]
-	var middle: float = s[3][1] if s[3].size()==3 else front
+	var road=not profile.tracked
+	var middle: float = s[3][1] if road and s[3].size()>2 else front
+	var inner_rear:float = s[3][2] if road and s[3].size()==4 else rear
 	var center = 0.0 if profile.tracked else (rear+front)*.5
 	var length = maxf(-front,rear) if profile.tracked else (rear-front)*.5
 	var extent = Vector3(s[0]+.94,.62,maxf(-front,rear)+1.9)
@@ -168,7 +173,7 @@ static func contact_map(profile):
 	mat.render_priority = -1
 	mat.set_shader_parameter("extent",extent)
 	mat.set_shader_parameter("stance",Vector4(s[0],s[1],front,rear))
-	mat.set_shader_parameter("stations",Vector3(center,length,middle))
+	mat.set_shader_parameter("stations",Vector4(center,length,middle,inner_rear))
 	mat.set_shader_parameter("tracked",profile.tracked)
 	# Reuse every wheel center. Fill any extra stations at the widest
 	# unsampled interval so intermediate wheels never sit between probes.
@@ -180,7 +185,8 @@ static func contact_map(profile):
 		z.insert(best+1,(z[best]+z[best+1])*.5)
 	profile.primary=Vector4(z[0],z[2],z[4],z[6])
 	profile.middle=Vector3(z[1],z[3],z[5])
-	profile.third=z.find(middle) if s[3].size()==3 else -1
+	profile.third=z.find(middle) if middle!=front else -1
+	profile.fourth=z.find(inner_rear) if inner_rear!=rear else -1
 	var w:Array[Vector4]=[]
 	for at in z: w.append(_weights(at,center,length))
 	var primary=Projection()
@@ -213,6 +219,10 @@ func _batch(node, mesh, material, count):
 	return mm
 
 func wheel_tint(index:int):
+	# [FICTIONAL] A replacement ochre drum on the second axle. Share
+	# its finish on both sides, including when the rubber drops away.
+	if mount and mount.design.subject==141:
+		return .247*(index%4)+.041+.117*fposmod(unit_id*.618,1.)
 	return fposmod(index*.391+unit_id*.618,1.)
 
 func fit(profile, id: int):
@@ -220,6 +230,7 @@ func fit(profile, id: int):
 	salvage=profile.salvage
 	sheet=profile.get("sheet")
 	casing=profile.get("casing")
+	band_mesh=profile.get("band_mesh")
 	unit_id=id
 	seat=profile.get("seat",{})
 	var s = profile.spec
@@ -232,6 +243,7 @@ func fit(profile, id: int):
 	primary_mix=profile.primary_mix
 	middle_mix=profile.middle_mix
 	third_axle=profile.third
+	fourth_axle=profile.fourth
 	tyre_width = s[1] * (.78 if profile.tracked else 1.0)
 	reach = maxf(-s[3][0],s[3][-1])
 	wheelbase = s[3][-1] - s[3][0]
@@ -249,7 +261,8 @@ func fit(profile, id: int):
 	add_child(carriage)
 	carriage.add_child(body)
 	if profile.get("mount"):
-		mount=preload("res://code/column/traverse.gd").new()
+		mount=(preload("res://code/column/traverse.gd").new() if profile.tracked
+			else preload("res://code/column/launcher.gd").new())
 		mount.bind(profile.mount,body)
 	if profile.get("lights"):
 		lamps=preload("res://code/column/lamps.gd").new()
@@ -450,13 +463,13 @@ func _ground(terrain, center: Vector2, right: Vector2, back: Vector2, distance: 
 	var gap=detail if belts else 1.-smoothstep(12.,21.,distance)
 	var frame=transform*carriage.transform
 	for j in 4:
-		var weight=detail if j==0 or j==3 or j*2==third_axle else gap
+		var weight=detail if j==0 or j==3 or j*2==third_axle or j*2==fourth_axle else gap
 		if weight<=0.: continue
 		var z=primary_z[j]
 		left_ride[j]=_support(terrain,frame,-half_width,z,left_ride[j],weight)
 		right_ride[j]=_support(terrain,frame,half_width,z,right_ride[j],weight)
 	for j in 3:
-		var weight=detail if j*2+1==third_axle else gap
+		var weight=detail if j*2+1==third_axle or j*2+1==fourth_axle else gap
 		if weight<=0.: continue
 		var z=middle_z[j]
 		left_inset[j]=_support(terrain,frame,-half_width,z,left_inset[j],weight)
@@ -516,7 +529,10 @@ func _sidewall(i:int):
 func chip_wheel(i:int,p:Vector3,size:float):
 	if belts or wrecked or i<0 or i>=chips.size() or not p.is_finite(): return
 	chips[i]=Vector4(p.x,p.y,p.z,size)
-	wheels.set_instance_shader_parameter("chip%d"%i,chips[i])
+	# Pneumatic wheels get their grade from the CPU transform. Reuse the
+	# two belt-only suspension uniforms for the last pair on an eight-wheeler.
+	var slot="chip%d"%i if i<6 else ("left_ride" if i==6 else "right_ride")
+	wheels.set_instance_shader_parameter(slot,chips[i])
 
 func scuff_tyre(i:int,phase:float,depth:float):
 	if belts or wrecked or i<0 or i>=hubs.size() or depth<=.0: return
@@ -545,6 +561,12 @@ func _hub_transform(hub: Vector4) -> Transform3D:
 	var rotation_angle = (path.x if left else -path.y)/hub.w
 	if not belts: rotation_angle+=fposmod(hub.z*3.94+hub.x*1.43+unit_id*.817,TAU)
 	var swivel = steer if not belts and hub.z==hubs[0].z else 0.0
+	if fourth_axle>=0 and hub.z<=hubs[1].z:
+		# [FICTIONAL] The inner front pair traces a smaller steering
+		# angle about the same turn centre between the two rear axles.
+		var centre=(hubs[2].z+hubs[3].z)*.5
+		var turn=tan(steer)
+		swivel=atan2(turn*(centre-hub.z),centre-front_station+turn*hub.x)
 	var orientation = Basis(Vector3.UP,swivel+(PI if left else 0.0))*Basis(Vector3.RIGHT,rotation_angle)
 	var shape = orientation.scaled_local(Vector3(tyre_width,hub.w,hub.w))
 	if wrecked and not belts:
@@ -597,7 +619,9 @@ func retire(prior=null):
 	# Keep only the light original under the stripped slots. Tracked bodies
 	# keep their moving sheet because it remains visible after retirement.
 	if sheet and body.has_meta(&"rest_mesh"):
-		if _swap_shell(body.get_meta(&"rest_mesh")): body.remove_meta(&"rest_mesh")
+		if _swap_shell(body.get_meta(&"rest_mesh")):
+			body.remove_meta(&"rest_mesh")
+			if mount: mount.release_skin()
 	if not belts:
 		wheels.multimesh.mesh=casing
 		wheels.set_instance_shader_parameter(&"stripped",true)
@@ -607,14 +631,18 @@ func retire(prior=null):
 		_rollers()
 	scatter=preload("res://code/column/wreckage.gd").new()
 	add_child(scatter)
-	if mount:
+	if mount and belts:
 		broken=preload("res://code/column/broken.gd").new()
 		scatter.add_child(broken)
 		broken.capture(self)
 	scatter.open(self,salvage,unit_id,prior)
-	if mount:
+	if mount and belts:
 		separation=preload("res://code/column/separation.gd").new()
 		separation.capture(self,mount.design.subject,prior)
+	if mount:
+		if mount.design.hydraulic:
+			rack_loss=preload("res://code/column/rack_loss.gd").new()
+			rack_loss.capture(self)
 		mount.clear()
 		mount.sync_materials()
 
@@ -623,12 +651,14 @@ func fall(delta:float):
 	if separation and not separation.finished: separation.advance(delta)
 	if broken and broken.running: broken.advance(delta)
 	if tyres and not tyres.settled: tyres.advance(delta)
+	if rack_loss: rack_loss.advance(delta)
 
 func replay(terrain):
 	if scatter: scatter.replay(terrain)
 	if separation: separation.reset(separation.mode)
 	if broken: broken.reset(broken.mode)
 	if tyres: tyres.replay()
+	if rack_loss: rack_loss.reset()
 
 # [FICTIONAL] A wreck has no moving suspension. Fit its carriage to the
 # current wheel contacts without advancing travel or accumulating a lean.
@@ -651,6 +681,8 @@ func rest_on(terrain):
 	if separation: separation.settle(terrain)
 	if broken: broken.settle(terrain)
 	if tyres: tyres.settle(terrain)
+	if rack_loss:
+		rack_loss.up=(basis*tyres.finish.basis*tyres.body_to.basis).transposed()*Vector3.UP
 
 func track_shadows(distance_sq:float):
 	# Hold the last choice within the boundary band.

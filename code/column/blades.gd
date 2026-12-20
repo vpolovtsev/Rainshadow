@@ -18,6 +18,7 @@ var keys=PackedVector2Array()
 var indices=PackedInt32Array()
 var anchor:Vector4
 var joint:Vector4
+var sizing=Vector4(.0,1.,.0,.0)
 var side:float
 var island:float
 
@@ -25,11 +26,13 @@ static func for_cab(donor:int):
 	if not Drives.SETTINGS.has(donor): return null
 	if not library.has(donor):
 		var source=load("res://code/column/blades.gd").new()
+		source.sizing=Drives.FIT.get(donor,source.sizing)
 		library[donor]=source._build(Drives.SETTINGS[donor])
 	return library[donor]
 
 func _at(x:float,y:float,z:float):
-	return Vector3(x*anchor.w*side,anchor.x+y,anchor.y+anchor.z*y+joint.z*x-z)
+	var dy=y*sizing.y
+	return Vector3((sizing.x+x*anchor.w)*side,anchor.x+dy,anchor.y+anchor.z*dy+joint.z*x-z)
 
 func _add(p:Vector3,n:Vector3,c:Color):
 	points.append(p)
@@ -155,5 +158,6 @@ func _build(spec):
 	var mesh=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	# Swept bounds include the upper and outer limits of every part.
-	mesh.custom_aabb=AABB(Vector3(-1.3,anchor.x-.09,anchor.y-.16),Vector3(2.6,.87,.62))
+	var low=anchor.x-(.69 if sizing.y<.0 else .12)
+	mesh.custom_aabb=AABB(Vector3(-1.59,low,anchor.y-.285),Vector3(3.18,1.248,.813))
 	return mesh

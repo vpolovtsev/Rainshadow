@@ -27,7 +27,7 @@ func _init():
 		for i in 4:
 			var key="body%d"%(10*family+i)
 			bank.set_meta(key,_streams(load(Metal.ART+key+".res")))
-	for key in ["rim","sheet90","sheet91","sheet92","sheet93"]:
+	for key in ["rim","rim140","rim141","rim142","rim143","sheet90","sheet91","sheet92","sheet93","sheet140","sheet141","sheet142","sheet143"]:
 		bank.set_meta(key,_streams(load(Metal.ART+key+".res")))
 	var err=ResourceSaver.save(bank,Metal.CACHE,ResourceSaver.FLAG_COMPRESS)
 	print("Salvage surfaces ",count," points ",vertices," saved ",error_string(err))

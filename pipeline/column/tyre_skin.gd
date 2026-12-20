@@ -2,7 +2,7 @@ extends SceneTree
 # [FICTIONAL] Split the existing wheel at its moulded bead. Leave the rim
 # on the axle. Give the band a lining and a seam across the blocks, with
 # loose cords along both edges. Use the original paint, lugs and normals.
-const PATH="res://assets/units/column/salvage/tread.res"
+const ROOT="res://assets/units/column/"
 var xyz=PackedVector3Array()
 var normal=PackedVector3Array()
 var colors=PackedColorArray()
@@ -131,19 +131,34 @@ func _relief() -> bool:
 	return ResourceSaver.save(map,"res://assets/units/column/salvage/mould.res")==OK
 
 func _init():
-	if not _relief():
-		push_error("Run pipeline/column/mould.py before packing tyres")
-		quit(1)
-		return
-	var scene=preload("res://assets/units/column/tyre.glb").instantiate()
+	var keys=OS.get_cmdline_user_args()
+	if keys.is_empty():
+		if not _relief():
+			push_error("Run pipeline/column/mould.py before packing tyres")
+			quit(1)
+			return
+		keys.append("")
+	for key in keys:
+		if key not in ["","140","141","142","143"] or not _form(key):
+			push_error("Cannot pack wheel group ",key)
+			quit(1)
+			return
+	quit()
+
+func _form(key:String) -> bool:
+	xyz.clear()
+	normal.clear()
+	colors.clear()
+	curve.clear()
+	indices.clear()
+	remap.clear()
+	var scene=load(ROOT+"tyre"+key+".glb").instantiate()
 	var part=scene if scene is MeshInstance3D else scene.find_children("*","MeshInstance3D",true,false)[0]
 	var base=part.mesh
 	scene.free()
 	var rim=preload("res://pipeline/column/casing.gd").new().build(base)
-	if ResourceSaver.save(rim,"res://assets/units/column/salvage/rim.res",ResourceSaver.FLAG_COMPRESS)!=OK:
-		push_error("Cannot store the exposed dish")
-		quit(1)
-		return
+	if ResourceSaver.save(rim,ROOT+"salvage/rim"+key+".res",ResourceSaver.FLAG_COMPRESS)!=OK:
+		return false
 	_ring(base)
 	var outer=indices.size()
 	_lining()
@@ -161,6 +176,6 @@ func _init():
 	mesh.set_meta(&"notice","[FICTIONAL] Flexible tyre with one opening")
 	mesh.set_meta(&"outer",outer)
 	mesh.set_meta(&"tyre_data",[base.get_faces()])
-	var error=ResourceSaver.save(mesh,PATH,ResourceSaver.FLAG_COMPRESS)
-	print("Tyre outer ",outer/3,", complete strip ",indices.size()/3,", vertices ",xyz.size(),", status ",error)
-	quit(error)
+	var error=ResourceSaver.save(mesh,ROOT+"salvage/tread"+key+".res",ResourceSaver.FLAG_COMPRESS)
+	print("Tyre ",key," outer ",outer/3,", complete strip ",indices.size()/3,", vertices ",xyz.size(),", status ",error)
+	return error==OK

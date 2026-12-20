@@ -8,7 +8,7 @@ render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, blend_m
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec3 extent;
 uniform vec4 stance; // half spacing, tread width, first and last ground contact
-uniform vec3 stations; // centre, half length, intermediate axle (or first)
+uniform vec4 stations; // centre, half length, two interior axles or outer contacts
 uniform bool tracked;
 instance uniform vec4 left_ride : instance_index(2);
 instance uniform vec4 right_ride : instance_index(3);
@@ -54,7 +54,7 @@ void fragment() {
 
     float across = abs(p.x)-stance.x;
     float beyond = max(max(stance.z-p.z,p.z-stance.w),0.);
-    float along = tracked ? beyond : min(abs(p.z-stations.z),min(abs(p.z-stance.z),abs(p.z-stance.w)));
+    float along = tracked ? beyond : min(min(abs(p.z-stations.z),abs(p.z-stations.w)),min(abs(p.z-stance.z),abs(p.z-stance.w)));
     // Broad penumbra from the body, a second lobe around each wheel, then
     // the very narrow, dark core where rubber interrupts almost all skylight.
     float body = (tracked ? .62 : .51)*(1.-smoothstep(-.54,.85,across));

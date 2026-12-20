@@ -12,6 +12,8 @@ void vertex() {
     bool step_mark=INSTANCE_CUSTOM.y<0.;
     float speed = abs(INSTANCE_CUSTOM.y);
     float type = floor(INSTANCE_CUSTOM.z);
+    bool gust=type>=4.;
+    if(gust) type-=4.;
     float phase = fract(INSTANCE_CUSTOM.z);
     float size = fract(COLOR.a+phase*.711);
     float angle = fract(COLOR.r+phase*.547);
@@ -28,6 +30,9 @@ void vertex() {
         v=vec3(.21+angle*.83,.47+loft*1.04,.14+phase*.96)*(.55+speed*.29);
         if (water) v=vec3(.17+angle*1.22,.43+loft*1.43,-.46+travel*1.67)*(.61+speed*.43);
     }
+    if(gust){
+        v=vec3(.47+angle*8.13,1.96+loft*5.334,.71+travel*10.17)*speed*(1.-.29*size);
+    }
     float drag = snow ? 1.33 : .66;
     vec3 p = v*t;
     p.xz *= 1./(1.+drag*t);
@@ -36,6 +41,10 @@ void vertex() {
     float grade = smoothstep(.04,.78,length(p.xz))*INSTANCE_CUSTOM.w;
     float radius = (.0035+.024*size*size)*(water ? .59 : 1.)*(.38+speed*.73);
     float remain = smoothstep(-.055,.03,p.y-grade)*(1.-smoothstep(.61,.87,t));
+    if(gust){
+        radius*=1.172;
+        remain*=smoothstep(.0,.042,t);
+    }
     if(step_mark && !water){
         radius*=.67;
         if(COLOR.g>.54) remain=0.;

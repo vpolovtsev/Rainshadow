@@ -1,6 +1,8 @@
 // [FICTIONAL] Vehicle windows share the original fracture atlas with the
 // buildings. The tag is constant across a pane, including either side of a
 // UV seam. The first marks can affect different windows at different times.
+// Match the range used by pipeline/column/panels.gd for this cab.
+uniform float pane_span = 10.;
 uniform sampler2DArray panes : filter_linear_mipmap_anisotropic, repeat_disable;
 
 float window_tile(float id) {
@@ -10,7 +12,7 @@ float window_tile(float id) {
 vec4 vehicle_glass(vec2 uv, vec2 dx, vec2 dy, vec4 tag) {
     float id=floor(255.*tag.a+.5);
     if (id<=0. || id>=254.) return vec4(0.);
-    vec3 center=(tag.rgb-vec3(.5,0.,.5))*vec3(4.,4.,10.);
+    vec3 center=(tag.rgb-vec3(.5,0.,.5))*vec3(4.,4.,pane_span);
     float reach=1.-smoothstep(.14,1.73,closest_scar(center));
     float start=.075+.344*float((int(id)*53+int(fire_seed*23.))&127)/127.;
     float age=smoothstep(start,start+.58,max(reach,smoothstep(.37,.93,loss)));

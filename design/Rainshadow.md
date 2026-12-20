@@ -7,6 +7,10 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### Wheeled rocket trucks
+
+[FICTIONAL] On the road, the M142 HIMARS, PHL-03, BM-21 Grad and Fajr-5 each have a different silhouette, cab and steering gear. A raised bed can drift down to a jam after a hit. In **F4** choose the rocket group, press **V**, then use **H** and **R** for the close views. **D** four times releases the damaged vehicle. Watch the [32-second film](atlas/carriers/rise.mp4) or [compare a truck on a wet street](atlas/carriers.html). The [source and fitting notes](CARRIERS.md) include the free models, photographs and recordings.
+
 ### Infantry in cover
 
 [FICTIONAL] A section can enter cover between steps. A strong nearby disturbance also leads into a lower stance after the initial duck. As people turn, the front hands travel along their grips and neighbours keep clear of one another. [Two recorded walks](POSTURE.md) provide the weight shifts and foot timing. **F4** and **U** start the study. In **F8**, use **F** with a rifle section selected. [Compare all four sections](atlas/posture.html).

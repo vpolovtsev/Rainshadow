@@ -4,7 +4,6 @@ extends MultiMeshInstance3D
 # from the hub, and a later change of grade can lower any one of them.
 const Hoop=preload("res://code/column/hoop.gd")
 const Ribbon=preload("res://code/column/tread.gd")
-const CoverMesh=preload("res://assets/units/column/salvage/tread.res")
 const Film=preload("res://code/column/tread.gdshader")
 const N=32
 const RIDGE=.91
@@ -99,7 +98,7 @@ func capture(ride,prior:Transform3D):
 	var batch=MultiMesh.new()
 	batch.transform_format=MultiMesh.TRANSFORM_3D
 	batch.use_custom_data=true
-	batch.mesh=CoverMesh
+	batch.mesh=unit.band_mesh
 	batch.instance_count=size
 	for i in size:
 		batch.set_instance_transform(i,Transform3D.IDENTITY)

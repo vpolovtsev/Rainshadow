@@ -326,7 +326,7 @@ func exercise():
 	expect(checked==24 and fragments>170 and packed>48,"%d pieces in %d variants including %d fabric pieces"%[fragments,checked,packed])
 	expect(transferred,"all trim faces, poses, materials and removed glass accounted for")
 	expect(folded>=16,"%d torn sections flatten at rest"%folded)
-	expect(panels==16 and skins.size()==4 and not skins.values().has(false),"four sheets retain original positions and UVs across %d variants"%panels)
+	expect(panels==16 and skins.size()==8 and not skins.values().has(false),"eight sheets retain original positions and UVs across %d variants"%panels)
 	expect(contacts==16,"all collapsed rims sit on the slope")
 	expect(glass==16 and windows>=96 and shards>1400,"%d cabins with %d real apertures and %d edge chips"%[glass,windows,shards])
 	expect(rigid and airborne,"outward tumble and no motion while frozen")

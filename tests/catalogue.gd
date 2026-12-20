@@ -69,18 +69,19 @@ func face_buttons(s):
 		for button in [s.windscreen_key,s.lamp_key,s.tyre_key,s.action_key]:
 			verify(Rect2(Vector2.ZERO,s.panel.size).encloses(button.get_rect()),"glass control in panel")
 			verify(button.position.y>=s.modes[0].get_rect().end.y,"glass clears playback")
-			for title in (["Lights","Whole","Replay","Next"] if button==s.lamp_key else ([button.caption,"Whole"] if button!=s.action_key else ["Damage","Pane","Front","Rear","Angle","Inside","Reset"])):
+			for title in (["Lights","Whole","Replay","Next","Rack"] if button==s.lamp_key else ([button.caption,"Whole"] if button!=s.action_key else ["Damage","Pane","Front","Rear","Angle","Inside","Reset"])):
 				var size=Plate.SANS.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(16*button.unit))
 				var hint=Plate.MONO.get_string_size(button.hint,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(12*button.unit))
 				verify(size.x+hint.x+12*button.unit<=button.size.x,"glass button "+title)
 				captions+=1
 		verify(s.windscreen_key.get_rect().end.x<=s.lamp_key.position.x and s.lamp_key.get_rect().end.x<=s.tyre_key.position.x and s.tyre_key.get_rect().end.x<=s.action_key.position.x,"glass and lamp buttons clear")
-	verify(s.drill_key.visible==(active or tracked),"movement drill and tracked fire availability")
-	verify(s.drill_key.caption==("Fire" if tracked else "Drill"),"context for V")
+	var weapon=tracked or (s.role==14 and not (s.site_mode or s.earth_mode))
+	verify(s.drill_key.visible==(active or weapon),"movement drill, tracked and wheeled fire availability")
+	verify(s.drill_key.caption==("Fire" if weapon else "Drill"),"context for V")
 	verify(s.low_key.visible==active and s.low_key.caption=="Low" and s.low_key.hint=="U","low walk on foot only")
 	var controls=s.modes.duplicate()
 	if active: controls.append(s.low_key)
-	if active or tracked: controls.append(s.drill_key)
+	if active or weapon: controls.append(s.drill_key)
 	var right_edge=0.
 	for key in controls:
 		var width=Plate.SANS.get_string_size(key.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(16*key.unit)).x

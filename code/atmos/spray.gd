@@ -90,6 +90,26 @@ func cast_wave(point:Vector3,side:Vector3,velocity:Vector2,depth:float,now:float
 	var shape=Color(now,power,2.+rng.randf()*.98,.0)
 	_emit(Basis(across,Vector3.UP,back),origin,shape,now)
 
+# [FICTIONAL] A low spray off the verge under a launch. Use the same
+# material and small fixed particle pool as the tyres. Suppress loose
+# dirt on the hard road and shift the spray to sleet or water when wet.
+func backwash(field,tail:Vector3,bearing:Vector3,weather:int,now:float):
+	var back=-Vector2(bearing.x,bearing.z).normalized()
+	var across=Vector2(-back.y,back.x)
+	var frost=weather==3 or field._region==4
+	for j in [-1.,1.]:
+		var side=across*j
+		for i in 4:
+			var p=Vector2(tail.x,tail.z)+back*rng.randf_range(2.1,5.1)+side*(.72+i*.73)
+			var surface=field.road(p)
+			var kind=3 if frost else ((2 if surface>.61 else 1) if weather==2 else 0)
+			if surface>.675 and kind==0: continue
+			var y=field.height(p)
+			var grade=field.height(p+side*1.84+back*1.36)-y
+			var shape=Color(now+.037+.021*i,.67+rng.randf()*.32,4.+kind+rng.randf()*.99,clampf(grade,-.49,.49))
+			var basis=Basis(Vector3(side.x,.0,side.y),Vector3.UP,Vector3(back.x,.0,back.y))
+			_emit(basis,Vector3(p.x,y+.033,p.y),shape,now+.108)
+
 func _emit(basis:Basis,origin:Vector3,shape:Color,now:float):
 	multimesh.set_instance_transform(cursor,Transform3D(basis,origin))
 	multimesh.set_instance_custom_data(cursor,shape)

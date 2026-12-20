@@ -151,6 +151,35 @@ func _passenger(unit):
 				cameras+=1
 	return ok
 
+# [FICTIONAL] Even an intact driver can face an instrument panel
+# covered by donor steel. Trace the centre of every raised dial from
+# this occupant's eye. Steering, gloves and seat vibration move separately.
+func _cluster(unit):
+	var d=unit.driver
+	if not Driver.Trim.DRIVING.has(d.profile.cab): return true
+	var trim=d.instruments.mesh
+	var a=trim.surface_get_arrays(0)
+	var pos=a[Mesh.ARRAY_VERTEX]
+	var colors=a[Mesh.ARRAY_COLOR]
+	var seat=trim.generate_triangle_mesh()
+	var shell=unit.body.mesh.generate_triangle_mesh()
+	var centers=PackedVector3Array()
+	var i=0
+	while i<pos.size():
+		if colors[i].a>.96:
+			centers.append(pos[i])
+			i+=33
+		else: i+=1
+	var ok=centers.size()==[4,4,5,3][d.profile.cab-140]
+	for eye in [d.eye_point(),d.passenger(Vector2.ZERO,1.,true).eye]:
+		for p in centers:
+			var to=p.lerp(eye,.001)
+			if shell.intersect_segment(eye,to) or seat.intersect_segment(eye,to):
+				print("Covered instrument ",d.profile.cab," at ",p)
+				ok=false
+	check(ok,"%d visible gauges in the %d cab"%[centers.size(),d.profile.cab])
+	return ok
+
 func _case(key:int):
 	var subject={design=key/10,faction=key%10,id=key,kind=9,vel=Vector2(.0,-3.),air=false,hp=40.,max_hp=40.,strikes=0}
 	var unit=fleet.spawn(subject)
@@ -166,7 +195,7 @@ func _case(key:int):
 	var d=unit.driver
 	ok=ok and unit.body.get_active_material(slot)==p.near_glass and p.near_glass.shader==Fleet.CabGlass
 	ok=ok and d.get_parent()==unit.body and d.body.get_instance_shader_parameter(&"sheltered")==1.
-	for param in [&"passes",&"linkage",&"washer",&"panes",&"wear_fields",&"creases",&"base"]:
+	for param in [&"passes",&"linkage",&"washer",&"pane_span",&"blade_fit",&"panes",&"wear_fields",&"creases",&"base"]:
 		ok=ok and p.near_glass.get_shader_parameter(param)==p.far_glass.get_shader_parameter(param)
 	var previous=d.eye_point()
 	var turn=d.angle
@@ -175,6 +204,7 @@ func _case(key:int):
 	ok=_valid_mesh(Driver.Trim.cabin(p)) and ok
 	if d.controls: ok=_valid_mesh(d.controls.mesh) and ok
 	ok=_passenger(unit) and ok
+	ok=_cluster(unit) and ok
 	ok=_sweep(unit) and ok
 	figures+=1
 	unit.steer=.0
@@ -211,7 +241,7 @@ func exercise():
 		for faction in 4:
 			var id=model*10+faction
 			check(await _case(id),"cab %d through steering, pause, distance and loss"%id)
-	check(geometry.size()==8 and figures==16,"four shared cabs, three wheels and a grip on the existing fourth")
+	check(geometry.size()==16 and figures==16,"eight cab interiors, eight handwheels and shared hand poses")
 	check(cameras==288,"passenger camera lines and zoom in %d seat positions"%cameras)
 	check(worst<.0002,"reach %.4f mm across %d poses"%[worst*1000.,tested])
 	check(grip_error<.0047 and work>100000,"grip %.3f mm across %d glove samples"%[grip_error*1000.,work])

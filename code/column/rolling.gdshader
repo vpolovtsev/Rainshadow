@@ -83,6 +83,8 @@ void vertex() {
         // stays circular while the sidewall bulges a little just ahead of the patch.
         scar=INSTANCE_ID<3?(INSTANCE_ID==0?chip0:(INSTANCE_ID==1?chip1:chip2)):
                            (INSTANCE_ID==3?chip3:(INSTANCE_ID==4?chip4:chip5));
+        // Wheel transforms already carry the local terrain height.
+        if (INSTANCE_ID>=6) scar=INSTANCE_ID==6?left_ride:right_ride;
         if (stripped) texel*=vec3(.83,.72,.72);
         vec2 radial=texel.yz/max(length(texel.yz),.001);
         tooth_u=mat3(MODELVIEW_MATRIX)*vec3(0.,radial.y,-radial.x);

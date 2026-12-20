@@ -10,6 +10,7 @@ var count=0
 var shader:ShaderMaterial
 var proxy:BoxMesh
 var serial=0
+var lifts=preload("res://code/atmos/liftoff.gd").new()
 var residue=preload("res://code/atmos/residue.gd").new()
 
 func bind(parent):
@@ -20,6 +21,7 @@ func bind(parent):
 	shader.render_priority=1
 	shader.set_shader_parameter(&"turbulence",Plume.breeze)
 	residue.bind(parent,proxy,Plume.breeze)
+	lifts.bind(parent,proxy,Plume.breeze)
 	for i in LIMIT:
 		var node=MeshInstance3D.new()
 		node.name="Muzzle%d"%i
@@ -40,6 +42,7 @@ func bind(parent):
 
 func clear():
 	residue.clear()
+	lifts.clear()
 	for i in count: pieces[i].node.visible=false
 	count=0
 
@@ -67,6 +70,7 @@ func _show(item,age:float):
 func draw(now:float,dt:float):
 	if dt<=0.: return
 	residue.draw(now,dt)
+	lifts.draw(now,dt)
 	for i in range(count-1,-1,-1):
 		var item=pieces[i]
 		# Never skip the first exposure at high playback speeds.

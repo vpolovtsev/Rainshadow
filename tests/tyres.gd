@@ -13,6 +13,7 @@ var count=0
 var peak_stretch=.0
 var sleep_frame=0
 var peak_lift=.0
+var drawings={}
 
 func height(p:Vector2) -> float:
 	var y=1.26+slope.dot(p-LAND)
@@ -62,6 +63,23 @@ func _sample(fleet,damage,view,record):
 	var unit=_spawn(fleet,record)
 	var hits=true
 	for i in unit.hubs.size(): hits=hits and _ray(unit,i)
+	if record.design==14:
+		var mesh=unit.wheels.multimesh.mesh
+		var pick=unit.band_mesh.get_meta(&"tyre_data")[0]
+		var exact=pick==mesh.get_faces() and pick.size()>30000
+		var finish=unit.wheels.material_override.get_shader_parameter(&"livery")
+		var line=unit.hubs.size()
+		for i in line:
+			unit.chip_wheel(i,Vector3(.331,.061,.031),.162)
+			exact=exact and unit.chips[i].w>.15
+			if id==141:
+				var tone=unit.wheel_tint(i)
+				exact=exact and ((tone>.248 and tone<.482)==(i%4==1))
+		check(exact and finish==id and line==(8 if id==141 else 6) and not drawings.has(mesh) and
+			not drawings.has(unit.band_mesh) and not drawings.has(unit.casing),str(id)+" distinct wheel, casing, finish and exact indexed hit surface")
+		drawings[mesh]=true
+		drawings[unit.band_mesh]=true
+		drawings[unit.casing]=true
 	var index=posmod(id*7+2,unit.hubs.size())
 	var hub=unit.hubs[index]
 	var start=unit._hub_transform(hub)
@@ -84,6 +102,7 @@ func _sample(fleet,damage,view,record):
 	var ring=movement.hoop
 	var band=movement.strip
 	var quiet=unit.body.global_transform.is_equal_approx(whole)
+	quiet=quiet and unit.wheels.multimesh.mesh==unit.casing and movement.multimesh.mesh==unit.band_mesh
 	var axis=movement.global_transform*movement.poses[index]
 	var open=movement.split
 	quiet=quiet and axis.is_equal_approx(axle) and movement.wheel==index and index!=open
@@ -202,7 +221,7 @@ func _clearances(fleet,paint):
 # Compare the baked geometry to every current surface, including folds.
 func _metal():
 	var metal=Fleet.Metal
-	var keys=["sheet90","sheet91","sheet92","sheet93","rim"]
+	var keys=["sheet90","sheet91","sheet92","sheet93","sheet140","sheet141","sheet142","sheet143","rim","rim140","rim141","rim142","rim143"]
 	for family in [2,3,9,13,14,15]:
 		for i in 4: keys.append("body%d"%(family*10+i))
 	var checked=0

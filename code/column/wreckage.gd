@@ -1,6 +1,7 @@
 extends Node3D
 # [FICTIONAL] Loose trim and stowage come from the original hull. All paths
 # and resting angles are for presentation. They never affect match results.
+signal jammed(at:Vector3,weight:float)
 signal clatter(at:Vector2,slide:Vector2,count:int)
 signal shifted(at:Vector3,mode:int)
 signal dropped(at:Vector2,slide:Vector2,size:float,soft:bool,offset:float)

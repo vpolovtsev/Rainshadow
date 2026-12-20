@@ -88,6 +88,7 @@ func seat(car,plan:Dictionary):
 		var j=bones[key+"Hip"]
 		_chain(j,sockets[bones[&"Hips"]]+boot,Vector3(.13*side,.37,-1.),Quaternion.IDENTITY,foot)
 	car.body.set_surface_override_material(plan.slot,plan.near_glass)
+	if car.mount: car.mount.sync_materials()
 
 # Axis-preserving two-link solve. Each limb keeps its imported length.
 # Set local bone twists from the parent orientation after leaning.
@@ -182,6 +183,7 @@ func passenger(turn:Vector2,zoom:float,clean:bool):
 
 func vacate(car):
 	car.body.set_surface_override_material(profile.slot,profile.far_glass)
+	if car.mount: car.mount.sync_materials()
 	if profile.donor==93: car.body.set_instance_shader_parameter(&"handwheel",Vector2.ZERO)
 	hide()
 	queue_free()

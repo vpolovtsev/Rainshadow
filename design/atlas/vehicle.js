@@ -86,7 +86,8 @@ function select(k){
  $('title').textContent=subject
  $('caption').textContent=models[k][1]
  Array.from($('models').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===k))
- for(const [id,file,label] of [['old','old','Earlier'],['latest','new','Current']]){
+ if(typeof comparisonViews==='function')comparisonViews(key,subject)
+ else for(const [id,file,label] of [['old','old','Earlier'],['latest','new','Current']]){
   $(id).alt=($(id).dataset.label??label)+' '+subject
   $(id).src=folder+'/'+key+'-'+file+'.webp'
  }
@@ -108,7 +109,7 @@ document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||['INPUT','SELECT','VIDEO'].includes(e.target.tagName))return
  if(e.key==='ArrowLeft'||e.key==='ArrowRight')go(+seek.value+(e.key==='ArrowLeft'?-1:1))
  else if(e.code==='Space'&&e.target.tagName!=='BUTTON')play()
- else if(/^[1-9]$/.test(e.key)&&+e.key<=shots.length)go(shots[+e.key-1][0])
+ else if(/^[0-9]$/.test(e.key)&&(+e.key||10)<=shots.length)go(shots[(+e.key||10)-1][0])
  else return
  e.preventDefault()
 })

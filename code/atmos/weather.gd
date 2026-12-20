@@ -246,6 +246,22 @@ func discharge(at:Vector3,bearing:Vector3,long_gun=false):
 	var near=d2<48.*48. and burst.residue.emit(at,bearing,terrain,climate,sim.cfg.region,quality>1 and d2<36.*36.,burst.serial,long_gun)
 	billows.report(at,bearing,now,sim.cfg.region,near,long_gun)
 
+# [FICTIONAL] Close views use the two world volumes. The long lens
+# falls back to the shared flipbooks, and Fast keeps simple particles.
+func liftoff(at:Vector3,bearing:Vector3,tail:Vector3):
+	var d2=eye.distance_squared_to(tail)
+	if d2>270.*270.: return
+	var close=d2<84.*84. and quality>0 and burst.lifts.emit(
+		at,bearing,tail,terrain,sim.cfg.region,climate,quality>1 and d2<48.*48.)
+	if not close:
+		_puff(FLASH,tail-bearing*1.4,-bearing*5.,4.72,.184,.96)
+		_puff(FLASH,at+bearing,bearing*29.,2.71,.713,1.)
+		if not quality:
+			_puff(SMOKE,tail-bearing,-bearing*2.6+Vector3.UP*2.,9.84,3.18,.91)
+			for i in 5: _puff(SMOKE,at+bearing*i*1.68,bearing*(2.+i)+Vector3.UP*.98,5.,2.91,.63)
+	if close: ejecta.backwash(terrain,tail,bearing,climate,now)
+	if quality: billows.liftoff(at,bearing,tail,now,sim.cfg.region,close)
+
 func _wash(origin, state):
 	if state.next > now: return
 	state.next = now + [.17, .098, .072][quality]

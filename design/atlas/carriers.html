@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Rocket trucks</title>
+<!-- [FICTIONAL] In-engine vehicle study. -->
+<link href="vehicle.css" rel="stylesheet">
+<style>
+.guns{--green:#f0c17f;--mute:#bdc9c5;--edge:#40514c;background:#111816}
+.guns button,.guns select{background:#1b2622}
+.guns button[aria-pressed=true],.guns #steps [aria-pressed=true]{background:#332920}
+.guns #steps button{padding-block:8px}
+.viewbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0}
+.viewbar a,.jump{font-size:14px}
+.viewbar .row{gap:5px}
+#note{min-height:6em}
+#title{color:#f8f1e3}
+#compare-note{font-size:14px;max-width:55ch}
+#details{padding-top:16px;border-top:1px solid var(--edge)}
+#details button{padding:8px 10px}
+.guns .stills img{border:1px solid var(--edge)}
+.guns .stills a:hover img{border-color:var(--green)}
+#frame-links{gap:13px}
+#caption{max-width:65ch}
+@media(max-width:550px){.viewbar .row:not(#frame-links),#models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.viewbar .row button{font-size:13px}}
+</style>
+</head>
+<body class="guns">
+<main>
+<header>
+ <div><small>Rainshadow &nbsp; / &nbsp; Vehicle study &nbsp; · &nbsp; 88</small>
+ <h1>Rocket trucks</h1></div>
+ <nav class="row" aria-label="Review"><a href="#comparison">Compare models ↓</a> &nbsp; <a href="../../reference/carriers/SOURCES.txt">Source record ↗</a></nav>
+</header>
+<div class="layout">
+<section class="panel" aria-label="Motion player">
+ <video id="film" controls playsinline preload="metadata" poster="carriers/140-front-new.webp" src="carriers/rise.mp4" aria-label="Four rocket trucks on the road with the live stereo mix"></video>
+ <input type="range" min="0" max="959" value="0" id="seek" aria-label="Frame number">
+ <div class="bar">
+ <button id="play">Play</button>
+ <button id="prev" title="Previous frame" aria-label="Previous frame">−1</button>
+ <button id="next" title="Next frame" aria-label="Next frame">+1</button>
+ <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+ <button id="loop" aria-pressed="false" title="Repeat this camera angle">Loop shot</button>
+ <output id="read" for="seek">0001 / 0960</output>
+ </div>
+ <div class="event-jump">
+ <button id="event" title="Pause on this event">At release</button>
+ <output id="delta" for="seek"></output>
+ </div>
+ <div id="status" role="status"></div>
+</section>
+<aside>
+ <div class="meta" id="number">01 &nbsp; / &nbsp; 10</div>
+ <h2 id="name">M142 HIMARS</h2>
+ <p id="note"></p>
+ <div id="steps" aria-label="Camera angles"></div>
+ <button id="subject" class="jump">Compare this truck ↓</button>
+ <p style="margin-top:12px">Space plays or pauses. Use the arrow keys to step and 1–9 or 0 to change shots.</p>
+ <a href="carriers/rise.mp4">Open the stereo film ↗</a>
+</aside>
+</div>
+<section class="details" id="comparison">
+ <div class="model">
+ <div><small>Model comparison &nbsp; / &nbsp; 3840 × 2160</small>
+ <h2 id="title">M142 HIMARS</h2></div>
+ <nav class="row" id="models" aria-label="Model"></nav>
+ </div>
+ <div class="viewbar">
+  <div id="angles" class="row" role="group" aria-label="View or moment"></div>
+  <nav class="row" id="frame-links" aria-label="Open full frames"><a id="first-link">Earlier ↗</a><a id="second-link">Current ↗</a></nav>
+ </div>
+ <p id="compare-note" aria-live="polite"></p>
+ <div class="split" id="split" style="--edgeX:43%">
+  <img id="latest" alt="Current model">
+  <img id="old" alt="Earlier model">
+  <div id="divider"></div>
+  <div class="stamp" id="early">EARLIER</div>
+  <div class="stamp" id="late">CURRENT</div>
+  <input type="range" min="0" max="100" value="43" step=".1" id="slide" aria-label="Share of the earlier model visible on the left">
+ </div>
+ <div class="remark">
+ <div class="row"><button id="left">Earlier</button><button id="middle">Split</button><button id="right">Current</button></div>
+ <p id="caption"></p>
+ </div>
+ <div class="viewbar" id="details">
+  <h3>Full frames &nbsp; / &nbsp; 3840 × 2160</h3>
+  <div class="row" id="groups" role="group" aria-label="Full frame sets"></div>
+ </div>
+ <div class="stills" id="stills"></div>
+</section>
+<div class="foot">Windows player · 1080p video at 30 frames per second · Stereo<br>
+In F4, press ← twice from the first rifle section. Press V to run the rack, H for a close view, R for the next angle and Space to pause. See the <a href="../CARRIERS.md">art and motion notes</a>.</div>
+</main>
+<script>
+// [FICTIONAL] Review two captured game scenes at their recorded cadence.
+const $=id=>document.getElementById(id)
+const folder='carriers',firstKey=140,total=960
+const models=[
+ ['M142 HIMARS','The small armoured windows sit above a deep bumper. The new six-port box rides behind the cab and turns on a separate bed.'],
+ ['PHL-03','The second front axle follows a smaller arc than the first. Look for the ochre replacement wheel and the two banks of capped tubes.'],
+ ['BM-21 Grad','The long bonnet puts the cab behind the front axle. A spare tyre stands between the driver and the four rows of openings.'],
+ ['Fajr-5','The high white cab, bright wheel dishes and four large tubes make this truck easy to pick out at a distance.']
+]
+const shots=[
+ [0,0,'Across the verge','The forward cab comes into view as the M142 follows the bend. Watch the wheel shadows move under the steps.'],
+ [86,2,'Side glass','The driver is visible through the side window. Follow the changing reflections across the face and helmet.'],
+ [143,2,'Passenger seat','Look through the steering wheel at the raised instrument panel and follow the gloves through the turn.'],
+ [200,1,'Second axle','The replacement drum rotates with the tread as the second front wheel follows the bend.'],
+ [264,3,'The lift','The two ends travel on their own pins. The exposed rod grows longer as the sleeve pivots under the raised bed.',324,'Raised'],
+ [330,3,'Rear flash','The first burst of light spreads across the road. A narrow white trail rises through the second flash.',360],
+ [431,0,'Across the cab','The light follows the opening at the front of the pod. Smoke on the ground lingers after the second pulse.',502],
+ [557,2,'Other side','The Ural turns the raised rack into a second pair of releases. The first bank of smoke is still drifting.',618],
+ [698,1,'After dark','Look for the shifting pools of light under the PHL-03, then the pale plume against the trees.',766],
+ [860,1,'Loss of support','The rack continues to turn as the carrier drops. The rods bottom out and rebound. Listen for the first knock.',884,'First contact']
+]
+const views=[
+ ['Front','front-old','front-new'],['Side','line-old','line-new'],['Rear','back-old','back-new'],['Overhead','top-old','top-new'],
+ ['Wreck','pinned','wreck','Released','Settled','The same loss at release and at rest. Watch the rack, the tyres and the cab.'],
+ ['Wet road','street-hold','street-backwash','Held','First light','One paused Sandbox edit, then the first frame of light on the street.']
+]
+const sets=['Cab and road','Rack and loss','Rain and light']
+let viewIndex=0,album=0,current=0
+const details={}
+function labels(k){
+ if(album===0)return {seat1:'Driver through glass',seat2:'Passenger seat',tyre:'Tyre and rim',lamps:'Front lights'}
+ if(album===1)return {jack:'Lift and collar',open:'Forward face',rear:'Rear openings',rise:'Raised bed',
+   ...(k===141?{cold:'Before launch',spent:'Two openings used'}:{}),pinned:'At release',wreck:'At rest',inside:'Opened cab'}
+ const wet={'street-hold':'Queued on wet ground','street-backwash':'Ground reflection','street-flare':'Moving light','street-cloud':'Smoke in the street'}
+ return k<142?{...wet,head:'First visible trail',streak:'Long view',wind:'After the flash'}:wet
+}
+function pressed(id,n){
+ Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
+}
+function choices(target,names,change){
+ for(const [k,label] of names.entries()){
+  const b=document.createElement('button')
+  b.textContent=label
+  b.onclick=()=>change(k)
+  $(target).append(b)
+ }
+}
+function showAngle(key,subject){
+ const [tag,before,after,first='Earlier',second='Current',note='The same road, lens and camera distance in both builds. Drag across the frame to compare.']=views[viewIndex]
+ for(const [id,link,stamp,button,suffix,label] of [['old','first-link','early','left',before,first],['latest','second-link','late','right',after,second]]){
+  const path=folder+'/'+key+'-'+suffix+'.webp'
+  $(id).alt=subject+' · '+tag+' · '+label
+  $(id).dataset.label=label
+  if($(id).getAttribute('src')!==path)$(id).src=path
+  $(link).href=path
+  $(link).textContent=label+' ↗'
+  $(stamp).textContent=label.toUpperCase()
+  $(button).textContent=label
+ }
+ $('compare-note').textContent=note
+ $('slide').setAttribute('aria-label','Share of '+first.toLowerCase()+' frame on the left')
+ pressed('angles',viewIndex)
+ divide(+$('slide').value)
+}
+function comparisonViews(key,subject){
+ current=Number(key)-firstKey
+ details[key]=labels(Number(key))
+ showAngle(key,subject)
+ pressed('groups',album)
+}
+choices('angles',views.map(v=>v[0]),k=>{viewIndex=k;showAngle(firstKey+current,models[current][0])})
+choices('groups',sets,k=>{album=k;select(current)})
+$('subject').onclick=()=>{
+ v.pause()
+ viewIndex=part===9?4:part===3?1:0
+ album=part===9||part===4?1:part>=5?2:0
+ select(shots[part][1])
+ $('comparison').scrollIntoView()
+}
+</script>
+<script src="vehicle.js"></script>
+</body>
+</html>

@@ -23,10 +23,10 @@ var marks=[]
 var lens_count=0
 
 static func catalogue(key:int,donor:int):
-	if donor<90 or donor>93: return null
+	if not (donor in range(90,94) or donor in range(140,144)): return null
 	var style=donor
 	if key==131: style=131
-	elif key>=130 and donor>=92: style=donor+100
+	elif key>=130 and donor in [92,93]: style=donor+100
 	if not library.has(style):
 		var profile=load("res://code/column/lenses.gd").new()
 		library[style]=profile._make(style,donor)
@@ -57,6 +57,23 @@ func _make(style:int,donor:int):
 			_pair(SIGNAL,[-.913,.913,1.735,-2.852,.151,.063])
 			_tail([-.954,.949,.968,3.076,.259,.118])
 			if style==193: _pair(DECK,[-.842,.842,1.175,3.147,.356,.095])
+		140:
+			_pair(HEAD,[-.742,.742,.924,-3.89,.205,.205],true,.0,.012)
+			_pair(SIGNAL,[-.962,.962,.924,-3.889,.139,.139],true)
+			_tail([-.942,.942,.993,3.533,.373,.121])
+		141:
+			_pair(HEAD,[-1.032,1.032,1.331,-6.427,.378,.164])
+			_pair(SIGNAL,[-.681,.681,1.331,-6.416,.142,.109])
+			_tail([-1.103,1.103,1.341,5.628,.373,.121])
+		142:
+			_pair(HEAD,[-.852,.852,1.444,-4.009,.214,.214],true,.0,.013)
+			_pair(SIGNAL,[-1.035,1.035,1.593,-3.983,.116,.116],true)
+			_tail([-.938,.938,1.183,4.293,.373,.121])
+		143:
+			_pair(HEAD,[-.846,.846,.853,-5.112,.264,.14])
+			_pair(SIGNAL,[-1.139,1.139,.853,-5.099,.142,.09])
+			_pair(SMALL,[-1.075,1.075,3.114,-4.765,.135,.041])
+			_tail([-.887,.887,1.064,4.665,.373,.121])
 	var a=[]
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX]=v

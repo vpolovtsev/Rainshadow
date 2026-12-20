@@ -6,6 +6,9 @@ const UPPER=1
 const TUBE=2
 const CARRIER=3
 const REST=4
+# The wheeled lifts use their own last two groups in the same slot table.
+const JACK=3
+const ROD=4
 # Turntable centre Z, gun hinge (height,Z), mouth in the rest shape.
 const POINTS={
 	20:[-.243,Vector2(1.907,-2.054),Vector3(-.003,2.257,-6.292)],
@@ -18,7 +21,7 @@ const POINTS={
 	32:[.526,Vector2(2.106,-1.149),Vector3(.0,2.20704,-7.88424),Vector3(.0,1.228,-2.842),.465],
 	33:[1.308,Vector2(2.189,-.592),Vector3(.0,2.34865,-6.09568),Vector3(.0,1.409,-2.834),.426],
 }
-const UNIFORMS=[&"patina",&"arches",&"pickup",&"loss",&"fire_seed",
+const UNIFORMS=[&"patina",&"arches",&"pickup",&"loss",&"fire_seed",&"cab_axis",
 	&"strike0",&"strike1",&"strike2",&"strike3"]
 
 # [FICTIONAL] Store each set of imported index buffers once per design.
@@ -28,6 +31,7 @@ const UNIFORMS=[&"patina",&"arches",&"pickup",&"loss",&"fire_seed",
 class Design:
 	var subject:int
 	var anchors:Array
+	var hydraulic=false
 	var sources:Array
 	var groups=[[],[],[]]
 	var slot=PackedInt32Array()
@@ -37,6 +41,8 @@ class Design:
 	static func section(label:String) -> int:
 		if label.ends_with("Upper"): return UPPER
 		if label.ends_with("Tube"): return TUBE
+		if label.ends_with("Jack"): return JACK
+		if label.ends_with("Rod"): return ROD
 		if label.ends_with("Carrier"): return CARRIER
 		if label.ends_with("Rest"): return REST
 		return HULL
@@ -52,16 +58,17 @@ class Design:
 			out.append(view)
 		return out
 
-	func build(key:int,mesh:ArrayMesh,salvage:ArrayMesh):
+	func build(key:int,mesh:ArrayMesh,salvage:ArrayMesh,custom:Array=[]):
 		subject=key
-		anchors=POINTS[key]
-		if anchors.size()>3: groups.append_array([[],[]])
+		hydraulic=not custom.is_empty()
+		anchors=custom if hydraulic else POINTS[key]
+		if hydraulic or anchors.size()>3: groups.append_array([[],[]])
 		for j in mesh.get_surface_count():
 			var label=String(mesh.surface_get_material(j).resource_name)
 			var index=section(label)
 			groups[index].append(j)
 			slot.append(index)
-		assert(groups[TUBE].size()==1 and groups.all(func(g): return not g.is_empty()))
+		assert((hydraulic or groups[TUBE].size()==1) and groups.all(func(g): return not g.is_empty()))
 		sources=surfaces(mesh,groups)
 		var shadow=mesh.shadow_mesh
 		if shadow and shadow.get_surface_count()==mesh.get_surface_count():
@@ -146,10 +153,10 @@ func bind(value:Design,body:MeshInstance3D):
 	frame.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
 	for i in design.groups.size():
 		var node=MeshInstance3D.new()
-		node.name=["Lower","Upper","Sleeve","Carrier","TravelRest"][i]
+		node.name=["Lower","Bed","Rack","Sleeve","Ram"][i] if design.hydraulic else ["Lower","Upper","Sleeve","Carrier","TravelRest"][i]
 		node.mesh=design.sources[i]
 		parts.append(node)
-		if i in [TUBE,CARRIER]: parts[UPPER].add_child(node)
+		if i in [TUBE,CARRIER] or (design.hydraulic and i==ROD): parts[UPPER].add_child(node)
 		else: frame.add_child(node)
 	upper=parts[UPPER]
 	tube=parts[TUBE]
@@ -169,6 +176,13 @@ func pressure(mesh:ArrayMesh):
 		parts[i].mesh=dense[i]
 	sync_materials()
 
+func release_skin():
+	for i in parts.size():
+		if not parts[i].has_meta(&"rest_mesh"): continue
+		parts[i].mesh=design.sources[i]
+		parts[i].remove_meta(&"rest_mesh")
+	sync_materials()
+
 func sync_paint(groups=PackedInt32Array()):
 	for key in UNIFORMS:
 		var value=frame.get_instance_shader_parameter(key)
@@ -183,7 +197,7 @@ func pickup(value:Vector4):
 	for node in parts: node.set_instance_shader_parameter(&"pickup",value)
 
 func local_pose(section:int) -> Transform3D:
-	if section==TUBE or section==CARRIER: return upper.transform*parts[section].transform
+	if parts[section].get_parent()==upper: return upper.transform*parts[section].transform
 	return parts[section].transform
 
 func mouth() -> Vector3:

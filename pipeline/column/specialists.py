@@ -1,4 +1,4 @@
-"""[FICTIONAL] Original closed cargo, patrol and recovery silhouettes on credited cab art."""
+"""[FICTIONAL] Original patrol and recovery silhouettes on credited cab art."""
 from concurrent.futures import ProcessPoolExecutor
 from math import pi, atan2
 from functools import partial
@@ -12,7 +12,7 @@ from drape import satchel, canopy, roll, MOSS, WEB, SHALE, KHAKI
 from export import Exhibit
 
 # Keep the wheel profiles in code/column.gd paired with these artist meshes.
-FAMILIES = {13: ('90','91','93','93'), 14: ('92','92','92','93'), 15: ('93','92','92','93')}
+FAMILIES = {13: ('90','91','93','93'), 15: ('93','92','92','93')}
 PALETTE = list(map(rgb,['baa077','6f785a','555947','a88760']))
 LIGHT = rgb('dbd7ba')
 ORANGE = rgb('d87c2e')
@@ -82,35 +82,6 @@ def bed(a,cloth,key,f,role):
         hamper(a,(.362,y+.22,z+.834),(.84,.414,.658),KHAKI)
         roll(a,cloth,(-.56,y+.24,z+.74),1.477,.225,MOSS,pi*.5)
         lamp(a,(-.783,y+1.832,start-.574))
-    elif role==14:
-        # Sealed fictional game prop, inert and opaque. The two shipping cases
-        # are differentiated by their weathering, straps and sleeve panels.
-        a.case((0,y+.247,z),(w*1.819,.501,length-.32),WEB,.038)
-        for s in (-1,1):
-            slats(a,s*w*.951,y+.285,z,2.847,.394,4,colour)
-        cover_y = y+.48
-        for side in (-1,1):
-            x = side*w*.465
-            half = w*.435
-            h = [1.526,1.606,1.457,1.293][f]
-            a.case((x,cover_y+h*.5,z),(half*2,h,length-.165),colour*.67,.065)
-            for level in range(3+(f%2)):
-                height = h/(3+(f%2))
-                a.case((x+side*half,cover_y+height*(level+.5),z),(.049,height-.021,length-.32),colour*(.85+.06*level),.014)
-            for j in range(4):
-                zz = start+.254+j*((length-.508)/3)
-                a.case((x,cover_y+h*.5,zz),(half*2+.115,h+.075,.116),colour*.672,.019)
-                a.case((x+side*(half+.066),cover_y+h*.43,zz),(.038,.19,.135),SHALE,.011)
-            for sign in (-1,1):
-                zz = z+sign*(length-.124)*.5
-                a.case((x,cover_y+h*.499,zz),(half*1.82,h*.92,.067),colour,.019)
-                a.case((x,cover_y+h*.499,zz+.039*sign),(half*1.566,h*.788,.022),colour*.85,.007)
-                a.case((x+.18,cover_y+h*.242,zz+.058*sign),(.268,.162,.009),LIGHT*.53,.002)
-                for i in range(4):
-                    a.case((x+.15,cover_y+h*.24+i*.016,zz+.066*sign),(.178,.006,.004),SHALE,.001)
-            for k in range(3):
-                a.rod((x+(k-1)*.17,cover_y+h,z-length*.36),(x+(k-1)*.17,cover_y+h,z+length*.36),.022,colour*.74,5)
-        roll(a,cloth,(0,y+.63,end-.023),w*1.639,.141,KHAKI)
     else:
         # Closed workshop drawers and a folded towing frame with a cloth sling.
         for s in (-1,1):

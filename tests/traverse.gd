@@ -75,8 +75,205 @@ func _cycle(key:int,rig,e):
 	# Wreck on the next turn with the saddle open, away from bind pose.
 	for i in 54: rig.simulate(1./30.,e)
 
+func _port_art(rig):
+	# [FICTIONAL] Check the imported labels on both ends of every
+	# opening, including the pair spanning the twenty-bit bank boundary.
+	var ids={}
+	for i in rig.ports.size():
+		ids[rig.ports[i]]={front=false,back=false,cover=false,xy=Vector2(rig.apertures[i].x,rig.apertures[i].y)}
+	var valid=ids.size()==rig.ports.size()
+	var found=0
+	var mesh=rig.design.sources[Mount.TUBE]
+	for j in mesh.get_surface_count():
+		if mesh.surface_get_material(j).resource_name!="paintTube": continue
+		var data=mesh.surface_get_arrays(j)
+		var verts=data[Mesh.ARRAY_VERTEX]
+		var uv=data[Mesh.ARRAY_TEX_UV]
+		for i in uv.size():
+			var style=roundi(uv[i].x)
+			if style<8: continue
+			var tag=style/8-1
+			if not ids.has(tag): return false
+			var port=ids[tag]
+			var p=verts[i]
+			if p.z<.0: port.front=true
+			else: port.back=true
+			if style%8==7: port.cover=true
+			var radius=[.187,.23,.099,.274][rig.row]
+			if Vector2(p.x,p.y).distance_squared_to(port.xy)>radius*radius: return false
+			found+=1
+	for p in ids.values(): valid=valid and p.front and p.back and p.cover==(rig.row<2)
+	return valid and found>200
+
+# [FICTIONAL] A street stop, a moving cursor and a full catalogue loop
+# exercise the same exposed surfaces. The lighting cue must come from a
+# real aperture on the posed art, even when the carrier is on a slope.
+func _raise(unit,e,rig,out,rays):
+	var key=unit.unit_id
+	var events=[]
+	var callback=func(at:Vector3,axis:Vector3,tail:Vector3):
+		events.append([at,tail,axis,rig.end,rig.phase])
+	var mark=wear.contact(unit)
+	var cursor=unit.body.to_global(Vector3(20.,2.45,-15.))
+	rig.cue_shot(cursor,callback)
+	var prior=rig.tube.global_transform
+	rig.simulate(.0,e)
+	check(prior==rig.tube.global_transform and rig.pending and events.is_empty(),"%d held turn"%key)
+	var attached=true
+	var most=.0
+	for j in 175:
+		var before=rig.yaw
+		rig.simulate(1./60.,e)
+		most=maxf(most,absf(angle_difference(before,rig.yaw)))
+		attached=attached and rig.tube.to_global(out.skin).distance_to(wear.contact(unit))<.0001
+	print("Lift contact ",key," pinned ",attached," releases ",events.size()," sweep ",mark.distance_to(wear.contact(unit))," step ",most)
+	check(attached and events.size()==1 and rig.released==1 and most<.031 and
+		mark.distance_to(wear.contact(unit))>3. and rig.recoil==0.,"%d cursor stays pinned during turn"%key)
+	check(_reflections(rays,unit) and rays.additions.is_empty(),"%d moving ray instances reuse the upload"%key)
+	var body=unit.body
+	var lower=rig.parts[Mount.HULL]
+	var slots=rig.design.groups[Mount.HULL]
+	var clear=true
+	for i in slots.size():
+		clear=clear and lower.get_active_material(i)==body.get_active_material(slots[i])
+	check(clear and lower.get_instance_shader_parameter(&"cab_axis")==body.get_instance_shader_parameter(&"cab_axis"),
+		"%d cab materials survive the close shell"%key)
+	rig.clear()
+	rig.yaw=.0
+	rig.pitch=.0
+	rig.apply_pose()
+	events.clear()
+	check(_port_art(rig),"%d paired lip IDs match both ends of every baked opening"%key)
+	var count=[6,12,40,4][key-140]
+	var unique={}
+	for point in rig.apertures: unique[point]=true
+	check(unique.size()==count and rig.apertures.size()==count,"%d distinct artist apertures %d"%[key,count])
+	var slide=.0
+	var error=.0
+	var smooth=true
+	var span=rig.base_eye.distance_to(rig.tip_eye)
+	rig.activate(callback)
+	for j in 359:
+		rig.simulate(1./30.,e)
+		var a=rig.parts[Mount.JACK]
+		var b=rig.parts[Mount.ROD]
+		var first=a.to_global(rig.base_eye)
+		var last=b.to_global(rig.tip_eye)
+		slide=maxf(slide,first.distance_to(last)-span)
+		error=maxf(error,first.distance_to(rig.upper.to_global(rig.base_eye)))
+		error=maxf(error,last.distance_to(rig.tube.to_global(rig.tip_eye)))
+		error=maxf(error,first.direction_to(last).cross(a.global_basis*(rig.tip_eye-rig.base_eye)).length())
+		smooth=smooth and a.global_basis.is_equal_approx(b.global_basis) and rig.pitch>=.0 and rig.pitch<=.50301
+		smooth=smooth and (absf(rig.yaw)<.011 or rig.pitch>.101) and is_equal_approx(rig.recoil,.0)
+	check(smooth and slide>.13 and error<.00006 and absf(rig.yaw)<.0001 and rig.pitch<.0001,
+		"%d two fixed pivots, extension %.4f and error %.7f"%[key,slide,error])
+	var ports={}
+	var aimed=events.size()==4
+	for j in events.size():
+		var event=events[j]
+		aimed=aimed and event[1].direction_to(event[0]).distance_to(event[2])<.00001
+		aimed=aimed and event[2].y>.19 and absf(event[4]-rig.BEATS[j])<.017
+		ports[event[3]]=true
+	check(aimed and ports.size()==4,"%d four paired release points and return"%key)
+	rig.clear()
+	rig.yaw=.83
+	rig.pitch=.407
+	rig.apply_pose()
+	var saved=rig.local_pose(Mount.TUBE)
+	var bank=rig.design.sources
+	wear.wreck(unit,e)
+	var stayed=rig.tube.get_instance_shader_parameter(&"used_ports")
+	check(stayed==rig.ports_used and stayed.w==.0 and stayed.z>.0,
+		"%d spent apertures retain their marks through skin retirement"%key)
+	var stilled=unit.scatter and unit.tyres and not unit.broken and not unit.separation and not rig.pending
+	for j in rig.parts.size(): stilled=stilled and rig.parts[j].mesh==bank[j]
+	unit.rest_on(self)
+	var loss=unit.rack_loss
+	var knocks=[]
+	unit.scatter.jammed.connect(func(p,w): knocks.append([p,w]))
+	unit.fall(.0)
+	stilled=stilled and saved.is_equal_approx(rig.local_pose(Mount.TUBE)) and loss.tick==0
+	var err=.0
+	var lock=true
+	var strikes=0
+	var bounce=false
+	for j in 480:
+		var before=rig.pitch
+		unit.fall(1./120.)
+		var a=rig.parts[Mount.JACK].to_global(rig.base_eye)
+		var b=rig.parts[Mount.ROD].to_global(rig.tip_eye)
+		err=maxf(err,b.distance_to(rig.tube.to_global(rig.tip_eye)))
+		err=maxf(err,a.distance_to(rig.upper.to_global(rig.base_eye)))
+		if strikes>0 and rig.pitch>before: bounce=true
+		strikes=loss.contact
+		lock=lock and rig.pitch>=loss.stop and absf(before-rig.pitch)<.021 and rig.pitch<.5031
+		var now=rig.local_pose(Mount.TUBE)
+		unit.fall(.0)
+		lock=lock and rig.local_pose(Mount.TUBE).is_equal_approx(now)
+	print("Wreck ",key," angle ",loss.initial.y," to ",rig.pitch," ticks ",loss.tick," stops ",strikes,
+		" bounce ",bounce," error ",err)
+	var settled=rig.local_pose(Mount.TUBE)
+	check(stilled and unit.sheet and unit.scatter.finished and unit.tyres.settled and
+		not rig.demo and not rig.flash.is_valid() and lock and loss.finished and strikes>0 and err<.00001 and
+		absf(loss.length_at_stop-loss._span(rig.pitch))<.00001 and rig.pitch<.39 and rig.ports_used==stayed and knocks.size()==1 and bounce,
+		"%d hinged fall, trapped collar and pinned rods"%key)
+	unit.replay(self)
+	var same=saved.is_equal_approx(rig.local_pose(Mount.TUBE)) and loss.tick==0
+	for v in [.028,.083,.179,.003,.41,.2,.07,4.]: unit.fall(v)
+	same=same and loss.finished and settled.is_equal_approx(rig.local_pose(Mount.TUBE))
+	unit.replay(self)
+	unit.fall(10.)
+	check(same and settled.is_equal_approx(rig.local_pose(Mount.TUBE)) and knocks.size()==2,
+		"%d same contact at 120 Hz, uneven steps and silent release"%key)
+
+	_stops(key,unit)
+
+# [FICTIONAL] Exercise the same rack at alternate contact points. The
+# arm and its dampers always have the same starting pose in each pair.
+func _stops(key:int,unit):
+	var rig=unit.mount
+	var saved=unit.get_meta(&"surface_wear")
+	var varied=0
+	var reliable=true
+	var latest=0
+	for i in 30:
+		var w=float(i)/29.
+		var rise=.124+.378*w
+		var heading=-2.7+5.4*w
+		var tilt=Vector3(.09*sin(i),1.,.077*cos(i)).normalized()
+		var rest=[]
+		for part in [Mount.TUBE,Mount.ROD]:
+			rig.pitch=rise
+			rig.yaw=heading
+			rig.speed=sin(i*.914)*1.38
+			rig.lift=.526*cos(i*.891)
+			rig.apply_pose()
+			var point=rig.parts[part].mesh.get_aabb().get_center()
+			point.x+=sin(i*.62)*.27
+			unit.set_meta(&"surface_wear",{group=part,local=point})
+			var loss=unit.rack_loss
+			loss.capture(unit)
+			loss.up=tilt
+			loss.advance(10.)
+			reliable=reliable and loss.contact>0 and loss.finished and loss.tick<loss.LIMIT and rig.pitch<rise
+			reliable=reliable and absf(loss._span(rig.pitch)-loss.length_at_stop)<.00001 and absf(angle_difference(heading,rig.yaw))<.31
+			if absf(heading)>.31: reliable=reliable and rig.pitch>=.11899
+			rest.append(rig.pitch)
+			latest=maxi(latest,loss.tick)
+		varied+=int(rest[1]>rest[0])
+	unit.set_meta(&"surface_wear",saved)
+	rig.yaw=.0
+	rig.pitch=.0
+	rig.lift=.0
+	rig.speed=.0
+	rig.apply_pose()
+	unit.rack_loss.capture(unit)
+	unit.rack_loss.advance(.3)
+	check(reliable and varied==30 and unit.rack_loss.finished and rig.pitch==.0 and rig.yaw==.0,
+		"%d different stops in %d of 30 pairs, longest %d ticks, folded lock and no forced timeout"%[key,varied,latest])
+
 func _probe(key:int):
-	var e={id=key,design=key/10,kind=key/10,faction=key%10,air=false,hp=84.,max_hp=100.,
+	var e={id=key,design=key/10,kind=mini(9,key/10),faction=key%10,air=false,hp=84.,max_hp=100.,
 		strikes=0,yaw=.31,vel=Vector2.ZERO,pos=Vector2(13.,-14.)}
 	var unit=fleet.spawn(e)
 	root.add_child(unit)
@@ -110,6 +307,11 @@ func _probe(key:int):
 	var rays=preload("res://code/rays/scene.gd").new()
 	check(_reflections(rays,unit),"%d coherent moving ray instances"%key)
 	var sight=rig.tube.to_global(rig.end.lerp(rig.hinge,.172))
+	# A central ray can go straight through the gap between the four
+	# separate sleeves. Aim at one of the outer faces on each rack.
+	if rig.design.hydraulic:
+		var button=rig.apertures[0]+Vector3.BACK*.259
+		sight=rig.tube.to_global(button)
 	var out=_pick(unit,sight+Vector3.UP*4.,sight)
 	if out.get("group",-1)!=Mount.TUBE:
 		check(false,"Hit the free section of %d"%key)
@@ -127,6 +329,10 @@ func _probe(key:int):
 	var hull=rig.parts[Mount.HULL].get_instance_shader_parameter(&"strike0")
 	check(unit.panels.skin and mark.w>.0 and hull.w==0. and at.distance_to(contact)<.0001 and
 		rig.tube.mesh==rig.design.dense[2],"%d moved pick retained on only the tube across the close swap"%key)
+	if rig.design.hydraulic:
+		_raise(unit,e,rig,out,rays)
+		unit.free()
+		return
 	var before=rig.tube.global_transform
 	var cursor=unit.body.to_global(Vector3(20.,2.45,-15.))
 	rig.cue_shot(cursor,_flash)
@@ -184,6 +390,8 @@ func _probe(key:int):
 
 func exercise():
 	for key in Mount.POINTS:
+		await _probe(key)
+	for key in preload("res://code/column/launcher.gd").RACKS:
 		await _probe(key)
 	wear.close()
 	print("Peak cursor offset ",delta," retreat ",peak)

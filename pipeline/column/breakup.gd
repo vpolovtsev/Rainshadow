@@ -234,7 +234,7 @@ func _mesh(islands,streams,pivot:Vector3):
 
 func _build(key:int):
 	var mesh=depot._mesh("body%d"%key)
-	if not cloth_only and key>=90 and key<94:
+	if not cloth_only and (key in range(90,94) or key in range(140,144)):
 		var press=preload("res://pipeline/column/press.gd").new()
 		var result=ResourceSaver.save(press.shell(mesh),OUT+"sheet%d.res"%key,ResourceSaver.FLAG_COMPRESS)
 		assert(result==OK,"Cannot write subdivided sheets")

@@ -31,6 +31,10 @@ const COATS = {
 	90: ["b59c76", "918063", .26, .12, 1.01],
 	91: ["6c7755", "494a38", .55, .67, 1.13],
 	92: ["788068", "464c3c", .61, .47, 1.26],
+	140: ["717352", "51553a", .471, .217, 1.231],
+	141: ["757b43", "ac946c", .0, .0, 1.],
+	142: ["696d4e", "393f34", .461, .58, 1.109],
+	143: ["686c4d", "494d37", .0, .0, 1.],
 	93: ["a6916e", "6b5e47", .66, .57, 1.05],
 }
 
@@ -49,11 +53,15 @@ const GEAR = {
 	91: [.97,.339,.530, [-2.04,1.498], []],
 	92: [1.15,.335,.538, [-2.14,1.17,2.544], []],
 	93: [.96,.356,.579, [-1.786,1.733], []],
+	140:[.966,.425,.534, [-2.353,.893,1.975], []],
+	141:[1.214,.513,.69, [-3.441,-1.477,2.252,4.207], []],
+	142:[1.147,.438,.676, [-2.775,1.248,2.862], []],
+	143:[.993,.398,.553, [-2.901,1.903,3.303], []],
 }
 
 # [FICTIONAL] Variant codes select the baked fitout. Wheel spacing stays
 # tied to the donor vehicle used by pipeline/column/specialists.py.
-const DONORS = {13:[90,91,93,93],14:[92,92,92,93],15:[93,92,92,93]}
+const DONORS = {13:[90,91,93,93],15:[93,92,92,93]}
 var _fleet = {}
 var _meshes = {}
 
@@ -89,14 +97,15 @@ func _treat(mesh: Mesh, key: int, donor:int) -> Array:
 			mat.set_shader_parameter("rough", source.roughness_texture)
 			mat.set_shader_parameter("surface_pass", true)
 		var slot=source.resource_name
-		if slot in ["paintLower","paintUpper","paintTube","paintCarrier","paintRest","trimLower"]:
+		if slot in ["paintLower","paintUpper","paintTube","paintJack","paintRod","paintCarrier","paintRest","trimLower"]:
 			mat.set_shader_parameter(&"livery",key)
+			if key/10==14 and slot=="paintTube": mat.set_shader_parameter(&"apertures",true)
 			mat.set_shader_parameter(&"lettering",STENCILS)
 			mat.set_shader_parameter(&"grain",WORKSHOP)
 			mat.set_shader_parameter(&"coat",Color(coat[0]))
 			mat.set_shader_parameter(&"fleck",Color(coat[1]))
 			mat.set_shader_parameter(&"sand_wash",key==20)
-			if key in [21,31]: mat.set_shader_parameter(&"base",BLOCKS)
+			if key in [21,31,141]: mat.set_shader_parameter(&"base",BLOCKS)
 			elif key in [22,33] and slot=="paintLower": mat.set_shader_parameter(&"base",preload("res://assets/units/column/log.png"))
 		elif slot.begins_with("paint"):
 			if donor==93 and source.resource_name=="paint0": mat.set_shader_parameter("existing_wheel",true)
@@ -130,7 +139,7 @@ func _seating(profile,key:int,donor:int):
 		if not far_glass.get_shader_parameter("glass"): continue
 		var pane=ShaderMaterial.new()
 		pane.shader=CabGlass
-		for param in [&"creases",&"sediment",&"wear_fields",&"grain",&"panes",&"base",&"glass",&"washer",&"linkage",&"passes"]:
+		for param in [&"creases",&"sediment",&"wear_fields",&"grain",&"panes",&"base",&"glass",&"washer",&"linkage",&"passes",&"pane_span",&"blade_fit"]:
 			var value=far_glass.get_shader_parameter(param)
 			if value!=null: pane.set_shader_parameter(param,value)
 		return Cab.Trim.plan(donor,key%10,i,pane,far_glass)
@@ -180,9 +189,10 @@ func _profile(key: int) -> Dictionary:
 	var shell = _mesh("body%d" % key)
 	var tracked = not spec[4].is_empty()
 	var gear=TRAIN.get(key,key)
+	var wheel_key=str(key) if family==14 else ""
 	var running=_running(gear) if PITCH.has(gear) else {}
 	var profile = {"shell":shell, "finishes":_treat(shell, finish_key, donor), "spec":spec, "tracked":tracked,
-		"wheel":running.road if running else _mesh("roller" if tracked else "tyre"), "rim":_rolling(coat)}
+		"wheel":running.road if running else _mesh("roller" if tracked else "tyre"+wheel_key), "rim":_rolling(coat)}
 	profile.lights=preload("res://code/column/lenses.gd").catalogue(key,donor)
 	profile.front_glass=preload("res://code/column/windscreen.gd").CENTERS.get(donor,Vector3.ZERO)
 	profile.wipers=preload("res://code/column/blades.gd").for_cab(donor)
@@ -195,10 +205,14 @@ func _profile(key: int) -> Dictionary:
 	profile.salvage=Metal.load_part("body%d"%key)
 	if tracked:
 		profile.mount=Traverse.layout(key,shell,profile.salvage)
+	elif family==14:
+		profile.mount=preload("res://code/column/launcher.gd").rig(key,shell,profile.salvage)
 	if not tracked:
 		profile.seat=_seating(profile,key,donor)
 		profile.sheet=Metal.load_part("sheet%d"%donor)
-		profile.casing=Metal.load_part("rim")
+		profile.casing=Metal.load_part("rim"+wheel_key)
+		profile.band_mesh=load(Metal.ART+"tread"+wheel_key+".res")
+		if family==14: profile.rim.set_shader_parameter(&"livery",key)
 	profile.rim.set_shader_parameter("pneumatic", not tracked)
 	if tracked:
 		profile.shoe = running.shoe if running else _mesh("shoe")

@@ -1,9 +1,10 @@
-// [FICTIONAL] The three cab fittings follow their own pivots, hinge,
+// [FICTIONAL] The seven cab fittings follow their own pivots, hinge,
 // sweep, dwell and return. Every copy uses the same field clock as rain.
 // washer holds the base height, depth, rake and horizontal scale.
 // linkage contains the arm and blade angles, the wing slope and chart.
 uniform vec4 washer = vec4(.0);
 uniform vec4 linkage = vec4(.0);
+uniform vec4 blade_fit = vec4(.0,1.,.0,.0);
 uniform sampler2D passes : filter_linear, repeat_disable;
 
 bool motor_running(float wet, float damage, float loose_part) {
@@ -19,7 +20,8 @@ vec3 wash_clock(float t,float id) {
 }
 
 vec3 wash_point(float x,float h,float d) {
-	return vec3(x*washer.w,washer.x+h,washer.y+washer.z*h+linkage.z*x-d);
+	h*=blade_fit.y;
+	return vec3(blade_fit.x+x*washer.w,washer.x+h,washer.y+washer.z*h+linkage.z*x-d);
 }
 
 bool wet_link(vec3 p,vec3 a,vec3 b,float radius) {
@@ -43,16 +45,30 @@ void wash_driven(inout vec3 point,inout vec3 normal,bool nickel,vec3 cycle) {
 	vec3 p=mirror*point;
 	vec3 motor=wash_point(.78,-.018,.055);
 	vec3 hinge=wash_point(.485,.098,.058);
-	vec3 axis_x=normalize(vec3(1.,.0,linkage.z/washer.w));
-	vec3 axis_z=normalize(cross(axis_x,vec3(.0,1.,washer.z)));
+	// Express the swing in the chart's coordinate system. Transforming
+	// both endpoints this way gives the shadow and the drop atlas the
+	// same path, even when a blade hangs down from the brow.
+	bool fitted=blade_fit.z>.0;
+	float span=fitted?blade_fit.z:washer.w;
+	float tilt=fitted?blade_fit.w:washer.z;
+	float rake=fitted?(abs(linkage.w-1.)<.5?.041:.0):linkage.z;
+	vec3 axis_x=normalize(vec3(1.,.0,rake/span));
+	vec3 axis_z=normalize(cross(axis_x,vec3(.0,1.,tilt)));
 	mat3 frame=mat3(axis_x,cross(axis_z,axis_x),axis_z);
 	float stroke=.5-.5*cos(3.141592654*min(2.,cycle.x/cycle.y));
 	mat3 arm=wind_turn(frame,linkage.x*stroke);
 	mat3 body=arm;
 	if(!nickel) body=wind_turn(frame,linkage.y*stroke);
+	if (fitted) {
+		mat3 reshape=mat3(vec3(washer.w/span,.0,(linkage.z-rake)/span),
+		                  vec3(.0,blade_fit.y,washer.z*blade_fit.y-tilt),vec3(.0,.0,1.));
+		mat3 original=inverse(reshape);
+		arm=reshape*arm*original;
+		body=reshape*body*original;
+		normal=normalize(mirror*(transpose(inverse(body))*(normal*mirror)));
+	} else normal=mirror*(body*(normal*mirror));
 	vec3 joint=motor+arm*(hinge-motor);
 	point=mirror*(joint+body*(p-hinge));
-	normal=mirror*(body*(normal*mirror));
 }
 
 // Original sleeves, blades and pivots from pipeline/column/cab.py.
@@ -99,7 +115,7 @@ float pivot_age(ivec2 at, vec3 cycle) {
 
 // Returns recently cleared water, a narrow wet lip and dragged streaks.
 vec3 wash_trace(vec2 point,vec3 cycle) {
-	vec2 v=vec2(abs(point.x)/(washer.w*1.19),(point.y-washer.x+.026)/.704);
+	vec2 v=vec2((abs(point.x)-blade_fit.x)/(washer.w*1.19),((point.y-washer.x)/blade_fit.y+.026)/.704);
 	vec2 at=vec2((clamp(v.x,.001,.999)+linkage.w)/3.,clamp(v.y,.001,.999)*.5);
 	vec4 first=textureLod(passes,at,.0);
 	float age=wash_age(cycle,first.xy);

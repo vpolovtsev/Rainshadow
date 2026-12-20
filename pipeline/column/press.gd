@@ -109,6 +109,8 @@ func shell(source):
 	for i in source.get_surface_count():
 		var material=source.surface_get_material(i)
 		if not material.resource_name.begins_with("paint"): continue
+		# Moving assemblies retain their own pose and surface bindings.
+		if preload("res://code/column/traverse.gd").Design.section(material.resource_name)!=0: continue
 		var original=source.surface_get_arrays(i)
 		var sheet=_press(original)
 		var lods={}

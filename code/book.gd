@@ -48,10 +48,10 @@ const TITLES = [
 const CHASSIS = [0,1,2,3,4,5,6,7,8,9,0,0,0,9,9,9]
 const CODES = ["section","support","tank","artillery","recon","loiter","fpv","wing","helicopter","signals","scouts","engineers","medics","patrol","rockets","recovery"]
 const SPECIALISTS = [
-	["Cavalry scouts","Field engineers","Aid team","Patrol vehicle","Rocket battery","Recovery team"],
-	["Recon section","Bridge crew","Medical section","Mobile patrol","Rocket company","Field workshop"],
-	["Recon patrol","Sappers","Aid section","Armored patrol","Rocket artillery","Recovery truck"],
-	["Light scouts","Field pioneers","Relief team","Light patrol","Rocket group","Supply convoy"]
+	["Cavalry scouts","Field engineers","Aid team","Patrol vehicle","M142 HIMARS","Recovery team"],
+	["Recon section","Bridge crew","Medical section","Mobile patrol","PHL-03","Field workshop"],
+	["Recon patrol","Sappers","Aid section","Armored patrol","BM-21 Grad","Recovery truck"],
+	["Light scouts","Field pioneers","Relief team","Light patrol","Fajr-5","Supply convoy"]
 ]
 static var roster = []
 static var balance_notice = ""

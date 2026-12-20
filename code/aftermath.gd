@@ -76,7 +76,7 @@ var surfaces={}
 func prepare(mesh:Mesh,key:int):
 	if surfaces.has(mesh): return
 	var batch=PaintSurface.new()
-	if preload("res://code/column/traverse.gd").POINTS.has(key):
+	if preload("res://code/column/traverse.gd").POINTS.has(key) or preload("res://code/column/launcher.gd").RACKS.has(key):
 		for i in mesh.get_surface_count():
 			var name=mesh.surface_get_material(i).resource_name
 			var group=preload("res://code/column/traverse.gd").Design.section(name)

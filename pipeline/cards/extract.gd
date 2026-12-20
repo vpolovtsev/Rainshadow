@@ -187,6 +187,10 @@ func make():
 					actor.advance(Vector2(-.421+j*.853,-.186+j*.144),.195-j*.32,1.05 if k==10 else 1.71,self,.032,pose_time,5.)
 			else:
 				artist.pose(model,e,self,.032,3.,4.)
+				# Show the rack above the cab at the small training size.
+				if k==14:
+					model.mount.pitch=.278
+					model.mount.apply_pose()
 			await process_frame
 			_geometry(model,e)
 			_save(title)

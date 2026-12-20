@@ -300,7 +300,17 @@ def main():
     street=[i+'-'+k for i in streets for k in 'settled report rise steady'.split()]
     stereo_reel('posture','walk',600,staged+['controls','cases'])
     stereo_reel('posture','street',412,street)
-    for review in ('fleet','guns','loss','links','posture'):
+    angles=[f'{k}-{view}-{state}' for k in range(140,144)
+            for view in ('front','line','back','top') for state in ('old','new')]
+    angles += [f'{k}-{view}' for k in range(140,144)
+               for view in 'seat1 seat2 tyre lamps jack open rear rise inside pinned wreck'.split()]
+    angles += [f'{k}-street-{view}' for k in range(140,144)
+               for view in 'hold backwash flare cloud'.split()]
+    angles += [f'{k}-{view}' for k in (140,141) for view in ('head','streak','wind')]
+    angles += ['141-cold','141-spent']
+    assert len(angles)==100
+    stereo_reel('carriers','rise',960,angles)
+    for review in ('fleet','guns','loss','links','posture','carriers'):
         study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
         for part in ('vehicle.css','vehicle.js'):
             assert part in study and (atlas_dir/part).is_file(),(review,part)
@@ -442,6 +452,48 @@ def main():
             reports.add(hashlib.sha256(data).digest())
             assert 19000<max(map(abs,struct.unpack('<%dh'%n,data)))<30200
     assert len(reports)==7
+    # [FICTIONAL] Road bodies, separate hydraulic pivots, hit surfaces
+    # and the two edited clips must travel together in a clean checkout.
+    road=(ROOT/'reference/carriers/SOURCES.txt').read_text(encoding='utf8')
+    assert ' carriers)' in (ROOT/'Build.cmd').read_text(encoding='utf8')
+    assert all(name in road for name in ('DeadLink','lm9241221','Attribution 4.0',
+        'Poly Haven','698988','671005','PHL-03','Fajr-5','Johannes Maximilian'))
+    sources=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',road,re.M)
+    assert len(sources)==len(set(h for _,h in sources))==15
+    if not source_only:
+        for name,digest in sources:
+            path='column/models' if name.endswith('.glb') else 'carriers/original'
+            assert hashlib.sha256((ROOT/'reference'/path/name).read_bytes()).hexdigest()==digest,name
+    for i,n in enumerate([106880,100160]):
+        with wave.open(str(ROOT/'assets/sound'/f'liftoff{i}.wav'),'rb') as cue:
+            assert (cue.getframerate(),cue.getnchannels(),cue.getsampwidth(),cue.getnframes())==(32000,1,2,n)
+            data=cue.readframes(n)
+            samples=struct.unpack('<%dh'%n,data)
+            assert 21500<max(map(abs,samples))<30200
+            reports.add(hashlib.sha256(data).digest())
+    assert len(reports)==9
+    geometry=set()
+    for key in range(140,144):
+        for kind,threshold in (('body',90000),('tyre',12000)):
+            path=column/f'{kind}{key}.glb'
+            with path.open('rb') as part:
+                page=part.read(20)
+                assert page[:4]==b'glTF' and page[16:]==b'JSON'
+                doc=json.loads(part.read(struct.unpack_from('<I',page,12)[0]))
+            prim=doc['meshes'][0]['primitives']
+            names=[doc['materials'][p['material']]['name'] for p in prim]
+            expected=['paintLower','paintUpper','paintTube','paintJack','paintRod','trim','textile','glazing']
+            assert (names[-8:]==expected if kind=='body' else names==['wheel']),path
+            faces=sum(doc['accessors'][p['indices']]['count'] for p in prim)//3
+            assert faces>=threshold and all('COLOR_0' in p['attributes'] for p in prim),path
+            geometry.add(hashlib.sha256(path.read_bytes()).digest())
+        for folder,prefix in [('shaped','body'),('salvage','body'),('salvage','sheet'),
+                              ('salvage','rim'),('salvage','tread')]:
+            path=column/folder/f'{prefix}{key}.res'
+            assert path.stat().st_size>4096,path
+            geometry.add(hashlib.sha256(path.read_bytes()).digest())
+    assert len(geometry)==28
+    print('PASS four moving road bodies, four tyres, 20 damage resources, two clips and carrier credits')
     print('PASS two low takes, location recording and three independent game sounds')
     files=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',fleet,re.M)
     assert len(files)>=12 and 'Bark Brown 02' in fleet and 'Poly Haven' in fleet
