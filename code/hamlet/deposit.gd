@@ -15,6 +15,38 @@ var joined=0
 var upstairs={}
 var prior=PackedFloat32Array()
 
+# [FICTIONAL] The smaller pieces use the same contact grid that supports
+# feet and wheels. One material per pile survives all the successive cuts.
+var cover:ImageTexture
+
+func publish(pile,field,key:String,snow:bool):
+	var raw=prior.to_byte_array()
+	raw.append_array(grade.to_byte_array())
+	raw.append_array(arrival.to_byte_array())
+	var record=Image.create_from_data(WIDTH,HEIGHT*3,false,Image.FORMAT_RF,raw)
+	if cover:
+		cover.update(record)
+		return
+	cover=ImageTexture.create_from_image(record)
+	var skin=ShaderMaterial.new()
+	skin.shader=preload("res://code/hamlet/aggregate.gdshader")
+	skin.set_shader_parameter(&"rubble_color",preload("res://assets/structures/aggregate_color.dds"))
+	skin.set_shader_parameter(&"rubble_detail",preload("res://assets/structures/aggregate_surface.dds"))
+	skin.set_shader_parameter(&"extent",reach)
+	skin.set_shader_parameter(&"landing",cover)
+	skin.set_shader_parameter(&"wood",1. if key in ["timber","pine","lodge","birch","tin","byre"] else .0)
+	skin.set_shader_parameter(&"snow",1. if snow else .0)
+	if field.has_method(&"bind_relief"): field.bind_relief(skin)
+	var chips=MeshInstance3D.new()
+	chips.name="Aggregate"
+	chips.mesh=preload("res://assets/structures/aggregate.res")
+	chips.set_meta(&"shader_debris",true)
+	chips.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
+	chips.material_override=skin
+	chips.visibility_range_end=187.
+	chips.visibility_range_end_margin=16.
+	pile.add_child(chips)
+
 func _init(graph):
 	var end=Vector2.ZERO
 	for p in graph.points: end=end.max(Vector2(p.x,p.z).abs())

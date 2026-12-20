@@ -122,6 +122,9 @@ func repair(source:MeshInstance3D):
 	if not skin: return
 	var layer=source.get_node_or_null("SnowCap")
 	if layer:
+		if layer.has_meta(&"attached"):
+			layer.material_override=skin
+			layer.remove_meta(&"attached")
 		var timing=layer.get_instance_shader_parameter(&"release_clock")
 		layer.set_instance_shader_parameter(&"release_clock",Vector4(FUTURE,FUTURE,0.,timing.w))
 

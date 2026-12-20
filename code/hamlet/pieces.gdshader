@@ -9,6 +9,8 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 global uniform float field_time;
 global uniform float wetness;
 uniform sampler2DArray pigments : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray dust_survey : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray dust_relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool physical=false;
 uniform bool resting=false;
 uniform sampler2D movement : filter_linear, repeat_disable;
@@ -25,12 +27,18 @@ varying flat float layer;
 varying flat int group;
 varying vec3 finish;
 varying float grime;
+varying vec2 worn;
+varying float abrasion;
 
 vec3 spin(vec4 q,vec3 p){
 	return p+2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);
 }
 
 void vertex(){
+	// Keep the scanned dust in the original face coordinates as it rolls.
+	vec3 axis=abs(NORMAL);
+	worn=axis.y>=max(axis.x,axis.z) ? VERTEX.xz : (axis.x>axis.z ? VERTEX.zy : VERTEX.xy);
+	worn=worn*.527+fract(CUSTOM0.xz*.375);
 	sash=floor(CUSTOM1*255.+.5);
 	address=glass_address(MODEL_MATRIX[3].xz);
 	layer=mod(UV2.x,16.);
@@ -58,7 +66,7 @@ void vertex(){
 	float elapsed=resting?4.:clamp(field_time-released,0.,(columns-1.)*.02);
 	// [FICTIONAL] An impact owns its motion image. Every custom ID
 	// addresses the two rows for this exact piece, including the last
-	// pair. The studio loop also accepts the old demonstration strip.
+	// pair. The legacy fallback still accepts the old demonstration strip.
 	float row=CUSTOM0.w;
 	row=physical ? CUSTOM2.x : (floor(row/32.)*32.+mod(row+variant,32.));
 	vec2 base=vec2((resting?.5:50.*elapsed+.5)/columns,(2.*row+.5)/rows);
@@ -78,7 +86,9 @@ void vertex(){
 		}
 	}
 	VERTEX=CUSTOM0.xyz+travel.xyz+relative;
-	grime=clamp(.076+burned*.26+min(1.6,elapsed)*.242+.16*fract(row*.618),.0,.82);
+	grime=clamp(.076+burned*.24+min(1.6,elapsed)*.195+.16*fract(row*.618),.0,.82);
+	float weight=travel.w>1.01 ? travel.w-1. : travel.w;
+	abrasion=physical ? smoothstep(.001,.416,elapsed)*(.31+.69*(1.-smoothstep(.49,1.,weight))) : .0;
 	if(omit||travel.w<=.001) VERTEX=vec3(0.);
 }
 
@@ -112,7 +122,22 @@ void fragment(){
 		NORMAL=-NORMAL;
 		base*=vec3(.58,.53,.46);
 	}
-	ALBEDO=base*mix(vec3(.976),vec3(.229,.202,.174),grime)*(1.-.19*wetness);
+	base*=mix(vec3(.976),vec3(.229,.202,.174),grime);
+	vec4 grit=texture(dust_survey,vec3(worn,0.));
+	vec4 surface=texture(dust_relief,vec3(worn,0.));
+	vec2 u=dFdx(worn),v=dFdy(worn);
+	vec3 p=dFdx(VERTEX),q=dFdy(VERTEX);
+	vec3 x=p*v.y-q*u.y,y=q*u.x-p*v.x;
+	float side=sign(u.x*v.y-u.y*v.x);
+	x*=side*inversesqrt(max(1.e-19,dot(x,x)));
+	y*=side*inversesqrt(max(1.e-19,dot(y,y)));
+	float facing=(INV_VIEW_MATRIX*vec4(NORMAL,0.)).y;
+	float fall=clamp(facing*.81+.26,.0,1.);
+	float scuff=abrasion*(pane?.16:.74)*(.26+.74*fall)*smoothstep(.043,.67,surface.w+.14);
+	base=mix(base,grit.rgb*vec3(.644,.657,.673),scuff);
+	NORMAL=normalize(NORMAL+(x*(surface.r-.5)+y*(.5-surface.g))*scuff*2.);
+	AO=mix(1.,.49+.51*grit.a,scuff);
+	ALBEDO=base*(1.-.19*wetness);
 	ROUGHNESS=clamp((pane?.218:.74)+.174*grime-.29*wetness,.16,.98);
 	METALLIC=(layer==3.||layer==5.||layer==10.) ? .19 : .018;
 }

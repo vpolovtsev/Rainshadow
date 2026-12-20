@@ -94,6 +94,22 @@ func exercise():
 	for streams in rays._deposits.values():
 		cold=cold and streams[0].size()>0 and streams[1].size()>0 and streams[1].size()%3==0
 	expect(cold,"Breach and rubble geometry is ready before the first cut without a ray upload")
+	# [FICTIONAL] Doors, broken corners and surviving upper floors must
+	# give the same silhouette with the native filter and portable loop.
+	var filter_ok=true
+	for model in ["estate","station0","station2","shop"]:
+		var mesh=town.panels.prepared[model]
+		var mask=PackedByteArray()
+		mask.resize(preload("res://code/sim/contacts.gd").fetch(model).count)
+		for i in mask.size(): mask[i]=int((i*37)%11<7)
+		var filtered=rays._plan(mesh,false,false,mask)
+		var regular=rays._plan(mesh,false,false,mask,true)
+		filter_ok=filter_ok and filtered.size()==regular.size() and filtered.size()>0
+		for i in mini(filtered.size(),regular.size()):
+			var a=filtered[i]
+			var b=regular[i]
+			filter_ok=filter_ok and a.vertices==b.vertices and a.indices==b.indices and a.group==b.group and a.top==b.top
+	expect(filter_ok,"All visible faces and moving doors agree after a local cut")
 	var stamp=.0
 	for y in [156.5449,3.611,-141.4317]:
 		for d in [Vector2.ZERO,Vector2(2.108,-.068)]:

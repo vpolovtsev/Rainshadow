@@ -177,6 +177,17 @@ func _house(delay:float):
 	town.impact(location,event.street,false,event.plots)
 	var first=town.panels.active.back()
 	var deposit=first.deposit
+	var cover=deposit.cover
+	var pile=house.get_meta(&"pieces_pile")
+	var grit=pile.get_node_or_null("Aggregate")
+	var ends=first.node.get_node_or_null("BrokenEnds")
+	var edge=pile.get_node_or_null("BrokenEnds")
+	expect(edge and ends and ends.multimesh==edge.multimesh and
+		ends.material_override.get_shader_parameter(&"movement")==first.node.material_override.get_shader_parameter(&"movement") and
+		edge.material_override.get_shader_parameter(&"movement")==deposit.final,
+		"Moving and settled jagged edges use their own matching piece transforms")
+	expect(grit and grit.material_override.get_shader_parameter(&"landing")==cover and
+		cover.get_width()==65 and cover.get_height()==159,"The fine rubble layer follows the three contact strips")
 	var roof=deposit.upstairs.size()
 	var fallen=first.drawn.size()
 	var held=first.cut.remaining
@@ -206,6 +217,8 @@ func _house(delay:float):
 	event=game.events.back()
 	town.impact(event.pos,event.street,false,event.plots)
 	var second=town.panels.active.back()
+	expect(second.deposit.cover==cover and pile.get_node("Aggregate")==grit and
+		Array(deposit.grade).max()>.19,"Follow-up impacts update a single contact surface")
 	var more=second.cut.get("dislodged",PackedInt32Array())
 	var continuous=true
 	for j in more:

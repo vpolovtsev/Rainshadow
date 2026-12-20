@@ -42,6 +42,8 @@ SCENES = {
     'fracture': (1280, 720, 30, '--fracture --short'),
     'fracture-1080': (1920, 1080, 30, '--fracture'),
     'fracture-2160': (3840, 2160, 30, '--fracture'),
+    'fracture-debris': (1920, 1080, 30, '--fracture --fracture-load --short'),
+    'fracture-load': (1920, 1080, 30, '--fracture --fracture-load'),
     'fracture-film': (1920, 1080, 30, '--fracture --motion --record-mix'),
     'winter': (1280, 720, 30, '--winter --short'),
     'winter-1080': (1920, 1080, 30, '--winter'),

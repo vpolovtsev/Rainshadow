@@ -1,0 +1,188 @@
+RAINSHADOW / Local fractures, roof falls and rubble
+The photographs and video clips below are for visual study. The two CC0 texture sets at the end are game materials.
+
+court.jpg
+Knowlescourt20.jpg
+George Kuek
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Knowlescourt20.jpg
+https://upload.wikimedia.org/wikipedia/commons/d/df/Knowlescourt20.jpg
+SHA-256 8d53bf7c9297add8205dcd9b0769f8b00014568b62ae84eccbcf659cb0124448
+
+church.jpg
+Christ_Church_Cathedral_September_2012_partial_collapse.jpg
+Peterl
+CC BY-SA 3.0 / https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Christ_Church_Cathedral_September_2012_partial_collapse.jpg
+https://upload.wikimedia.org/wikipedia/commons/8/8f/Christ_Church_Cathedral_September_2012_partial_collapse.jpg
+SHA-256 4281b74e96750ec71884746ecfaf1de4c1468800bb6fa79417d5ee01f9e43726
+
+roof.jpg
+Riding_By.._When_it_Collapsed!.jpg
+Jocelyn Kinghorn
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Riding_By.._When_it_Collapsed%21.jpg
+https://upload.wikimedia.org/wikipedia/commons/a/aa/Riding_By.._When_it_Collapsed%21.jpg
+SHA-256 81c5cd3f0e85dc54f5b3dd1a9235c1f7face63b3cbf9e0bbbc71502d8a6e361f
+
+port.jpg
+1931_Hawkes_Bay_Earthquake_-_Port_Ahuriri_–_building_on_left_collapsed_and_roof_rested_on_(24286385759).jpg
+Archives New Zealand from New Zealand
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:1931_Hawkes_Bay_Earthquake_-_Port_Ahuriri_%E2%80%93_building_on_left_collapsed_and_roof_rested_on_%2824286385759%29.jpg
+https://upload.wikimedia.org/wikipedia/commons/c/cc/1931_Hawkes_Bay_Earthquake_-_Port_Ahuriri_%E2%80%93_building_on_left_collapsed_and_roof_rested_on_%2824286385759%29.jpg
+SHA-256 f3ba5543deb61328dc6ecbb7183fd21e87e43b83abb07d7df6ee05015a4d4a27
+
+brick.jpg
+Broken_brick_wall.jpg
+Sneha G Gupta
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Broken_brick_wall.jpg
+https://upload.wikimedia.org/wikipedia/commons/f/f4/Broken_brick_wall.jpg
+SHA-256 be50127685207525b58a532f7dd8ff483c8fac5e41340c2b9d37a5fa464ad365
+
+lined.jpg
+Fukuoka_Earthquake_20050320_Wall1.jpg
+Oarih~commonswiki (uploader)
+CC BY-SA 3.0 / https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Fukuoka_Earthquake_20050320_Wall1.jpg
+https://upload.wikimedia.org/wikipedia/commons/b/b9/Fukuoka_Earthquake_20050320_Wall1.jpg
+SHA-256 aa843b125c23d2af40417a004fa14f863398580c229aaa7055d22288c12ac56a
+
+corner.jpg
+MexCity85quake.jpg
+U.S. Geological Survey / I.D. Celebi
+Public domain / see the file page and its source notes
+https://commons.wikimedia.org/wiki/File:MexCity85quake.jpg
+https://upload.wikimedia.org/wikipedia/commons/e/e3/MexCity85quake.jpg
+SHA-256 11e820ce680c11e869d33785c3a78859fbde0f7abddae81adb5f2a7f9d3de4ff
+
+mortar.jpg
+Crumbling_of_brickwork_mortar.jpg
+RASHIKA AGARWAL
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Crumbling_of_brickwork_mortar.jpg
+https://upload.wikimedia.org/wikipedia/commons/d/d2/Crumbling_of_brickwork_mortar.jpg
+SHA-256 e3f375285459aff397eb6e4f960e03a7e4e82dac9a0a4c7358adeb8f6816afc0
+
+broken.jpg
+Collapsed_wall.jpg
+Christoph Noelke
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Collapsed_wall.jpg
+https://upload.wikimedia.org/wikipedia/commons/4/44/Collapsed_wall.jpg
+SHA-256 601599dc8c0f09355805eb8ffb3c3cb4f246bda4a5997c3af62523db922a2951
+
+edge.jpg
+Broken_Brick_Wall_-_geograph.org.uk_-_326923.jpg
+Andy Beecroft
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Broken_Brick_Wall_-_geograph.org.uk_-_326923.jpg
+https://upload.wikimedia.org/wikipedia/commons/8/84/Broken_Brick_Wall_-_geograph.org.uk_-_326923.jpg
+SHA-256 d0acc75703d5307b78c9512abccd2578877d64f8c06bb51aefa79f7e2b4584f5
+
+floors.jpg
+Collapsed_Building_(4478649711).jpg
+U.S. Geological Survey from Reston, VA, USA
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:Collapsed_Building_%284478649711%29.jpg
+https://upload.wikimedia.org/wikipedia/commons/d/da/Collapsed_Building_%284478649711%29.jpg
+SHA-256 1c379891f5fcc3ede6eaeb8226f656eceebaacedfd5acde1281b7d490b36f471
+
+bridge.jpg
+February_2010_Chile_earthquake_collapsed_masonry_bridge.jpg
+Professor Scott Ashford/University of Oregon
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:February_2010_Chile_earthquake_collapsed_masonry_bridge.jpg
+https://upload.wikimedia.org/wikipedia/commons/2/25/February_2010_Chile_earthquake_collapsed_masonry_bridge.jpg
+SHA-256 2cc0748a58d1279774c8fc3a99626e61087bc16f6fb99e8653607c3b9f895bd0
+
+street.jpg
+Damaged_wall_-_geograph.org.uk_-_7151038.jpg
+DS Pugh
+CC BY-SA 2.0 / https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Damaged_wall_-_geograph.org.uk_-_7151038.jpg
+https://upload.wikimedia.org/wikipedia/commons/2/2a/Damaged_wall_-_geograph.org.uk_-_7151038.jpg
+SHA-256 032bfe8dda734b5ba204beff94cc5d3d47c6ce09d995b5dffc278f0afe519f56
+
+fall.webm
+Demolition_building_video.webm
+Filo gèn'
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Demolition_building_video.webm
+https://upload.wikimedia.org/wikipedia/commons/2/21/Demolition_building_video.webm
+SHA-256 dbe2e349d20b3cf4ea416b11d655c1d54de424fc637eb3e4544b99beaa6bbf57
+
+site.jpg
+An_excavator_is_demolishing_the_building.jpg
+S. Kleinmichel
+CC BY-SA 3.0 / https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:An_excavator_is_demolishing_the_building.jpg
+https://upload.wikimedia.org/wikipedia/commons/c/c7/An_excavator_is_demolishing_the_building.jpg
+SHA-256 43e4bef705baf15ef8b7581e05abe34a11a20f8d7cc24b6bd9ab961fc8a85bf6
+
+lift.ogv
+Demolition1_excavator.ogv
+Rupp.de
+CC BY-SA 3.0 / https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Demolition1_excavator.ogv
+https://upload.wikimedia.org/wikipedia/commons/1/1b/Demolition1_excavator.ogv
+SHA-256 f4221717e641d72a55eb983c13bf9ad2cbdc9662b626e2dad13b93bf33126989
+
+slow.webm
+Abrissbirne-augsburg.webm
+Friedrich.beckmann
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:Abrissbirne-augsburg.webm
+https://upload.wikimedia.org/wikipedia/commons/3/3d/Abrissbirne-augsburg.webm
+SHA-256 9dfcd4a67016e52bad112a9d8da8bacdee4f5fca009f99b4331393906144c1db
+
+upper.jpg
+Partially_collapsed_building.jpg
+Voice of America
+Public domain / see the file page and its source notes
+https://commons.wikimedia.org/wiki/File:Partially_collapsed_building.jpg
+https://upload.wikimedia.org/wikipedia/commons/9/99/Partially_collapsed_building.jpg
+SHA-256 8584d38a843e27ce3fe3607048e5e9c94cbd0f0948b20cb9ab28bab5aff22cd6
+
+GAME MATERIALS
+
+Concrete Debris by Amal Kumar / Poly Haven
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://polyhaven.com/a/concrete_debris
+Texture maps packed into BC7 arrays with mipmaps for the game.
+concrete_debris-Diffuse.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_debris/concrete_debris_diff_2k.jpg
+SHA-256 e61c978d964460e1935d8811b5fd0ec625356bc70f2360bcc63c73bedb5d983a
+concrete_debris-AO.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_debris/concrete_debris_ao_2k.jpg
+SHA-256 63c4ec5bfa35dec6bd974ed1aab3e893119ddcf5cc284ca5abe3feeaeff99abd
+concrete_debris-nor_gl.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_debris/concrete_debris_nor_gl_2k.jpg
+SHA-256 a9ef350eb936fe67264dfb6ecf64b6db7924b71e568f82a6d6068251bea87167
+concrete_debris-Rough.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_debris/concrete_debris_rough_2k.jpg
+SHA-256 3e934eeb00c045de5248181f55a0a48f1bf78b6df74bc846784712f6be8bde42
+concrete_debris-Displacement.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_debris/concrete_debris_disp_2k.jpg
+SHA-256 711191472cce2e54d615423acac11d2225cc9c0407684feeeb402caef3865e00
+
+Rubble by Amal Kumar / Poly Haven
+CC0 1.0 / https://creativecommons.org/publicdomain/zero/1.0/
+https://polyhaven.com/a/rubble
+Texture maps packed into BC7 arrays with mipmaps for the game.
+rubble-Diffuse.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rubble/rubble_diff_2k.jpg
+SHA-256 81a931b8cf6d448f030ea21cd2089dc492cd560ce0508e651c8d7c28dab23b91
+rubble-AO.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rubble/rubble_ao_2k.jpg
+SHA-256 042577c222be321efdfb124b43423bbc33607f33f2973a41154fe2d8f68a851d
+rubble-nor_gl.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rubble/rubble_nor_gl_2k.jpg
+SHA-256 21746eb946263d95c9909bccd8b87e87b5ae954f91be97425d76d55d66898201
+rubble-Rough.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rubble/rubble_rough_2k.jpg
+SHA-256 0aa465607f588db6cbafbe2b3cf949ae8331304b00df0466c29f29ec460194a7
+rubble-Displacement.jpg
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rubble/rubble_disp_2k.jpg
+SHA-256 2a7ac899a650e9c81bb8b5a57ce95d7007e3824988afc139fe7d8d77b9abafd8

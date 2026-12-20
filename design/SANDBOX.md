@@ -48,9 +48,9 @@ Turn the clock to evening and place a lantern near the Twin lamps. Choose **Ligh
 
 ## Open a building
 
-**[FICTIONAL]** In **Scenery**, pick **City → Housing block** or **Tundra → Lodge**. Turn the front toward the camera with **R** before placing it. Press **F** and use **Heavy** once on the building. Allow the dust to thin, then press **K** and lower the camera for a look inside. Use **Heavy** on the remaining half and **period** to step its descent. [Compare 17 buildings](atlas/rooms.html) or [open the notes and individual frames](INTERIORS.md).
+**[FICTIONAL]** In **Scenery**, pick **City → Housing block** or **Tundra → Lodge**. Turn the front toward the camera with **R**. Use **F → Heavy** and **Shift-click** one corner. Advance with **period**, resume with **K** and repeat on a fresh house at the opposite corner or the roof. Every new hit uses the walls that are still standing. **Ruin** removes the rest when you click a surviving surface. [Follow the same plot through three trials](FRACTURE.md).
 
-Try a workshop next. Compare its sheet roof with the timber lodge. After the second break, select a wheeled or tracked unit and give it a move order across the site. Watch the centre wheels take the load. [Play both versions together](atlas/fall.html) or [inspect the stills and ground tests](COLLAPSE.md).
+Try a workshop next. Compare its sheet roof with the timber lodge. When the route is open, order a wheeled or tracked unit across the site. Watch the centre wheels take the load. The [room studies](atlas/rooms.html) and [original surface comparison](atlas/fall.html) show earlier versions of these models.
 
 ## Watch the surface change
 

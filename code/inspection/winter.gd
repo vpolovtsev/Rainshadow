@@ -1,6 +1,6 @@
 extends "res://code/inspection/skyline.gd"
 # [FICTIONAL] Winter field check. Pair the same live roof with and without
-# its extra skin, then follow each half through a Sandbox edit.
+# its extra skin, then follow the panels through a Sandbox edit.
 var movie=false
 var quick=false
 var house
@@ -97,25 +97,34 @@ func _flow(tag:String,n:int):
 func _release(second:bool):
 	var now=game.sim.tick
 	var before=lab.shots
-	var hold=layer.get_instance_shader_parameter(CLOCK)
-	var target=spot
-	for block in game.sim.ground.plots:
-		if block.id==plot.key: target=block.box.get_center()
-	rig._district_view(target,0.,52.,.0,1.42)
+	var position=house.global_position
+	var span=house.mesh.get_meta(&"plot")
+	var target=Vector3(.21*span.x,anchor.y*.93,-.385*span.y)
+	if second: target=Vector3(-.23*span.x,anchor.y*.87,.34*span.y)
+	rig._district_view(spot,0.,52.,.0,1.42)
 	await rig.draw(8)
-	await rig._frozen_click(rig.project(target,3.))
+	var pixel=rig._wall_pixel(plot,target)
+	if not pixel.is_finite(): return false
+	lab.impact=2 if second else 1
+	await rig._frozen_click(pixel)
 	var sound=game.atmos.mix
 	if not sound.muted:
 		rig.check(sound.paused and sound.held_impacts.has("blast"),"Hold the sound until the roof moves")
 	var cuts=game.hamlet.panels
-	var timing=layer.get_instance_shader_parameter(CLOCK)
-	var phase=cuts.BACK if second else cuts.FRONT
 	var changed=false
 	for item in cuts.active:
-		if item.node.get_parent()!=house or item.part!=phase: continue
-		changed=is_equal_approx(item.started,timing.y if second else timing.x) and timing.z==item.variant
-	var ok=changed and (timing.x==hold.x if second else timing.y==hold.y) and game.sim.tick==now and lab.shots==before+1
-	rig.check(ok,"One held edit releases phase %d  %s  at %s"%[phase,timing,target])
+		if not item.has("cut") or not item.node.global_position.is_equal_approx(position): continue
+		var slide=item.node.get_node_or_null("SnowSlide")
+		if not slide or item.part!=cuts.SECTION: continue
+		var timing=slide.get_instance_shader_parameter(CLOCK)
+		var mask=item.cut.remaining
+		changed=item.cut.whole==second and item.graph.count==mask.size() and is_equal_approx(timing.x,item.started)
+		if not second:
+			changed=changed and house.get_meta(&"held_panels")==mask and layer.get_meta(&"attached")==mask
+		else:
+			changed=changed and not mask.has(1) and not house.visible
+	var ok=changed and game.sim.tick==now and lab.shots==before+1
+	rig.check(ok,"Snow and visible structure share one release and the same standing pieces at "+str(target))
 	var haze=game.atmos.effects.billows
 	var clouds=0
 	for cloud in haze.plumes:
@@ -201,7 +210,7 @@ func _reel(middle:Vector3,front:Vector3,length:float):
 		[front,10.93,2.019,.22],
 		[.62*front,12.47,2.318,.182])
 	rig.check(plot.breached and layer.is_visible_in_tree() and game.hamlet.panels.active.is_empty(),
-		"End the close take on the rear half")
+		"End the close take on the surviving structure")
 	_snow("close",1,true)
 	if not await _release(true): return
 	await _slide("rear",138,fixed,heading,
@@ -237,10 +246,10 @@ func _breakup():
 	rig.check(frozen==rig._frame_clock(),"Hold release with the structural panel suspended")
 	await _flow("turn",19)
 	await rig.shot("powder")
-	await _flow("land",80)
+	await _flow("land",100)
 	await rig.shot("fracture")
 	_snow("landing",1,true)
-	rig.check(plot.breached and layer.is_visible_in_tree() and game.hamlet.panels.active.is_empty(),"Only the rear remains standing")
+	rig.check(plot.breached and layer.is_visible_in_tree() and game.hamlet.panels.active.is_empty(),"Snow remains attached to the surviving panels")
 	_frame(middle,length,2.54,.356)
 	await rig.draw(10)
 	await rig.shot("partial")
@@ -249,7 +258,7 @@ func _breakup():
 	await rig.draw(13)
 	await _flow("back",17)
 	await rig.shot("fold")
-	await _flow("ground",101)
+	await _flow("ground",116)
 	await rig.shot("clear")
 	_snow("both",2,true)
 	rig.check(not is_instance_valid(layer) and not game.hamlet._lots.has(plot) and game.hamlet.panels.active.is_empty(),
@@ -308,31 +317,36 @@ func _worksite():
 		rig.check(false,"Winter facility has a surveyed roof")
 		await rig.key(KEY_F4)
 		return
-	var a=coat.get_instance_shader_parameter(CLOCK)
-	rig.check(s.phase==3 and a.x<1.e6 and a.y>1.e6,"Structure viewer opens the front first")
+	var moving=game.hamlet.panels.active
+	rig.check(s.phase==3 and moving.size()==1 and coat.has_meta(&"attached"),"Viewer keeps snow on surviving pieces")
+	if moving.is_empty(): return
+	var first=moving[0].node.get_node("SnowSlide")
+	var a=first.get_instance_shader_parameter(CLOCK)
 	await rig.key(KEY_SPACE)
 	var age=s.stream
 	await rig.draw(8)
-	rig.check(s.stream==age and coat.get_instance_shader_parameter(CLOCK)==a,"Hold the exact installation frames")
+	rig.check(s.stream==age and first.get_instance_shader_parameter(CLOCK)==a,"Hold the exact installation frames")
 	await rig.shot("works-front")
 	await rig.key(KEY_SPACE)
 	await rig.draw(94)
-	var b=coat.get_instance_shader_parameter(CLOCK)
-	rig.check(b.x==a.x and is_equal_approx(b.y-a.x,2.9),"Back falls on the second clock")
+	var latest=moving.back().node.get_node("SnowSlide")
+	var b=latest.get_instance_shader_parameter(CLOCK)
+	rig.check(moving.size()==2 and is_equal_approx(b.x-a.x,2.9) and first.is_visible_in_tree(),
+		"Each fall has its own snow clock even after the shell is removed")
 	await rig.shot("works-back")
 	var drift=game.atmos.effects.billows.drift
-	rig.check(s.site.snow_floor and drift.preview==s.site.snow_floor and drift.preview.current.size()==2 and
-		drift.preview!=game.hamlet.footing,"Workshop snow follows both private heaps")
+	rig.check(s.site.snow_floor and drift.preview==s.site.snow_floor and drift.preview.current.size()==1 and
+		drift.preview!=game.hamlet.footing,"Both falls use the private workshop deposit")
 	s.stream=s.site.DAMAGE_CYCLE-.05
 	await rig.draw(5)
 	var empty=true
 	for bank in drift.pool: empty=empty and bank.pieces.is_empty() and not bank.node.visible
-	rig.check(empty and coat.get_instance_shader_parameter(CLOCK).x>1.e6,"Next automatic loop clears all old clumps")
+	rig.check(empty and not coat.has_meta(&"attached") and coat.get_instance_shader_parameter(CLOCK).x>1.e6,"Next automatic loop clears all old clumps")
 	await rig.key(KEY_R)
 	await rig.draw(4)
 	coat=s.site.piece.get_node_or_null("SnowCap")
 	rig.check(coat and coat.get_instance_shader_parameter(CLOCK)==Vector4(1.e7,1.e7,.0,1.) and
-		game.hamlet.panels.active.is_empty(),"A restart restores both halves without old loose parts")
+		game.hamlet.panels.active.is_empty(),"A restart restores the complete structure without old loose parts")
 	empty=true
 	for bank in drift.pool: empty=empty and bank.pieces.is_empty() and not bank.node.visible
 	rig.check(empty,"Replay clears the last deposits")

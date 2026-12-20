@@ -3,6 +3,7 @@ extends RefCounted
 # affect navigation, occupation, physical cover, visibility or the economy.
 const Solver=preload("res://code/hamlet/solver.gd")
 const Graph=preload("res://code/sim/contacts.gd")
+const Edges=preload("res://code/hamlet/seams.gd")
 const SECTION=3
 const DIRECTORY="res://assets/structures/loose/"
 const Passage=preload("res://code/hamlet/passage.gd")
@@ -28,6 +29,8 @@ func prime(key:String):
 		moves=Image.create_from_data(COLUMNS,1024,false,Image.FORMAT_RGBAH,frames)
 		material=ShaderMaterial.new()
 		material.shader=Film
+		material.set_shader_parameter("dust_survey",preload("res://assets/structures/aggregate_color.dds"))
+		material.set_shader_parameter("dust_relief",preload("res://assets/structures/aggregate_surface.dds"))
 		material.set_shader_parameter("fractures",preload("res://assets/structures/fractures.dds"))
 		material.set_shader_parameter("movement",ImageTexture.create_from_image(moves))
 		material.set_shader_parameter("district_faces",preload("res://assets/structures/district.dds"))
@@ -35,6 +38,35 @@ func prime(key:String):
 	prepared[key]=load(DIRECTORY+key+".res")
 	if key not in ["station4","station5"]:
 		openings[key]=load("res://assets/structures/open/"+key+".res")
+
+# [FICTIONAL] Compile the loose surface, exposed edge and standing shaders
+# on the same covered draw as the street chips. These instances belong to
+# the camera for one frame and never enter the skyline or the street index.
+func prepare(eye:Camera3D,stone:ShaderMaterial,field):
+	var parent=Node3D.new()
+	eye.add_child(parent)
+	parent.position=Vector3(0.,-.56,-5.)
+	parent.scale=Vector3.ONE*.23
+	var loose=MeshInstance3D.new()
+	var key="station2"
+	loose.mesh=prepared[key]
+	loose.material_override=material
+	parent.add_child(loose)
+	var shell=MeshInstance3D.new()
+	shell.mesh=loose.mesh
+	parent.add_child(shell)
+	var graph=Graph.fetch(key)
+	var live=PackedByteArray()
+	var start=PackedFloat32Array()
+	live.resize(graph.count)
+	start.resize(graph.count)
+	for i in graph.count: live[i]=int(graph.points[i].x>.12)
+	var cut={key=key,remaining=live,hit=Vector3.ZERO,delay=start,strength=1.}
+	standing(shell,cut,stone)
+	var sample=preload("res://code/hamlet/deposit.gd").new(graph)
+	sample.publish(loose,field,key,false)
+	Edges.torn(loose,graph,field,.0,false)
+	return parent
 
 func release(source,clock:float,part:int,progress:float,opening:float,burn:float,coat=null):
 	var key=source.mesh.resource_path.get_file().get_basename()
@@ -82,7 +114,7 @@ func standing(source,cut,base_material):
 	surface.set_shader_parameter(&"intact",pins(cut))
 	source.material_override=surface
 	source.set_meta(&"held_panels",cut.remaining)
-	preload("res://code/hamlet/seams.gd").expose(source,cut)
+	Edges.expose(source,cut)
 	var wing=source.get_node_or_null("Exterior")
 	if wing:
 		wing.material_override=surface
@@ -119,8 +151,11 @@ func scatter(parent,source,cut,clock:float,footing,quiet:bool,progress=1.,openin
 		if is_instance_valid(previous) and not previous.is_queued_for_deletion():
 			var ledger=previous.get_meta(&"deposit")
 			cut=ledger.unseat(cut,active,clock)
+	var before=Time.get_ticks_usec()
 	var request=Solver.sample(graph,cut,pose,footing,progress,clock)
+	var ready=Time.get_ticks_usec()
 	var motion=Solver.solve(graph,cut,request)
+	var solved=Time.get_ticks_usec()
 	var surface:ShaderMaterial=material.duplicate()
 	surface.set_shader_parameter(&"physical",true)
 	if not quiet: surface.set_shader_parameter(&"movement",ImageTexture.create_from_image(motion))
@@ -147,7 +182,11 @@ func scatter(parent,source,cut,clock:float,footing,quiet:bool,progress=1.,openin
 	if not quiet:
 		active.append(batch)
 		released.emit(batch,motion)
+	var sent=Time.get_ticks_usec()
 	var pile=footing.receive(parent,source,batch,surface,quiet)
+	Edges.torn(pile,graph,footing.field,start,true)
+	if not quiet: Edges.torn(film,graph,footing.field,start,false)
+	batch.usec=[ready-before,solved-ready,sent-solved,Time.get_ticks_usec()-sent]
 	var wing=source.get_node_or_null("Exterior")
 	if wing:
 		if not wing.mesh.has_meta(&"fitting"):

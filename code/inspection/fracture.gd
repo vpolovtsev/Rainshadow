@@ -66,7 +66,7 @@ func _hit(p:Vector3,level:int):
 	rig.check(selected_hit.lot==plot.key,"The intended wall is under the cursor")
 	if selected_hit.lot!=plot.key: return null
 	var started=Time.get_ticks_usec()
-	await rig._frozen_click(screen)
+	var end=await rig._frozen_click(screen)
 	var charge=Time.get_ticks_usec()-started
 	rig.check(lab.shots==shots+1 and then==rig._frame_clock(),"One contact without advancing the field")
 	var batch
@@ -75,6 +75,8 @@ func _hit(p:Vector3,level:int):
 	rig.check(batch!=null,"Live local solve")
 	if not batch: return null
 	var cut=batch.cut
+	rig.record("Panel time in us, input %d / three draws %d / ground, motion, launch, deposit %s"%[
+		end-started,charge-(end-started),batch.usec])
 	rig.record("Release %d direct %d unsupported %d waves %d mass %.3f / click + three draws %dus"%[
 		cut.number,cut.direct,cut.secondary,cut.waves,cut.weight,charge])
 	rig.check(cut.hit.distance_to(frame.affine_inverse()*selected_hit.contact)<.42 and
@@ -109,6 +111,43 @@ func _show(tag:String,local:Vector3):
 	rig.check(game.camera.global_transform.is_equal_approx(eye),"Hold camera throughout the fall")
 	await rig.shot(tag+"-rest")
 
+func _stress():
+	# [FICTIONAL] Collapse all storeys at once. Return to exactly this view,
+	# then cut the surviving bay while the first debris is still moving.
+	for pass_index in 3:
+		if not await _scene(2,"estate"): return
+		var size=house.mesh.get_meta("plot")
+		incline=.50
+		_viewpoint(middle,2.79,incline,distance)
+		await rig.draw(12)
+		var name="estate-"+str(pass_index)
+		var target=Vector3(size.x*.31,1.47,-size.y*.455)
+		await rig.shot(name+"-before")
+		var batch=await _hit(target,2 if pass_index==0 else 1)
+		if not batch: return
+		var total=batch.graph.count
+		var pile=batch.deposit
+		if pass_index:
+			rig.check(not batch.cut.whole,"Local edit retains load-bearing walls")
+			if batch.cut.whole: return
+			await _time(19 if pass_index==1 else 137)
+			await rig.shot(name+"-cut")
+			var follow=await _hit(Vector3(-size.x*.34,2.12,-size.y*.455),2)
+			if not follow: return
+			rig.check(follow.deposit==pile and follow.cut.number==2 and follow.cut.whole,
+				"The second loss shares the same deposit")
+		await _time(27)
+		await rig.shot(name+"-drop")
+		await _time(104)
+		await rig.shot(name+"-rest")
+		if pass_index==0:
+			_viewpoint(Vector3(2.81,.86,-3.27),2.79,.325,8.36)
+			await rig.draw(13)
+			await rig.shot("aggregate")
+		rig.check(game.hamlet.panels.active.is_empty() and pile.settled==total and
+			not game.hamlet._lots.has(plot),"All %d loose pieces settle once"%total)
+		if quick: break
+
 func run(inspection):
 	rig=inspection
 	game=rig.game
@@ -118,14 +157,16 @@ func run(inspection):
 	game._settings({night_vision=false,optics=0})
 	movie="--motion" in rig.args
 	quick="--short" in rig.args
-	for angle in [0,1,2]:
+	var stress="--fracture-load" in rig.args
+	if stress: await _stress()
+	for angle in ([] if stress else [0,1,2]):
 		if not await _scene(4,"lodge"): break
 		var span=house.mesh.get_meta("plot")
 		var point=Vector3(span.x*[.33,-.31,.0][angle],1.02,-span.y*.467)
 		if angle==2: point=Vector3(.0,house.mesh.get_aabb().end.y*.741,-span.y*.29)
 		await _show(["left","right","ridge"][angle],point)
 		if quick: break
-	if not quick:
+	if not quick and not stress:
 		rig.check(signatures.size()==3 and signatures[0]!=signatures[1] and signatures[0]!=signatures[2] and signatures[1]!=signatures[2],
 			"Identical houses keep different walls and roof sections")
 	game._settings({night_vision=vision,optics=optics})

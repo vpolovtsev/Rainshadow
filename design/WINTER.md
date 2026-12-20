@@ -8,7 +8,7 @@
 
 At deployment pick **Tundra** and **Clear**, open **F8** and look across the front of a lodge. Bring the camera down until the line of the roof is against the sky. Turn the light with **F9** and watch the thin lines on the ice. **Regional** gives Tundra fresh snowfall. **Rain** leaves a thinner, darker shelf. Try **Snow** over a village church or a city block for different roof shapes.
 
-Use **F** and **Heavy** on an intact house. **Shift-click** holds the first edit. Use **period** to step and **K** to resume. The far side still carries snow after the near roof drops. Repeat on the remainder. In **F4**, open Structures with **Tab** and compare a construction cycle with the damage cycle on **D**. **Space** holds a pose and **R** restarts.
+Use **F** and **Heavy** on an intact house. **Shift-click** holds the first edit. Use **period** to step and **K** to resume. Surviving sections still carry snow. Try **Ruin** on the remaining shell. In **F4**, open Structures with **Tab** and compare a construction cycle with the damage cycle on **D**. **Space** holds a pose and **R** restarts.
 
 ## Visual references
 
@@ -31,7 +31,7 @@ In the [Mount Rainier footage](https://commons.wikimedia.org/wiki/File:Avalanche
 
 The [baker](../pipeline/hamlet/snow.py) reads the same loose-panel survey as the [building pieces](../code/hamlet/pieces.gd). It projects upper faces onto a plan grid, checks glass and raised surfaces, rounds edges and stores every vertex with its parent panel's pivot, animation row, installation stage and side. The rim also has a return underneath so it can be seen from below.
 
-The [runtime](../code/hamlet/winter.gd) loads one mesh per eligible model in a cold field. A warm landscape skips the material and the additional draws. The [shader](../code/hamlet/snowcap.gdshader) uses the same movement texture as the loose panels. The two halves have independent start times. A later edit can release the rear while the first piece is still falling. A reset clears both clocks. The roof below still supplies the solid shape for ray queries. The thin cover receives and casts raster shadows. The ice is opaque with a view-dependent highlight. It does not trace refraction.
+The [runtime](../code/hamlet/winter.gd) loads one mesh per eligible model in a cold field. A warm landscape skips the material and the additional draws. The [shader](../code/hamlet/snowcap.gdshader) uses the same movement texture as the loose panels. Each [local loss](FRACTURE.md) owns a movement texture and an independent clock. A later edit can release another section while the first piece is still falling. A reset clears the clocks. The roof below still supplies the solid shape for ray queries. The thin cover receives and casts raster shadows. The ice is opaque with a view-dependent highlight. It does not trace refraction.
 
 Extra dust starts from a small set of points distributed over that mesh. The turning points sample the rotation and displacement on the actual panel film. The lower bursts use that film's landing frame and the height of the current ground. Warm dust and snow have separate colour ranges. Their animation uses the existing effect clock, including hold, frame step and replay.
 

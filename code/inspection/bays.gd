@@ -69,7 +69,7 @@ func _illumination(tag:String):
 	lab.hold(false)
 
 func _debris(label:String,p:Vector2,span:float,angle:float,half:bool):
-	# The front deposits end at the cut and the completed site is open.
+	# Look into the local loss and then the newly open plot.
 	# Reposition the same free camera only after the settling interval.
 	var center=p+Vector2(-span*(.142 if half else .018),0.)
 	rig._district_view(center,.671,maxf(11.,span*1.073),angle+.271,.31 if half else .426)
@@ -99,7 +99,10 @@ func _building(tag:String,index:int):
 	rig._district_view(p,height,distance,angle,.109)
 	await rig.draw(10)
 	if movie: await rig._clip("standing-"+tag,21)
-	rig.check(lab.fire(sim,p).is_empty(),"First edit "+tag)
+	var size=lot.node.mesh.get_meta("plot")
+	var point=lot.node.to_global(Vector3(.24*size.x,1.6,-.471*size.y))
+	lab.impact=1 if minf(size.x,size.y)>7.3 else 0
+	rig.check(lab.fire(sim,Vector2(point.x,point.z),0,0,point,block.id).is_empty(),"First edit "+tag)
 	if movie: await rig._clip("exposed-"+tag,145)
 	else: await rig.draw(42)
 	rig.check(block.breached and lot.breached and sim.ground.plots.has(block),"Open rooms visible on "+tag)
@@ -107,13 +110,14 @@ func _building(tag:String,index:int):
 		await _debris("front-"+tag,p,span,angle,true)
 	elif not movie: await rig.shot(tag)
 	if "--bays-light" in rig.args: await _illumination(tag)
-	rig.check(lab.fire(sim,block.box.get_center()).is_empty(),"Final edit "+tag)
-	if movie: await rig._clip("gone-"+tag,104)
+	lab.impact=2
+	rig.check(lab.fire(sim,p,0,0,Vector3.INF,block.id).is_empty(),"Final edit "+tag)
+	if movie: await rig._clip("gone-"+tag,132)
 	elif "--deposits" in rig.args:
 		await rig.draw(51)
 		await _debris("full-"+tag,p,span,angle,false)
 	else: await rig.draw(3)
-	rig.check(not sim.ground.plots.has(block) and not game.hamlet._lots.has(lot) and sim.ground.open(p),"Release rear rooms on "+tag)
+	rig.check(not sim.ground.plots.has(block) and not game.hamlet._lots.has(lot) and sim.ground.open(p),"Release remaining panels on "+tag)
 
 func run(review):
 	rig=review

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1] / 'captures'
 REELS = {
     'joiners': (30, [('trestle', 246), ('bench', 126), ('scaffold', 366)]),
     'bays': (30, [(phase + '-' + model, count) for model in ('estate', 'shop', 'lodge')
-                  for phase, count in (('standing', 21), ('exposed', 145), ('gone', 104))]),
+                  for phase, count in (('standing', 21), ('exposed', 145), ('gone', 132))]),
     'scrap': (30, [(phase + '-' + model, count) for model in ('tracked', 'carrier', 'service')
                    for phase, count in (('arrival', 16), ('crease', 18), ('fold', 18), ('fall', 112))]),
     'bankfall': (30, [('lift', 35), ('peel', 46), ('retire', 68), ('roots', 57), ('overlap', 112)]),

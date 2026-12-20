@@ -6,6 +6,7 @@ const STRIDE=16
 static var profiles={}
 static var strip:ArrayMesh
 static var finish:ShaderMaterial
+static var loose={}
 
 static func read(key:String):
 	if not profiles.has(key):
@@ -50,12 +51,49 @@ static func _core():
 	_bar(mesh,.31,.67,-.26,1.26,.521,1.)
 	_bar(mesh,.38,.41,-.39,2.57,.084,2.)
 	_bar(mesh,.51,.54,-.63,1.85,.068,3.)
+	mesh.index()
 	strip=mesh.commit()
 	finish=ShaderMaterial.new()
 	finish.shader=preload("res://code/hamlet/seams.gdshader")
 	finish.set_shader_parameter(&"pigments",preload("res://assets/structures/stone.dds"))
 	finish.set_shader_parameter(&"mortar",preload("res://assets/structures/chips/mortar.dds"))
 	finish.set_shader_parameter(&"grit",preload("res://assets/structures/chips/grit.dds"))
+
+# [FICTIONAL] Give a separated pair one chipped core. Which face carries
+# it is stable across hits, transfers to the deposit and late floor losses.
+# The same local axes serve every copy, including a rotated workshop.
+static func torn(parent,graph,field,when:float,rest:bool):
+	if parent.has_node("BrokenEnds"): return
+	if not strip: _core()
+	if not loose.has(graph.key):
+		var data:PackedFloat32Array=read(graph.key)
+		if not data: return
+		var bits=MultiMesh.new()
+		bits.transform_format=MultiMesh.TRANSFORM_3D
+		bits.use_custom_data=true
+		bits.mesh=strip
+		bits.instance_count=data.size()/STRIDE
+		bits.buffer=data
+		var centres=Image.create_from_data(graph.count,1,false,Image.FORMAT_RGBF,graph.points.to_byte_array())
+		loose[graph.key]={mesh=bits,centres=ImageTexture.create_from_image(centres)}
+	var node=MultiMeshInstance3D.new()
+	node.name="BrokenEnds"
+	node.multimesh=loose[graph.key].mesh
+	var shader:ShaderMaterial=finish.duplicate()
+	shader.set_shader_parameter(&"detached",true)
+	shader.set_shader_parameter(&"rest",rest)
+	shader.set_shader_parameter(&"released",when)
+	shader.set_shader_parameter(&"centres",loose[graph.key].centres)
+	shader.set_shader_parameter(&"movement",parent.material_override.get_shader_parameter(&"movement"))
+	shader.set_shader_parameter(&"pose",parent.global_transform)
+	shader.set_shader_parameter(&"inverse_pose",parent.global_transform.affine_inverse())
+	if field.has_method(&"bind_relief"): field.bind_relief(shader)
+	node.material_override=shader
+	node.visibility_range_end=72.
+	node.visibility_range_end_margin=9.
+	node.extra_cull_margin=6.25
+	node.set_meta(&"shader_debris",true)
+	parent.add_child(node)
 
 static func expose(source,cut):
 	if not strip: _core()

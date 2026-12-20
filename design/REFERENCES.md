@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Local collapse.** [The source record](../reference/fracture/SOURCES.txt) covers masonry, split walls, surviving roof corners, stacked floors and three demolition clips. The [breakage study](FRACTURE.md) describes what moves. Amal Kumar’s [Concrete Debris](https://polyhaven.com/a/concrete_debris) and [Rubble](https://polyhaven.com/a/rubble) supply the CC0 material maps for fine chips and dusty slabs.
+
 **[FICTIONAL] Carried equipment.** [Two CC0 source archives](../reference/costume/SOURCES.txt) by Tabasco and loafbrr_1 supply the four static exterior meshes and one set of material maps. See [the camera and adaptation notes](COSTUME.md). The game uses original cloth geometry, marks, fitted gloves and motion.
 
 **[FICTIONAL] Roof snow and ice.** [Nine photographs and two moving studies](../reference/frost/SOURCES.txt) show the underside of a snow lip, separate caps above fixtures, clumps of ice and the wind picking up powder. [Seven more photographs and two films](../reference/drift/SOURCES.txt) cover ploughed piles, exposed slate, scattered fragments and the fine cloud above a moving mass. [Roofs in winter](WINTER.md) gives frame times, observation notes and the connection to falling roofs.

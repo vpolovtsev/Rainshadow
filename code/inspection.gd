@@ -246,6 +246,25 @@ func _lab_key(caption):
 	check(false,"Missing sandbox control "+caption)
 	return false
 
+# [FICTIONAL] Aim at the live triangles using the same picker as the player.
+# Empty bays fall through, so a follow-up must locate a surviving surface.
+func _wall_pixel(lot,local:Vector3) -> Vector2:
+	var node=lot.node
+	var sites=[local]
+	var held=node.get_meta(&"held_panels",PackedByteArray())
+	if held:
+		var model=node.mesh.resource_path.get_file().get_basename()
+		var graph=preload("res://code/sim/contacts.gd").fetch(model)
+		for j in graph.count:
+			if held[j] and graph.points[j].y>.45: sites.append(graph.points[j])
+	for site in sites:
+		var pixel=game.camera.unproject_position(node.to_global(site))
+		if not Rect2(Vector2.ZERO,size).has_point(pixel): continue
+		var hit=preload("res://code/sandbox_pick.gd").mark(game,pixel,game.camera.ground_at(pixel),false)
+		if hit.lot==lot.key: return pixel
+	check(false,"No standing panel under the cursor for plot "+str(lot.key))
+	return Vector2.INF
+
 func _clear_lab_site():
 	for y in [.54,.41,.64,.32,.73]:
 		for x in [.60,.74,.47,.81,.39]:
@@ -278,7 +297,9 @@ func _frozen_click(p:Vector2,ground=false):
 		event.shift_pressed=true
 		event.ctrl_pressed=ground
 		viewport.push_input(event,true)
+	var handled=Time.get_ticks_usec()
 	await draw(3)
+	return handled
 
 func _freeze_test():
 	await choose("Sandbox")
@@ -1261,13 +1282,13 @@ func _workshops():
 	check(s.site.detail_camera and s.site.passage.traveling_in and s.site.passage.passed==0,"replay keeps the entrance camera")
 	await key(KEY_D)
 	await draw(70)
-	check(s.phase==3 and s.site.piece.wreck and s.site.piece.wreck.visible,"breach leaves a partial structure")
+	check(s.phase==3 and s.site.rubble and s.site.rubble.visible and s.site.piece.visible,"breach leaves a partial structure")
 	var cuts=game.hamlet.panels
 	var haze=game.atmos.effects.billows
 	check(not haze.plumes.is_empty() if haze.quality else haze.plumes.is_empty(),"panel release schedules dust at selected detail")
-	check(cuts.active.size()==1 and cuts.active[0].part==cuts.FRONT,"front of the building released once")
+	check(cuts.active.size()==1 and cuts.active[0].part==cuts.SECTION and not cuts.active[0].cut.whole,"one local loss")
 	await shot("works-breach")
-	check(s.site.piece.mesh==cuts.openings["station2"] and s.site.piece.mesh.has_meta(&"edge_vertices"),"retained motor pool uses the cut model")
+	check(s.site.piece.mesh==cuts.prepared["station2"] and s.site.piece.has_meta(&"held_panels"),"retained motor pool uses the live piece IDs")
 	await key(KEY_SPACE)
 	var room_framing=Vector3(s.theta,s.zoom,game.camera.elevation)
 	var instant=s.stream
@@ -1280,20 +1301,21 @@ func _workshops():
 	check(not s.site.detail_camera and Vector3(s.theta,s.zoom,game.camera.elevation).is_equal_approx(room_framing),"room detail returns to previous framing")
 	await key(KEY_SPACE)
 	await draw(103)
-	check(s.site.fallen and s.site.rubble.visible and not s.site.piece.wreck.visible,"collapse replaces partial debris")
-	check(cuts.active.size()==1 and cuts.active[0].part==cuts.BACK,"only the surviving half falls next")
+	check(s.site.fallen and s.site.rubble.visible and not s.site.piece.visible,"collapse adds to the same debris")
+	check(cuts.active.size()==2 and cuts.active.back().cut.whole and
+		cuts.active[0].deposit==cuts.active.back().deposit,"final loss shares the deposit with the falling walls")
 	await shot("works-fall")
 	await draw(30)
-	check(s.site.piece.visible and cuts.active.size()==1 and cuts.active[0].node.is_visible_in_tree(),"late panels retain their visible parent")
-	await draw(ceil((cuts.LIFETIME-1.6)*30.)+3)
+	check(not s.site.piece.visible and cuts.active.size()==1 and cuts.active[0].node.is_visible_in_tree(),"late panels retain their visible parent")
+	await draw(ceil(((cuts.Solver.COLUMNS-1)*cuts.Solver.INTERVAL-1.6)*30.)+3)
 	check(not s.site.piece.visible and s.site.rubble.visible,"rubble alone remains")
-	check(cuts.active.is_empty(),"transient panels cleared")
+	check(cuts.active.is_empty() and s.site.rubble.get_meta(&"deposit").settled==s.site.structure.graph.count,"all released panels settled once")
 	await shot("works-ruins")
 	await key(KEY_C)
 	await key(KEY_R)
 	await draw(2)
 	check(haze.plumes.is_empty() and haze.mesh.visible_instance_count==0,"structure replay clears old dust")
-	check(s.site.detail_camera and game.camera.range_m<14. and not s.site.piece.mesh.has_meta(&"edge_vertices") and s.site.piece.wreck==null,"restart restores complete wall under the same lens")
+	check(s.site.detail_camera and game.camera.range_m<14. and not s.site.piece.has_meta(&"held_panels") and s.site.rubble==null,"restart restores complete wall under the same lens")
 	await click(s.steps[5].get_global_rect().get_center())
 	await draw(76)
 	var chips=game.hamlet.glazing

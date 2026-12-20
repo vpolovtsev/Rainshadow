@@ -1,5 +1,7 @@
 # After the wall falls
 
+This page records the earlier two-stage model. The current building system uses [local impacts and surviving supports](FRACTURE.md).
+
 [FICTIONAL] Two wall losses in the same Sandbox. The recordings use the City test field, seed 17091, fixed daylight, High, 1920 × 1080 and a 30 Hz game clock. These are game animations. The numerical values are art controls and test results.
 
 [Open the moving comparison locally](atlas/fall.html) or [watch the 27-second player recording](../captures/release62-bays-film/bays.mp4) on the build machine. Each video button opens both versions on one timeline. Use **K** to play, **,** and **.** to step and **B** to hold the earlier view. The two halves of one video frame cannot drift apart when the browser seeks. Each half is 1280 × 720. The separate stills are native 1080p views.

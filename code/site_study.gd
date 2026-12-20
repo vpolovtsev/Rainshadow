@@ -22,7 +22,8 @@ var dressing
 var room
 var rubble
 var snow_floor
-var full_heap=false
+var structure
+var bay=-.216
 var fallen=false
 var released=0
 var detail_camera=false
@@ -130,13 +131,15 @@ func setup(game,index:int,step:int,faction:int,base:Vector2,heading:float):
 				gap=point.distance_squared_to(goal)
 				glass_point=point
 	if phase==3:
-		rubble=game.hamlet.footing.place(self,span,false,"station%d"%index,-10.,true)
-		rubble.transform=Transform3D(Basis(Vector3.UP,heading).scaled_local(rubble.scale),piece.position)
-		rubble.visible=false
-		if game.hamlet.winter.skin:
+		if order<6:
 			snow_floor=preload("res://code/hamlet/rubble.gd").new()
 			snow_floor.field=game.terrain
 			snow_floor.soft=game.hamlet.footing.soft
+			snow_floor.snow=game.hamlet.footing.snow
+		else:
+			rubble=game.hamlet.footing.place(self,span,false,"station%d"%index,-10.,true)
+			rubble.transform=Transform3D(Basis(Vector3.UP,heading).scaled_local(rubble.scale),piece.position)
+			rubble.visible=false
 
 	if phase in [4,6]:
 		room={id=subject.id,box=Rect2(base-span*.5,span),span=span,yaw=heading,facility=order}
@@ -285,19 +288,97 @@ func mark():
 			var anchor=Vector3(x,1.174+1.756*rise+.232*handoff_view(),-span.y*.5-Hoist.FRONT+.392-.261*rise)
 			return point+anchor.rotated(Vector3.UP,subject.yaw)
 		# [FICTIONAL] Keep a fixed point just behind the opening while the
-		# front drops, the edge becomes visible and the back settles.
+		# room opens, the edge becomes visible and the rest settles.
 		if phase==4:
 			var aim=room.threshold+room.front*1.53
 			return Vector3(aim.x,point.y+1.14,aim.y)
 		if phase==3:
-			var edge=Vector3(-.23*span.x,[2.26,1.93,2.68,2.97][order],.62)
+			var edge=Vector3(bay*span.x,[2.26,1.93,2.68,2.97][order],-span.y*.30)
 			return point+edge.rotated(Vector3.UP,subject.yaw)
 		var offset=Vector3(-.66 if order<5 else 0.,1.03,-span.y*.5-1.32)
 		if phase==2: offset=Vector3(span.x*.35,.64,-span.y*.5-.52)
 		return point+offset.rotated(Vector3.UP,subject.yaw)
 	return point+Vector3.UP*HEIGHT[order]
 
+# [FICTIONAL] The F4 floor and its live pieces belong to this viewer alone.
+# Never change a match plot, a hidden contact or a path while inspecting art.
+func _restore(game):
+	var town=game.hamlet
+	town.chips.clear(piece)
+	game.atmos.effects.billows.drift.clear()
+	if is_instance_valid(rubble):
+		rubble.hide()
+		rubble.queue_free()
+		rubble=null
+	for key in [&"pieces_pile",&"held_panels",&"last_rupture"]:
+		if piece.has_meta(key): piece.remove_meta(key)
+	var edge=piece.get_node_or_null("TornCourses")
+	if edge: edge.hide()
+	piece.mesh=town._model("station%d"%order)
+	piece.material_override=town._material
+	piece.show()
+	if piece.contact:
+		piece.contact.texture_albedo=town._footprint
+		piece.contact.show()
+	town.winter.repair(piece)
+	structure=null
+	released=0
+
+func _contact(model:String,cycle:int):
+	var box=piece.mesh.get_meta("plot")
+	# Vary the point of contact each time the viewer loops. Aim through
+	# the real façade so projecting lintels and deep openings participate.
+	var aim=Vector3(box.x*bay,[1.41,2.32,1.04,3.23][cycle%4],-box.y*.475)
+	var graph=preload("res://code/sim/contacts.gd").fetch(model)
+	var wall=graph.aim(aim+Vector3.FORWARD*4.,aim+Vector3.BACK*box.y,PackedByteArray())
+	return wall if wall!=null else aim
+
+func _damage(game,t:float,dt:float,clock:float):
+	var beat=fposmod(t,DAMAGE_CYCLE)
+	var cycle=floori(t/DAMAGE_CYCLE)
+	var town=game.hamlet
+	var breached=order<4 and beat>=2.1
+	fallen=beat>=5.
+	var step=2 if fallen else (1 if breached else 0)
+	if step<released: _restore(game)
+	var drift=game.atmos.effects.billows.drift
+	drift.preview=snow_floor
+	snow_floor.update(clock)
+	var wear=1. if fallen else (.78 if breached else .53*smoothstep(.45,1.89,beat))
+	subject.hp=subject.max_hp*(1.-wear)
+	bay=[-.216,.328,-.381,.092][cycle%4]
+	if not step:
+		town.pose(piece,subject,dt)
+	elif step!=released:
+		var name_key="station%d"%order
+		var start=clock-beat+(5. if fallen else 2.1)
+		if not structure:
+			structure=preload("res://code/sim/structure.gd").new(
+				name_key,Vector3.ZERO,.0,piece.mesh.get_meta("plot"),hash([order,cycle]))
+		var at=_contact(name_key,cycle) if not fallen else Vector3(0.,.91,.0)
+		var cut=structure.cut(at,8. if fallen else 4.,fallen,step)
+		if cut.is_empty(): return
+		town.chips.clear(piece)
+		if order<4: town.glazing.burst(self,piece,game.terrain,start,piece.damage,wear)
+		piece.damage=wear
+		piece.set_instance_shader_parameter(&"distress",wear)
+		rubble=town.panels.scatter(self,piece,cut,start,snow_floor,false,1.,-1.,wear,town.COLORS[subject.faction])
+		town._trace(piece.contact,cut,span)
+		if cut.whole:
+			piece.hide()
+		else:
+			piece.set_meta(&"last_rupture",start)
+			town.panels.standing(piece,cut,town._material)
+			town.winter.pin(piece,cut)
+		drift.resettle(subject.pos,span.length()*.5,clock)
+		released=step
+	var settled=5.+(town.Pieces.Solver.COLUMNS-1)*town.Pieces.Solver.INTERVAL
+	status="RUBBLE" if beat>=settled else ("COLLAPSE" if fallen else ("BREACH" if breached else "DAMAGE"))
+
 func pose(game,t:float,dt:float,clock:float):
+	if phase==3 and order<6:
+		_damage(game,t,dt,clock)
+		return
 	if phase==8:
 		_wall_motion(game,t,clock)
 		return
@@ -343,45 +424,17 @@ func pose(game,t:float,dt:float,clock:float):
 			status="OCCUPIED    /    "+("CROSSING" if inside.moving else ("READING" if inside.member.gear.focus>.52 else "AT REST"))
 		4: _pass(game,t,clock)
 		3:
+			# The wire, obstacle and trap are small field props, with no
+			# rooms, structural graph or detachable roof.
 			var beat=fposmod(t,DAMAGE_CYCLE)
-			var breached=beat>=2.1 and order<4
 			fallen=beat>=5.
-			e.hp=e.max_hp*(.22 if breached else (1.-.53*smoothstep(.45,1.89,beat)))
-			var step=2 if fallen else (1 if breached else 0)
-			if step!=released:
-				released=step
-				if step==0:
-					game.hamlet.winter.repair(piece)
-					if snow_floor: game.atmos.effects.billows.drift.clear()
-				if step>0:
-					var mode=game.hamlet.Pieces.FRONT if step==1 else (game.hamlet.Pieces.BACK if breached else game.hamlet.Pieces.ALL)
-					var start=clock-beat+(5. if fallen else 2.1)
-					if step==2:
-						game.hamlet.footing.release(rubble,start)
-						if order<4 and beat<5.5:
-							game.hamlet.glazing.burst(self,piece,game.terrain,start,piece.damage,1.)
-						if piece.wreck: game.hamlet.footing.retire(piece.wreck,start)
-					var released_panels=game.hamlet.panels.release(piece,start,mode,e.progress,-1.,1. if fallen else 1.-e.hp/e.max_hp,game.hamlet.COLORS[e.faction])
-					piece.set_instance_shader_parameter("fall_time",-10. if released_panels else start)
-			if fallen: game.hamlet.chips.clear(piece)
+			e.hp=e.max_hp*(1.-.53*smoothstep(.45,1.89,beat))
+			if fallen and not released:
+				game.hamlet.footing.release(rubble,clock-beat+5.)
+				piece.set_instance_shader_parameter("fall_time",clock-beat+5.)
+			released=int(fallen)
 			piece.set_instance_shader_parameter("demolish",fallen)
-			# Loose panels are children of the original shell. Keep that
-			# parent visible for the whole motion, even after the cut.
-			var settled=5.+(game.hamlet.Pieces.LIFETIME if order<6 else 1.56)
-			piece.visible=beat<settled
-			if piece.contact: piece.contact.visible=beat<5.73
+			piece.visible=beat<6.56
 			rubble.visible=beat>5.15
-			status="RUBBLE" if beat>=settled else ("COLLAPSE" if fallen else ("BREACH" if breached else "DAMAGE"))
+			status="RUBBLE" if beat>=6.56 else ("COLLAPSE" if fallen else "DAMAGE")
 	game.company.pose_site(piece,e,dt,t,game.camera.global_position)
-	if piece.wreck and fallen: piece.wreck.visible=fposmod(t,DAMAGE_CYCLE)<5.73
-	if snow_floor:
-		var drift=game.atmos.effects.billows.drift
-		drift.preview=snow_floor
-		if fallen and rubble.visible:
-			if not full_heap:
-				snow_floor.track_preview(rubble)
-				drift.resettle(e.pos,span.length()*.5,clock)
-				full_heap=true
-		else:
-			full_heap=false
-			if piece.wreck: snow_floor.track_preview(piece.wreck)

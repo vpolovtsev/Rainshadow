@@ -27,6 +27,7 @@ func prime(theme:String):
 const CELL=16.
 var field
 var soft=false
+var snow=false
 var can_cache=false
 var finish=ShaderMaterial.new()
 var bins={}
@@ -36,6 +37,7 @@ var clock=0.
 
 func setup(terrain,winter=false):
 	field=terrain
+	snow=winter
 	soft=terrain.has_method(&"tread_height")
 	can_cache=terrain.has_method(&"support_revision")
 	finish.shader=Surface
@@ -99,6 +101,7 @@ func receive(parent,source,batch,material,quiet):
 		_track(pile)
 	var data=pile.get_meta(&"deposit")
 	data.collect(batch,field,pile.global_transform)
+	data.publish(pile,field,batch.key,snow)
 	batch.deposit=data
 	if quiet:
 		data.settle(batch)

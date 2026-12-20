@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -85,6 +85,15 @@ def main():
             links+=1
     print('PASS',links,'local documentation links')
     atlas_dir=ROOT/'design/atlas'
+    fracture=(ROOT/'reference/fracture/SOURCES.txt').read_text(encoding='utf8')
+    assert fracture.count('SHA-256 ')==28 and 'Concrete Debris by Amal Kumar' in fracture
+    for name in ('aggregate_color','aggregate_surface'):
+        with (ROOT/'assets/structures'/(name+'.dds')).open('rb') as f:
+            header=f.read(148)
+        assert header[:4]==b'DDS ' and int.from_bytes(header[128:132],'little')==98
+        assert int.from_bytes(header[12:16],'little')==2048 and int.from_bytes(header[140:144],'little')==2
+    assert (ROOT/'assets/structures/aggregate.res').stat().st_size>90000
+    print('PASS two BC7 material arrays, ten texture maps and eighteen reference studies')
     for place in ('Village','Forest','City','Desert','Tundra'):
         for view in ('before','plan','quarter','house','break','cut'):
             frame=atlas_dir/(view+'-'+place+'.webp')

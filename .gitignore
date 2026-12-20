@@ -1,6 +1,7 @@
 # Godot generates the import cache on the build machine.
 /.godot/
 /code/native/rainshadow_grade.dll
+/code/native/~rainshadow_grade.dll
 /code/native/rainshadow_grade.gdextension
 /code/native/rainshadow_grade.gdextension.uid
 /.work/

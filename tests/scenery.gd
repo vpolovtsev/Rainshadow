@@ -33,8 +33,15 @@ func all_present(town):
 		var actual=db.along(box.get_center()+Vector3.UP*20.,Vector3.DOWN,25.)
 		if branch not in actual[record[1]]: return false
 		count+=1
+	var plots={}
+	for plot in town._sim.ground.plots: plots[plot.id]=plot
 	for i in town._lots.size():
-		if town._lots[i].area!=town.obstacles[i]: return false
+		var lot=town._lots[i]
+		var plot=plots.get(lot.key)
+		# The pointer keeps the full upper envelope even after the low
+		# obstruction and the path grid have shrunk to the live footprint.
+		if not plot or plot.region!=lot.area or plot.box!=town.obstacles[i]: return false
+		if lot.breached!=plot.breached or (lot.breached and lot.blocks!=plot.blocks): return false
 	return count==town._lots.size()+town.borders.size()+town.yards.items.size()+town.furniture.items.size()
 
 func exercise():
@@ -121,16 +128,20 @@ func exercise():
 			if group.fortified: break
 			sim.step(1./30.)
 		expect(group.fortified and room.progress==1.,"Normal work timeline")
-		lab.impact=1
+		var house=village.entrances[room.id]
+		var span=house.mesh.get_meta("plot")
+		var at=house.to_global(Vector3(span.x*.31,1.4,-span.y*.476))
+		var target=sim.ground.plots.filter(func(l): return l.room==room.id)[0]
 		for i in 2:
+			lab.impact=2 if i else 1
 			sim.events.clear()
-			lab.fire(sim,p)
+			lab.fire(sim,Vector2(at.x,at.z),0,0,at,target.id)
 			for event in sim.events:
 				if event.type=="blast": village.impact(event.pos,event.radius,true,event.plots)
 			expect(all_present(village),"Indexed street and obstruction list agree after cut "+str(i))
 			if i==0:
-				expect(not group.room and not group.fortified and not sim.quarters.rooms.has(room.id) and not village.entrances.has(room.id) and village._lots.size()==20,"Breach evacuates the room and keeps its back half")
-		expect(sim.ground.open(p) and village._lots.size()==19 and village.obstacles.size()==19,"Second hit opens the plot")
+				expect(not group.room and not group.fortified and not sim.quarters.rooms.has(room.id) and not village.entrances.has(room.id) and village._lots.size()==20 and target.breached and house.has_meta(&"held_panels"),"Breach evacuates the room and leaves a damaged shell")
+		expect(sim.ground.open(p) and village._lots.size()==19 and village.obstacles.size()==19,"Ruin opens the plot")
 		var border=village.borders.front()
 		var site=items.wall
 		sim.ground.mark(site,1.1)

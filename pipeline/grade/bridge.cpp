@@ -5,6 +5,7 @@
 #include "surface.hpp"
 #include "collapse.hpp"
 #include "loads.hpp"
+#include "silhouette.hpp"
 #include <new>
 
 namespace {
@@ -82,7 +83,7 @@ GDExtensionObjectPtr construct(void *, GDExtensionBool notify) {
 }
 void release(void *, void *instance) { delete static_cast<Surface *>(instance); }
 
-enum class Op { Prepare, Append, Height, Edge, Depth, Collapse, Loads };
+enum class Op { Prepare, Append, Height, Edge, Depth, Collapse, Loads, Faces };
 struct Method {
     Op op;
     const char *name;
@@ -97,6 +98,7 @@ Method methods[] = {
     {Op::Append, "append_cut", flag, 2, {integer, record}, {"cell", "mark"}},
     {Op::Height, "height", real, 1, {point}, {"position"}},
     {Op::Edge, "verge", real, 1, {point}, {"position"}},
+    {Op::Faces, "panel_faces", array, 4, {array, array, array, array}, {"indices", "owners", "labels", "held"}},
     {Op::Loads, "floor_load", array, 2, {array, array}, {"network", "wear"}},
     {Op::Collapse, "fallen_panels", array, 3, {array, array, array}, {"structure", "release", "shelves"}},
     {Op::Depth, "cut_depth", real, 1, {point}, {"position"}},
@@ -112,11 +114,20 @@ template<class T> T read(Arg p) {
 void invoke(void *user, void *instance, const Arg *args, void *result) {
     auto &s = *static_cast<Surface *>(instance);
     auto &m = *static_cast<Method *>(user);
-    if (m.op == Op::Collapse || m.op == Op::Loads) {
+    if (m.result == array) {
         if (!result) return;
         api.make_bytes(result,nullptr);
         try {
             Bytes source=buffer(args[0]), force=buffer(args[1]);
+            if (m.op==Op::Faces) {
+                std::vector<int32_t> faces;
+                if (!silhouette::gather(source,force,buffer(args[2]),buffer(args[3]),faces)) return;
+                int64_t n=int64_t(faces.size())*4, error=0;
+                Arg amount[]={&n};
+                api.resize(result,amount,&error,1);
+                if (!error && buffer(result).size==n) std::memcpy(api.write(result,0),faces.data(),size_t(n));
+                return;
+            }
             bool frames=m.op == Op::Collapse;
             int64_t length=frames?rubble::bytes(source,force):support::bytes(source,force);
             if (!length) return;

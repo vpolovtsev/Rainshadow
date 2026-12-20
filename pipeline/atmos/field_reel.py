@@ -18,6 +18,7 @@ CHUNK = RATE // FPS
 # that take. The encoder keeps the draw-clock cross-check on every cut.
 REELS = {
     'cinders': ('air', [('edge', 124), ('gust', 113), ('coals', 124), ('ground', 126)]),
+    'fracture': ('corners', [('left', 149), ('right', 149), ('ridge', 149)]),
     'winter': ('fall', [('eave', 96), ('line', 86), ('slide', 122), ('rear', 138), ('ground', 94)]),
 }
 W, H = 112, 63

@@ -108,7 +108,10 @@ func _study(study):
 			return
 		if study.site.party: _actor(study.site.party,study.site.party_unit)
 		if study.site.dressing: _cover(study.site.dressing)
-		if study.site.fallen:
+		if study.site.phase==3 and study.site.order<6:
+			if study.model.visible: _building(study.model)
+			if is_instance_valid(study.site.rubble): _falling.settled(self,[study.site.rubble])
+		elif study.site.fallen:
 			if study.site.rubble.visible: _deposit(study.site.rubble)
 			if study.model.wreck and study.model.wreck.visible: _deposit(study.model.wreck)
 		elif study.model.visible: _building(study.model)
@@ -669,7 +672,10 @@ class Course:
 	var top = 0.
 	var key = 0
 
-func _plan(mesh: Mesh, broken: bool, building: bool,mask=PackedByteArray()) -> Array:
+# [FICTIONAL] Filtering the full multi-storey index in the script loop can
+# hold up the first frame of a local edit. Only the animated doors need
+# script-side remapping. The portable path below visits the same triangles.
+func _plan(mesh: Mesh, broken: bool, building: bool,mask=PackedByteArray(),portable=false) -> Array:
 	var data = mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
 	var index: PackedInt32Array = data[Mesh.ARRAY_INDEX]
@@ -682,6 +688,14 @@ func _plan(mesh: Mesh, broken: bool, building: bool,mask=PackedByteArray()) -> A
 	# Keep the authored vertex stream for a finished shell. Only remap the
 	# much smaller moving or separately installable sets.
 	var shell = PackedInt32Array()
+	if mask and not building and not portable and not "--script-ground" in OS.get_cmdline_user_args() and ClassDB.class_exists(&"RainshadowSurface"):
+		var filter=ClassDB.instantiate(&"RainshadowSurface")
+		if filter and filter.has_method(&"panel_faces"):
+			var faces:PackedInt32Array=filter.panel_faces(index.to_byte_array(),
+				data[Mesh.ARRAY_CUSTOM2].to_byte_array(),tags.to_byte_array(),mask).to_int32_array()
+			if faces:
+				shell=faces.slice(1,1+faces[0])
+				index=faces.slice(1+faces[0])
 	for i in range(0, index.size(), 3):
 		var a = index[i]
 		if mask:

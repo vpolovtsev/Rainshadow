@@ -318,7 +318,9 @@ func _load_field(brief:bool, sandbox:bool=false):
 	atmos.settings(gfx)
 	if _pending_fragments and DisplayServer.get_name()!="headless":
 		_pending_fragments=false
+		var sample=hamlet.panels.prepare(camera,hamlet._material,terrain)
 		await atmos.chips.prepare(camera)
+		sample.queue_free()
 	survey = _attach("survey",world)
 	survey.setup(camera,sim)
 	reticle.setup(self)

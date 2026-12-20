@@ -59,7 +59,7 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 ### Building collapse
 
-[FICTIONAL] Front and rear walls fall in separate groups. The upper floors take longer to come down. A workshop leaves folded sheets, a lodge leaves broken timber, and a block leaves fragments of slabs with their exposed cores. The 21 larger shells have individual front and full piles. The smaller sites share one lower shape. Vehicles can bridge a ridge with their central rollers and rise on their tilted suspension. [Compare the motion](atlas/fall.html) or [review the surface and tests](COLLAPSE.md).
+[FICTIONAL] [Local structural damage](FRACTURE.md) follows the point of impact, the remaining supports and previous wear. A local cut can expose part of the room, bring down a corner or cascade across floors. The same pieces turn, land and form a persistent pile. Breaking a floor can release pieces that were resting on it. Hinges, snow, torn edges and light blockers follow the geometry. Both **F8** and the **F4** structure viewer use the live solver. Vehicle suspension and foot placement read the deposit.
 
 ### Roadside plants
 
