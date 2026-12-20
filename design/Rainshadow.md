@@ -7,6 +7,10 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### Footwork and reactions
+
+[FICTIONAL] The [movement study](MOVEMENT.md) adds ten captured transitions and two short reactions to the field rig. Select a foot unit under **F4** and choose **Drill** or press **V**. Watch the outside stride, pause at the turn and follow the kit with **H**. In **F8** a nearby impact can interrupt a glance, a map reading or a run. [Step through the films](atlas/movement.html) to compare timing across the group.
+
 ### Kit in motion
 
 [FICTIONAL] In **F4**, pick a group on foot and use **H** to move in on a person's equipment. **R** moves through the group without changing the lens. Four [costume studies](COSTUME.md) use CC0 exterior models with fitted gloves, a woven strap over the shoulder and different paint and wear. **C** shows the face and **G** follows the pack. The case and map have their own poses.

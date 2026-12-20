@@ -60,10 +60,20 @@ func face_buttons(s):
 				verify(size.x+hint.x+12*button.unit<=button.size.x,"glass button "+title)
 				captions+=1
 		verify(s.windscreen_key.get_rect().end.x<=s.lamp_key.position.x and s.lamp_key.get_rect().end.x<=s.tyre_key.position.x and s.tyre_key.get_rect().end.x<=s.action_key.position.x,"glass and lamp buttons clear")
+	verify(s.drill_key.visible==active,"movement drill only on foot units")
+	var controls=s.modes.duplicate()
+	if active: controls.append(s.drill_key)
+	var right_edge=0.
+	for key in controls:
+		var width=Plate.SANS.get_string_size(key.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(16*key.unit)).x
+		if key.hint!="": width+=Plate.MONO.get_string_size(key.hint,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(12*key.unit)).x
+		verify(key.position.x>=right_edge and key.get_rect().end.x<=s.panel.size.x and
+			width+8.*key.unit<=key.size.x,"playback fit "+key.caption)
+		right_edge=key.get_rect().end.x
 	if not active: return
 	var box=Rect2(Vector2.ZERO,s.panel.size)
 	var last
-	var choices=[["Face","Group"],["Pack","Group"],["Kit","Group"],["Next","5/5"],["Auto","Walk","Run","Rest"]]
+	var choices=[["Face","Group"],["Pack","Group"],["Kit","Group"],["Next","5/5"],["Auto","Walk","Run","Rest","Pace"]]
 	var index=0
 	for k in [s.portrait_key,s.pack_key,s.gear_key,s.member_key,s.stride_key]:
 		if last: verify(last.get_rect().end.x<=k.position.x,"Adjacent group controls are clear")

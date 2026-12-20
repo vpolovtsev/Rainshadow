@@ -21,7 +21,7 @@ Human motion recordings
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 Carnegie Mellon University Graphics Lab Motion Capture Database, https://mocap.cs.cmu.edu/
-Publisher terms: free for all uses; may include data in commercially sold products but may not resell it directly, even in converted form. The archival files are not sold separately. Each trial used with its author's corresponding calibrated subject skeleton, recorded at 120 Hz. Original pair URLs, under http://mocap.cs.cmu.edu/subjects/ :
+Publisher terms: free for all uses; may include data in commercially sold products but may not resell it directly, even in converted form. The archival files are not sold separately. The original cycles use the matching subject skeletons and 120 Hz recordings. Original pair URLs, under http://mocap.cs.cmu.edu/subjects/ :
 02/02.asf   02/02_03.amc   run/jog
 07/07.asf   07/07_01.amc   walk
 16/16.asf   16/16_15.amc   walk
@@ -30,7 +30,7 @@ Publisher terms: free for all uses; may include data in commercially sold produc
 69/69.asf   69/69_16.amc   turn in place
 140/140.asf 140/140_06.amc idle
 139/139.asf 139/139_01.amc looking around
-All fourteen originals are in original/. Recovered and filtered positions and orientations; extracted and rephased cycles, mirrored a turn, made separate upper body strap poses from the recorded tracks and retained the arm strokes from three different running takes and a free-running look-around track. The original travel is replaced with real in-match distance. Feet, joints and loading adapt to the field, heading and stance. Twenty [FICTIONAL] faces use the retained sculpt and a new projection with individual contours, complexion and facial hair. No photographic likenesses.
+The original fourteen files are in original/. Recovered and filtered positions and orientations; extracted and rephased cycles, mirrored a turn, made separate upper body strap poses from the recorded tracks and retained the arm strokes from three different running takes and a free-running look-around track. The original travel is replaced with real in-match distance. Feet, joints and loading adapt to the field, heading and stance. Twenty [FICTIONAL] faces use the retained sculpt and a new projection with individual contours, complexion and facial hair. No photographic likenesses.
 
 Reference photographs — visual observation only
 
@@ -49,6 +49,38 @@ The loose outer sleeve, bloused shirt and folded shawl are also original additio
 
 The current cut keeps the artist’s eyelid rims and replaces the hidden spheres with inset corneal domes. Shared portrait coordinates carry hand-authored facial structure, skin relief and surface gloss; eye colours, gaze and blinking are original. Free wrist motion uses the same credited CMU records as the arms. Ripstop yarns, directional creases and wear are procedural.
 
-Offline rebuild: make .work/Performers under the project, set TMP and TEMP there, and use Python 3 with numpy, scipy, Pillow, opencv-python. From pipeline/people run python -B textile.py, python -B portraits.py, python -B performance.py, then Blender 4.5 LTS -b -t 3 --factory-startup --python-exit-code 1 -P tailor.py. The editable rigged .blend files go to .work/Performers; the portable Godot resources go to assets/units/people. No external asset library required.
+Offline rebuild: make .work/Performers under the project, set TMP and TEMP there, and use Python 3 with numpy, scipy, Pillow, opencv-python. From pipeline/people run python -B textile.py, python -B portraits.py, python -B performance.py, python -B transitions.py, python -B reaction.py, then Blender 4.5 LTS -b -t 3 --factory-startup --python-exit-code 1 -P tailor.py. The editable rigged .blend files go to .work/Performers; the portable Godot resources go to assets/units/people. No external asset library required.
 
 Additional wardrobe and role work. Original hard hats, high visibility vests, carried nonfunctional silhouettes, rolls, cases, bag, map folio, timber, mallet and work gear are generated from pipeline/fieldwork.py. The crew uses the existing credited clothed figures and CMU motion with new hand placements, carried loads and work cycles. The illustrated order cards include posed versions of these character and pack adaptations. No reference portraits or identities were transferred.
+
+Walking stops, sprint launches, braking and turning
+Carnegie Mellon University Graphics Lab Motion Capture Database
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+https://mocap.cs.cmu.edu/search.php?subjectnumber=16
+https://mocap.cs.cmu.edu/search.php?subjectnumber=128
+https://mocap.cs.cmu.edu/search.php?subjectnumber=143
+Acclaim originals from https://www.kaggle.com/datasets/kmader/cmu-mocap under allasfamc/all_asfamc/subjects/<subject>/<file>. The original subject 16 calibration and two existing motion files matched the archived copies byte for byte.
+
+16_17 and 16_19 walking turns, 16_33 walk to halt, 16_41 and 16_44 running turns, 16_57 sudden stop, 128_07 run to rest and return, 143_02 run to stop and 143_03 start into a run. See pipeline/people/transitions.py for the 120 Hz cuts. Adapted the joint frames to the game skeleton, eliminated path travel, retargeted the free boot, mirrored the leading side at runtime and blended into the existing terrain contacts. The ten 40 Hz non-looping tracks are stored in transitions.tres. Source data is kept in original/ for offline authoring.
+
+SHA256
+16.asf 2323f876564610f84bfbec9b90b8ebffb57515673b7f4a45b0fb0849af465bdb
+16_17.amc a59f9c90eb2af8197c6390edddbcf761bbec1cf03b6907128212102fe2123a2c
+16_19.amc 691d578a676bf9e091dac59001a6cb78daa7141ad5639f943c684dee7f4e64e6
+16_33.amc 03644f38e30d839a005334a6358f97093da05a65da53a73a51bd8136c5cd63ea
+16_41.amc 9668934d40c782c803857d2501f1cbdd7987ce3ae5f62eac9a3bc784ca459511
+16_44.amc a368cec25c3670d4b0e0f2f8e62dc7a5e82c8df3d000211192e1c25db23e8eed
+16_57.amc ae00399e82615e63be9590e0e11c679a5f033111a656e9ffbbb0a3e3060a01cd
+128.asf f90874a64be0d9990d413c7e36d8c0206f941356e3ca544a4932ebff166cd2c4
+128_07.amc 10dc7d4e84302fcab5e7963f5346333e19a0d5962ac7621291d43c4b52725e24
+143.asf 6d7207da3bb9eceeaa32f23fb641b69f5836d11242b00c052e7d64f0cbe20a35
+143_02.amc fd958d60adacb896b7ee35180647317692d5cfc2c86188478137e02a766c687b
+143_03.amc 0b75ae30f4e40d7199060a3cdd0d8395a938cc5c6ee9206872dbe8074c45bc76
+
+Reaction overlay
+https://mocap.cs.cmu.edu/search.php?subjectnumber=77
+CMU Graphics Lab subject 77, take 09, duck to avoid a flying object. This recording is listed at 60 Hz. Same database credit and Acclaim mirror as above. Kept relative hip, chest and head changes from two movements in the take. Reframed the axes, limited the bend for the carried load, shortened the time, mirrored the gesture and added shoulder translation and eyelid motion. The adapted movement is stored in avoid.tres. See pipeline/people/reaction.py for the cuts. The observation material in reference/reactions is separate.
+
+SHA256
+77.asf c72f244092c214c2c4fd496d214a20ec7bb58dbb626458dda2a2b953a465ae85
+77_09.amc f43bf0118df112568d809fedc97dab0ee7633b1fec19505c892e86f9e0b50a67

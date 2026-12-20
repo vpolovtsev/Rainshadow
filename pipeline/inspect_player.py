@@ -45,6 +45,10 @@ SCENES = {
     'fracture-debris': (1920, 1080, 30, '--fracture --fracture-load --short'),
     'fracture-load': (1920, 1080, 30, '--fracture --fracture-load'),
     'fracture-film': (1920, 1080, 30, '--fracture --motion --record-mix'),
+    'startle': (1280, 720, 30, '--startle --short'),
+    'startle-1080': (1920, 1080, 30, '--startle'),
+    'startle-2160': (3840, 2160, 30, '--startle'),
+    'startle-film': (1920, 1080, 30, '--startle --motion'),
     'winter': (1280, 720, 30, '--winter --short'),
     'winter-1080': (1920, 1080, 30, '--winter'),
     'winter-2160': (3840, 2160, 30, '--winter'),
@@ -64,6 +68,10 @@ SCENES = {
     'costume-1080': (1920, 1080, 30, '--stride --costume'),
     'costume-2160': (3840, 2160, 30, '--stride --costume'),
     'costume-film': (1920, 1080, 30, '--stride --costume --motion'),
+    'drill': (1280, 720, 30, '--stride --drill'),
+    'drill-1080': (1920, 1080, 30, '--stride --drill'),
+    'drill-2160': (3840, 2160, 30, '--stride --drill'),
+    'drill-film': (1920, 1080, 30, '--stride --drill --motion'),
     'stride': (1920, 1080, 30, '--stride'),
     'packs': (1280, 720, 30, '--stride --packs'),
     'packs-2160': (3840, 2160, 30, '--stride --packs'),
@@ -213,7 +221,7 @@ def replay(scene, name, source=False, reserve_mb=0, timeout=None):
         if '--record-mix' in switches:
             command += ['--write-movie', str(dest / 'mix.avi')]
         command += ['--', '--inspect-field', '--set=' + name, *switches.split()]
-        deadline = time.monotonic() + (360 if '--fracture' in switches or '--costume' in switches or '--sampling' in switches or '--winter' in switches or '--plumes' in switches or '--tyres' in switches or '--yards' in switches or '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
+        deadline = time.monotonic() + (360 if '--fracture' in switches or '--costume' in switches or '--sampling' in switches or '--startle' in switches or '--winter' in switches or '--plumes' in switches or '--tyres' in switches or '--yards' in switches or '--skyline' in switches or '--streets' in switches or '--motion' in switches or '--meadow' in switches or '--bays' in switches or '--scenery-art' in switches else 150)
         if timeout is not None:
             deadline = time.monotonic() + timeout
         start = lowest = api.GlobalMemoryStatusEx()['AvailPageFile']

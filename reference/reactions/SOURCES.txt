@@ -1,0 +1,42 @@
+RAINSHADOW / Staggered body movement and reflexes
+All photographs and video clips are for offline observation. None ship in the game. The authors, releases and source file pages are listed below. The game combines the adapted CMU motion from reference/people/SOURCES.txt with the field rig, hand constraints and eye animation.
+
+pair.webm
+ALS_ICE_BUCKET_CHALLENGE.webm
+Grananas
+CC BY 3.0 / https://creativecommons.org/licenses/by/3.0/
+https://commons.wikimedia.org/wiki/File:ALS_ICE_BUCKET_CHALLENGE.webm
+https://upload.wikimedia.org/wikipedia/commons/transcoded/3/30/ALS_ICE_BUCKET_CHALLENGE.webm/ALS_ICE_BUCKET_CHALLENGE.webm.480p.vp9.webm
+SHA-256 e9fd4898aeb61948b3b69f90b808004a3ce82f4f79beca01cf0e996af454b523
+
+rain.jpg
+Water_everywhere_-_Austin_TX_Water_Fight.jpg
+Steven Polunsky
+CC BY 2.0 / https://creativecommons.org/licenses/by/2.0/
+https://commons.wikimedia.org/wiki/File:Water_everywhere_-_Austin_TX_Water_Fight.jpg
+https://upload.wikimedia.org/wikipedia/commons/3/37/Water_everywhere_-_Austin_TX_Water_Fight.jpg
+SHA-256 1649fbcf4c4438f12dffef4e739a4d1526a36bd88f24147fc01520a516783e98
+
+bucket.jpg
+Doing_the_ALS_Ice_Bucket_Challenge_(14927191426).jpg
+slgckgc
+CC BY 2.0 / https://creativecommons.org/licenses/by/2.0/
+https://commons.wikimedia.org/wiki/File:Doing_the_ALS_Ice_Bucket_Challenge_%2814927191426%29.jpg
+https://upload.wikimedia.org/wikipedia/commons/8/82/Doing_the_ALS_Ice_Bucket_Challenge_%2814927191426%29.jpg
+SHA-256 cc45290fb81df088c920fdfeb289216ea3e848f1356260c9ae5228372015ec1e
+
+mass.jpg
+City_of_Valdota,_ice_bucket_challenge,_action.JPG
+Michael Rivera
+CC BY-SA 4.0 / https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:City_of_Valdota%2C_ice_bucket_challenge%2C_action.JPG
+https://upload.wikimedia.org/wikipedia/commons/c/cc/City_of_Valdota%2C_ice_bucket_challenge%2C_action.JPG
+SHA-256 e0eb5e49b34a18175f1672b26bfbdb219fb55ad5d172e8e185474aeb66a85380
+
+street2.jpg
+Saturday_12_April_2025_Songkran_on_Si_Lom_Road_Bangkok_-_img_03.jpg
+Chainwit.
+CC BY 4.0 / https://creativecommons.org/licenses/by/4.0/
+https://commons.wikimedia.org/wiki/File:Saturday_12_April_2025_Songkran_on_Si_Lom_Road_Bangkok_-_img_03.jpg
+https://upload.wikimedia.org/wikipedia/commons/b/b0/Saturday_12_April_2025_Songkran_on_Si_Lom_Road_Bangkok_-_img_03.jpg
+SHA-256 32432e8fea6f238248cec00058c2d89489e5e6b37021c0b142d8646309a38d24

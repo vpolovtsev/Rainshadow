@@ -600,8 +600,10 @@ func _events():
 					atmos.chips.scatter_deposit(debris,_elapsed,gfx.quality,quiet)
 				hamlet.rubble.clear()
 				if quiet: continue
+				company.startle(event.pos,_elapsed,radius)
 			"breach":
 				atmos.chips.scatter(event.pos,4.1,"stone",_elapsed,gfx.quality)
+				if not event.get("quiet",false): company.startle(event.pos,_elapsed,3.1)
 			"hit":
 				var target = sim.entities.get(event.id)
 				if target and not target.building and target.kind>=2 and company.roots.has(event.id):

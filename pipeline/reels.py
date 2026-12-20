@@ -19,6 +19,9 @@ REELS = {
     'bankfall': (30, [('lift', 35), ('peel', 46), ('retire', 68), ('roots', 57), ('overlap', 112)]),
     'parked': (30, [(phase + '-' + model, count) for model in ('saloon', 'wagon', 'van')
                     for phase, count in (('before', 22), ('after', 89))]),
+    'startle': (30, [(name+suffix, n) for name in ('crowd', 'paper', 'strap', 'side')
+                      for suffix, n in (('-in', 16), ('', 83))]),
+    'drill': (30, [('section', 152), ('side', 125), ('step', 106), ('turn', 101)]),
     'stride': (30, [('walk', 105), ('jog', 96), ('stop', 70)]),
 }
 

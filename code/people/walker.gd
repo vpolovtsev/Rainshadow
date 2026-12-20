@@ -17,6 +17,7 @@ var rig: Skeleton3D
 var body: MeshInstance3D
 var rucksack: MeshInstance3D
 var load_size=-1
+var transfer = preload("res://code/people/transitions.gd").new()
 var swing=Vector4.ZERO
 var swing_speed=Vector4.ZERO
 # [FICTIONAL] Apply skin motion in the same head frame as the lid margins.
@@ -62,6 +63,7 @@ var turn_left = false
 var gait = 0.0
 var gait_mix = 0.0
 var sway = 0.0
+var startle
 var turn_rate = 0.0
 var look_ahead = 0.0
 var push = 0.0
@@ -191,6 +193,7 @@ func approach(goal: Vector2, yaw: float, pace: float, dt: float):
 	pivot = fposmod(pivot + absf(change)/(PI*.5), 1.)
 	gait = move_toward(gait, smoothstep(.05,.89,speed), dt*4.5)
 	gait_mix = .0 if short_walk else move_toward(gait_mix, smoothstep(1.36,2.36,speed), dt*4.1)
+	var was_moving = stepping
 	var moving = speed > (.095 if stepping else .155)
 	if moving and not stepping:
 		# Leave the weight on one real boot. The other is already free to
@@ -206,6 +209,7 @@ func approach(goal: Vector2, yaw: float, pace: float, dt: float):
 	if stepping:
 		var period = lerpf(1.295, 2.08, gait_mix)*stride*height_scale
 		cycle = fposmod(cycle + step/period, 1.)
+	transfer.update(self, previous, was_moving, dt)
 
 func advance(goal: Vector2, yaw: float, pace: float, terrain, dt: float, clock: float, distance: float):
 	var first = waiting
@@ -220,6 +224,7 @@ func advance(goal: Vector2, yaw: float, pace: float, terrain, dt: float, clock: 
 		grade = 0.
 		stride = step_scale*(.35 + .65*smoothstep(.0,1.12,pace))
 		speed = pace
+		transfer.reset(speed)
 		turning = 0.0
 		sway = 0.0
 		gait = smoothstep(.04, .87, speed)
@@ -401,6 +406,12 @@ func _inertia(root:Vector3,load_pose:Quaternion,first:bool,dt:float):
 	rig.set_bone_pose_rotation(bones[5],load_pose*rock)
 	if rucksack: _tabs(dt,first)
 
+func clear_startle():
+	if not startle: return
+	startle.shoulders(self,true)
+	startle=null
+	body.set_instance_shader_parameter(&"startle_time",Vector3(-100.,.0,.0))
+
 func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	if gait < 1. or not stepping:
 		sample(idle, fposmod(clock*idle_rate, 1.), 1., 1.)
@@ -411,6 +422,10 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 			sample(walk, cycle, gait*(1.-gait_mix)/(1.-run), 1. if stepping else 0.)
 		if gait_mix > 0.:
 			sample(jog, cycle, run, gait_mix if stepping else 0.)
+	transfer.pose(self)
+	# The recorded spine already reacts to changes in momentum. Keep
+	# only part of the old additive correction during the hand-off.
+	var extra = push*(1.-.78*transfer.amount)
 	var rest = (1.-gait)*(1.-turning)
 	var breath_phase = clock*(1.26 + idle_rate*4.4)
 	var breath = (sin(breath_phase) - .21*sin(2.*breath_phase)) * rest
@@ -427,16 +442,30 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	var drive=running*(.055+.045*burden+.023*sin(offset_time))
 	drive+=.14*gait*clampf(grade,-.24,.36)
 	var pelvis = q(1)
-	var spine = q(2) * Quaternion(Vector3.RIGHT, -burden*.084 - drive - push*.58 + breath*.012 - gear.lean*.32)
+	var spine = q(2) * Quaternion(Vector3.RIGHT, -burden*.084 - drive - extra*.58 + breath*.012 - gear.lean*.32)
 	var cant: float = CARRY_ROLL[carriage] * (.64 + .72*burden) - tug*.048
 	var twist = look_ahead*.30 + .064*running*sin(cycle*TAU-.67) + scan*rest*.22 + tug*.074
 	var chest = q(3) * Quaternion(Vector3.UP, twist) * Quaternion(Vector3.BACK, sway*.70 + cant)
-	chest *= Quaternion(Vector3.RIGHT, breath*.021 - push*.42)
+	chest *= Quaternion(Vector3.RIGHT, breath*.021 - extra*.42)
 	var gaze = glance(clock)
 	var neck = q(4) * Quaternion(Vector3.UP, look_ahead*.38 + scan*rest*.25) * Quaternion.IDENTITY.slerp(gaze, .39)
 	var head = q(5) * Quaternion(Vector3.UP, look_ahead*.32 - tug*.055) * Quaternion.IDENTITY.slerp(gaze, .61)
-	head *= Quaternion(Vector3.RIGHT, burden*.059 + drive*.77 + push*.74 - breath*.023 - gear.lean*.19)
+	head *= Quaternion(Vector3.RIGHT, burden*.059 + drive*.77 + extra*.74 - breath*.023 - gear.lean*.19)
 	head *= Quaternion(Vector3.BACK, -sway*.51 - cant*.54)
+	if startle:
+		if not startle.sample(clock-offset_time,gait,running):
+			clear_startle()
+		else:
+			var reaction=startle
+			reaction.shoulders(self)
+			pelvis*=reaction.pelvis
+			# Share the recorded trunk and neck deltas across both
+			# joints in each chain. The load rides the rib cage.
+			var fold=Quaternion.IDENTITY.slerp(reaction.spine,.5)
+			spine*=fold
+			chest*=fold
+			neck*=Quaternion.IDENTITY.slerp(reaction.glance,.45)
+			head*=Quaternion.IDENTITY.slerp(reaction.glance,.55)
 	var load_pose = q(6) * Quaternion(Vector3.UP, -sway*.93) * Quaternion(Vector3.BACK, -cant*.72)
 	rig.set_bone_pose_rotation(bones[0], pelvis)
 	rig.set_bone_pose_rotation(bones[1], spine)
@@ -464,7 +493,8 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	right.place(self, terrain, pelvis, close, dt, first)
 	var h = frames[0]
 	var weight: float = right.load_share() - left.load_share()
-	var root = Vector3(h.x + weight*.022, h.y - burden*.022 - absf(push)*.29 + breath*.004 - gear.lean*.064-gear.crouch*.215, h.z - push*.22)
+	var root = Vector3(h.x + weight*.022, h.y - burden*.022 - absf(extra)*.29 + breath*.004 - gear.lean*.064-gear.crouch*.215, h.z - extra*.22)
+	if startle: root+=startle.shift
 	# A fixed worktop is the same height for every build and every grade.
 	if gear.kit=="mallet" and gear.station:
 		rig.set_bone_pose_position(bones[0],root)

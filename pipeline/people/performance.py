@@ -143,61 +143,10 @@ def support(foot, pitch, toe, clearance, side, kind, stride):
     return pitch, toe, confidence
 
 
-def take(kind, key, first, last, step, mirror=False):
-    positions, rotations = read(key)
-    sl = slice(first, last+1)
-    p = {k:v[sl] for k,v in positions.items()}
-    r = {k:v[sl] for k,v in rotations.items()}
-    n = len(r['root'])
+def retarget(kind, h, center, hips, torso, head, r, reflection, joint, mirror):
+    """Shared rig mapping for cyclic locomotion and non-repeating gestures."""
+    n = len(h)
     z = np.zeros(n)
-    moving = kind in ('walk', 'jog')
-    yaw = np.rad2deg(np.unwrap(np.arctan2(r['root'][:,0,2], r['root'][:,2,2])))
-    if kind == 'turn':
-        ref = gaussian_filter1d(yaw, 8.)
-    else:
-        ref = np.full(n, np.median(yaw))
-    base = xyz(np.stack([z,-ref,z], axis=1))
-    reflection = np.diag([-1., 1., 1.]) if mirror else np.eye(3)
-    frame = reflection @ base
-
-    def local(k):
-        m = frame @ r[k] @ reflection
-        return Rotation.from_matrix(m).as_euler('xyz', degrees=True)
-
-    def joint(k):
-        return apply(frame, p[k])
-
-    h = (joint('lhipjoint')+joint('rhipjoint'))*.5
-    center = h.copy()
-    center[:, [0,2]] -= np.linspace(h[0,[0,2]], h[-1,[0,2]], n)
-    center[:, [0,2]] -= center[:, [0,2]].mean(0)
-    if not moving:
-        center[:,0] *= .65 if kind == 'idle' else .75
-        center[:,2] *= .38
-    else:
-        center[:,0] *= 1.12
-    center[:,1] -= center[:,1].mean()
-    center[:,1] *= dict(idle=.70, turn=.82, walk=.95, jog=.78)[kind]
-    center[:,1] += dict(idle=.899, turn=.882, walk=.884, jog=.852)[kind]
-
-    def orient(k, mean, weight):
-        raw = local(k)
-        return (raw-raw.mean(0))*weight + mean
-
-    hips = orient('root', [2,0,0], .88)
-    torso = orient('thorax', [dict(idle=6,turn=8,walk=8,jog=14)[kind],0,0], .93)
-    head = orient('head', [3,0,0], .82)
-    if moving:
-        # Scapular rise and protraction are visible at the two shoulder
-        # markers but absent from the torso channel. Our rig has no clavicle
-        # bones, so give the upper rib cage a share of that counter-motion.
-        axis = joint('lclavicle') - joint('rclavicle')
-        if mirror:
-            axis *= -1.
-        shoulders = np.rad2deg(np.arctan2(axis[:,[2,1]],axis[:,0:1]))
-        torso[:,1:] += (shoulders-shoulders.mean(0))*[-.34,.48]
-    if kind == 'turn':
-        head[:,1] += -6 if mirror else 6
     # The independent, free-running gaze track is added after gait selection.
     belt = (hips+torso)*.5
     neck = torso*.48 + head*.52
@@ -255,7 +204,17 @@ def take(kind, key, first, last, step, mirror=False):
         clearance = np.minimum(ankle[:,1]-np.percentile(ankle[:,1],6),
                                ball[:,1]-np.percentile(ball[:,1],6))
         clearance = np.maximum(clearance-.006, 0.)
-        if moving:
+        if kind == 'transfer':
+            # These are measured recoveries only. Runtime heel locks keep
+            # control of the stride, terrain and the contacting sole.
+            level = clearance < .012
+            pitch = np.clip(pitch - np.median(pitch[level]), -.32, 1.04)
+            toe = .60*np.clip(toe, -.54, .54) + s*.046
+            foot[:, 0] = s*np.clip(foot[:, 0]*s, .036, .26)
+            foot[:, 1] = np.minimum(.26, clearance*.84)
+            foot[:, 2] = np.clip(foot[:, 2]+.045+.0896*np.sin(pitch), -.62, .54)
+            confidence = 1.-smooth((clearance-.004)/.052)
+        elif kind in ('walk', 'jog'):
             pitch, toe, confidence = support(foot, pitch, toe, clearance, s, kind,
                                             2.08 if kind == 'jog' else 1.295)
         else:
@@ -263,6 +222,65 @@ def take(kind, key, first, last, step, mirror=False):
             confidence = np.ones(n)
         channels.append(vec(foot,confidence))
         channels.append(quat(xyz(np.rad2deg(np.column_stack((pitch, toe, z))))))
+    return channels
+
+
+def take(kind, key, first, last, step, mirror=False):
+    positions, rotations = read(key)
+    sl = slice(first, last+1)
+    p = {k:v[sl] for k,v in positions.items()}
+    r = {k:v[sl] for k,v in rotations.items()}
+    n = len(r['root'])
+    z = np.zeros(n)
+    moving = kind in ('walk', 'jog')
+    yaw = np.rad2deg(np.unwrap(np.arctan2(r['root'][:,0,2], r['root'][:,2,2])))
+    if kind == 'turn':
+        ref = gaussian_filter1d(yaw, 8.)
+    else:
+        ref = np.full(n, np.median(yaw))
+    base = xyz(np.stack([z,-ref,z], axis=1))
+    reflection = np.diag([-1., 1., 1.]) if mirror else np.eye(3)
+    frame = reflection @ base
+
+    def local(k):
+        m = frame @ r[k] @ reflection
+        return Rotation.from_matrix(m).as_euler('xyz', degrees=True)
+
+    def joint(k):
+        return apply(frame, p[k])
+
+    h = (joint('lhipjoint')+joint('rhipjoint'))*.5
+    center = h.copy()
+    center[:, [0,2]] -= np.linspace(h[0,[0,2]], h[-1,[0,2]], n)
+    center[:, [0,2]] -= center[:, [0,2]].mean(0)
+    if not moving:
+        center[:,0] *= .65 if kind == 'idle' else .75
+        center[:,2] *= .38
+    else:
+        center[:,0] *= 1.12
+    center[:,1] -= center[:,1].mean()
+    center[:,1] *= dict(idle=.70, turn=.82, walk=.95, jog=.78)[kind]
+    center[:,1] += dict(idle=.899, turn=.882, walk=.884, jog=.852)[kind]
+
+    def orient(k, mean, weight):
+        raw = local(k)
+        return (raw-raw.mean(0))*weight + mean
+
+    hips = orient('root', [2,0,0], .88)
+    torso = orient('thorax', [dict(idle=6,turn=8,walk=8,jog=14)[kind],0,0], .93)
+    head = orient('head', [3,0,0], .82)
+    if moving:
+        # Scapular rise and protraction are visible at the two shoulder
+        # markers but absent from the torso channel. Our rig has no clavicle
+        # bones, so give the upper rib cage a share of that counter-motion.
+        axis = joint('lclavicle') - joint('rclavicle')
+        if mirror:
+            axis *= -1.
+        shoulders = np.rad2deg(np.arctan2(axis[:,[2,1]],axis[:,0:1]))
+        torso[:,1:] += (shoulders-shoulders.mean(0))*[-.34,.48]
+    if kind == 'turn':
+        head[:,1] += -6 if mirror else 6
+    channels = retarget(kind, h, center, hips, torso, head, r, reflection, joint, mirror)
     for i, arr in enumerate(channels):
         # Both support paths already meet at the same ground point. Blending
         # their ends would introduce slip at the very instant of heel strike.

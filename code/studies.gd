@@ -28,6 +28,8 @@ var help
 const FOOT_MODES=["Auto","Walk","Run","Rest"]
 var stride_key
 var stride_mode=0
+var drill_key
+var drill=false
 var foot_speed=-1.
 var gear_key
 var gear_mode=false
@@ -136,6 +138,8 @@ func _controls():
 	earth.controls(self)
 	panel.heading(545,"Playback","F9 DAYLIGHT   SPACE")
 	modes = panel.strip(Rect2(18,567,332,31),["Freeze","Half speed","Live"],_rate)
+	drill_key=panel.key(Rect2(278,567,72,31),"Drill",_drill,Plate.BUTTON,"V")
+	drill_key.tooltip_text="Rehearse a sprint, two turns, a stop and a walking start. Press V again to leave."
 	help=panel.label(Rect2(18,600,332,26),"",12,Plate.SECONDARY,true)
 	portrait_key=panel.key(Rect2(18,601,66,26),"Face",_focus,Plate.BUTTON,"C")
 	pack_key=panel.key(Rect2(87,601,66,26),"Pack",_pack,Plate.BUTTON,"G")
@@ -194,6 +198,19 @@ func _choices():
 	gear_key.visible=faces
 	member_key.visible=faces
 	stride_key.visible=faces
+	drill_key.visible=faces
+	if not faces: drill=false
+	drill_key.set_choice(drill)
+	stride_key.caption="Pace" if drill else FOOT_MODES[stride_mode]
+	stride_key.set_choice(not drill and stride_mode!=0)
+	# Change only the playback row. Keep the caller's scale and
+	# allocated viewport, including when rendering an offscreen preview.
+	var edges=[18.,98.,200.,276.] if faces else [18.,129.3333,240.6667,352.]
+	for i in modes.size():
+		var cell=Rect2(edges[i],567,edges[i+1]-edges[i]-2.,31)
+		modes[i].set_meta(&"bounds",cell)
+		modes[i].position=(cell.position*panel.unit).round()
+		modes[i].size=(cell.end*panel.unit).round()-modes[i].position
 	_glass_controls()
 	var walls=site_mode and site_index<4
 	next_wall.visible=walls and phase==8
@@ -719,8 +736,14 @@ func _wear():
 	elif panel_index>=0: _panel_view(preview_wear-1)
 	else: _condition_line()
 	_reframe=true
+func _drill():
+	if site_mode or earth_mode or shell>=2: return
+	drill=not drill
+	_change()
+
 func _stride():
 	if site_mode or earth_mode or shell>=2: return
+	if drill: _drill()
 	stride_mode=(stride_mode+1)%FOOT_MODES.size()
 	stride_key.caption=FOOT_MODES[stride_mode]
 	stride_key.accessibility_name="Walking pace "+FOOT_MODES[stride_mode]
@@ -883,6 +906,9 @@ func _framing_range():
 # A stretch of road and two headland turns. The group can travel straight
 # without driving sideways, reversing abruptly or resetting on a loop.
 func _circuit(distance_m:float,pace:float):
+	if drill:
+		_drill_route(distance_m,pace)
+		return
 	var radius = TURNS[shell]
 	var run = 0. if actor.air and role != 6 else 15.4
 	var leg = run + PI*radius
@@ -901,6 +927,41 @@ func _circuit(distance_m:float,pace:float):
 	actor.yaw = stage.home_yaw - bend
 	actor.travel = distance_m
 
+# [FICTIONAL] Two opposing bends, an approach and a hairpin. Reflect
+# the first half through its midpoint for a continuous circuit.
+func _drill_route(distance_m:float,pace:float):
+	const LEAD=3.35
+	const R=2.07
+	const ANGLE=1.14
+	const LINE=2.43
+	var arc=R*ANGLE
+	var half=LEAD+2.*arc+LINE+PI*R
+	var t=fposmod(distance_m,2.*half)
+	var home=t>=half
+	if home: t-=half
+	var a=clampf((t-LEAD)/R,.0,ANGLE)
+	var b=clampf((t-LEAD-arc)/R,.0,ANGLE)
+	var c=clampf((t-LEAD-2.*arc-LINE)/R,.0,PI)
+	var bend=a-b+c
+	var along=minf(t,LEAD)+R*(sin(a)+sin(ANGLE)-sin(ANGLE-b)+sin(c))
+	along+=clampf(t-LEAD-2.*arc,.0,LINE)
+	var cross=R*(1.-cos(a)+cos(ANGLE-b)-cos(ANGLE)+1.-cos(c))
+	if home:
+		along=LEAD+2.*R*sin(ANGLE)+LINE-along
+		cross=2.*R*(2.-cos(ANGLE))-cross
+		bend+=PI
+	actor.pos=_start+_forward*along+_right*cross
+	actor.vel=(_forward*cos(bend)+_right*sin(bend))*pace
+	actor.yaw=stage.home_yaw-bend
+	actor.travel=distance_m
+
+func _drill_pace(t:float):
+	t=fposmod(t,10.6)
+	var sprint=smoothstep(.48,1.04,t)-smoothstep(3.22,4.01,t)
+	var walk=smoothstep(5.24,5.85,t)-smoothstep(7.19,7.87,t)
+	var finish=smoothstep(8.27,8.84,t)-smoothstep(9.71,10.43,t)
+	return 3.36*sprint+1.24*walk+3.12*finish
+
 func update_view(real_dt:float):
 	var dt = real_dt * [0.,.5,1.][playback]
 	if playback == 0 and did_pose and not _reframe: return
@@ -917,9 +978,10 @@ func update_view(real_dt:float):
 	if shell<2:
 		# Ease a change of gait without restarting the motion or moving the
 		# isolated viewer off this member. Rest still lets the actor breathe.
-		if stride_mode>0: pace=[0.,1.26,3.26,0.][stride_mode]
+		if drill: pace=_drill_pace(stream)
+		elif stride_mode>0: pace=[0.,1.26,3.26,0.][stride_mode]
 		if foot_speed<0.: foot_speed=pace
-		foot_speed=move_toward(foot_speed,pace,dt*3.85)
+		foot_speed=pace if drill else move_toward(foot_speed,pace,dt*3.85)
 		pace=foot_speed
 	if lamp_view:
 		lamp_clock+=dt
@@ -936,7 +998,10 @@ func update_view(real_dt:float):
 		# back through a side orbit to clear the ear cups and the pack.
 		var aside=absf(angle_difference(theta,PI-2.43))
 		requested=maxf(requested,lerpf(.323,.591,smoothstep(1.22,2.71,aside)))
-	cam.range_m=requested
+	# Pull out from the kit to a stable full-figure view. A fast
+	# shoulder and the loose end of the load should move in frame.
+	var full=smoothstep(1.28,2.36,zoom) if gear_mode and drill else .0
+	cam.range_m=requested+1.38*full
 	var motion = game.gfx.motion and playback>0
 	var range_m = cam.next_range(real_dt,motion)
 	if (dt>0. or not did_pose) and not wrecked:
@@ -960,6 +1025,7 @@ func update_view(real_dt:float):
 		if gear_mode:
 			var pose=member.rig.get_bone_global_pose(member.bones[2])*member.gear.model.transform
 			mark=member.rig.global_transform*pose*member.gear.model.mesh.get_aabb().get_center()
+			if full>.0: mark=mark.lerp(member.global_position+Vector3.UP*(.917*member.height_scale),full)
 		elif pack_mode: mark=member.pack_focus()
 		else: mark=member.eye_line()-Vector3.UP*.019*smoothstep(.367,.62,range_m)
 	elif shell < 2:
@@ -1034,6 +1100,7 @@ func _unhandled_input(event):
 				elif not earth_mode: _lamp_view()
 			KEY_V,KEY_U:
 				if site_mode: _phase(5 if event.keycode==KEY_V else 6)
+				elif event.keycode==KEY_V and shell<2 and not earth_mode: _drill()
 				else: return
 			KEY_K: _phase(8)
 			KEY_H: _hands()

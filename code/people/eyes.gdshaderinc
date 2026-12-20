@@ -2,6 +2,7 @@
 // on each corneal dome. The second set always retains the skin projection.
 // Outside of the near view the frame has no visible screen-sized effect.
 instance uniform vec4 head_frame = vec4(0.,0.,0.,1.);
+instance uniform vec3 startle_time = vec3(-100.,0.,0.);
 varying vec2 orbit;
 varying float globe;
 
@@ -30,7 +31,13 @@ vec2 fixation(float t, float clock) {
 float closed_eye(float clock, float side) {
 	float t=mod(clock*(.83+1.8*cadence.y)-.004*side,12.8);
 	float seed=mod(portrait,5.);
-	return blink(t-2.95-seed*.19)+blink(t-5.93)+blink(t-10.09+seed*.21);
+	float routine=blink(t-2.95-seed*.19)+blink(t-5.93)+blink(t-10.09+seed*.21);
+	if(startle_time.z<=0.) return routine;
+	float age=(field_time-startle_time.x)*startle_time.y+.003*side;
+	float press=smoothstep(0.,.041,age)-smoothstep(.117,.263,age);
+	float ease=smoothstep(.164,.24,age)-smoothstep(.36,.718,age);
+	float forced=max(press*min(1.,startle_time.z*2.3),ease*.42*startle_time.z);
+	return max(routine,forced);
 }
 
 // [FICTIONAL] The reader follows a page with the head lowered. A slight

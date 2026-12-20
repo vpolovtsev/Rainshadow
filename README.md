@@ -28,6 +28,8 @@ For a closer look, press **C** and scroll toward the eyes. Drag around to see th
 
 In either close view, **right-drag** to pan or **right-click** to centre. **R** keeps the crop as you change people. [Compare the fitted headsets and covers](design/atlas/fittings.html), [watch the change of pace](design/atlas/fittings/fit.mp4) or see the [wardrobe notes](design/HEADWEAR.md).
 
+For infantry movement, choose a foot unit in **F4** and press **V** for the drill. **H** follows one person. Zoom out to see the feet and pack. Try **Half speed** or **Space** to inspect the turn. In Sandbox, a nearby impact can make the squad blink and duck. [Review the two films frame by frame](design/atlas/movement.html) or [read about the recordings](design/MOVEMENT.md).
+
 For construction, choose **F4 → Structures → Motor pool**. Use **J** to watch the workbench, **B** to follow the carrier and **L** for the ladder and hoist. Press **H** in either ground study for the hands. **Space** holds the pose while you orbit. Press **R** to replay from your current camera. [Compare the hand poses at 4K](design/atlas/workwear.html).
 
 ## Build a fresh checkout

@@ -19,7 +19,7 @@ ENGINE = ROOT / 'runtime/Godot_v4.8-stable_win64_console.exe'
 PLAYER = ROOT / 'player'
 DUMMY = ['--headless', '--accessibility-driver', 'dummy']
 BAD = re.compile(r'(?:^|\s)(?:ERROR:|WARNING:|FAIL |SCRIPT ERROR:|Parse Error:)|END failures=[1-9]', re.M)
-SCRIPTS = ['shaders', 'hangar', 'sky_clock', 'textiles', 'eyes', 'headwear', 'luggage', 'lens', 'coatings', 'carriage', 'sandbox', 'scenery', 'yards', 'utilities', 'curb', 'grade', 'street_rays', 'roofline', 'preview', 'networks', 'audio', 'fire_mix', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'sift', 'ruts', 'understory', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'parking', 'destruction', 'fracture', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'plumes', 'cinders', 'winter', 'bodywork', 'wear', 'paint', 'wreckage', 'tyres', 'sites', 'passages', 'interiors', 'delivery', 'joinery', 'loading', 'actors', 'portraits', 'gestures',
+SCRIPTS = ['shaders', 'hangar', 'sky_clock', 'textiles', 'eyes', 'headwear', 'luggage', 'lens', 'coatings', 'carriage', 'sandbox', 'scenery', 'yards', 'utilities', 'curb', 'grade', 'street_rays', 'roofline', 'preview', 'networks', 'audio', 'fire_mix', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'sift', 'ruts', 'understory', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'parking', 'destruction', 'fracture', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'plumes', 'cinders', 'winter', 'startle', 'bodywork', 'wear', 'paint', 'wreckage', 'tyres', 'sites', 'passages', 'interiors', 'delivery', 'joinery', 'loading', 'actors', 'portraits', 'gestures', 'transitions',
            'desk', 'catalogue', 'land', 'campaign', 'ten']
 # Frame rates here advance the simulation clock only. Do not report them as GPU performance.
 REPLAYS = {
@@ -34,6 +34,8 @@ REPLAYS = {
     'fracture-720': ('--fracture', '1280x720', 30),
     'fracture-load': ('--fracture --fracture-load', '1280x720', 30),
     'fracture-film': ('--fracture --motion', '1920x1080', 30),
+    'startle-720': ('--startle', '1280x720', 30),
+    'startle-film': ('--startle --motion', '1920x1080', 30),
     'winter-720': ('--winter', '1280x720', 30),
     'winter-film': ('--winter --motion', '1920x1080', 30),
     'yards-720': ('--yards --short', '1280x720', 30),
@@ -54,6 +56,8 @@ REPLAYS = {
     'parked': ('--parked', '1920x1080', 30),
     'costume': ('--stride --costume', '1280x720', 30),
     'costume-film': ('--stride --costume --motion', '1920x1080', 30),
+    'drill': ('--stride --drill', '1280x720', 30),
+    'drill-film': ('--stride --drill --motion', '1920x1080', 30),
     'stride': ('--stride', '1280x720', 30),
     'packs': ('--stride --packs', '1280x720', 30),
     'packs-film': ('--stride --packs --motion', '1920x1080', 30),
@@ -138,7 +142,7 @@ def main():
                    '--script','res://tests/'+script+'.gd']
             if name=='ten':
                 cmd += ['--','ten']
-            required = ['END failures=0' if name in ['shaders','hangar','yards','sky_clock','textiles','eyes','headwear','luggage','lens','coatings','carriage','sandbox','scenery','utilities','curb','grade','street_rays','roofline','preview','networks','audio','fire_mix','ten','campaign','land','banks','sift','destruction','fracture','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','plumes','cinders','winter','bodywork','wear','paint','wreckage','tyres','economy','gestures','loading','portraits','woodland','showers','lamps','drivers'] else 'PASS ']
+            required = ['END failures=0' if name in ['shaders','hangar','yards','sky_clock','textiles','eyes','headwear','luggage','lens','coatings','carriage','sandbox','scenery','utilities','curb','grade','street_rays','roofline','preview','networks','audio','fire_mix','ten','campaign','land','banks','sift','destruction','fracture','borders','ruts','footfalls','rainwater','passages','interiors','rubble','openings','glass','wall_losses','billows','plumes','cinders','winter','startle','bodywork','wear','paint','wreckage','tyres','economy','gestures','transitions','loading','portraits','woodland','showers','lamps','drivers'] else 'PASS ']
         elif name=='content':
             cmd = [sys.executable,'-B',ROOT/'tests/content.py']
             if opts.source_only:

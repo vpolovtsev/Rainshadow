@@ -264,6 +264,12 @@ def main():
     detailed=['look%d-%s'%(i,k) for i in range(4) for k in ('near','high','low','chest')]+['case']
     for key in dressed: detailed.extend([key+'-old',key+'-new'])
     inspect_movie('costume',[],{'carried':304},detailed,(1920,1080))
+    inspect_movie('movement',[],{'drill':484,'startle':396},
+                  ('launch','cut','catch','eyes','lids','group'),(1920,1080))
+    people=(ROOT/'reference/people/SOURCES.txt').read_text(encoding='utf8')
+    for take in ('16_17','16_19','16_33','16_41','16_44','16_57','128_07','143_02','143_03','77_09'):
+        assert re.search('^'+take+r'\.amc [0-9a-f]{64}$',people,re.M),take
+    print('PASS 12 movement clips, six 4K stills and two 1080p films')
     print('PASS nine pairs at 4K, seventeen alternate angles and four moving costume takes')
     samples=atlas_dir/'sampling'
     metrics=json.loads((samples/'survey.js').read_text(encoding='utf8').split('const metrics = ')[1],object_pairs_hook=unique)

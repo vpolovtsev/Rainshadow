@@ -52,6 +52,19 @@ func _spawn(e):
 		strikes=e.get("strikes",0),wear_health=e.hp}
 	return frames[e.id]
 
+# [FICTIONAL] Pose a dust reaction on visible outdoor walkers only. A
+# presentation event never issues orders, changes a route or moves a unit.
+func startle(at:Vector2,clock:float,scale:float):
+	var reach=13.45+minf(scale,6.)*1.71
+	var power=clampf(.61+scale*.11,.0,1.)
+	var gate=(reach+6.)*(reach+6.)
+	for frame in frames.values():
+		if not frame.active or frame.room or frame.passage: continue
+		if frame.sample.building or frame.sample.kind>=2: continue
+		if frame.pos.distance_squared_to(at)>gate: continue
+		for person in frame.node.members:
+			preload("res://code/people/startle.gd").cue(person,at,clock,reach,power)
+
 func settle(p:Vector2, radius:float):
 	for root in remains:
 		var at = Vector2(root.position.x,root.position.z)
@@ -123,6 +136,9 @@ func _cross(frame,e):
 	var carry=old.open if old and old.frame.id==(next if next else prev) else -1.
 	_release(frame)
 	if not hamlet or not frame.active or not e.visible or e.kind>=2: return
+	# Indoor poses use their own reach targets. Leave the outside
+	# reaction behind even when the room has lost its door.
+	for person in frame.node.members: person.clear_startle()
 	var id:int=next if next else prev
 	var room=sim.quarters.rooms.get(id)
 	if not room or not Passage.aligned(room,e.door):

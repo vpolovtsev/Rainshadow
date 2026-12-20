@@ -87,6 +87,7 @@ func _reach(actor,index:int,goal:Vector3,out:float,twist:float):
 	var side = 2.*index-1.
 	var socket = sockets[index]
 	var span = goal-socket[0]
+	if actor.startle: span-=actor.startle.raised[index]
 	var u:float = socket[3]
 	var v:float = socket[4]
 	var length = clampf(span.length(),.108,u+v-.002)
@@ -149,6 +150,7 @@ func _support(actor,carry):
 func _read(actor,clock,rise,walk,pitch):
 	var t=fposmod(clock,6.4)
 	var weight=(1.-.96*actor.turning)*(1.-.84*actor.gait_mix*actor.gait)
+	if actor.startle: weight*=1.-actor.startle.hunch*.73
 	var lift=(smoothstep(.18,.97,t)-smoothstep(2.72,3.56,t))*weight
 	focus=(smoothstep(.41,1.04,t)-smoothstep(2.42,3.15,t))*weight
 	var eyes=(smoothstep(.26,.52,t)-smoothstep(2.27,2.56,t))*weight
@@ -190,6 +192,7 @@ func _pose_load(actor,carry:Transform3D,lag:Vector3,close:bool):
 	for i in 2:
 		var arm=sockets[i]
 		var ray=carry*cuffs[i]-arm[0]
+		if actor.startle: ray-=actor.startle.raised[i]
 		var length=ray.length()
 		var spare=arm[3]+arm[4]-length
 		if spare<.027:

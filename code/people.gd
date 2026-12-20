@@ -33,6 +33,7 @@ class Section extends Node3D:
 			# A hidden section may reappear in an entirely different street.
 			for actor in members:
 				actor.waiting = true
+				actor.clear_startle()
 
 var sources = {}
 var builders = {}
