@@ -295,6 +295,20 @@ def object_data(name,pose=None):
                 uv[use]=np.stack([u[use],v[use]],axis=1)*(3.62 if k in (1,4) else 2.34)
                 ids[use[faces[:,0]]]=material('@'+('canvas' if k in (1,4) else 'enamel'),rough)
             if name.endswith('-12'): color*=[1.49,1.21,1.18]
+        elif mode=='panel':
+            # [FICTIONAL] Preserve the paint identifiers as stored in the
+            # game mesh. The field camouflage uses the shader's oblique UVs.
+            paint=uv[:,0]<.5
+            key=part['face']
+            if key in (21,31):
+                x,y,z=p[paint].T
+                uv[paint]=np.stack([z+.719*x,-y+.691*x],axis=1)*.142+tint[0]
+                color[paint]/=[.185,.205,.057]
+                ids[paint[faces[:,0]]]=material('assets/units/column/blocks.png',.67)
+            if key==20:
+                color[paint]*=[.761,.624,.498]
+            dust=np.clip((1.7-p[:,1])*.193,0.,.3)[:,None]
+            color+=dust*([.125,.091,.059]-color)
         elif mode=='finish' and not np.allclose(tint,1.):
             color*=np.clip(tint*2.6+.57,.4,1.56)
         elif mode=='paint':

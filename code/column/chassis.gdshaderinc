@@ -22,6 +22,8 @@ instance uniform vec2 handwheel : instance_index(3) = vec2(.0);
 uniform bool textile = false;
 uniform bool trim = false;
 uniform bool sand_wash = false;
+uniform int livery = 0;
+uniform sampler2D lettering : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 coat : source_color;
 uniform vec3 fleck : source_color;
 uniform float repaint = 0.0;
@@ -111,6 +113,48 @@ void vertex() {
 float rounded(vec2 p, vec2 size, float radius) {
     vec2 edge = abs(p) - size + radius;
     return 1.0 - smoothstep(radius-.016,radius+.016,length(max(edge,0.0)));
+}
+
+// [FICTIONAL] Stencils in the local frame of the panel. Lettering wraps
+// only at its own edges. A freed panel keeps the same identifier.
+vec3 apply_ink(vec3 paint, vec3 p, vec3 n, float id, vec4 mark, float amount) {
+    if (abs(n.x)<.717 || id>1.5) return paint;
+    float size=.0;
+    float row=.0;
+    vec2 mid=vec2(.0);
+    if (livery==20 || livery==30) {
+        if (abs(p.x)>1.79 && p.y<1.39) {
+            row=p.z<.2?2.:1.;
+            mid=vec2(p.z<.2?-.569:1.795,.993);
+            size=row>1.?1.372:.517;
+        }
+    } else if (livery==21 || livery==31) {
+        if (abs(p.x)>1.439 && p.y>1.47) {
+            mid=vec2(.926,1.876);
+            size=1.009;
+        }
+    } else if (livery==22 || livery==32) {
+        if(abs(p.x)>1.088 && p.y>1.27) {
+            mid=vec2(.341,1.707);
+            size=.893;
+        }
+    } else if (livery==23 || livery==33) {
+        if(abs(p.x)>1.84 && p.y<1.4){
+            mid=vec2(-.353,1.129);
+            size=.458;
+            row=.0;
+        }
+    }
+    if(size<.01) return paint;
+    vec2 pos=(p.zy-mid)*vec2(-sign(p.x),-2.)/size;
+    vec2 s=vec2(floor(4.*patina),row);
+    vec2 coord=.25*(s+pos+.5);
+    float keep=1.-smoothstep(.442,.49,max(abs(pos.x),abs(pos.y)));
+    float tooth=smoothstep(.367,.816,mark.a+.479*(mark.b-.5));
+    vec3 ink=texture(lettering,coord).rgb*keep*(.959-.573*tooth)*amount;
+    vec3 body=mix(paint,vec3(.602,.59,.517),ink.r);
+    body=mix(body,vec3(.023,.022,.019),ink.g);
+    return mix(body,vec3(.659,.32,.044),ink.b);
 }
 
 void fragment() {
@@ -253,7 +297,10 @@ void fragment() {
         NORMAL = normalize(NORMAL+local_view*scuff*.67);
     } else {
         vec3 paint = COLOR.rgb * gain;
-        if (!trim || (UV.y < -8. && UV.y > -29.5)) {
+        // [FICTIONAL] The track studies carry a visibility-weighted ground
+        // coat, finish class and exposed-edge measure from the art bake.
+        float surface_id = livery>0 ? floor(UV.x+.5) : 0.;
+        if (livery==0 && (!trim || (UV.y < -8. && UV.y > -29.5))) {
             paint *= texture(base,trim ? UV+vec2(0.,12.) : UV).rgb;
         }
         float mid = dot(paint,vec3(.24,.63,.13));
@@ -267,6 +314,27 @@ void fragment() {
             float cut = smoothstep(.23,.54,lobe+(detail.b-.5)*.84+(runs.a-.5)*.92);
             vec3 pigment = mix(coat,fleck,cut*pattern);
             paint = mix(paint,pigment*clamp(pow(max(mid,.001)*8.9,.66),.08,1.41),repaint);
+        }
+        if (livery>0) {
+            // Oblique projection keeps a patch in register as it bends over
+            // a corner. Sample the stepped field with normal texture gradients.
+            vec2 screenprint = vec2(steel.z+.719*steel.x, -steel.y+.691*steel.x)*.142+patina;
+            if ((livery==21 || livery==31) && surface_id<.5) {
+                vec3 print_rgb=texture(base,screenprint).rgb;
+                paint *= print_rgb / vec3(.185,.205,.057);
+            } else if (surface_id<.5) {
+                float soft = smoothstep(.342,.64,runs.a+.063*(detail.b-.5));
+                float sun = smoothstep(.2,.88,axis.y)*(.47+.62*runs.b);
+                vec3 layer = mix(vec3(.884,.882,.855),vec3(1.052,1.045,1.061),soft);
+                if (livery==22 || livery==32) {
+                    float stain = sin(steel.x*2.1+steel.y*1.3+sin(steel.z*2.8))
+                                + cos(steel.z*2.97+steel.x*3.31+patina*9.);
+                    float variation=smoothstep(.19,.32,stain+.6*(runs.a-.5));
+                    layer *= mix(vec3(.856,.899,.863),vec3(1.02,.997,.947),variation);
+                }
+                paint *= layer + vec3(.094,.085,.062)*sun;
+                if(livery==20) paint *= vec3(.761,.624,.498);
+            }
         }
         float track = 1.-smoothstep(.37,1.947,steel.y-.73*(runs.a-.5)-.58*(detail.a-.5));
         float lips = trim && UV.y>8. ? 1. : 0.;
@@ -288,6 +356,29 @@ void fragment() {
             paint *= 1.+(.13+.17*leading)*(wash-.5);
             dirt += (1.-dirt)*soil*(.06+.36*leading)*(.29+.71*track);
             chips = max(chips,leading*soil*smoothstep(.71,.87,detail.a));
+        }
+        if (livery>0) {
+            paint=apply_ink(paint,rest_point,rest_axis,surface_id,detail,.96);
+            // Edge rubbing leaves a thin bright line and intermittent undercoat.
+            // Do not let a wide shot turn an entire small fitting into a glint.
+            float footprint = max(length(dFdx(steel)), length(dFdy(steel)));
+            float rim = smoothstep(.69,1.015,UV.y)*(.99-smoothstep(.015,.091,footprint)*.76);
+            float eroded = smoothstep(.596,.849,detail.a+.49*(runs.a-.5)-.45*(detail.b-.5));
+            float dusting = smoothstep(.33,.692,runs.a+.41*(detail.a-.5));
+            paint *= 1.+rim*.177;
+            chips = max(.37*chips,rim*eroded*.713);
+            // The lower valance catches a broader tide line. Stains run
+            // down both faces of a fold in this sheet's own coordinate frame.
+            float apron=track*smoothstep(.56,1.47,abs(steel.x));
+            vec2 veil=vec2(steel.z*.809+steel.x*.52,-steel.y*.245)+.153*patina;
+            vec4 blot=texture(grain,veil+.027*(runs.ab-.49));
+            float drain=smoothstep(.4,.728,blot.a+.283*(detail.a-.5));
+            float polish=smoothstep(.49,.752,blot.b+.32*(runs.a-.5));
+            dirt=dirt*(.54+.29*track)+.072*streak;
+            dirt=clamp(dirt+(.11*dusting+.273*drain*polish)*apron,.0,.84);
+            float dry_patch=1.-.117*drain-.213*apron*(1.-polish);
+            paint*=dry_patch*(.926+.145*blot.b);
+            chips=max(chips,apron*rim*smoothstep(.547,.782,detail.b+.3*(runs.a-.5)));
         }
         // Dry paint remains dielectric. Bare metal breaks through at chips and
         // folded lips, while a rough mineral crust dulls even a polished rim.
@@ -315,6 +406,53 @@ void fragment() {
             NORMAL_MAP_DEPTH = .79;
         }
         NORMAL = normalize(NORMAL+local_view*scuff*(.274+.49*dirt));
+        if (livery>0 && surface_id>1.5) {
+            if (surface_id<2.5) {
+                METALLIC=.451+.164*detail.b;
+                ROUGHNESS=clamp(.588-.233*film+.16*(detail.a-.5),.251,.769);
+                ALBEDO=mix(paint*(.709+.566*detail.b),ALBEDO,.347);
+            } else if (surface_id<3.5) {
+                // Coated vision blocks, lamp lenses and dark hatch glass. Use
+                // the active sky and reflection probes, never a baked glint.
+                float grazing=pow(1.-clamp(dot(VIEW,NORMAL),0.,1.),3.);
+                float soil=smoothstep(.46,.761,detail.a+.238*track);
+                ALBEDO=mix(paint*(.871+.39*detail.b),vec3(.163,.116,.068),.112*soil);
+                ALBEDO+=vec3(.021,.04,.058)*grazing;
+                METALLIC=.227;
+                SPECULAR=.69;
+                ROUGHNESS=.132+.173*soil-.053*film;
+                CLEARCOAT=.901;
+                CLEARCOAT_ROUGHNESS=.106;
+            } else if (surface_id>4.5) {
+                // Scanned bark and end grain, with the original sunlight and
+                // rain. The wrap gradients stay continuous at the underside.
+                vec2 r=rest_point.yz-vec2(.657,3.476);
+                vec2 uv_log;
+                vec2 dx;
+                vec2 dy;
+                if(surface_id<5.5) {
+                    vec2 a=vec2(-r.y,r.x)*(.0795775/max(.001,dot(r,r)));
+                    uv_log=vec2(rest_point.x*.619,.25+atan(r.y,r.x)*.0788);
+                    dx=vec2(dFdx(rest_point.x)*.619,dot(a,dFdx(r)));
+                    dy=vec2(dFdy(rest_point.x)*.619,dot(a,dFdy(r)));
+                } else {
+                    uv_log=vec2(rest_point.x>.0?.75:.25,.75)+r*1.72;
+                    dx=dFdx(r)*1.72;
+                    dy=dFdy(r)*1.72;
+                }
+                vec3 fibre=textureGrad(base,uv_log,dx,dy).rgb;
+                vec3 wood=paint*(.353+fibre*3.61);
+                ALBEDO=mix(wood,earth,.23*dirt)*(1.-.35*film);
+                ROUGHNESS=.923-.34*film;
+                SPECULAR=.233;
+                METALLIC=.0;
+            } else {
+                ALBEDO=mix(paint,ALBEDO,.43);
+                ROUGHNESS=.846-.22*film;
+                SPECULAR=.28;
+                METALLIC=.0;
+            }
+        }
         if (trim && UV.y < -29.5) {
             // Dark enamel, damp castings and the bright edges of the pins.
             ALBEDO = paint*(.65+.51*detail.b)*(.94-.12*film);

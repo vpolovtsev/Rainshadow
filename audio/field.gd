@@ -20,6 +20,8 @@ const STREAMS = {
 	"turbine": preload("res://assets/sound/turbine.ogg"),
 	"thunder": preload("res://assets/sound/thunder.ogg"),
 	"depart": preload("res://assets/sound/depart.ogg"),
+	"report0": preload("res://assets/sound/report0.wav"),
+	"report1": preload("res://assets/sound/report1.wav"),
 	"contact": preload("res://assets/sound/contact.wav"),
 	"stone": preload("res://assets/sound/stone.wav"),
 	"metal": preload("res://assets/sound/metal.wav"),

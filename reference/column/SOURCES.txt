@@ -1,12 +1,14 @@
 RAINSHADOW • GROUND COLUMN
 
-The 24 ground appearances are invented, nonfunctional exterior art. Names in the ledger are game labels; neither the scans nor the other art certify the exact vehicle variant, country or year. In particular the four area-pressure appearances are variations of two exterior studies, and the carriers are fictional utility and command vehicles. No author or institution endorses the game. No service, generation, licence fees or subscriptions required in play. All source assets were free to acquire.
+[FICTIONAL] The 24 ground appearances are invented, nonfunctional exterior art. Names in the ledger are game labels; neither the scans nor the other art certify the exact vehicle variant, country or year. In particular the four area-pressure appearances are variations of two exterior studies, and the carriers are fictional utility and command vehicles. No author or institution endorses the game. No service, generation, licence fees or subscriptions required in play. All source assets were free to acquire.
 
 3D SOURCES — CREATIVE COMMONS ATTRIBUTION 4.0 INTERNATIONAL
 
 Licence for every model below, including textures distributed with it: https://creativecommons.org/licenses/by/4.0/ (copy in models/CC-BY-4.0.txt). Names and titles below are publisher credits. Original publisher files and API records in models/ are separate from the rebuilt artwork. Each GLB has embedded creator and licence metadata. oak, mesa and birch were obtained via the public Objaverse mirror (links below); the other seven are archived originals copied from the local Sketchfab download collection. Material derived from the individual models remains subject to credit to those creators.
 
-20 • m1-abrams-source.glb (record: sketchfab-model.json) — “M1 Abrams” by Artem Goyko
+See reference/fleet/SOURCES.txt (fleet.txt in the player) for the current 20 donor, updated track art, footage and coating sources. These credits also preserve the record of earlier portraits and studies.
+
+20 • earlier study • m1-abrams-source.glb (record: sketchfab-model.json) — “M1 Abrams” by Artem Goyko
 https://sketchfab.com/3d-models/m1-abrams-2577a4eccbc74b2da6dba5bfd09b7511
 
 21 • type98.glb — “T98 Main Battle Tank” by Risama

@@ -16,6 +16,8 @@ Choose a landscape, seed, sky and time of day at deployment. Choose **Sandbox** 
 
 ## Return to the last edit
 
+[FICTIONAL] Select the tank with **V**, then press **F** and move the pointer over the field. Watch the turret settle before the click. Use **Shift-click** and then **period** to inspect the light at the barrel and the dust below it. If the tank is still turning, the visual cue can arrive after the edit. A new click can redirect a turn in progress. [Try the same vehicle in F4](FLEET.md) for a repeatable view.
+
 [FICTIONAL] Press **C** or choose **Inspect** on the clock to centre the last point you clicked. Use **Wide** for the full surroundings and **Return** for your earlier camera. **C** cycles the same views when the controls are hidden. A new edit replaces the stored point. Moving the lens does not spend a shot or advance the field. Try it on a crater and on a burning truck. Hold **Ctrl** while dragging with the middle mouse button to orbit, or use **Q** and **E**. [See the close view](atlas/plumes/inspect.webp), [wide view](atlas/plumes/wide.webp) and [moving smoke](atlas/plumes/lift.mp4).
 
 [FICTIONAL] With High or Cinematic selected, look along the edge of the column for curling sparks and tumbling flakes. Press **K** to release the clock and hear the fire. Move back over the block to listen as the high notes fall away. After the last smoke, check the paving downwind and use **Ctrl+Shift-click** to change the surface under the ash. [Movement and sound](CINDERS.md).

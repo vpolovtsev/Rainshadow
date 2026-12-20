@@ -15,8 +15,29 @@ func make(n=2,ffa=false):
 	game.setup({faction=0,region=0,weather=1,light=1,seed=17091,players=n,ffa=ffa})
 	return game
 
+func presentation():
+	var match_test=make()
+	var source=match_test.create(match_test.players[0],2,false,Vector2(12.,6.),.0)
+	var victim=match_test.create(match_test.players[1],2,false,Vector2(-14.,6.),.0)
+	for i in 4:
+		source.visible=bool(i&1)
+		victim.visible=bool(i&2)
+		victim.hp=victim.max_hp
+		match_test.events.clear()
+		Combat._pressure(match_test,source,victim.pos,victim)
+		var visible=match_test.events.filter(func(e): return e.type=="discharge")
+		expect(visible.size()==int(i==3) and victim.hp<victim.max_hp,"present combat only when both models are visible %d"%i)
+		if not visible.is_empty():
+			expect(visible[0].id==source.id and visible[0].pos==victim.pos and visible[0].raised,"discharge records the visible position")
+	for unit in [source,victim]:
+		match_test.events.clear()
+		Combat._pressure(match_test,unit,Vector2.ZERO,null)
+		var visible=match_test.events.filter(func(e): return e.type=="discharge")
+		expect(visible.size()==int(unit.owner==0),"only publish own ordered ground point %d"%unit.owner)
+
 func _initialize():
 	Book.configure()
+	presentation()
 	var g = make()
 	var p = g.players[0]
 	var old = p.income

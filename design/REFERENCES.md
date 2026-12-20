@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Tanks on the move.** The [fleet source record](../reference/fleet/SOURCES.txt) names the seven CC BY artists, original models, scanned finishes, archive photos and three reference films. Two recordings from the Abrams footage also supply the new reports. [Tracked vehicles](FLEET.md) describes the visual changes and the limits of the adaptations. [Review the six shots and matching views](atlas/fleet.html).
+
 **[FICTIONAL] Weight shifts.** [Movement under load](MOVEMENT.md) identifies the Carnegie Mellon Vicon takes for changes of pace, left and right cuts and the two crouches. [Character and motion sources](../reference/people/SOURCES.txt) list the original files and adaptations. [Reaction observations](../reference/reactions/SOURCES.txt) cover shoulder movement and the timing of a group response. [Review both films](atlas/movement.html).
 
 **[FICTIONAL] Local collapse.** [The source record](../reference/fracture/SOURCES.txt) covers masonry, split walls, surviving roof corners, stacked floors and three demolition clips. The [breakage study](FRACTURE.md) describes what moves. Amal Kumar’s [Concrete Debris](https://polyhaven.com/a/concrete_debris) and [Rubble](https://polyhaven.com/a/rubble) supply the CC0 material maps for fine chips and dusty slabs.

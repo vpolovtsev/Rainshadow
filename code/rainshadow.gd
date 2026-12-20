@@ -461,7 +461,7 @@ func sandbox_click(at:Vector2,repeat:bool,ground:bool):
 		if mark.skin.is_finite() and nodes.has(mark.id):
 			# Pin the painted point before a destructive edit can retire the
 			# actor or replace its exterior with loose pieces.
-			company.damage.pin(nodes[mark.id],sim.entities[mark.id].strikes-1,mark.skin,lab.impact)
+			company.damage.pin(nodes[mark.id],sim.entities[mark.id].strikes-1,mark.skin,lab.impact,mark.get("group",-1))
 			if mark.has("tyre"):
 				if mark.dish.is_finite():
 					nodes[mark.id].chip_wheel(mark.tyre,mark.dish,.094 if lab.impact==0 else .173)
@@ -579,6 +579,9 @@ func _events():
 	for event in sim.events:
 		following+=1
 		match event.type:
+			"discharge":
+				atmos.report(event)
+				continue
 			"test_trace":
 				atmos.test_trace(event)
 				continue
@@ -694,6 +697,8 @@ func _process(raw_delta:float):
 	var posed = 0
 	if not studies:
 		company.place(_accum/STEP)
+		if lab and tool=="fire" and not held and not ids.is_empty():
+			atmos.sight(ids[0],reticle.point)
 		if camera.follows and playing:
 			if not ids.is_empty(): posed = company.pose_subject(ids[0],delta,_elapsed,camera.next_range(dt,gfx.motion))
 			controls.follow(false)

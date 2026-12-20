@@ -26,10 +26,11 @@ func lines(s):
 
 func face_buttons(s):
 	var active=not (s.site_mode or s.earth_mode) and Book.CHASSIS[s.role]<2
+	var tracked=not (s.site_mode or s.earth_mode) and s.role==2
 	var glass=not (s.site_mode or s.earth_mode) and Book.CHASSIS[s.role]==9
 	var wall=s.site_mode and s.site_index<4
 	var workers=s.site_mode and s.site_index in [1,2,3,4]
-	verify(s.portrait_key.visible==active and s.pack_key.visible==active and s.gear_key.visible==active and s.member_key.visible==active and s.stride_key.visible==active and s.help.visible==(not (active or glass or wall or workers)),"portrait control visibility")
+	verify(s.portrait_key.visible==active and s.pack_key.visible==active and s.gear_key.visible==active and s.member_key.visible==active and s.stride_key.visible==active and s.help.visible==(not (active or glass or wall or workers or tracked)),"portrait control visibility")
 	verify(s.steps[8].visible==wall and s.next_wall.visible==(wall and s.phase==8) and s.wall_help.visible==(wall and not workers and s.phase!=8),"finish control visibility")
 	var earlier=s.steps[8]
 	for key in [s.steps[9],s.steps[10]]:
@@ -49,6 +50,18 @@ func face_buttons(s):
 			verify(text.x+hotkey.x+12*k.unit<=k.size.x,"finish button "+k.caption)
 		for other in [s.next_wall,s.wall_help]:
 			verify(not s.steps[8].get_rect().intersects(other.get_rect()),"finish clears alternative hint")
+	var track_x=0.
+	for n in s.tracked_keys.size():
+		var button=s.tracked_keys[n]
+		verify(button.visible==tracked,"track detail controls")
+		if not tracked: continue
+		verify(button.position.x>=track_x and button.position.y>=s.modes[0].get_rect().end.y and
+			Rect2(Vector2.ZERO,s.panel.size).encloses(button.get_rect()),"track detail placement")
+		var hotkey=Plate.MONO.get_string_size(button.hint,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(12*button.unit))
+		for label in [["Tracks","Whole"],["Replay","Next"],["Damage","Reset"]][n]:
+			var size=Plate.SANS.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(16*button.unit))
+			verify(size.x+hotkey.x+12*button.unit<=button.size.x,"track button "+label)
+		track_x=button.get_rect().end.x
 	verify(s.tyre_key.visible==glass and s.windscreen_key.visible==glass and s.action_key.visible==glass and s.lamp_key.visible==glass,"windscreen control visibility")
 	if glass:
 		for button in [s.windscreen_key,s.lamp_key,s.tyre_key,s.action_key]:
@@ -60,9 +73,10 @@ func face_buttons(s):
 				verify(size.x+hint.x+12*button.unit<=button.size.x,"glass button "+title)
 				captions+=1
 		verify(s.windscreen_key.get_rect().end.x<=s.lamp_key.position.x and s.lamp_key.get_rect().end.x<=s.tyre_key.position.x and s.tyre_key.get_rect().end.x<=s.action_key.position.x,"glass and lamp buttons clear")
-	verify(s.drill_key.visible==active,"movement drill only on foot units")
+	verify(s.drill_key.visible==(active or tracked),"movement drill and tracked fire availability")
+	verify(s.drill_key.caption==("Fire" if tracked else "Drill"),"context for V")
 	var controls=s.modes.duplicate()
-	if active: controls.append(s.drill_key)
+	if active or tracked: controls.append(s.drill_key)
 	var right_edge=0.
 	for key in controls:
 		var width=Plate.SANS.get_string_size(key.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(16*key.unit)).x

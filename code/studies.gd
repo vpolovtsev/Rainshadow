@@ -30,6 +30,7 @@ var stride_key
 var stride_mode=0
 var drill_key
 var drill=false
+var firing=false
 var foot_speed=-1.
 var gear_key
 var gear_mode=false
@@ -44,6 +45,7 @@ var shifting=false
 var shift_travel=.0
 var tyre_key
 var tyre_view=-1
+var tracked_keys=[]
 var windscreen_key
 var lamp_key
 var lamp_view=0
@@ -139,7 +141,6 @@ func _controls():
 	panel.heading(545,"Playback","F9 DAYLIGHT   SPACE")
 	modes = panel.strip(Rect2(18,567,332,31),["Freeze","Half speed","Live"],_rate)
 	drill_key=panel.key(Rect2(278,567,72,31),"Drill",_drill,Plate.BUTTON,"V")
-	drill_key.tooltip_text="Rehearse a sprint, two turns, a stop and a walking start. Press V again to leave."
 	help=panel.label(Rect2(18,600,332,26),"",12,Plate.SECONDARY,true)
 	portrait_key=panel.key(Rect2(18,601,66,26),"Face",_focus,Plate.BUTTON,"C")
 	pack_key=panel.key(Rect2(87,601,66,26),"Pack",_pack,Plate.BUTTON,"G")
@@ -152,6 +153,11 @@ func _controls():
 	tyre_key=panel.key(Rect2(180,601,74,26),"Tyres",_wheel_view,Plate.BUTTON,"Y")
 	tyre_key.tooltip_text="Follow a wheel. Press R for the next one or D to see damage."
 	action_key=panel.key(Rect2(258,601,92,26),"Damage",_glass_action,Plate.BUTTON,"D")
+	tracked_keys=[
+		panel.key(Rect2(18,601,104,26),"Tracks",_wheel_view,Plate.BUTTON,"Y"),
+		panel.key(Rect2(126,601,108,26),"Replay",_restart,Plate.BUTTON,"R"),
+		panel.key(Rect2(238,601,112,26),"Damage",_wear,Plate.BUTTON,"D")]
+	tracked_keys[0].tooltip_text="Follow the running gear. Press R to move along the track."
 	panel.rules.append(629)
 	lens_key=panel.key(Rect2(18,639,150,36),"Lens",_lens,Plate.BUTTON,"O")
 	_lens_caption()
@@ -169,6 +175,9 @@ func _lens_caption():
 func _lens():
 	game.action("cycle_optics")
 	_lens_caption()
+
+func _tracked():
+	return not (site_mode or earth_mode) and role==2
 
 func _choices():
 	earth.display(earth_mode)
@@ -198,14 +207,19 @@ func _choices():
 	gear_key.visible=faces
 	member_key.visible=faces
 	stride_key.visible=faces
-	drill_key.visible=faces
+	var tracked=_tracked()
+	drill_key.visible=faces or tracked
 	if not faces: drill=false
-	drill_key.set_choice(drill)
+	if not tracked: firing=false
+	drill_key.caption="Fire" if tracked else "Drill"
+	drill_key.accessibility_name="Traverse and fire" if tracked else "Movement drill"
+	drill_key.tooltip_text="Traverse, fire, recover and repeat. Press V again to leave." if tracked else "Rehearse a sprint, two turns, a stop and a walking start. Press V again to leave."
+	drill_key.set_choice(drill or firing)
 	stride_key.caption="Pace" if drill else FOOT_MODES[stride_mode]
 	stride_key.set_choice(not drill and stride_mode!=0)
 	# Change only the playback row. Keep the caller's scale and
 	# allocated viewport, including when rendering an offscreen preview.
-	var edges=[18.,98.,200.,276.] if faces else [18.,129.3333,240.6667,352.]
+	var edges=[18.,98.,200.,276.] if drill_key.visible else [18.,129.3333,240.6667,352.]
 	for i in modes.size():
 		var cell=Rect2(edges[i],567,edges[i+1]-edges[i]-2.,31)
 		modes[i].set_meta(&"bounds",cell)
@@ -281,8 +295,20 @@ func _restart():
 	if earth_mode: earth.replay()
 	elif not site_mode and shell<2:
 		_member((member_index+1)%model.members.size(),pack_mode,gear_mode)
+	elif _tracked() and not wrecked and panel_index<0 and tyre_view<0:
+		_restage()
 	elif tyre_view>=0 and not wrecked:
-		tyre_view=(tyre_view+1)%model.hubs.size()
+		if _tracked():
+			# The two end hubs are stored after the road wheels on each side.
+			var row=model.hubs.size()/2
+			var side=tyre_view/row
+			var i=tyre_view%row
+			if i==row-2: tyre_view=side*row
+			elif i==row-1: tyre_view=(1-side)*row+row-2
+			elif i==row-3: tyre_view+=2
+			else: tyre_view+=1
+		else:
+			tyre_view=(tyre_view+1)%model.hubs.size()
 		game.camera.cut()
 		_wheel_text()
 		_reframe=true
@@ -389,7 +415,17 @@ func _glass_controls():
 	action_key.hint="R" if (windscreen or lamp_view) else "D"
 	for button in [windscreen_key,lamp_key,tyre_key,action_key]:
 		button.accessibility_name=button.caption
-	help.visible=not (front or portrait_key.visible)
+	_track_controls()
+	help.visible=not (front or portrait_key.visible or _tracked())
+
+func _track_controls():
+	var tracked=_tracked()
+	for button in tracked_keys: button.visible=tracked
+	if not tracked: return
+	tracked_keys[0].caption="Whole" if tyre_view>=0 else "Tracks"
+	tracked_keys[1].caption="Next" if not wrecked and (tyre_view>=0 or panel_index>=0) else "Replay"
+	tracked_keys[2].caption="Reset" if wrecked else "Damage"
+	for button in tracked_keys: button.accessibility_name=button.caption
 
 func _glass_action():
 	if windscreen or lamp_view: _restart()
@@ -398,7 +434,7 @@ func _glass_action():
 # [FICTIONAL] A travelling camera with a per-wheel detail view. The
 # exterior pose survives switching stations, freezing and replaying.
 func _wheel_view():
-	if site_mode or earth_mode or shell!=9: return
+	if site_mode or earth_mode or (shell!=9 and not _tracked()): return
 	if panel_index>=0: _panel_view(-1)
 	if windscreen: _windscreen()
 	if lamp_view: _lamp_view()
@@ -407,10 +443,10 @@ func _wheel_view():
 	if tyre_view<0:
 		exterior=Vector3(theta,zoom,cam.elevation)
 		glass_hint=pace_line.text
-		tyre_view=model.tyres.wheel if wrecked else 0
+		tyre_view=model.hubs.size()/2-2 if _tracked() else (model.tyres.wheel if wrecked else 0)
 		theta=0.
 		zoom=1.
-		cam.elevation=.169
+		cam.elevation=.108 if _tracked() else .169
 		cam.follow_min=.833
 		_wheel_text()
 	else:
@@ -430,10 +466,15 @@ func _wheel_text():
 	var row=model.hubs.size()/2
 	var nameplate_text="RIGHT" if tyre_view>=row else "LEFT"
 	var hint="R  REPLAY    D  RESET" if wrecked else "R  NEXT    D  DAMAGE"
+	if _tracked():
+		var i=tyre_view%row
+		var wheel="GUIDE" if i==row-2 else ("DRIVE" if i==row-1 else "ROAD %d"%(i+1))
+		panel.fit_line(pace_line,"%s   %s    %s"%[nameplate_text,wheel,hint])
+		return
 	panel.fit_line(pace_line,"%s   %d/%d    %s"%[nameplate_text,tyre_view%row+1,row,hint])
 
 func _tyre_mark() -> Vector3:
-	if wrecked:
+	if wrecked and not _tracked():
 		return model.tyres.to_global(model.tyres.hoop.centre)
 	var hub=model.hubs[tyre_view]
 	var frame=model.carriage.global_transform*model._hub_transform(hub)
@@ -672,6 +713,7 @@ func _panel_view(index:int):
 		zoom=1.
 		game.camera.elevation=.102
 	panel_index=index
+	_track_controls()
 	game.camera.cut()
 	_condition_line()
 	_reframe=true
@@ -717,13 +759,13 @@ func _wear():
 	wrecked=preview_wear==4
 	if wrecked:
 		if panel_index>=0: _panel_view(-1)
-		if tyre_view>=0: model.last_tyre=tyre_view
+		if tyre_view>=0 and not _tracked(): model.last_tyre=tyre_view
 		game.company.damage.wreck(model,actor)
 		model.rest_on(game.terrain)
 		if playback==0: model.fall(10.)
 		game.atmos.wreck_preview(model,playback!=0)
 		actor.vel=Vector2.ZERO
-	elif tyre_view>=0: _wheel_wear()
+	elif tyre_view>=0 and not _tracked(): _wheel_wear()
 	elif lamp_view: game.company.damage.apply(model,actor,false,_lamp_strike())
 	else: game.company.damage.apply(model,actor)
 	if wrecked:
@@ -736,10 +778,29 @@ func _wear():
 	elif panel_index>=0: _panel_view(preview_wear-1)
 	else: _condition_line()
 	_reframe=true
-func _drill():
-	if site_mode or earth_mode or shell>=2: return
-	drill=not drill
+func _restage():
+	var station=tyre_view
+	var outside=exterior
+	var pose=Vector3(theta,zoom,game.camera.elevation)
 	_change()
+	if station>=0:
+		_wheel_view()
+		exterior=outside
+		tyre_view=station
+		_wheel_text()
+	theta=pose.x
+	zoom=pose.y
+	game.camera.elevation=pose.z
+	game.camera.cut()
+
+func _drill():
+	if site_mode or earth_mode: return
+	if _tracked():
+		firing=not firing
+		_restage()
+	elif shell<2:
+		drill=not drill
+		_change()
 
 func _stride():
 	if site_mode or earth_mode or shell>=2: return
@@ -822,6 +883,7 @@ func _change():
 	add_child(model)
 	if role==10: model.members[0].sync_performance(fposmod(4.31-game._elapsed,6.4))
 	game.atmos.present(stage,{actor.id:model})
+	if firing: model.mount.activate(game.atmos.discharge)
 	_unit_title(actor.spec)
 	var cam = game.camera
 	cam.setup(game.terrain,stage,false)
@@ -892,7 +954,7 @@ func _site_view(dt,real_dt):
 	cam.view(real_dt,false,motion,false,game.gfx.quality,false,guide)
 
 func _framing_range():
-	if tyre_view>=0: return 3.74
+	if tyre_view>=0: return 3.12 if _tracked() else 3.74
 	if driver_view: return 2.263
 	if windscreen: return 2.043
 	if lamp_view: return 5.02
@@ -975,6 +1037,11 @@ func update_view(real_dt:float):
 		_site_view(dt,real_dt)
 		return
 	var pace=provider.study_pace(stream,actor.pace) if role==10 else actor.pace
+	if firing:
+		# [FICTIONAL] Bring the hull to rest for one pass. Drive through
+		# the next turn, with a separate run-out and brake before repeat.
+		var phase_t=fposmod(stream,9.)
+		pace*=.63*smoothstep(2.61,4.82,phase_t)*(1.-smoothstep(6.53,8.86,phase_t))
 	if shell<2:
 		# Ease a change of gait without restarting the motion or moving the
 		# isolated viewer off this member. Rest still lets the actor breathe.
@@ -1015,6 +1082,12 @@ func update_view(real_dt:float):
 		_inside_view(cam)
 		return
 	var mark = model.position + Vector3.UP*game.company.INSPECT[shell]
+	if firing and not wrecked and panel_index<0 and tyre_view<0:
+		# Leave space ahead of the muzzle. Keep the lens on the pivot rather
+		# than following the brief recoil displacement into the breech.
+		var mount=model.mount
+		var head=mount.upper.to_global(mount.hinge+Basis(Vector3.RIGHT,mount.pitch)*(mount.end-mount.hinge))
+		mark=mark.lerp(head,.307)
 	if actor.air:
 		# Track the sprung body rather than the route beneath it. A few
 		# centimetres of heave are prominent at macro viewing distances.
@@ -1045,10 +1118,14 @@ func update_view(real_dt:float):
 			var vertical=Vector3.UP*cos(cam.elevation)-back*sin(cam.elevation)
 			mark+=horizontal*crop.x+vertical*crop.y
 	elif panel_index>=0:
-		var v:Vector4=model.get_meta(&"surface_wear").marks[panel_index]
-		mark=model.body.to_global(Vector3(v.x,v.y,v.z))
+		var wear=model.get_meta(&"surface_wear")
+		var v:Vector4=wear.marks[panel_index]
+		var piece=wear.groups[panel_index]
+		var support=model.mount.parts[piece] if piece>=0 else model.body
+		mark=support.to_global(Vector3(v.x,v.y,v.z))
 		var panel_side=1. if v.x>=0. else -1.
 		cam.bearing=actor.yaw+panel_side*(PI*.5-.19*clampf(v.z,-1.5,1.5))+theta
+		if piece>0: cam.bearing+=model.mount.yaw
 	elif tyre_view>=0:
 		mark=_tyre_mark()
 		var hub=model.hubs[tyre_view]
@@ -1100,7 +1177,7 @@ func _unhandled_input(event):
 				elif not earth_mode: _lamp_view()
 			KEY_V,KEY_U:
 				if site_mode: _phase(5 if event.keycode==KEY_V else 6)
-				elif event.keycode==KEY_V and shell<2 and not earth_mode: _drill()
+				elif event.keycode==KEY_V and drill_key.visible: _drill()
 				else: return
 			KEY_K: _phase(8)
 			KEY_H: _hands()

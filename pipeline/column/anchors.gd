@@ -14,6 +14,8 @@ const CELLS=WIDTH*HEIGHT
 const DELTAS=[Vector2i(-5,0),Vector2i(5,0),Vector2i(0,-5),Vector2i(0,5),Vector2i(-3,3),
 	Vector2i(3,-3),Vector2i(3,3),Vector2i(-3,-3),Vector2i(-8,0),Vector2i(8,0)]
 var depth=PackedFloat32Array()
+var group=PackedByteArray()
+var joints=PackedByteArray()
 var quality=PackedFloat32Array()
 var previous=0
 var total=0
@@ -24,7 +26,7 @@ var worst=0.
 func _pixel(p:Vector3) -> Vector2:
 	return Vector2(p.z/STEP+MID,(p.y-BASE)/STEP)
 
-func _triangle(a:Vector3,b:Vector3,c:Vector3,weight:float):
+func _triangle(a:Vector3,b:Vector3,c:Vector3,weight:float,part:int):
 	var p=_pixel(a)
 	var q=_pixel(b)
 	var r=_pixel(c)
@@ -49,23 +51,26 @@ func _triangle(a:Vector3,b:Vector3,c:Vector3,weight:float):
 			if absf(x)>depth[id]:
 				depth[id]=absf(x)
 				quality[id]=strength
+				group[id]=part
 
 func _sides(mesh):
 	depth.fill(0.)
 	quality.fill(0.)
 	for j in mesh.get_surface_count():
 		var label=mesh.surface_get_material(j).resource_name
+		var part=1 if label.ends_with("Upper") else (2 if label.ends_with("Tube") else 0)
 		var weight=1. if label.begins_with("paint") else (.76 if label.begins_with("trim") else 0.)
 		var a=mesh.surface_get_arrays(j)
 		var p=a[Mesh.ARRAY_VERTEX]
 		var t=a[Mesh.ARRAY_INDEX]
 		for i in range(0,t.size(),3):
-			_triangle(p[t[i]],p[t[i+1]],p[t[i+2]],weight)
+			_triangle(p[t[i]],p[t[i+1]],p[t[i+2]],weight,part)
 
 # A broad sheet receives a better score than a narrow shiny rail in front
 # of it. Retain one actual barycentric point per small projected cell.
 func _anchors() -> PackedVector3Array:
 	var rows=PackedVector3Array()
+	joints=PackedByteArray()
 	for side in 2:
 		var offset=side*CELLS
 		var bins={}
@@ -90,6 +95,8 @@ func _anchors() -> PackedVector3Array:
 		for v in bins.values():
 			if v.w<threshold: continue
 			rows.append(Vector3(v.x,v.y,v.z))
+			var q=_pixel(rows[-1]).round()
+			joints.append(group[int(q.x)+WIDTH*int(q.y)+offset])
 			count+=1
 		if count<12:
 			push_error("Too few panel anchors ",side," count ",count)
@@ -121,6 +128,7 @@ func _compare(mesh,key,half_width,sites):
 			worst=maxf(worst,first.distance_to(second))
 
 func _initialize():
+	group.resize(CELLS*2)
 	depth.resize(CELLS*2)
 	quality.resize(CELLS*2)
 	var fleet=Fleet.new()
@@ -139,6 +147,7 @@ func _initialize():
 			_compare(mesh,key,Fleet.GEAR[donor][0],points)
 			print("Body ",key," sites ",points.size())
 			result.set_meta("body%d"%key,points)
+			if joints.has(1) or joints.has(2): result.set_meta("joints%d"%key,joints)
 	print("Visible cosmetic marks ",previous," vs ",visible," of ",total," avg shift ",shifted/total," peak ",worst)
 	var err=ResourceSaver.save(result,OUT,ResourceSaver.FLAG_COMPRESS)
 	quit(0 if err==OK and visible==total else 1)

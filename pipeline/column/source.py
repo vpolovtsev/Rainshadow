@@ -68,6 +68,9 @@ class Original:
         if 'mesh' not in node:
             return
         for p in self.data['meshes'][node['mesh']]['primitives']:
+            # Some of the bodywork studies carry loose wire guides.
+            if p.get('mode', 4) != 4:
+                continue
             attr = p['attributes']
             pos = self._read(attr['POSITION']) @ m[:3, :3].T + m[:3, 3]
             faces = self._read(p['indices']).reshape(-1, 3)

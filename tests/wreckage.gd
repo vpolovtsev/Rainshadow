@@ -186,7 +186,7 @@ func exercise():
 			var source=unit.body.mesh
 			var pack=unit.salvage
 			var slots=pack.get_meta(&"stripped")
-			expect(unit.scatter==null and slots.size()==(2 if series<9 else 3) and pack.get_meta(&"notice").begins_with("[FICTIONAL]"),"body %d keeps full trim before loss"%id)
+			expect(unit.scatter==null and slots.size()==(2 if series==3 else 3) and pack.get_meta(&"notice").begins_with("[FICTIONAL]"),"body %d keeps full trim before loss"%id)
 			var counts={}
 			var original={}
 			for slot in slots:

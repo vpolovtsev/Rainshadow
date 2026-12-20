@@ -1,6 +1,7 @@
 extends RefCounted
 # [FICTIONAL] Presentation rig, movement and surface response use game values.
 
+const Traverse=preload("res://code/column/traverse.gd")
 const Surface = preload("res://code/terrain/ruts.gd")
 const Metal=preload("res://code/column/metal.gd")
 const Ride = preload("res://code/column/ride.gd")
@@ -9,6 +10,9 @@ const Cab=preload("res://code/column/driver.gd")
 const CabGlass=preload("res://code/column/cab_glass.gdshader")
 const ROLLING = preload("res://code/column/rolling.gdshader")
 const ENAMEL = preload("res://assets/units/column/enamel.png")
+const WORKSHOP = preload("res://assets/units/column/workshop.png")
+const STENCILS = preload("res://assets/units/column/stencils.png")
+const BLOCKS = preload("res://assets/units/column/blocks.png")
 const CANVAS = preload("res://assets/units/column/canvas.png")
 const TREELINE = preload("res://assets/units/column/treeline.png")
 const DEPOT = preload("res://assets/units/column/depot.png")
@@ -80,7 +84,17 @@ func _treat(mesh: Mesh, key: int, donor:int) -> Array:
 		if source.roughness_texture:
 			mat.set_shader_parameter("rough", source.roughness_texture)
 			mat.set_shader_parameter("surface_pass", true)
-		if source.resource_name.begins_with("paint"):
+		var slot=source.resource_name
+		if slot in ["paintLower","paintUpper","paintTube","trimLower"]:
+			mat.set_shader_parameter(&"livery",key)
+			mat.set_shader_parameter(&"lettering",STENCILS)
+			mat.set_shader_parameter(&"grain",WORKSHOP)
+			mat.set_shader_parameter(&"coat",Color(coat[0]))
+			mat.set_shader_parameter(&"fleck",Color(coat[1]))
+			mat.set_shader_parameter(&"sand_wash",key==20)
+			if key in [21,31]: mat.set_shader_parameter(&"base",BLOCKS)
+			elif key==22 and slot=="paintLower": mat.set_shader_parameter(&"base",preload("res://assets/units/column/log.png"))
+		elif slot.begins_with("paint"):
 			if donor==93 and source.resource_name=="paint0": mat.set_shader_parameter("existing_wheel",true)
 			mat.set_shader_parameter("coat", Color(coat[0]))
 			mat.set_shader_parameter("fleck", Color(coat[1]))
@@ -130,6 +144,24 @@ func _rolling(coat: Array) -> ShaderMaterial:
 	mat.set_shader_parameter("enamel", Color(coat[0]))
 	return mat
 
+# [FICTIONAL] Pitch is the appearance of this game's joint spacing.
+# Keep the original four reduced shadow surfaces and all imported LODs.
+const PITCH={20:.194,21:.216,22:.159,23:.213}
+func _running(key:int):
+	var mesh=_mesh("running%d"%key)
+	var blocks=[]
+	var names=[]
+	for i in mesh.get_surface_count():
+		names.append(mesh.surface_get_material(i).resource_name)
+		blocks.append([i])
+	var pieces=Traverse.Design.surfaces(mesh,blocks)
+	if mesh.shadow_mesh and mesh.shadow_mesh.get_surface_count()==pieces.size():
+		var simple=Traverse.Design.surfaces(mesh.shadow_mesh,blocks)
+		for i in pieces.size(): pieces[i].shadow_mesh=simple[i]
+	var result={pitch=PITCH[key]}
+	for i in pieces.size(): result[names[i]]=pieces[i]
+	return result
+
 func _profile(key: int) -> Dictionary:
 	var family = key/10
 	var finish_key = 90+key%10 if DONORS.has(family) else key
@@ -138,8 +170,9 @@ func _profile(key: int) -> Dictionary:
 	var coat = COATS[finish_key]
 	var shell = _mesh("body%d" % key)
 	var tracked = not spec[4].is_empty()
+	var running=_running(key) if PITCH.has(key) else {}
 	var profile = {"shell":shell, "finishes":_treat(shell, finish_key, donor), "spec":spec, "tracked":tracked,
-		"wheel":_mesh("roller" if tracked else "tyre"), "rim":_rolling(coat)}
+		"wheel":running.road if running else _mesh("roller" if tracked else "tyre"), "rim":_rolling(coat)}
 	profile.lights=preload("res://code/column/lenses.gd").catalogue(key,donor)
 	profile.front_glass=preload("res://code/column/windscreen.gd").CENTERS.get(donor,Vector3.ZERO)
 	profile.wipers=preload("res://code/column/blades.gd").for_cab(donor)
@@ -150,14 +183,27 @@ func _profile(key: int) -> Dictionary:
 				break
 	profile.panels=preload("res://code/column/panels.gd").new(key)
 	profile.salvage=Metal.load_part("body%d"%key)
+	if tracked:
+		profile.mount=Traverse.layout(key,shell,profile.salvage)
 	if not tracked:
 		profile.seat=_seating(profile,key,donor)
 		profile.sheet=Metal.load_part("sheet%d"%donor)
 		profile.casing=Metal.load_part("rim")
 	profile.rim.set_shader_parameter("pneumatic", not tracked)
 	if tracked:
-		profile.shoe = _mesh("shoe")
+		profile.shoe = running.shoe if running else _mesh("shoe")
 		profile.belt = _rolling(coat)
+		if running:
+			profile.ends=[running.idler,running.drive]
+			profile.pitch=running.pitch
+			profile.rubber_idler=key==20
+			profile.rim.set_shader_parameter(&"grain",WORKSHOP)
+			profile.rim.set_shader_parameter(&"mould",STENCILS)
+			profile.rim.set_shader_parameter(&"running",[.822,.802,.879,.884][key%10])
+			profile.cast=profile.rim.duplicate()
+			profile.cast.set_shader_parameter(&"running",1.1)
+			profile.belt.set_shader_parameter(&"running",1.2)
+			profile.belt.set_shader_parameter(&"grain",WORKSHOP)
 		Ride.make_contour(profile)
 	profile.contact = Ride.contact_map(profile)
 	return profile
@@ -194,6 +240,7 @@ func spawn(e: Dictionary) -> Node3D:
 
 func pose(node: Node3D, e: Dictionary, terrain, dt: float, _clock: float, distance: float):
 	node.place(e,terrain,dt,distance)
+	if node.mount and not node.wrecked: node.mount.simulate(dt,e)
 	if node.wrecked or not node.seat: return
 	if distance>=Cab.LEAVE and node.driver:
 		node.empty_seat()

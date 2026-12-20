@@ -31,20 +31,27 @@ static func _bounds(v:Vector3) -> AABB:
 static func _painted(out:Dictionary,root,id:int,damage) -> bool:
 	var body=root.body
 	var mesh:Mesh=root.get_meta(&"surface_wear",{}).get("source",body.mesh)
-	var frame=body.global_transform.affine_inverse()
-	var from:Vector3=frame*out.eye
-	var dir:Vector3=frame.basis*out.dir
-	if mesh.get_aabb().intersects_ray(from,dir)==null: return false
-	var end=from+dir*sqrt(out.nearest)
-	var hit:Dictionary=damage.surface(mesh).intersect_segment(from,end)
-	if hit.is_empty(): return false
-	out.skin=hit.position
-	out.contact=body.to_global(out.skin)
-	out.nearest=out.eye.distance_squared_to(out.contact)
-	out.id=id
-	out.lot=0
-	out.pos=Vector2(out.contact.x,out.contact.z)
-	return true
+	var mount=root.mount
+	var found=false
+	for i in (3 if mount else 1):
+		var part=mount.parts[i] if mount else body
+		var frame=part.global_transform.affine_inverse()
+		var from:Vector3=frame*out.eye
+		var dir:Vector3=frame.basis*out.dir
+		if part.mesh.get_aabb().intersects_ray(from,dir)==null: continue
+		var end=from+dir*sqrt(out.nearest)
+		var tree=damage.section(mesh,mount,i) if mount else damage.surface(mesh)
+		var hit:Dictionary=tree.intersect_segment(from,end)
+		if hit.is_empty(): continue
+		out.skin=hit.position
+		out.contact=part.to_global(out.skin)
+		out.nearest=out.eye.distance_squared_to(out.contact)
+		out.group=i if mount else -1
+		out.id=id
+		out.lot=0
+		out.pos=Vector2(out.contact.x,out.contact.z)
+		found=true
+	return found
 
 # [FICTIONAL] The axle transform includes steering, grade, travel and
 # lowering. Share the moulded tyre triangles across all the paint tools.
@@ -80,6 +87,7 @@ static func _wheel(out:Dictionary,root,id:int) -> bool:
 		out.contact=point
 		out.id=id
 		out.lot=0
+		out.group=-1
 		out.skin=root.body.to_local(point)
 		out.pos=Vector2(point.x,point.z)
 		out.tyre=i
@@ -173,6 +181,8 @@ static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 				var paint=_painted(out,root,id,app.company.damage)
 				if _wheel(out,root,id) or paint: continue
 			var box=_bounds(SPAN[e.kind])
+			# On articulated hulls only the running gear uses a proxy box.
+			if not e.air and root.mount: box.size.y=.84
 			if e.air: box.position.y-=box.size.y*.5
 			_check(out,box,root.global_transform,id)
 	var town=app.hamlet

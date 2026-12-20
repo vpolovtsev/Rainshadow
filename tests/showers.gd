@@ -104,10 +104,12 @@ func _inspect(ride,key,donor):
 	if sheets[donor]!=blades.mesh or blades.visibility_range_end>35.: return false
 	var scar=Wear.new()
 	var e={id=key,kind=9,air=false,hp=18,max_hp=100,strikes=3}
-	# Don't queue asynchronous panels in a geometry-only fixture.
-	ride.set_meta(&"surface_wear",{requested=true,shell=model,source=model.mesh,samples=ride.panels.sites,
-		serials=[-1,-1,-1,-1],marks=[null,null,null,null]})
+	# Keep the geometry fixture synchronous and let the production code
+	# initialize the hit records, including their section membership.
+	var old_skin=ride.panels.skin
+	ride.panels.skin=model.mesh
 	scar.apply(ride,e)
+	ride.panels.skin=old_skin
 	for param in [&"loss",&"strike0",&"strike1",&"strike2"]:
 		var value=blades.get_instance_shader_parameter(param)
 		if value==null or value!=model.get_instance_shader_parameter(param): return false

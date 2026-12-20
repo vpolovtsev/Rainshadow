@@ -22,6 +22,7 @@ var quality = 1
 var rng = RandomNumberGenerator.new()
 var drops: MultiMeshInstance3D
 var ejecta=preload("res://code/atmos/spray.gd").new()
+var burst=preload("res://code/atmos/discharge.gd").new()
 var billows=preload("res://code/atmos/billows.gd").new()
 var particles: Batch
 var chips
@@ -95,6 +96,7 @@ func setup(game, field, weather):
 	rng.seed = sim.cfg.seed + 6257
 	add_child(ejecta)
 	billows.bind(self,field,weather)
+	burst.bind(self)
 	var quad = QuadMesh.new()
 	var cloud = ShaderMaterial.new()
 	cloud.shader = CLOUD
@@ -140,6 +142,7 @@ func setup(game, field, weather):
 func level(tier):
 	quality = tier
 	billows.level(tier)
+	if not tier: burst.clear()
 	if drops:
 		drops.multimesh.visible_instance_count = N_DROP[tier]
 		drops.material_override.set_shader_parameter("density_gain", [1.39, 1.0, .79][tier])
@@ -216,6 +219,27 @@ func _wake(e, origin, state, pose):
 		if climate==2: dust=.043
 		if not tracked: dust*=.71
 		_puff(DUST,ground,roll,rng.randf_range(1.06,2.05),.62 if climate==2 else 2.91,dust*speed)
+		if tracked and nearby and speed>.26 and climate!=2 and road<=.81 and distance<69.:
+			# [FICTIONAL] Space larger rolls by distance on each shoulder.
+			# Slow on-road movement retains only the low, fine trail above.
+			var lane=sign_value*5
+			var previous_roll=state.get(lane,b)
+			if b.distance_squared_to(previous_roll)>4.9 or not state.has(lane):
+				state[lane]=b
+				var lift=speed*(1.-road)*[.65,.52,.41,1.,.63][sim.cfg.region]
+				billows.tracks(ground,roll,now,lift*(1.-smoothstep(34.,69.,distance)))
+
+# [FICTIONAL] Camera-local light and dust only. The visual neither queries
+# a victim nor determines where the command applies its result.
+func discharge(at:Vector3,bearing:Vector3):
+	var d2=eye.distance_squared_to(at)
+	if d2>270.*270.: return
+	if quality==0 or d2>127.*127. or not burst.ignite(at,bearing,quality>1 and d2<53.*53.):
+		_puff(FLASH,at+bearing*1.31,bearing*3.1,3.9,.123,.94)
+		_puff(SMOKE,at+bearing,bearing*2.4+Vector3.UP*.81,4.2,1.76,.53)
+		return
+	var near=d2<48.*48. and burst.residue.emit(at,bearing,terrain,climate,sim.cfg.region,quality>1 and d2<36.*36.,burst.serial)
+	billows.report(at,bearing,now,sim.cfg.region,near)
 
 func _wash(origin, state):
 	if state.next > now: return
@@ -383,6 +407,7 @@ func update(camera, dt, roots, audio):
 		billows.draw(now,camera)
 		return
 	now += dt
+	burst.draw(now,dt)
 	for i in range(glows.size()-1,-1,-1):
 		var g = glows[i]
 		var age = (now-g.at)/.19

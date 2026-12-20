@@ -91,6 +91,8 @@ func _save(name):
 func _geometry(model,e):
 	for node in model.find_children("*","MeshInstance3D",true,false):
 		if not node.is_visible_in_tree() or not node.mesh or not node.mesh is ArrayMesh: continue
+		# Articulated vehicles keep an undrawn full mesh as the damage frame.
+		if node.layers==0: continue
 		var mesh = node.mesh
 		for i in mesh.get_surface_count():
 			var mat = node.get_active_material(i)
@@ -110,7 +112,11 @@ func _geometry(model,e):
 					var tex = mat.get_shader_parameter("film")
 					if tex: texture=tex.resource_path.trim_prefix("res://")
 				elif shader=="finish":
-					if mat.get_shader_parameter("glass"): group="glazing"
+					if mat.get_shader_parameter("livery"):
+						group="panel"
+						face=mat.get_shader_parameter("livery")
+						tint=Color(node.get_instance_shader_parameter(&"patina"),0.,0.)
+					elif mat.get_shader_parameter("glass"): group="glazing"
 					elif mat.get_shader_parameter("trim") or mat.get_shader_parameter("textile"): group="trim"
 					else:
 						var tex = mat.get_shader_parameter("base")
@@ -122,9 +128,9 @@ func _geometry(model,e):
 				if mat.albedo_texture: texture=mat.albedo_texture.resource_path.trim_prefix("res://")
 			_bind(mesh,node,i,node.global_transform,group,texture,tint,face)
 	if e.kind in [2,3,9]:
-		var wheels=model.wheels.multimesh
-		for i in wheels.instance_count:
-			_bind(wheels.mesh,null,0,model.wheels.global_transform*model._hub_transform(model.hubs[i]),"tyre")
+		for i in model.hubs.size():
+			var rim=model.stations[i][0]
+			_bind(rim.mesh,null,0,model.wheels.global_transform*model._hub_transform(model.hubs[i]),"tyre")
 		if model.belts:
 			var mm=model.belts.multimesh
 			var mat = model.belts.material_override
@@ -133,7 +139,10 @@ func _geometry(model,e):
 			for i in mm.instance_count:
 				var offset = -model.half_width if i<mm.instance_count/2 else model.half_width
 				var at = float(i%(mm.instance_count/2))*2./mm.instance_count
-				var v = contour.get_pixel(floori(at*contour.get_width()),0)
+				var w=contour.get_width()
+				var samples=at*w-.5
+				var j=floori(samples)
+				var v=contour.get_pixel(posmod(j,w),0).lerp(contour.get_pixel((j+1)%w,0),samples-j)
 				var angle=atan2(-v.a,v.b)
 				var t=Transform3D(Basis(Vector3.RIGHT,angle).scaled_local(Vector3(scale.x,1.,scale.y)),Vector3(offset,v.g,v.r))
 				_bind(mm.mesh,null,0,model.belts.global_transform*t,"tyre")

@@ -1,0 +1,201 @@
+RAINSHADOW • TRACKED VEHICLES
+
+[FICTIONAL] External appearance, animation, markings and sounds for a game.
+The catalogue names identify the visual subjects. Details differ across
+variants and across the sources. All shot behaviour is an art direction
+choice independent of the simulation ratings.
+
+SCULPTURE AND MECHANICAL DETAIL
+
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+See also column.txt and CC-BY-4.0.txt in the player credits.
+The authors retain their rights in the source models.
+
+20  “Blender M1A2 SEPv2 Tank model” by Calvin Parsons
+https://sketchfab.com/3d-models/56e108f2e074428eb4ee70c98a6639e1
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-042/56e108f2e074428eb4ee70c98a6639e1.glb
+parsons.glb   SHA-256 7dbc08da6b459d390a22ce833b51f574b069b375a41aca36cd1c12e9437674f4
+Restored the centre pose. Separated the hull, turret, barrel, wheels,
+guide, drive and track links. New skirts, stowage, optics and deck fittings.
+
+21  “T98 Main Battle Tank” by Risama
+https://sketchfab.com/3d-models/t98-main-battle-tank-d75cdec1a34b417fadbb72656664b54a
+type98.glb. Lower structure and running gear retained and reworked.
+New stepped upper structure, fittings, barrel, side panels and pixel paint.
+
+22  “T-90” by alexxx_xarchenko
+https://sketchfab.com/3d-models/t-90-9bb8af8876a6478aa92089eff058d4db
+oak.glb. Separated connected islands and reassembled the paired wheels,
+idler, sprocket, track and upper assembly. New overlays, glass and trim.
+
+23  “T-72” by jorasketch
+https://sketchfab.com/3d-models/t-72-44642db0628240a89c205e9a4c1e334b
+t72.glb. Lower structure and moving components only. New turret, roof
+features, rack, skirts, contacts, forward plating and tube for the Karrar.
+
+All four source files are archived under reference/column/models. The game
+art has new scales, poses, finishes, UVs, vertex occlusion, normals, light
+response, detail levels and separable pieces. No original scene, controller
+or animation is required. Rebuild with pipeline/column/column.py.
+
+Additional fittings for three roof stations, also under CC BY 4.0
+
+20  “M2 Browning Machine Gun” by Ajay Kumar
+https://sketchfab.com/3d-models/70a737b00d7643978a1884fa026e56c4
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-026/70a737b00d7643978a1884fa026e56c4.glb
+kumar.glb   SHA-256 fd28f78a3988087544b51893702777341519c1fea0c4f5c0c273a86482ebb1a7
+
+21  “QJC88A” by Nth Engine
+https://sketchfab.com/3d-models/0a52d7fcb3b549dbaa28372871919f99
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-104/0a52d7fcb3b549dbaa28372871919f99.glb
+nth.glb   SHA-256 f70293a726d19da634a7dc9c4bfe3cf963ce31bea0d65c582a52a61f0fa548b4
+
+23  “dshk” by hensyu_leader
+https://sketchfab.com/3d-models/070de1ca5d664160b3fd489c412f871e
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-154/070de1ca5d664160b3fd489c412f871e.glb
+hensyu.glb   SHA-256 ab61484f508e93df7cd528f141539f5ad64b0134248bb5df690608ad36704f38
+
+pipeline/column/stations.py reposes and combines selected meshes, omits the
+ground supports, samples or adds finish colours and adds entirely new hoods,
+optics, boxes, supports and cables. Baked with the upper vehicle surfaces.
+Only the exterior forms appear in the game. Model names credit the source art.
+The combinations and depicted variants are artistic interpretations.
+
+SURFACE FINISH
+
+Poly Haven • CC0 • https://polyhaven.com/license
+https://polyhaven.com/a/green_metal_rust
+https://polyhaven.com/a/rusty_metal_06
+2K JPG inputs in reference/column/coats. For each asset and channel,
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/{asset}/{asset}_{channel}_2k.jpg
+Channels diff, nor_gl, disp and rough. Mixed, filtered and repacked into
+workshop.png by pipeline/column/coats.py. The paint pattern and markings
+are new artwork.
+
+Bark Brown 02 by Rob Tuytel, Poly Haven • CC0
+https://polyhaven.com/a/bark_brown_02
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_diff_1k.jpg
+reference/column/coats/bark_brown_02_diff_1k.jpg
+Sampled as colour and relief for the log carried on the T-90.
+See pipeline/column/deck.py and growth.txt.
+
+Tree End 002 and Tree End 003 by ambientCG • CC0
+https://ambientcg.com/view?id=TreeEnd002
+https://ambientcg.com/view?id=TreeEnd003
+https://ambientcg.com/get?file=TreeEnd002_1K-JPG.zip
+https://ambientcg.com/get?file=TreeEnd003_1K-JPG.zip
+Copies of the Color and Opacity maps in reference/column/coats.
+TreeEnd002_1K-JPG_Color.jpg   SHA-256 6f71f1b254d04c1ae4b61e48d65af4c1294cd26c007e3021a46f10ecaea355a0
+TreeEnd003_1K-JPG_Color.jpg   SHA-256 0bccbbfcc14a859da4e35b3fe9871e80698f425efc1ae64fea38a38cf78a7df0
+Circular crop, gutter dilation and bark packing by pipeline/column/coats.py.
+
+FIELD RECORDINGS AND VISUAL STUDIES
+
+The following DVIDS items carry a Public Domain notice.
+https://www.dvidshub.net/about/copyright
+The appearance of U.S. Department of Defense (DoD) visual information
+does not imply or constitute DoD endorsement.
+
+M1A2 SEPV3 Abrams Main Battle Tank Live Fire B-Roll • SGT Jacob Nunnenkamp
+https://www.dvidshub.net/video/883259/m1a2-sepv3-abrams-main-battle-tank-live-fire-b-roll
+https://d34w7g4gy10iej.cloudfront.net/video/2305/DOD_109635780/DOD_109635780.mp4
+video/883259.mp4   SHA-256 b0fcdc67b2ae8ced170cef29f673597389e1aeac05ee0a24691da50a16959002
+Visual study of the brief light, dust on dry ground and the trail of a
+moving vehicle. Two short attack and reflection samples.
+
+M1A2 Firing downrange • SSG Ryan Smith
+https://www.dvidshub.net/video/921072/m1a2-firing-downrange
+https://d34w7g4gy10iej.cloudfront.net/video/2404/DOD_110265700/DOD_110265700.mp4
+video/921072.mp4   SHA-256 3b3abfa0eb5671d20f04a2bca0d844c634f6f042e14f12fa237322a459ee5619
+Visual study of the cloud over a green slope. Filtered low layer under
+both attacks. pipeline/atmos/report.py creates two mono 32 kHz cues by
+cutting, filtering, fading, summing and levelling the two recordings.
+
+[B-Roll] Bulldogs Fire up Paladins on the Range • Officer Candidate Kevin Brown
+https://www.dvidshub.net/video/876771/b-roll-bulldogs-fire-up-paladins-range
+https://d34w7g4gy10iej.cloudfront.net/video/2303/DOD_109515827/DOD_109515827.mp4
+video/876771.mp4   SHA-256 f1846de8da281610236471a6c5579437643788f5294774f328bee59db7cca5be
+Visual reference for the artillery studies.
+
+STILL PHOTOGRAPHS
+
+Local study copies in reference/fleet/photos. These photographs informed
+shape, paint and material choices. Follow the file pages for the original
+images and their individual rights and attribution notices. No photo or
+video frames from these studies are included in the build.
+
+20-a   U.S. Army photo by Spc. Bryan Rankin, 7th Army Joint Multinational Training Command   •   CC BY 2.0
+https://commons.wikimedia.org/wiki/File:M1A2_tanks_at_Combined_Resolve_II_(14049365579).jpg
+
+20-b   Sgt. Calab Franklin   •   Public domain
+https://commons.wikimedia.org/wiki/File:M1A2_SEP_V3_Abrams.jpg
+
+20-c   Sgt. Joaquin Vasquez-Duran   •   Public domain
+https://commons.wikimedia.org/wiki/File:M1A2_Abrams_firing.jpg
+
+21-a   Tyg728   •   CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:ZTZ-99A_tank_front_right_20170902.jpg
+
+21-b   Tyg728   •   CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:ZTZ-99A_MBT_20170902.jpg
+
+21-c   Tyg728   •   CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:ZTZ-99A_tank_20170919.jpg
+
+22-a   Boevaya mashina   •   CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:T-90A_front_Army-2016.jpg
+
+22-b   Mike1979 Russia   •   CC BY-SA 3.0
+https://commons.wikimedia.org/wiki/File:T-90A_main_battle_tank_at_Engineering_Technologies_2012_01.jpg
+
+22-c   Mike1979 Russia   •   CC BY-SA 3.0
+https://commons.wikimedia.org/wiki/File:T-90A_main_battle_tank_at_Engineering_Technologies_2012_02.jpg
+
+23-a   Amin Ahouei   •   CC BY 4.0
+https://commons.wikimedia.org/wiki/File:Karrar_Great_Prophet_17_(1).jpg
+
+23-b   Amin Ahouei   •   CC BY 4.0
+https://commons.wikimedia.org/wiki/File:Karrar_Great_Prophet_17_(3).jpg
+
+23-c   Hassan Aghamohammadi   •   Attribution
+https://commons.wikimedia.org/wiki/File:Eqtedar_40_defence_exhibition_(2020)_(080).jpg
+
+23-d   Hamed Malekpor   •   CC BY 4.0
+https://commons.wikimedia.org/wiki/File:Iran_Ministry_of_Defense_Achievements_Exhibition_2022_(24).jpg
+
+30-a   Capt. Marcelo Marta   •   Public domain
+https://commons.wikimedia.org/wiki/File:M109A7_Paladin.jpg
+
+30-b   Sgt. Jeremiah Woods   •   Public domain
+https://commons.wikimedia.org/wiki/File:M109A7_-_190314-A-GJ415-0145.jpg
+
+30-c   Sgt. Calab Franklin   •   Public domain
+https://commons.wikimedia.org/wiki/File:M109A7_-_200916-A-BT735-834.jpg
+
+31-a   Max Smith (Megapixie)   •   Public domain
+https://commons.wikimedia.org/wiki/File:PLZ_05_self_propelled_gun.jpg
+
+31-b   Tyg728   •   CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:PLZ-05_Self-Propelled_Artillery_20170902.jpg
+
+32-a   Mike1979 Russia   •   CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:2S19_Msta-S_Right_View_2017-12-24.jpg
+
+32-b   Mike1979 Russia   •   CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:2S19_Msta-S_2017-12-24.jpg
+
+32-c   Zala   •   CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:2S19_Msta-S_PM_MWB_01.jpg
+
+33-a   Vahid Abdi   •   CC BY 4.0
+https://commons.wikimedia.org/wiki/File:2018_Sacred_Defence_Week_parade_(185).jpg
+
+33-b   Vahid Abdi   •   CC BY 4.0
+https://commons.wikimedia.org/wiki/File:2019_Sacred_Defence_Week_parade_(1655).jpg
+
+33-c   Sonia Sevilla   •   CC0
+https://commons.wikimedia.org/wiki/File:Holy_Defence_Week_Expo_-_Simorgh_Culture_House_-_Nishapur_148.jpg
+
+33-d   Sonia Sevilla   •   CC0
+https://commons.wikimedia.org/wiki/File:Holy_Defence_Week_Expo_-_Simorgh_Culture_House_-_Nishapur_151.jpg

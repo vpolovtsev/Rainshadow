@@ -367,7 +367,7 @@ static func trace(field,pose,state,climate:int,active:bool,stride:float=1.) -> A
 				state[sign_value]=fposmod(phase+span,177. if tracked else 183.)
 				result.append([a,b,sign_value,road,soil])
 		else:
-			for stale in [-2,2,-3,3,-4,4]: state.erase(stale)
+			for stale in [-2,2,-3,3,-4,4,-5,5]: state.erase(stale)
 	state.p=point
 	state.side=width
 	return result

@@ -32,6 +32,7 @@ class Cloud:
 	var distance:float
 	var key:int
 	var released=false
+	var trail=false
 	var source
 
 var volume=preload("res://code/atmos/plume.gd").new()
@@ -128,6 +129,66 @@ func _cloud(bank:int,at:Vector3,start:float,span:float,size:float,alpha:float,ve
 	c.turn=rng.randf_range(-.19,.19) if bank==FIRE else rng.randf_range(-.46,.46)
 	c.shape=rng.randf_range(1.04,1.29) if bank==FIRE else rng.randf_range(.86,1.06)
 	plumes.append(c)
+
+# [FICTIONAL] Keep at most a quarter of the atlas budget for track wakes.
+# Even a column crossing a dry plain leaves headroom for impact and rubble.
+func tracks(at:Vector3,roll:Vector3,start:float,lift:float):
+	if lift<.115 or quality==0 or plumes.size()>=LIMIT-22: return
+	var allowance=LIMIT/4
+	for p in plumes:
+		if p.trail:
+			allowance-=1
+			if allowance<1: return
+	var push=roll*1.42+WIND*.64
+	push.y*=.42+.49*lift
+	_cloud(1,at,start,2.74+1.91*lift,3.77+2.92*lift,lift*.59,push)
+	var roll_cloud=plumes.back()
+	roll_cloud.trail=true
+	roll_cloud.shape=rng.randf_range(.53,.82)
+	roll_cloud.turn*=.43
+	roll_cloud.color=rng.randf_range(3.57,3.93) if climate==3 else rng.randf_range(2.11,2.39)
+
+func report(at:Vector3,bearing:Vector3,start:float,region:int,volume_shot=false):
+	if quality==0: return
+	var side=bearing.cross(Vector3.UP).normalized()
+	# The pale column leaves the muzzle first. Keep a much thinner strand
+	# close to its origin as the front rolls, rises and drifts away.
+	var near=quality>1 and (not eye.is_finite() or eye.distance_squared_to(at)<64.*64.)
+	rng.seed=roundi(at.x*371.7+at.z*457.34+start*4727.)
+	var rolls=3 if volume_shot else (5 if near else 3)
+	for i in rolls:
+		var across=rng.randf_range(-1.06,1.06)
+		var edge=i!=0 and i!=rolls-1
+		var leading=i==0
+		var root=at+bearing*(1.47 if leading else (.71 if edge else .24))
+		var flow=bearing*(4.13 if leading else rng.randf_range(.83,2.55))+side*across*(1.56 if edge else .46)
+		flow.y+=rng.randf_range(.77,1.86)
+		var width=7.76 if leading else (5.6 if edge else 2.42)
+		var span=rng.randf_range(2.42,3.62) if leading or edge else 1.7
+		_cloud(i%2,root,start+i*.018,span,width,.97 if leading else (.61 if edge else .48),flow)
+		if volume_shot: plumes.back().alpha*=.112
+		plumes.back().color=rng.randf_range(4.08,4.94)*(-1. if i%2 else 1.)
+	# A low wave picks up different amounts of dust off the two shoulders.
+	# Measure the actual surface at each origin, including previous craters.
+	var dry=[.71,.54,.48,1.,.59][region]
+	if volume_shot: dry*=.384
+	if climate==2: dry*=.19
+	for sign_value in [-1.,1.]:
+		for i in (4 if near else 2):
+			var shoulder=side*sign_value
+			var p=at+shoulder*(.49+.56*i)+bearing*rng.randf_range(-2.48,1.98)
+			var flat=Vector2(p.x,p.z)
+			p.y=ground.height(flat)+.09
+			var amount=dry*(1.-.71*ground.road(flat))*(1.-smoothstep(3.76,6.,at.y-p.y))
+			if amount<=.072: continue
+			var lift=shoulder*rng.randf_range(3.17,6.23)+bearing*rng.randf_range(-1.89,1.17)
+			lift.y=rng.randf_range(.37,1.08)
+			_cloud(i%2,p,start+.014+i*.032,rng.randf_range(2.94,4.23),
+					rng.randf_range(5.95,8.43),amount*rng.randf_range(.71,.98),lift)
+			var c=plumes.back()
+			c.shape=rng.randf_range(.39,.57)
+			c.turn*=.4
+			c.color=rng.randf_range(3.46,3.95) if climate==3 else rng.randf_range(2.09,2.54)
 
 # The second row of the same 50 Hz clip drawn by the falling panel carries
 # the shift and a fade. The first fade key follows its first ground contact.
@@ -358,8 +419,9 @@ func _place(c:Cloud,t:float):
 	var age=clampf(t/c.span,0.,1.)
 	var fire=c.bank==FIRE
 	var soot=c.bank==SOOT
-	var rise=1.-exp(-t*(.48 if soot else 1.56))
-	var wall=absf(c.color)>=2.
+	var exhaust=absf(c.color)>=4.
+	var rise=1.-exp(-t*(.48 if soot else (3.59 if exhaust else 1.56)))
+	var wall=not exhaust and absf(c.color)>=2.
 	var breeze=1. if soot else (.21 if fire else (.644 if wall else .52))
 	var wind=WIND*(breeze*t*(.44+.35*rise))
 	c.position=c.origin+c.flow*rise+wind
@@ -371,7 +433,7 @@ func _place(c:Cloud,t:float):
 	if soot: spread=.26+.89*sqrt(age)
 	c.size=Vector2(1.,c.shape)*c.width*spread
 	var base=.22 if soot or wall else .34
-	var gain=smoothstep(0.,.042 if fire else .097,t)*(1.-smoothstep(base,1.,age))
+	var gain=smoothstep(0.,.042 if fire or exhaust else .097,t)*(1.-smoothstep(base,1.,age))
 	var degree=c.turn*(.34+age)
 	var phase=float(c.bank*STEPS)+minf(22.999,age*23.)
 	c.packet=Color(phase,gain*c.alpha,degree,c.color)

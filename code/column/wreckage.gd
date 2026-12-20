@@ -135,7 +135,7 @@ func _destination(item:Loose,rng:RandomNumberGenerator):
 	item.bounce=.171+item.hop*1.16+rng.randf_range(.02,.076)
 	duration=maxf(duration,item.delay+item.flight+item.bounce)
 
-func open(unit,pack:ArrayMesh,id:int):
+func open(unit,pack:ArrayMesh,id:int,prior=null):
 	seed_id=id
 	home=Vector2(unit.position.x,unit.position.z)
 	right=Vector2(cos(unit.rotation.y),-sin(unit.rotation.y))
@@ -152,9 +152,18 @@ func open(unit,pack:ArrayMesh,id:int):
 	for key in [&"cab_axis",&"fire_seed",&"strike0",&"strike1",&"strike2",&"strike3",&"patina",&"arches",&"pickup"]:
 		var param=unit.body.get_instance_shader_parameter(key)
 		if param!=null: paint[key]=param
-	var frame=_part(unit.body,pack,unit,Vector3.ZERO,false)
-	frame.name="RemainingTrim"
-	attached=[unit.body,frame]
+	attached=[unit.body]
+	if unit.mount:
+		attached.append_array(unit.mount.parts)
+		for group in unit.mount.design.remains:
+			var support=unit.mount.parts[group[0]]
+			var detail=_part(support,group[1],unit,Vector3.ZERO,false)
+			detail.name="RemainingTrim"
+			attached.append(detail)
+	else:
+		var frame=_part(unit.body,pack,unit,Vector3.ZERO,false)
+		frame.name="RemainingTrim"
+		attached.append(frame)
 	if unit.sheet:
 		var skin=_part(unit.body,unit.sheet,unit,Vector3.ZERO,false)
 		skin.name="FoldedPanels"
@@ -176,7 +185,16 @@ func open(unit,pack:ArrayMesh,id:int):
 		item.node.name="Loose%d"%pieces.size()
 		item.soft=item.node.get_meta(&"fabric")
 		item.radius=clampf(mesh.get_aabb().size.length()*.395,.15,1.13)
-		item.start=unit.carriage.transform.translated_local(item.pivot)
+		var basis=unit.carriage.transform
+		if unit.mount:
+			# Use the pose just before the body settles. Stitch photos,
+			# retained rails and detached luggage agree on the release frame.
+			var slot=mesh.get_meta(&"slots")[0]
+			var pose=unit.mount.local_pose(unit.mount.design.slot[slot])
+			if prior!=null: pose=prior*pose
+			item.start=basis*pose.translated_local(item.pivot)
+			item.pivot=pose*item.pivot
+		else: item.start=basis.translated_local(item.pivot)
 		item.start.origin.y+=unit.position.y
 		item.node.transform=item.start
 		var flip=rng.randf()>.5

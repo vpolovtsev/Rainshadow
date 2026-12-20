@@ -474,12 +474,26 @@ func _sandbox():
 	check(not ui.panel.visible and ui.show_tools.visible,"Collapse tools")
 	await key(KEY_F8)
 	await draw(4)
-	await select(owned(2,false))
+	var source=owned(2,false)
+	await select(source)
 	await key(KEY_F)
 	await _lab_key("Light")
 	var at=project(target.pos,1.43)
+	var mount=game.nodes[source.id].mount
+	point(at)
+	await draw(6)
+	check(mount.target.is_finite() and not mount.pending and mount.released==0,"Aim from the selected model before the click")
+	lab.hold(true)
+	await draw(2)
+	var held=mount.tube.global_transform
 	await click(at)
 	await draw(5)
+	check(mount.pending and mount.released==0 and held==mount.tube.global_transform,"Keep queued fire and joint pose while held")
+	lab.hold(false)
+	for i in 62:
+		if mount.released: break
+		await draw()
+	check(mount.released==1 and not mount.pending and mount.last.is_finite(),"Selected source turns and fires on release")
 	check(lab.shots==1 and target.hp<target.max_hp and target.strikes==1,"Click a vehicle to damage it")
 	await _lab_key("Heavy")
 	await click(at)
@@ -1095,7 +1109,9 @@ func _portrait_controls(s):
 	var screen=game.camera.unproject_position(eyes)/view
 	check(s.model.members.size()==3 and s.member_index==0 and eyes.distance_to(at_rest)>.14 and absf(screen.y-.5)<.21,"short team portrait moves with the actual head")
 	await click(s.roles[2].get_global_rect().get_center())
-	check(s.member_index<0 and game.camera.follow_min>1.6 and not s.portrait_key.visible and not s.member_key.visible and s.help.visible,"vehicle restores controls and lens limits")
+	check(s.member_index<0 and game.camera.follow_min>1.6 and not s.portrait_key.visible and not s.member_key.visible and
+		not s.help.visible and s.tracked_keys[0].visible and s.tracked_keys[0].caption=="Tracks",
+		"tank restores its controls and lens limits")
 	await click(s.roles[0].get_global_rect().get_center())
 
 # [FICTIONAL] Both halves of the same front light on a stopped and a
@@ -1714,6 +1730,9 @@ func _earth_study(s):
 # [FICTIONAL] Exercise the actual pace and orbit controls. These images show
 # the same formation that the player can inspect from deployment.
 func _stride():
+	if "--fleet" in args:
+		await preload("res://code/inspection/fleet.gd").new().run(self)
+		return
 	if "--drill" in args:
 		await preload("res://code/inspection/drill.gd").new().run(self)
 		return

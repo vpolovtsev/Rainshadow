@@ -10,12 +10,15 @@ var cloth_only="--cloth-only" in OS.get_cmdline_user_args()
 func _initialize():
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(CACHE))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-	if not cloth_only: _casing()
+	var chosen=PackedStringArray()
+	for arg in OS.get_cmdline_user_args():
+		if arg.is_valid_int(): chosen.append(arg)
+	if not cloth_only and chosen.is_empty(): _casing()
 	var report={}
 	for series in [2,3,9,13,14,15]:
 		for team in 4:
 			var key=series*10+team
-			report[key]=_build(key)
+			if chosen.is_empty() or chosen.has(str(key)): report[key]=_build(key)
 	FileAccess.open(CACHE+"loose.json",FileAccess.WRITE).store_string(JSON.stringify(report))
 	quit()
 
@@ -63,6 +66,8 @@ func _attach(groups,item,reach:float) -> bool:
 	var best=reach
 	var p=item.box.get_center()
 	for group in groups:
+		# Never bridge a joint with attachments, even on a very low turret.
+		if item.get("chassis",false)!=group.islands[0].get("chassis",false): continue
 		var a:AABB=group.box
 		var separation=(p-a.get_center()).abs()-a.size*.5
 		var d=separation.max(Vector3.ZERO).length()+.08*p.distance_to(a.get_center())
@@ -205,6 +210,7 @@ func _build(key:int):
 		var parts=_islands(arrays)
 		for item in parts:
 			item.slot=i
+			if label=="trimLower": item.chassis=true
 			total+=item.faces.size()
 		if label.begins_with("glazing"):
 			for item in parts:
@@ -240,7 +246,7 @@ func _build(key:int):
 		pieces.append(part)
 		info.append([str(group.box.get_center()),str(group.box.size),group.islands.size()])
 		for item in group.islands: check+=item.faces.size()
-	assert(check==total and not pieces.is_empty() and frame.get_surface_count()>0,"Lost trim")
+	assert(check==total and not pieces.is_empty() and frame.get_surface_count()>0,"Lost trim on %d, %d/%d faces, %d loose, %d remain"%[key,check,total,pieces.size(),remain])
 	if cloth_only and not has_cloth: return info
 	frame.set_meta(&"notice","[FICTIONAL] Cosmetic breakup groups")
 	frame.set_meta(&"stripped",PackedInt32Array(streams.keys()))

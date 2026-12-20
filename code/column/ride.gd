@@ -6,12 +6,15 @@ const FOOTPRINT = preload("res://code/column/footprint.gdshader")
 # Everything below this root is presentation. Never feed a visual displacement back to movement.
 var carriage = Node3D.new()
 var body = MeshInstance3D.new()
+var mount
 var lamps
 var seat={}
 var driver
 var wipers:MeshInstance3D
 var front_glass:Vector3
 var wheels = MultiMeshInstance3D.new()
+var terminals=[]
+var stations=[]
 var belts: MultiMeshInstance3D
 var contact = MeshInstance3D.new()
 var hubs = PackedVector4Array() # x, y, z, radius
@@ -78,6 +81,7 @@ func _notification(what: int):
 	if what == NOTIFICATION_VISIBILITY_CHANGED and not wrecked and not is_visible_in_tree():
 		# The next sample is a new baseline, not a single long step. Keep the
 		# existing wheel phase but shed steering and spring energy while hidden.
+		if mount: mount.clear()
 		first = true
 		steer = 0.0
 		sway = Vector3.ZERO
@@ -128,7 +132,7 @@ static func make_contour(profile):
 			image.set_pixel(k,0,Color(center.x,center.y,tangent.x,tangent.y))
 			break
 	profile.perimeter = length
-	profile.count = roundi(length/.176)
+	profile.count = roundi(length/profile.get("pitch",.176))
 	var mat = profile.belt
 	mat.set_shader_parameter("contour",ImageTexture.create_from_image(image))
 	mat.set_shader_parameter("belt",true)
@@ -240,6 +244,9 @@ func fit(profile, id: int):
 	body.set_instance_shader_parameter("patina",fposmod(id*.61803399,1.0))
 	add_child(carriage)
 	carriage.add_child(body)
+	if profile.get("mount"):
+		mount=preload("res://code/column/traverse.gd").new()
+		mount.bind(profile.mount,body)
 	if profile.get("lights"):
 		lamps=preload("res://code/column/lamps.gd").new()
 		lamps.fit(profile.lights,id)
@@ -272,9 +279,30 @@ func fit(profile, id: int):
 		punctures.resize(hubs.size())
 		tears.resize(hubs.size())
 		wounds.resize(hubs.size())
-	var rims = _batch(wheels,profile.wheel,profile.rim,hubs.size())
+	# Road wheels, guides and drives share the grade and wheel paths.
+	# Each paired end carries its own smaller mesh and shadow LODs.
+	var parts=[wheels]
+	var shells=[profile.wheel]
+	if profile.has("ends"):
+		for section in 2:
+			var end=MultiMeshInstance3D.new()
+			end.name=["Idlers","Drives"][section]
+			parts.append(end)
+			terminals.append(end)
+			shells.append(profile.ends[section])
+	var row=hubs.size()/2
+	var ids=[[],[],[]]
 	for i in hubs.size():
-		rims.set_instance_custom_data(i,Color(0,1. if hubs[i].x>0. else 0.,wheel_tint(i)))
+		var kind=maxi(0,i%row-(row-3)) if not terminals.is_empty() else 0
+		ids[kind].append(i)
+	stations.resize(hubs.size())
+	for j in parts.size():
+		var casting=j>0 and not (j==1 and profile.rubber_idler)
+		var rims=_batch(parts[j],shells[j],profile.cast if casting else profile.rim,ids[j].size())
+		for index in ids[j].size():
+			var i=ids[j][index]
+			stations[i]=[rims,index]
+			rims.set_instance_custom_data(index,Color(.0,1. if hubs[i].x>0. else .0,wheel_tint(i)))
 	if profile.tracked:
 		perimeter = profile.perimeter
 		belts = MultiMeshInstance3D.new()
@@ -307,7 +335,9 @@ func gather(strokes:Array,climate:int,region:int):
 	if pickup.distance_squared_to(_published)<.000038: return
 	_published=pickup
 	body.set_instance_shader_parameter(&"pickup",pickup)
+	if mount: mount.pickup(pickup)
 	wheels.set_instance_shader_parameter(&"pickup",pickup)
+	for end in terminals: end.set_instance_shader_parameter(&"pickup",pickup)
 	if belts: belts.set_instance_shader_parameter(&"pickup",pickup)
 
 func _level(terrain,p:Vector2) -> float:
@@ -516,7 +546,9 @@ func _hub_transform(hub: Vector4) -> Transform3D:
 func fit_skin(mesh:ArrayMesh):
 	if (wrecked and sheet) or body.mesh==mesh: return
 	var rest=body.mesh
-	if _swap_shell(mesh): body.set_meta(&"rest_mesh",rest)
+	if _swap_shell(mesh):
+		body.set_meta(&"rest_mesh",rest)
+		if mount: mount.pressure(mesh)
 
 func _swap_shell(mesh:ArrayMesh) -> bool:
 	var source=body.mesh
@@ -560,7 +592,10 @@ func retire(prior=null):
 		_rollers()
 	scatter=preload("res://code/column/wreckage.gd").new()
 	add_child(scatter)
-	scatter.open(self,salvage,unit_id)
+	scatter.open(self,salvage,unit_id,prior)
+	if mount:
+		mount.clear()
+		mount.sync_materials()
 
 func fall(delta:float):
 	if scatter and not scatter.finished: scatter.advance(delta)
@@ -597,9 +632,9 @@ func _apply_grade(node: GeometryInstance3D):
 	node.set_instance_shader_parameter("right_inset",right_inset)
 
 func _rollers():
-	var mm = wheels.multimesh
 	for i in hubs.size():
-		mm.set_instance_transform(i,_hub_transform(hubs[i]))
+		var slot=stations[i]
+		slot[0].set_instance_transform(slot[1],_hub_transform(hubs[i]))
 	if belts:
 		belts.set_instance_shader_parameter("scroll",(path/perimeter).posmod(1.0))
 	else:

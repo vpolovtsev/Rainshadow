@@ -37,6 +37,11 @@ void vertex(){
         pigment=vec3(.33,.099,.012);
     } else if(first>=48.){
         pigment=mix(vec3(.034,.031,.029),vec3(.205,.204,.209),smoothstep(.0,.9,life))*(.81+.41*variation);
+    } else if(variation>3.){
+        // [FICTIONAL] Cooler at the centre, warming as dust gets drawn in.
+        wall=.0;
+        pigment=mix(vec3(.403,.436,.461),vec3(.793,.797,.774),variation-3.);
+        pigment=mix(pigment,vec3(.68,.62,.54),life*.76);
     } else if(variation>2.){
         // [FICTIONAL] Cold powder from the actual falling roof.
         pigment=mix(vec3(.561,.607,.67),vec3(.886,.924,.963),variation-2.);

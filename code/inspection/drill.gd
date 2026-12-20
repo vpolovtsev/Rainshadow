@@ -89,7 +89,13 @@ func run(inspection):
 	rig.check(not v.drill and v.stride_mode==1,"Pace control exits the course")
 	await rig.key(KEY_RIGHT)
 	await rig.key(KEY_RIGHT)
-	rig.check(not v.drill_key.visible and v.shell>=2,"Vehicles retain their own controls")
+	rig.check(v.shell==2 and v.drill_key.visible and v.drill_key.caption=="Fire" and
+		not v.drill and not v.stride_key.visible,"Tank replaces the movement drill with its own fire control")
+	await rig.key(KEY_V)
+	rig.check(v.firing and not v.drill,"Tank firing uses no foot course")
+	await rig.key(KEY_LEFT)
+	rig.check(not v.firing and v.drill_key.caption=="Drill" and v.stride_key.visible,
+		"Foot controls return without a firing state")
 	await rig.key(KEY_F3)
 	await rig.key(KEY_ESCAPE)
 	rig.check(rig.game.mode=="brief" and rig.game.sim.time==0.,"The exercise leaves the match untouched")

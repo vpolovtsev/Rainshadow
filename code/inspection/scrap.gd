@@ -81,7 +81,7 @@ func _subject(scene:Dictionary):
 	rig.check(seen.id==id,"Outer surface reachable on "+tag)
 	if seen.id!=id: return
 	var prepared=game.company.damage.surfaces.get(root.body.mesh)
-	rig.check(prepared and prepared.job<0 and prepared.tree!=null,"Picked the prepared paint surface on "+tag)
+	rig.check(prepared and prepared.job<0 and (prepared.joints.size()==3 if root.mount else prepared.tree!=null),"Picked the prepared paint surface on "+tag)
 	if not movie: await rig.shot("intact-"+tag)
 	await _hold("arrival-"+tag,16)
 	lab.hold(true)
@@ -90,7 +90,7 @@ func _subject(scene:Dictionary):
 	await rig._wait_for_panels(root,scene.role!=2)
 	var state=root.get_meta(&"surface_wear")
 	var first=state.marks[0]
-	var distance=game.camera.unproject_position(state.shell.to_global(state.local)).distance_to(one)
+	var distance=game.camera.unproject_position(game.company.damage.contact(root)).distance_to(one)
 	rig.record("First mark "+tag+" screen error "+str(distance)+" px")
 	rig.check(seen.skin.is_finite() and distance<.25,"First mark follows the chosen surface on "+tag)
 	lab.hold(false)
@@ -98,7 +98,7 @@ func _subject(scene:Dictionary):
 	_tap(two,1)
 	await _hold("fold-"+tag,18)
 	rig.check(state.marks[0]==first and state.marks[1]!=first,"Earlier surface mark survives on "+tag)
-	var next=game.camera.unproject_position(state.shell.to_global(state.local)).distance_to(two)
+	var next=game.camera.unproject_position(game.company.damage.contact(root)).distance_to(two)
 	rig.record("Second mark "+tag+" screen error "+str(next)+" px")
 	rig.check(next<.25,"Fresh mark stays under the pointer on "+tag)
 	if not movie: await rig.shot("marks-"+tag)

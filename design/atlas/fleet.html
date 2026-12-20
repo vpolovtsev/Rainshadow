@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Tracked vehicles</title>
+<!-- [FICTIONAL] In-engine vehicle study. -->
+<style>
+:root{color-scheme:dark;--paper:#f6f4e9;--green:#f4ca84;--mute:#bac6be;--edge:#48524f;--pad:clamp(14px,3vw,44px);font:16px/1.46 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#101615;color:var(--paper)}
+main{width:min(1460px,100%);margin:auto;padding:24px var(--pad)}
+small,output,.meta{font:600 12px/1.5 ui-monospace,Consolas,monospace;color:var(--green);letter-spacing:.09em;text-transform:uppercase}
+header{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+h1{font-size:clamp(28px,3.3vw,48px);font-weight:550;line-height:1.1;letter-spacing:-.042em;margin:6px 0 0}
+h2{font-size:21px;font-weight:570;letter-spacing:-.02em;margin:6px 0}
+p{color:var(--mute);margin:0 0 15px}
+button,select{background:#192320;color:inherit;border:1px solid var(--edge);padding:9px 13px;font:inherit;font-size:14px;cursor:pointer;border-radius:5px}
+button:hover,select:hover,button[aria-pressed=true]{color:var(--green);border-color:var(--green)}
+a{color:var(--green);text-underline-offset:.2em}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #ffd477;outline-offset:4px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(248px,24%);gap:clamp(16px,2.4vw,36px)}
+.panel{min-width:0}
+video {display:block;width:100%;aspect-ratio:16/9;background:#0a100f;border-radius:6px;cursor:pointer;object-fit:contain}
+.bar,.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.bar{margin:12px 0 7px}
+#play{background:var(--green);color:#10221b;font-weight:700;width:80px}
+#seek{margin:14px 0 0;width:100%;accent-color:var(--green);cursor:pointer}
+#read{margin-left:auto;letter-spacing:.02em;color:var(--paper)}
+#steps button{display:flex;gap:14px;align-items:baseline;text-align:left;font-size:15px;border:none;border-left:2px solid transparent;border-radius:0;background:none;width:100%;padding:12px 9px}
+#steps [aria-pressed=true]{background:#302920;border-left-color:var(--green)}
+#steps span{font:13px ui-monospace,Consolas,monospace;color:var(--mute)}
+aside p{font-size:15px}#note{padding-top:13px;margin-bottom:8px;min-height:5.5em}
+.details{margin-top:28px;padding-top:21px;border-top:1px solid var(--edge)}
+.stills{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:10px auto 25px}
+.stills a{font-size:14px;text-decoration:none}.stills img{display:block;width:100%;border-radius:4px;margin-bottom:9px;aspect-ratio:16/9}
+.stills a:hover{text-decoration:underline}.foot{font-size:14px;color:var(--mute)}
+#status{color:#ffce87;margin-top:12px}
+@media(max-width:920px){.layout{grid-template-columns:1fr}#steps{display:grid;grid-template-columns:1fr 1fr}#note{min-height:auto}.stills{gap:8px}#read{font-size:11px}}
+@media(max-width:530px){#steps{display:block}main{padding-top:14px}.stills{grid-template-columns:1fr}button,select{padding:9px}.bar{gap:5px}#read{width:100%;margin-top:7px}.stills a{margin-bottom:12px}}
+button:disabled{opacity:.48;cursor:auto}
+h3{font-size:19px;letter-spacing:-.02em;margin:0 0 12px}
+h2#title{font-size:clamp(24px,2.5vw,36px)}
+.model{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.split{position:relative;aspect-ratio:16/9;overflow:hidden;isolation:isolate;background:#080d0b;border-radius:5px}
+.split img,.split input{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.split input{appearance:none;opacity:0;margin:0;cursor:ew-resize;z-index:3;touch-action:pan-y}
+.split input::-webkit-slider-thumb{appearance:none;width:1px;height:100%}
+.split:focus-within{outline:2px solid var(--green);outline-offset:3px}
+#old{clip-path:inset(0 calc(100% - var(--edgeX)) 0 0)}
+#divider{position:absolute;top:0;height:100%;border-left:2px solid white;left:var(--edgeX);filter:drop-shadow(0 1px 4px #000)}
+#divider::before{content:"‹ ›";font:600 20px system-ui;position:absolute;top:50%;left:-1px;white-space:nowrap;background:#101615;color:white;border:2px solid white;transform:translate(-50%,-50%);border-radius:32px;line-height:34px;width:34px;text-align:center}
+.split .stamp{position:absolute;top:14px;background:#0b1614d8;padding:5px 10px;font:600 11px/1.5 Consolas,monospace;color:#f2f2e9;letter-spacing:.08em}
+#early{left:14px}#late{right:14px}
+.remark{margin:13px 0 19px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:baseline}
+.remark p{max-width:70ch;margin:0}
+.stills{grid-template-columns:repeat(2,1fr);gap:20px}
+.stills img{background:#192320;object-fit:cover}
+@media(max-width:600px){.stills{grid-template-columns:1fr;gap:10px}.model .row{gap:5px}.model button{font-size:13px}.split .stamp{top:6px;padding:3px 6px;font-size:10px}#early{left:6px}#late{right:6px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><small>Rainshadow &nbsp; / &nbsp; Vehicle study &nbsp; · &nbsp; 82</small>
+ <h1>Tracked vehicles</h1></div>
+ <nav class="row" aria-label="Review"><a href="#comparison">Compare models ↓</a> &nbsp; <a href="../../reference/fleet/SOURCES.txt">Source record ↗</a></nav>
+</header>
+<div class="layout">
+<section class="panel" aria-label="Motion player">
+ <video id="film" controls playsinline preload="metadata" poster="fleet/20-bow.webp" src="fleet/turrets.mp4" aria-label="Turrets and tracks in motion"></video>
+ <input type="range" min="0" max="578" value="0" id="seek" aria-label="Frame number">
+ <div class="bar">
+ <button id="play">Play</button>
+ <button id="prev" title="Previous frame" aria-label="Previous frame">−1</button>
+ <button id="next" title="Next frame" aria-label="Next frame">+1</button>
+ <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+ <button id="loop" aria-pressed="false" title="Repeat this camera angle">Loop shot</button>
+ <output id="read" for="seek">0001 / 0579</output>
+ </div>
+ <div id="status" role="status"></div>
+</section>
+<aside>
+ <div class="meta" id="number">01 &nbsp; / &nbsp; 06</div>
+ <h2 id="name">M1A2 SEP</h2>
+ <p id="note"></p>
+ <div id="steps" aria-label="Camera angles"></div>
+ <p style="margin-top:18px">Space plays or pauses. Use the arrow keys to step and 1–6 to change shots.</p>
+ <a href="fleet/turrets.mp4">Open the stereo film ↗</a>
+</aside>
+</div>
+<section class="details" id="comparison">
+ <div class="model">
+ <div><small>Model comparison &nbsp; / &nbsp; 1920 × 1080</small>
+ <h2 id="title">M1A2 SEP</h2></div>
+ <nav class="row" id="models" aria-label="Model"></nav>
+ </div>
+ <div class="split" id="split" style="--edgeX:43%">
+  <img id="latest" alt="Current model">
+  <img id="old" alt="Earlier model">
+  <div id="divider"></div>
+  <div class="stamp" id="early">EARLIER</div>
+  <div class="stamp" id="late">CURRENT</div>
+  <input type="range" min="0" max="100" value="43" step=".1" id="slide" aria-label="Share of the earlier model visible on the left">
+ </div>
+ <div class="remark">
+ <div class="row"><button id="left">Earlier</button><button id="middle">Split</button><button id="right">Current</button></div>
+ <p id="caption"></p>
+ </div>
+ <h3>Full frames &nbsp; / &nbsp; 3840 × 2160</h3>
+ <div class="stills" id="stills"></div>
+</section>
+<div class="foot">Windows player · 1080p video at 30 frames per second · Stereo<br>
+Open F4 and select a tank. V starts the demonstration, Y follows a wheel and Space holds the pose. See the <a href="../FLEET.md">art and motion notes</a>.</div>
+</main>
+<script>
+// [FICTIONAL] Playback and comparison of actual game captures.
+const $=id=>document.getElementById(id)
+const models=[
+ ['M1A2 SEP','The new turret sits squarely on the ring. Look for the independent optics, bustle rack and broad pads on the tracks.'],
+ ['Type 99A','Look along the leading edge of the turret. The new cheeks, stepped hull and number panels now carry a continuous digital pattern.'],
+ ['T-90A','Look for the paired front optics, individual wheel hubs and the separate stowage on the turret.'],
+ ['Karrar','The angular turret now carries its own roof station, slatted rear screens and a different skirt layout.']
+]
+const details={
+ "20": {
+  "bow": "Front deck and turret",
+  "roof": "Cupola and hatches",
+  "drive": "Drive sprocket and pads",
+  "burst": "From the engine deck"
+ },
+ "21": {
+  "bow": "Faceted front",
+  "sun": "Digital paint and side marks",
+  "road": "Guide and road wheel",
+  "lift": "Drifting dust"
+ },
+ "22": {
+  "bow": "Welded turret and optics",
+  "drive": "Rear drive and stowed log",
+  "roof": "Stowage and fittings",
+  "smoke": "Recoil and return"
+ },
+ "23": {
+  "bow": "Glacis and turret face",
+  "back": "Rear screens and lamps",
+  "return": "Moving through the dust",
+  "broken": "Released panels"
+ }
+}
+const shots=[
+ [0,0,'First shot','Follow the barrel as the turret turns. The flash stays at the point of release while the barrel recoils.'],
+ [112,1,'Over the deck','The camera moves from the open roof line down to the side. Look for the hatches, sight blocks and painted number.'],
+ [178,2,'From the road','Watch the pads pass around the guide wheel. Follow the first road wheel as the suspension settles.'],
+ [248,3,'Passing the camera','Look for the strips of light through the two rear screens and the independent motion of the running gear.'],
+ [341,2,'Through the smoke','The first flash lights the ground. Loose dust spreads below the gas and continues to drift after the barrel returns.'],
+ [450,0,'On the move','The hull keeps moving under the turret. Compare the cloud left behind on the road with the low trail behind the tracks.']
+]
+const v=$('film'), seek=$('seek'), split=$('split'), slide=$('slide')
+const total=579, fps=30, pad=(n,k=2)=>String(n).padStart(k,'0')
+const frame=()=>Math.min(total-1,Math.floor(v.currentTime*fps+.0001))
+let part=-1,loop=false,ticket=0
+function show(n){
+ seek.value=n
+ $('read').value=pad(n+1,4)+' / '+pad(total,4)
+ const i=shots.findLastIndex(shot=>shot[0]<=n)
+ if(part===i)return
+ part=i
+ const [start,model,label,note]=shots[i]
+ $('number').textContent=pad(i+1)+' / '+pad(shots.length)
+ $('name').textContent=models[model][0]
+ $('note').textContent=note
+ Array.from($('steps').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i))
+}
+function go(n,pause=true){
+ if(pause)v.pause()
+ n=Math.max(0,Math.min(n,total-1))
+ v.currentTime=(n+.25)/fps
+ show(n)
+}
+function play(){
+ if(!v.paused){v.pause();return}
+ if(frame()>=total-1)go(loop?shots[part][0]:0)
+ v.play().catch(error=>{
+  if(error.name!=='AbortError')$('status').textContent='Use the link below the shot list to open the movie directly.'
+ })
+}
+function sync(){
+ if(v.paused)return
+ if(!v.seeking){
+  const n=frame()
+  if(loop&&n>=(shots[part+1]?.[0]??total))go(shots[part][0],false)
+  else show(n)
+ }
+ ticket=requestAnimationFrame(sync)
+}
+for(const [n,k,title] of shots){
+ const b=document.createElement('button'), t=document.createElement('span')
+ t.textContent=pad(Math.floor(n/fps))+'·'+pad(n%fps)
+ b.title=models[k][0]+' at frame '+(n+1)
+ b.append(t,title)
+ b.onclick=()=>go(n)
+ $('steps').append(b)
+}
+v.onplay=()=>{$('play').textContent='Pause';cancelAnimationFrame(ticket);sync()}
+v.onpause=()=>{$('play').textContent='Play';cancelAnimationFrame(ticket)}
+v.onended=()=>{if(loop){go(shots[part][0]);play()}else show(total-1)}
+v.onseeked=()=>show(frame())
+v.onloadedmetadata=()=>{if(Math.round(v.duration*fps)!==total)$('status').textContent='The local movie length has changed.'}
+v.onerror=()=>{$('status').textContent='Keep the fleet folder beside this page to play the film offline.'}
+$('play').onclick=play
+$('prev').onclick=()=>go(+seek.value-1)
+$('next').onclick=()=>go(+seek.value+1)
+$('speed').onchange=()=>{v.defaultPlaybackRate=v.playbackRate=Number($('speed').value)}
+$('loop').onclick=()=>{loop=!loop;$('loop').setAttribute('aria-pressed',loop)}
+seek.oninput=()=>go(+seek.value)
+function divide(x){
+ slide.value=x
+ split.style.setProperty('--edgeX',x+'%')
+ $('divider').hidden=x===0||x===100
+ $('early').hidden=x<22
+ $('late').hidden=x>78
+ slide.setAttribute('aria-valuetext',Math.round(x)+'% earlier model')
+}
+slide.oninput=()=>divide(+slide.value)
+$('left').onclick=()=>divide(100)
+$('middle').onclick=()=>divide(50)
+$('right').onclick=()=>divide(0)
+function select(k){
+ const subject=models[k][0],key=20+k
+ $('title').textContent=subject
+ $('caption').textContent=models[k][1]
+ Array.from($('models').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===k))
+ for(const [id,file,label] of [['old','old','Earlier'],['latest','new','Current']]){
+  $(id).alt=label+' '+subject
+  $(id).src='fleet/'+key+'-'+file+'.webp'
+ }
+ $('stills').replaceChildren(...Object.entries(details[key]).map(([suffix,label])=>{
+  const a=document.createElement('a'),im=document.createElement('img')
+  a.href=im.src='fleet/'+key+'-'+suffix+'.webp'
+  im.alt=subject+' · '+label
+  a.append(im,label+' ↗')
+  return a
+ }))
+}
+models.forEach(([name],k)=>{
+ const b=document.createElement('button')
+ b.textContent=name
+ b.onclick=()=>select(k)
+ $('models').append(b)
+})
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||['INPUT','SELECT','VIDEO'].includes(e.target.tagName))return
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight')go(+seek.value+(e.key==='ArrowLeft'?-1:1))
+ else if(e.code==='Space'&&e.target.tagName!=='BUTTON')play()
+ else if(/^[1-6]$/.test(e.key))go(shots[+e.key-1][0])
+ else return
+ e.preventDefault()
+})
+show(0)
+select(0)
+divide(43)
+</script>
+</body>
+</html>

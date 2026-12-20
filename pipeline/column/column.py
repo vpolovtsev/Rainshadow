@@ -357,6 +357,12 @@ def enamel():
 
 
 def build(key):
+    if key in ('20', '21', '22', '23'):
+        from armour import TANKS
+        TANKS[key]().write()
+        from running import build as running_gear
+        running_gear(key)
+        return
     art = Detail()
     cloth = Detail()
     out = Exhibit('body'+key)
@@ -375,6 +381,12 @@ def build(key):
 
 if __name__ == '__main__':
     if not sys.argv[1:]:
+        from coats import finish, pixel, log_sheet
+        from stencils import marks
+        marks()
+        finish()
+        pixel()
+        log_sheet()
         enamel()
         belt()
         wheel(False)

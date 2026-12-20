@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','FLEET','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -270,6 +270,11 @@ def main():
     for take in ('16_17','16_19','16_33','16_41','16_44','16_57','128_07','143_02','143_03','77_09'):
         assert re.search('^'+take+r'\.amc [0-9a-f]{64}$',people,re.M),take
     print('PASS 12 movement clips, six 4K stills and two 1080p films')
+    vehicles=('20-bow 20-roof 20-drive 20-burst 21-bow 21-sun 21-road 21-lift '
+              '22-bow 22-drive 22-roof 22-smoke 23-bow 23-back 23-return 23-broken').split()
+    inspect_movie('fleet',['20','21','22','23'],{})
+    stereo_reel('fleet','turrets',579,vehicles)
+    print('PASS four comparison pairs and sixteen full-resolution views')
     print('PASS nine pairs at 4K, seventeen alternate angles and four moving costume takes')
     samples=atlas_dir/'sampling'
     metrics=json.loads((samples/'survey.js').read_text(encoding='utf8').split('const metrics = ')[1],object_pairs_hook=unique)
@@ -286,6 +291,49 @@ def main():
     import struct
     import sys
     import zlib
+    # [FICTIONAL] The joint solver splits at named material boundaries.
+    # A replacement must retain every section and each distinct end wheel.
+    fleet=(ROOT/'reference/fleet/SOURCES.txt').read_text(encoding='utf8')
+    assert ' fleet ' in (ROOT/'Build.cmd').read_text(encoding='utf8')
+    column=ROOT/'assets/units/column'
+    mesh_sets={'body':['paintLower','paintUpper','paintTube','trimLower','trimUpper','textileUpper'],
+               'running':['road','idler','drive','shoe']}
+    for kind,names in mesh_sets.items():
+        versions=set()
+        for subject in (20,21,22,23):
+            path=column/f'{kind}{subject}.glb'
+            data=path.read_bytes()
+            sig,v,n,size,tag=struct.unpack_from('<4sIII4s',data)
+            assert sig==b'glTF' and v==2 and n==len(data) and tag==b'JSON',path
+            doc=json.loads(data[20:20+size])
+            mesh=doc['meshes'][0]['primitives']
+            assert [doc['materials'][p['material']]['name'] for p in mesh]==names,path
+            assert all('COLOR_0' in p['attributes'] and doc['accessors'][p['indices']]['count']>0 for p in mesh),path
+            versions.add(hashlib.sha256(data[20+size:]).digest())
+        assert len(versions)==4,kind
+    for name,shape in {'blocks':(1024,1024),'workshop':(2048,2048),
+                       'log':(1024,1024),'stencils':(2048,1024)}.items():
+        p=column/(name+'.png')
+        assert struct.unpack_from('>II',p.read_bytes(),16)==shape,name
+        assert 'mipmaps/generate=true' in p.with_suffix('.png.import').read_text(encoding='utf8'),name
+    for take in (0,1):
+        with wave.open(str(ROOT/'assets/sound'/f'report{take}.wav'),'rb') as cue:
+            count=cue.getnframes()
+            assert (cue.getframerate(),cue.getnchannels(),cue.getsampwidth())==(32000,1,2)
+            assert 46000<count<66000
+            samples=struct.unpack('<%dh'%count,cue.readframes(count))
+            assert 13000<max(map(abs,samples))<32000
+    files=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',fleet,re.M)
+    assert len(files)>=9 and 'Bark Brown 02' in fleet and 'Poly Haven' in fleet
+    if not source_only:
+        for name,digest in files:
+            folder='fleet' if name.startswith('video/') else ('column/models' if name.endswith('.glb') else 'column/coats')
+            source=ROOT/'reference'/folder/name
+            with source.open('rb') as f:
+                checksum=hashlib.sha256()
+                for block in iter(lambda:f.read(1<<20),b''): checksum.update(block)
+            assert checksum.hexdigest()==digest,source
+    print('PASS four separate moving models and running sets, mip chains, two reports and fleet credits')
     # [FICTIONAL] The same vertex stream drives the close, medium and
     # distant draws. Verify lengths and index bounds on a clean checkout.
     from array import array

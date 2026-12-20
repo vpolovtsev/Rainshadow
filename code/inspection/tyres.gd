@@ -309,7 +309,11 @@ func _study():
 	await rig.key(KEY_F3)
 	await rig.click(s.roles[2].get_global_rect().get_center())
 	await rig.key(KEY_Y)
-	rig.check(s.tyre_view<0 and not s.tyre_key.visible,"Tracked subjects keep the original lens controls")
+	rig.check(s.tyre_view==s.model.hubs.size()/2-2 and not s.tyre_key.visible and
+		s.tracked_keys[0].visible and s.tracked_keys[0].caption=="Whole" and s.model.tyres==null,
+		"The track guide replaces the pneumatic tyre lens and its controls")
+	await rig.key(KEY_Y)
+	rig.check(s.tyre_view<0 and s.tracked_keys[0].caption=="Tracks","The track lens returns to the full tank")
 	await rig.key(KEY_ESCAPE)
 	await rig.draw(6)
 

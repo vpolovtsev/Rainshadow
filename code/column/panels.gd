@@ -6,13 +6,20 @@ const ROOT="res://assets/units/column/shaped/"
 const ANCHORS=preload("res://assets/units/column/shaped/anchors.res")
 static var pending={}
 var sites:PackedVector3Array
+var joints:PackedByteArray
 var path:String
 var skin:ArrayMesh
 
 func _init(key:int):
 	path=ROOT+"body%d.res"%key
 	sites=ANCHORS.get_meta("body%d"%key)
-	assert(not sites.is_empty())
+	joints=ANCHORS.get_meta("joints%d"%key,PackedByteArray())
+	assert(not sites.is_empty() and (joints.is_empty() or sites.size()==joints.size()))
+
+func attachment(at:Vector3) -> int:
+	if joints.is_empty(): return 0
+	var index=sites.find(at)
+	return joints[index] if index>=0 else -1
 
 func request(ride):
 	if skin:

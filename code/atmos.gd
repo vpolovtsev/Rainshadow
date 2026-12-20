@@ -6,6 +6,7 @@ const Mixer = preload("res://code/atmos/mixer.gd")
 const Weather = preload("res://code/atmos/weather.gd")
 var entities_by_id: Dictionary = {}
 var traces=[]
+var report_take=0
 var sim
 var terrain
 var mix
@@ -47,6 +48,9 @@ func present(state, roots):
 	effects.sim = state
 	effects.previous.clear()
 	effects.billows.clear()
+	effects.burst.clear()
+	for trace in traces: trace.node.queue_free()
+	traces.clear()
 	effects.squalls.clear()
 	for light in effects.glows: light.node.queue_free()
 	effects.glows.clear()
@@ -68,6 +72,7 @@ func wreck_preview(model,moving:bool):
 	mix.burning.stop()
 	effects.particles.retire(INF)
 	effects.billows.clear()
+	effects.burst.clear()
 	if moving:
 		if model.has_method("fall") and model.scatter: watch_debris(model.scatter)
 		var at=preload("res://code/aftermath.gd").contact(model)
@@ -83,6 +88,36 @@ func update_view(camera: Camera3D, dt: float, held=false):
 		mix.update_air(camera.global_position, dt)
 		mix.update_motors(camera.global_position, dt, entities_by_id)
 
+# [FICTIONAL] Use the selected tracked model's hinge and muzzle, even on
+# a slope or a sprung deck. Only a visible contact is passed to the rig.
+func _mount(id:int):
+	var actor=sim.entities.get(id)
+	if not actor or actor.building or actor.design!=2 or not actor.visible: return null
+	var root=entities_by_id.get(id)
+	if not root or not root.visible or root.wrecked: return null
+	return root.mount
+
+func sight(id:int,point:Vector2):
+	if not point.is_finite() or maxf(absf(point.x),absf(point.y))>sim.half: return
+	var mount=_mount(id)
+	if mount: mount.preview(Vector3(point.x,terrain.height(point)+.67,point.y))
+
+func report(event):
+	var mount=_mount(event.id)
+	if mount:
+		var point=event.pos
+		var end=Vector3(point.x,terrain.height(point)+(1.17 if event.raised else .14),point.y)
+		mount.cue_shot(end,discharge)
+
+func discharge(at:Vector3,bearing:Vector3):
+	effects.discharge(at,bearing)
+	mix._impact("report",76,"report%d"%report_take,at,53.,-1.8)
+	report_take=1-report_take
+
+func _test_discharge(at:Vector3,bearing:Vector3,end:Vector3):
+	discharge(at,bearing)
+	if bearing.dot(end-at)>1.5: _trace(at,end)
+
 # [FICTIONAL] A short exposure streak documents the selected source in
 # Sandbox. Lifetime and length are art choices, independent of placement.
 func test_trace(event):
@@ -93,12 +128,20 @@ func test_trace(event):
 	var start=root.global_position
 	var actor=sim.entities.get(event.id)
 	if not actor: return
+	var mount=_mount(event.id)
+	if mount:
+		mount.cue_shot(end,_test_discharge.bind(end))
+		return
 	if not actor.air: start+=Vector3.UP*(1.33 if actor.kind<2 else 2.29)
 	var axis=start.direction_to(end)
 	if start.distance_squared_to(end)<3.: return
 	var launch=start+axis*(.67 if actor.kind<2 else 2.4)
 	effects._puff(effects.FLASH,launch,axis*2.,.95,.092,.84)
 	effects._puff(effects.SMOKE,launch,axis+Vector3.UP*.76,1.17,.63,.48)
+	_trace(start,end)
+
+func _trace(start:Vector3,end:Vector3):
+	var axis=start.direction_to(end)
 	var tip=start.lerp(end,.72)
 	var head=tip-axis*minf(5.,start.distance_to(end)*.22)
 	var side=axis.cross(effects.eye-tip).normalized()*.047

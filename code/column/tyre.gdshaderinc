@@ -1,5 +1,8 @@
 // [FICTIONAL] Raised tread, shoulder wear, wheel dish and residue.
 // Both the intact tyre and the shed band keep the original material.
+// For the tracked sets the rubber stencil takes the place of the tyre
+// mould. Zero preserves the original pneumatic and shed-tread materials.
+uniform float running=0.;
 uniform sampler2D mould : filter_linear_mipmap_anisotropic,repeat_enable;
 void fragment() {
     vec2 plane = texel.zy + vec2(.51,-.79)*texel.x;
@@ -17,7 +20,7 @@ void fragment() {
         burnish = outer*steel*(.41+.57*rub);
     } else {
         float radius = length(texel.yz);
-        float bead = pneumatic ? .54 : .72;
+        float bead = pneumatic ? .54 : (running>.0 ? running : .72);
         // A dark bead and a chalky scuff ring separate the tyre from the dish.
         // Narrow mould lines fade before they can crawl at tactical distance.
         float aa = max(fwidth(radius),.004);
@@ -82,6 +85,53 @@ void fragment() {
         float exposed=tear*smoothstep(.61,.787,cuts)*cord;
         paint=mix(paint,vec3(.006,.005,.005)+vec3(.21,.127,.069)*exposed,tear);
         dust*=1.-tear*.94;
+    }
+    if (running>.0) {
+        // [FICTIONAL] Fine scratches and compacted earth in the rolling
+        // coordinates keep their orientation while each hub turns.
+        vec4 pore = texture(grain,plane*3.219+vec2(.71,.38)*weather);
+        vec4 scuff = texture(sediment,plane*.942+weather*.365);
+        float baked = smoothstep(.47,.734,scuff.a+.243*(grit.a-.5));
+        float rub_edge = smoothstep(.593,.84,pore.b+.32*(scuff.b-.5));
+        float pit = smoothstep(.523,.804,pore.a+.31*(grit.a-.5));
+        if(belt) {
+            float raised=smoothstep(.024,.043,-texel.y);
+            float pin=outer*steel*(.34+.63*smoothstep(.46,.75,grit.b));
+            paint=mix(paint,vec3(.147,.127,.093),.384*pit);
+            paint=mix(paint,vec3(.393,.374,.31),pin*.74);
+            paint*=.719+.44*grit.b+.24*scuff.b;
+            dust+=.369*baked*(1.-.63*pin)*(.85-.35*raised);
+            burnish+=.318*pin;
+        } else {
+            float radius=length(texel.yz);
+            float soft=smoothstep(.47,.79,grit.a+.371*(scuff.a-.51));
+            float crease=1.-smoothstep(.001,.021+fwidth(radius),abs(radius-running));
+            float grime=pit*.373+soft*.361;
+            float dry=smoothstep(.258,.481,texel.x);
+            paint*=.75+.46*pore.b-.239*grime;
+            paint*=1.-.42*crease-.17*(1.-dry);
+            paint=mix(paint,vec3(.394,.354,.246),rub_edge*.167*steel);
+            dust+=.328*baked*dry+.116*grime;
+            if(running<1.) {
+                // Mould numbers run along the outer lip. Derive gradients
+                // before the wrap to avoid a dark seam in the small mips.
+                float phi=atan(texel.y,texel.z);
+                vec2 arc=vec2(phi*.637,(1.-radius)/max(.06,1.-running));
+                vec2 cell=vec2(floor(weather*4.),3.);
+                vec2 slope=vec2(texel.z,-texel.y)*.637/max(.04,radius*radius);
+                vec2 dx=vec2(dot(dFdx(texel.yz),slope),dFdx(arc.y));
+                vec2 dy=vec2(dot(dFdy(texel.yz),slope),dFdy(arc.y));
+                vec2 tray=vec2(fract(arc.x)*.973+.014,clamp(arc.y,.013,.987));
+                float raised=textureGrad(mould,(tray+cell)*.25,dx*.25,dy*.25).r;
+                raised*=(1.-smoothstep(.39,.487,abs(arc.y-.5)))*dry;
+                float height=1.-smoothstep(.027,.13,fwidth(radius));
+                paint*=1.+raised*.82*height;
+                dust+=raised*height*.16;
+                grit.rg+=vec2(dFdx(raised),dFdy(raised))*.284*height;
+            }
+        }
+        grit.rg+=(pore.rg-.5)*.789+(scuff.rg-.5)*.33;
+        dust=clamp(dust,.0,.759);
     }
     float occlusion = mix(.874,.572,contact);
     ALBEDO = mix(paint,earth,dust)*(.615+.712*grit.b)*occlusion*(1.-wet*(.21+.42*dust));
