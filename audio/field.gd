@@ -4,6 +4,12 @@ extends RefCounted
 # Explicit dependencies: the game's threaded module load reads the bank once,
 # keeping disk reads out of the per-contact path.
 const STREAMS = {
+	"fall_shift": [preload("res://assets/sound/fall_shift0.wav"), preload("res://assets/sound/fall_shift1.wav")],
+	"fall_sleeve": [preload("res://assets/sound/fall_sleeve0.wav"), preload("res://assets/sound/fall_sleeve1.wav")],
+	"fall_weight": [preload("res://assets/sound/fall_weight0.wav"), preload("res://assets/sound/fall_weight1.wav")],
+	"fall_firm": [preload("res://assets/sound/fall_firm0.wav"), preload("res://assets/sound/fall_firm1.wav")],
+	"fall_buckle": [preload("res://assets/sound/fall_buckle0.wav"), preload("res://assets/sound/fall_buckle1.wav")],
+	"fall_metal": [preload("res://assets/sound/fall_metal0.wav"), preload("res://assets/sound/fall_metal1.wav")],
 	"crackle": preload("res://assets/sound/crackle.ogg"),
 	"hearth": preload("res://assets/sound/hearth.ogg"),
 	"air": preload("res://assets/sound/air.ogg"),

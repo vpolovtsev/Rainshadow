@@ -5,6 +5,8 @@ const Field=preload("res://code/rainshadow.gd")
 
 class Puddle:
 	var level=.0
+	var pavement=.0
+	func road(_point): return pavement
 	var rain: Puddle:
 		get: return self
 	func depth_at(_point): return level
@@ -73,6 +75,42 @@ func held_edit(sound):
 	ok=ok and not a.playing and sound.held_impacts.is_empty()
 	sound.sim.sandbox=null
 	print("PASS " if ok else "FAIL ","held edit silence, latest pair, cursor, expiry and mute")
+	return ok
+
+func outdoor(sound):
+	var voices=sound.landings
+	var at=Vector3(.6,.009,-3.)
+	var field=Puddle.new()
+	var original=sound.terrain
+	var ok=voices.size()==10
+	sound.terrain=field
+	for test in [["shift","fall_shift"],["sleeve","fall_sleeve"],["metal","fall_metal"],
+			["buckle","fall_buckle"],["weight","fall_weight"],["heel","wet"],["knees","wet"],
+			["weight","fall_firm",.0],["weight","edge",.065],["sleeve","wade",.187]]:
+		field.pavement=1. if test.size()==3 else .0
+		field.level=test[2] if test.size()==3 else .0
+		var bank=sound.clips[test[1]]
+		var last
+		for i in 4:
+			sound.landing(at,test[0],1.82)
+			var voice=voices[0]
+			ok=ok and voice.stream in bank and voice.stream!=last and voice.global_position==at
+			ok=ok and voice.bus==sound.buses.Motion and voice in sound.world
+			last=voice.stream
+			sound.stop_landings()
+	sound.pause_world(true)
+	sound.landing(at,"weight",3.)
+	sound.pause_world(false)
+	sound.muted=true
+	sound.landing(at,"metal",3.)
+	sound.muted=false
+	for v in voices: ok=ok and not v.playing
+	for i in 15: sound.landing(at,"shift",1.)
+	for v in voices: ok=ok and v.playing
+	for v in sound.steps: ok=ok and not v.playing
+	sound.stop_landings()
+	sound.terrain=original
+	print("PASS " if ok else "FAIL ","kit, cloth, hard road, dirt, puddle, non-repeat and ten world voices")
 	return ok
 
 func workshop(sound):
@@ -378,6 +416,7 @@ func exercise():
 		holder.add_child(sound)
 		sound.setup({cfg={seed=39,region=2,light=1},time=1.},null,2)
 		if not wet_steps(sound): failures+=1
+		if not outdoor(sound): failures+=1
 		if not panes(sound): failures+=1
 		if not workshop(sound): failures+=1
 		if not await fires(sound): failures+=1

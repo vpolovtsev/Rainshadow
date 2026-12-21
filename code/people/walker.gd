@@ -476,6 +476,9 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 			clear_startle()
 		else:
 			var reaction=startle
+			if reaction.recovery_boot and (stepping or turning>.119):
+				if not reaction.recovery_boot.bearing: reaction.recovery_boot.gather()
+				reaction.recovery_boot=null
 			reaction.shoulders(self)
 			pelvis*=reaction.pelvis
 			# Share the recorded trunk and neck deltas across both
@@ -501,7 +504,7 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 		# An interrupted flight must land before the gathering step.
 		if left.clearance < right.clearance: left.land()
 		else: right.land()
-	elif not stepping and not first and left.bearing and right.bearing:
+	elif not stepping and not first and left.bearing and right.bearing and not (startle and startle.recovery_boot):
 		# In-place turn or the last gathering step at a stop. Never drag both
 		# supports along with the body or lift both to recover a stance.
 		var l: float = left.reach()

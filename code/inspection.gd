@@ -1736,6 +1736,9 @@ func _earth_study(s):
 # [FICTIONAL] Exercise the actual pace and orbit controls. These images show
 # the same formation that the player can inspect from deployment.
 func _stride():
+	if "--groundfall" in args:
+		await preload("res://code/inspection/groundfall.gd").new().run(self)
+		return
 	if "--arrivals" in args:
 		await preload("res://code/inspection/arrivals.gd").new().run(self)
 		return

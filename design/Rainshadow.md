@@ -7,6 +7,10 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### Footing and balance · source checkpoint
+
+**[FICTIONAL]** A visible outdoor section keeps the same performer through the last step, loss of balance and landing. Equipment carries its motion into the fall. A later change in soil height can disturb the pose. The nearest surviving person can take a compensating step. In the infantry viewer, B previews a recovery, D cycles falls, R replays and M returns. [Handoff and validation status](HANDOFF.md) · [Motion, sound and reference credits](../reference/groundfall/SOURCES.txt). The installed release 93 predates this work.
+
 ### Low pass
 
 **[FICTIONAL]** The F-16, J-10, Su-27 and Phantom have new skins, occupied cockpits, movable controls, illuminated engine interiors, wing condensation and heat distortion. The two crew in the Phantom move independently. Their breathing hoses follow the masks. A hit on a moving panel follows the hinge and carries across to the matching wreck.

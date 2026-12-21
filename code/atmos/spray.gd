@@ -136,6 +136,29 @@ static func step_parameters(field,mark,point:Vector2) -> Vector4:
 	var kind=3 if mark.finish==2. else (1 if mark.finish==1. else 0)
 	return Vector4(height_m,kind,mark.load_factor,clampf(delta,-.11,.11))
 
+# [FICTIONAL] A shoulder lands across a patch of soil. Use short
+# granular arcs across that patch without stamping a shoe print.
+func cast_contact(field,at:Vector2,power:float,radius:float,weather:int,now:float):
+	var wet=field.rain.depth_at(at) if field.rain else .0
+	var soil=field.soft_ground(at)
+	var snow=weather==3 or field._region==4
+	if wet<=.014 and soil<.146 and not snow: return
+	var kind=2 if wet>.014 else (3 if snow else (1 if weather==2 else 0))
+	var amount=clampf(power*(1. if kind in [2,3] else soil),.12,1.)
+	var heading=rng.randf_range(.0,TAU)
+	var count=1+(2 if radius>.1 else 0)+int(amount>.72)
+	for i in count:
+		var d=Vector2.from_angle(heading+TAU*i/float(count))
+		var p=at+d*radius
+		var grade=field.height(p)
+		var rim=field.height(p+d*.208)
+		var pos=Vector3(p.x,grade+wet+.013,p.y)
+		var across=Vector3(d.x,0.,d.y)
+		var basis=Basis(across,Vector3.UP,across.cross(Vector3.UP))
+		var params=Color(now,-amount,kind+rng.randf()*.98,clampf(rim-grade,-.13,.13))
+		_emit(basis,pos,params,now)
+
+
 func cast_step(field,mark,now:float):
 	var point=outer_heel(mark)
 	var cue=step_parameters(field,mark,point)

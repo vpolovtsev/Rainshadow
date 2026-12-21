@@ -18,6 +18,15 @@ instance uniform vec4 shirt_x=vec4(1.,0.,0.,0.);
 instance uniform vec4 shirt_y=vec4(0.,1.,0.,0.);
 instance uniform vec4 shirt_z=vec4(0.,0.,1.,.265);
 instance uniform vec3 cloth_tint=vec3(1.);
+// [FICTIONAL] When the hands release the weight, the same loop
+// endpoints and strip remain. Only the seven intermediate pins move.
+instance uniform vec4 fold_a = vec4(0.);
+instance uniform vec4 fold_b = vec4(0.);
+instance uniform vec4 fold_c = vec4(0.);
+instance uniform vec4 fold_d = vec4(0.);
+instance uniform vec4 fold_e = vec4(0.);
+instance uniform vec4 fold_f = vec4(0.);
+instance uniform vec4 fold_g = vec4(0.);
 varying vec3 local;
 varying vec3 axis;
 varying flat float family;
@@ -41,6 +50,15 @@ void vertex(){
 		pins[5]=origin+cloth*vec3(.046,.186,-.266);
 		pins[6]=origin+cloth*vec3(-.019+webbing.w*.5,.114,-.279-abs(webbing.w)*.29);
 		pins[7]=mix(pins[6],pins[8],.52)+cloth*vec3(-.009,-.012,-.014+webbing.w*.34);
+		if(fold_a.w>0.) {
+			pins[1]=mix(pins[1],fold_a.xyz,fold_a.w);
+			pins[2]=mix(pins[2],fold_b.xyz,fold_a.w);
+			pins[3]=mix(pins[3],fold_c.xyz,fold_a.w);
+			pins[4]=mix(pins[4],fold_d.xyz,fold_a.w);
+			pins[5]=mix(pins[5],fold_e.xyz,fold_a.w);
+			pins[6]=mix(pins[6],fold_f.xyz,fold_a.w);
+			pins[7]=mix(pins[7],fold_g.xyz,fold_a.w);
+		}
 		float t=clamp(UV2.x,0.,1.)*8.;
 		int j=min(7,int(t));
 		t-=float(j);
@@ -58,6 +76,7 @@ void vertex(){
 		float high=smoothstep(.067,.259,UV2.x)*(1.-smoothstep(.32,.542,UV2.x));
 		float arm=1.-smoothstep(.163,.317,UV2.x);
 		vec3 shell=cloth*vec3(.84*arm,.12+high,-1.+high*.87);
+		if(abs(dot(along,normalize(shell)))>.992) shell=abs(along.y)>.8?vec3(1.,0.,0.):vec3(0.,1.,0.);
 		vec3 across=normalize(cross(along,shell));
 		vec3 outwards=cross(across,along);
 		VERTEX=at+across*UV2.y+outwards*UV.y;

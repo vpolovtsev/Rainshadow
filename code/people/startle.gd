@@ -9,6 +9,7 @@ var rate=1.
 var strength=.0
 var side=.0
 var hunch=.0
+var recovery_boot
 var shift=Vector3.ZERO
 var raised=[Vector3.ZERO,Vector3.ZERO]
 var pelvis=Quaternion.IDENTITY

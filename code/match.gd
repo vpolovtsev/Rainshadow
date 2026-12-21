@@ -231,6 +231,11 @@ func damage(e, points: float,contact=Vector3.INF,direction=Vector3.ZERO):
 	if e.hp <= 0.0:
 		return
 	e.hp = maxf(0.0, e.hp - points)
+	# [FICTIONAL] Outdoor art can choose the visible member nearest a
+	# Sandbox click. These fields never enter damage or target scoring.
+	if not e.building and e.kind<2 and points>.0:
+		e.foot_contact=contact
+		e.foot_direction=direction
 	if not e.building and e.kind >= 2 and points > 0.:
 		e.strikes = e.get("strikes",0)+1
 		if e.kind in [7,8]:
@@ -327,6 +332,9 @@ func _purge():
 		var lost={type="lost",id=e.id,owner=e.owner,pos=e.pos,kind=e.kind,
 			building=e.building,design=e.design,faction=e.faction,yaw=e.yaw,
 			air=e.air,strikes=e.get("strikes",0)}
+		if e.has("foot_contact"):
+			lost.foot_contact=e.foot_contact
+			lost.foot_direction=e.foot_direction
 		if e.has("fractures"):
 			lost.fractures=e.fractures
 			lost.stage=e.progress

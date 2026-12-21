@@ -47,7 +47,7 @@ float pressure(float clock,float side) {
 	float t=mod(clock*(.83+1.8*cadence.y),12.8);
 	vec2 aim=fixation(t,clock);
 	float rest=clamp(attention+.027*aim.y+.023*effort,.012,.22);
-	return mix(mix(rest,.361,page_focus),1.,closed_eye(clock,side));
+	return mix(mix(rest,.361,page_focus),1.,max(quiet_face,closed_eye(clock,side)));
 }
 
 // x is the lash type, y the proximity to a folded edge.

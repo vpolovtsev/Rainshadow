@@ -26,6 +26,11 @@ var replay_key
 var help
 # [FICTIONAL] Pace changes the private acting circuit only.
 const FOOT_MODES=["Auto","Walk","Run","Rest"]
+var fall_study
+var brace_key
+var brace_index=0
+var playback_note
+var fall_key
 var stride_key
 var stride_mode=0
 var drill_key
@@ -157,7 +162,13 @@ func _controls():
 	earth=EarthStudy.new()
 	add_child(earth)
 	earth.controls(self)
-	panel.heading(545,"Playback","F9 DAYLIGHT   SPACE")
+	playback_note=panel.heading(545,"Playback","F9 DAYLIGHT   SPACE")
+	brace_key=panel.key(Rect2(175,539,82,25),"Brace",_brace,Plate.BUTTON,"B")
+	brace_key.accessibility_name="Show balance recovery"
+	brace_key.tooltip_text="Watch the selected member regain balance. B cycles recorded takes. Try it standing or walking."
+	fall_key=panel.key(Rect2(99,539,72,25),"Fall",_wear,Plate.BUTTON,"D")
+	fall_key.accessibility_name="Fall study"
+	fall_key.tooltip_text="Follow a member falling. D cycles eight landings. R replays. M returns."
 	modes = panel.strip(Rect2(18,567,332,31),["Freeze","Half speed","Live"],_rate)
 	low_key=panel.key(Rect2(222,567,54,31),"Low",_crouch,Plate.BUTTON,"U")
 	low_key.accessibility_name="Crouched walk"
@@ -237,6 +248,13 @@ func _choices():
 	pack_key.visible=faces
 	gear_key.visible=faces
 	member_key.visible=faces
+	playback_note.text="F9   SPACE" if faces else "F9 DAYLIGHT   SPACE"
+	brace_key.visible=faces
+	brace_key.disabled=false
+	fall_key.visible=faces
+	fall_key.caption="Fall"
+	fall_key.set_choice(false)
+	stride_key.tooltip_text="Cycle automatic pace, walk, run and rest. Space freezes playback."
 	stride_key.visible=faces
 	var can_fire=_tracked() or (role in [13,14] and not (site_mode or earth_mode))
 	drill_key.visible=faces or can_fire or _airframe() or descent!=null
@@ -349,6 +367,9 @@ func _airframe():
 	return not (site_mode or earth_mode) and role in [7,8] and not wrecked
 
 func _restart():
+	if fall_study:
+		fall_study.replay(self)
+		return
 	if descent:
 		descent.again(self)
 		return
@@ -416,6 +437,9 @@ func _restart():
 # everyone's animation running and save the orbit only on entry, so
 # switching between people and lenses preserves the group camera.
 func _pack():
+	if fall_study:
+		fall_study.angle(self,2)
+		return
 	if earth_mode or site_mode or shell>=2: return
 	_member(-1 if pack_mode else maxi(member_index,0),not pack_mode)
 
@@ -823,6 +847,9 @@ func _focus_name(detail:bool):
 	return "Whole site" if detail else "Detail"
 
 func _focus():
+	if fall_study:
+		fall_study.angle(self,1)
+		return
 	if descent:
 		descent.camera(self)
 		return
@@ -931,6 +958,20 @@ func _wreck_keys():
 	if model.salvage.has_meta(&"interior"): hint+="   C  OUT" if cabin else "   C  CAB"
 	panel.fit_line(pace_line,hint+"   D  RESET")
 
+func _brace():
+	if not brace_key.visible or fall_study: return
+	if not did_pose: update_view(.0)
+	var person=model.members[maxi(0,member_index)]
+	if person.startle and game._elapsed<=person.startle.start: person.clear_startle()
+	var take=posmod(12+brace_index*7,30)
+	var react=preload("res://code/people/recover.gd").react(person,game._elapsed,Vector3.ZERO,
+		[.43,.724,1.][take%15/5],actor.id*187+take*41,take)
+	if not react: return
+	brace_index=posmod(brace_index+1,30)
+	panel.fit_line(pace_line,"BRACE   %02d / 30   B  NEXT   SPACE  HOLD"%(take+1))
+	_reframe=true
+
+
 func _wear():
 	if earth_mode:
 		earth.advance()
@@ -938,7 +979,10 @@ func _wear():
 	if site_mode:
 		_phase(3)
 		return
-	if shell<2: return
+	if shell<2:
+		if fall_study: fall_study.step(self)
+		else: fall_study=preload("res://code/people/fall_study.gd").new().open(self)
+		return
 	if descent:
 		var framing=Vector3(theta,descent.saved_zoom,game.camera.elevation)
 		lifting=descent.lift_mode
@@ -1061,6 +1105,9 @@ func _low_pace(t:float):
 	return 1.113*(smoothstep(1.88,2.55,age)-smoothstep(5.26,6.14,age))
 
 func _stride():
+	if fall_study:
+		_change()
+		return
 	if site_mode or earth_mode or shell>=2: return
 	if drill: _drill()
 	if low_walk: _crouch()
@@ -1075,6 +1122,8 @@ func _rate(value):
 func _back(): game.action("close")
 
 func _change():
+	fall_study=null
+	brace_index=0
 	earth.release()
 	if site:
 		site.hide()
@@ -1200,6 +1249,9 @@ func _site_setup():
 	game.cue("ui")
 
 func _hands():
+	if fall_study:
+		fall_study.angle(self,3)
+		return
 	if _tracked() or (role in [13,14] and firing):
 		_gun_view()
 		return
@@ -1236,6 +1288,7 @@ func _site_view(dt,real_dt):
 	cam.view(real_dt,false,motion,false,game.gfx.quality,false,guide)
 
 func _framing_range():
+	if fall_study: return fall_study.RANGES[fall_study.lens]
 	if aviation>=9: return 29.
 	if aviation: return 3.41
 	if rack_view>=0: return [5.1,5.27,5.72][rack_view]*(1.28 if faction==1 else 1.)
@@ -1322,6 +1375,9 @@ func update_view(real_dt:float):
 	if playback == 0 and did_pose and not _reframe: return
 	_reframe = false
 	stream += dt
+	if fall_study:
+		fall_study.frame(self,dt,real_dt)
+		return
 	if earth_mode:
 		earth.view(dt,real_dt)
 		did_pose=true
@@ -1375,7 +1431,7 @@ func update_view(real_dt:float):
 		requested=maxf(requested,lerpf(.323,.591,smoothstep(1.22,2.71,aside)))
 	# Pull out from the kit to a stable full-figure view. A fast
 	# shoulder and the loose end of the load should move in frame.
-	var full=smoothstep(1.28,2.36,zoom) if gear_mode and (drill or low_walk) else .0
+	var full=smoothstep(1.28,2.36,zoom) if gear_mode and (drill or low_walk or brace_index>0) else .0
 	cam.range_m=requested+1.38*full
 	var motion = game.gfx.motion and playback>0
 	var range_m = cam.next_range(real_dt,motion)
@@ -1529,7 +1585,9 @@ func _unhandled_input(event):
 			KEY_K: _phase(8)
 			KEY_H: _hands()
 			KEY_J: _phase(SiteStudy.BENCH)
-			KEY_B: _phase(SiteStudy.CARRY)
+			KEY_B:
+				if site_mode: _phase(SiteStudy.CARRY)
+				elif brace_key.visible: _brace()
 			KEY_N: _wall_cycle()
 			KEY_W: _windscreen()
 			KEY_Y: _wheel_view()

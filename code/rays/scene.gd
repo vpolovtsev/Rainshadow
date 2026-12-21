@@ -93,6 +93,9 @@ func gather(game, include_ground:bool) -> void:
 			_building(frame.node)
 		else:
 			_actor(frame.node, frame.sample)
+	for entry in company.fallen.entries:
+		var distance=_eye.distance_squared_to(entry.center())
+		if distance<96.*96.: _person(entry.actor,distance)
 	for root in company.remains:
 		if _near(root): _rigid(root)
 	_prime_plates()
@@ -426,23 +429,24 @@ func _actor(root, sample) -> void:
 		return
 	var distance = _eye.distance_squared_to(root.global_position)
 	if distance > 150.*150.: return
-	for i in sample.count:
-		var actor = root.members[i]
-		if actor.waiting or not actor.is_visible_in_tree(): continue
-		if distance < 43.*43. and actor.gear.model:
-			var kit=actor.gear.model
-			if kit.is_visible_in_tree():
-				instances.append({key=_surface(kit.mesh),pose=kit.global_transform,tint=CLOTH,category=HARD})
-			for item in actor.gear.accessories:
-				if item.is_visible_in_tree():
-					instances.append({key=_surface(item.mesh),pose=item.global_transform,tint=CLOTH,category=HARD})
-		var rig: Skeleton3D = actor.rig
-		if not _body_key: _fit(rig)
-		var pose = rig.global_transform
-		var count = _joints.size() if distance < 55.*55. else (10 if distance < 102.*102. else 6)
-		for j in count:
-			var bone = rig.get_bone_global_pose(_joints[j])
-			instances.append({key=_body_key, pose=pose * bone * _shapes[j], tint=CLOTH, category=SOFT})
+	for i in sample.count: _person(root.members[i],distance)
+
+func _person(actor,distance:float):
+	if actor.waiting or not actor.is_visible_in_tree(): return
+	if distance < 43.*43. and actor.gear.model:
+		var kit=actor.gear.model
+		if kit.is_visible_in_tree():
+			instances.append({key=_surface(kit.mesh),pose=kit.global_transform,tint=CLOTH,category=HARD})
+		for item in actor.gear.accessories:
+			if item.is_visible_in_tree():
+				instances.append({key=_surface(item.mesh),pose=item.global_transform,tint=CLOTH,category=HARD})
+	var rig: Skeleton3D = actor.rig
+	if not _body_key: _fit(rig)
+	var pose = rig.global_transform
+	var count = _joints.size() if distance < 55.*55. else (10 if distance < 102.*102. else 6)
+	for j in count:
+		var bone = rig.get_bone_global_pose(_joints[j])
+		instances.append({key=_body_key, pose=pose * bone * _shapes[j], tint=CLOTH, category=SOFT})
 
 # The catalogue and field share one bind layout. Orient limb ellipsoids along
 # the authored joint offsets, then use the live pose (including planted feet).

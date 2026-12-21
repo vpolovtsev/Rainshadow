@@ -49,6 +49,10 @@ func crew_steps(group:Node3D,previous:Dictionary):
 	if effects and effects.terrain:
 		effects._boots(group,previous,mix)
 
+func landing(at:Vector3,cue:String,rate:float):
+	mix.landing(at,cue,rate)
+	effects.landing(at,cue,rate)
+
 func present(state, roots):
 	entities_by_id = roots
 	mix.stop_air()
@@ -56,6 +60,7 @@ func present(state, roots):
 	mix.held_impacts.clear()
 	mix.stop_glass()
 	mix.stop_work()
+	mix.stop_landings()
 	mix.burning.stop()
 	effects.sim = state
 	effects.previous.clear()

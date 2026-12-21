@@ -310,6 +310,7 @@ func _load_field(brief:bool, sandbox:bool=false):
 	atmos.setup(sim,terrain)
 	company.wreck_ready.connect(atmos.watch_debris)
 	company.flight_lost.connect(atmos.watch_air)
+	company.fallen.contact.connect(atmos.landing)
 	company.site_sound.connect(atmos.mix.construction)
 	company.garrisons.contact.connect(atmos.mix.construction)
 	company.garrisons.steps.connect(atmos.crew_steps)
@@ -658,7 +659,7 @@ func _events():
 
 func _publish_actions(advance_pose=true):
 	_events()
-	company.snapshot(advance_pose)
+	company.snapshot(advance_pose,_elapsed)
 	for i in range(ids.size()-1,-1,-1):
 		if not sim.entities.has(ids[i]): ids.remove_at(i)
 	if ids.is_empty() and tool in ["advance","ground","garrison"]: reset_tool()

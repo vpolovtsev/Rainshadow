@@ -127,7 +127,7 @@ func _complete(pos:Vector2):
 					var p = cam.unproject_position(child.global_position+Vector3.UP*1.02)
 					if pos.distance_squared_to(p) < closest:
 						closest = pos.distance_squared_to(p)
-						member = child.get_index()
+						member = child.carriage
 
 func follow(zoom:bool):
 	if app.ids.is_empty() or not app.nodes.has(app.ids[0]):

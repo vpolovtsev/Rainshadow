@@ -32,7 +32,7 @@ func face_buttons(s):
 	var windows=glass or flight
 	var wall=s.site_mode and s.site_index<4
 	var workers=s.site_mode and s.site_index in [1,2,3,4]
-	verify(s.portrait_key.visible==active and s.pack_key.visible==active and s.gear_key.visible==active and s.member_key.visible==active and s.stride_key.visible==active and s.help.visible==(not (active or windows or wall or workers or tracked)),"portrait control visibility")
+	verify(s.portrait_key.visible==active and s.pack_key.visible==active and s.gear_key.visible==active and s.member_key.visible==active and s.stride_key.visible==active and s.fall_key.visible==active and s.brace_key.visible==active and s.help.visible==(not (active or windows or wall or workers or tracked)),"portrait control visibility")
 	verify(s.steps[8].visible==wall and s.next_wall.visible==(wall and s.phase==8) and s.wall_help.visible==(wall and not workers and s.phase!=8),"finish control visibility")
 	var earlier=s.steps[8]
 	for key in [s.steps[9],s.steps[10]]:
@@ -101,7 +101,9 @@ func face_buttons(s):
 	if not active: return
 	var box=Rect2(Vector2.ZERO,s.panel.size)
 	var last
-	var choices=[["Face","Group"],["Pack","Group"],["Kit","Group"],["Next","5/5"],["Auto","Walk","Run","Rest","Pace"]]
+	verify(box.encloses(s.fall_key.get_rect()) and s.fall_key.get_rect().end.y<=s.modes[0].position.y,"fall control clears playback")
+	verify(box.encloses(s.brace_key.get_rect()) and s.brace_key.get_rect().end.y<=s.modes[0].position.y and s.fall_key.get_rect().end.x<=s.brace_key.position.x,"balance control fits")
+	var choices=[["Face","Group","Out"],["Pack","Group","Out"],["Kit","Group","Out"],["Next","5/5","Play"],["Auto","Walk","Run","Rest","Pace","Exit"]]
 	var index=0
 	for k in [s.portrait_key,s.pack_key,s.gear_key,s.member_key,s.stride_key]:
 		if last: verify(last.get_rect().end.x<=k.position.x,"Adjacent group controls are clear")

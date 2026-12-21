@@ -295,8 +295,8 @@ func _boots(node, state, audio):
 		if quality>0 and terrain.rain and eye.distance_squared_to(member.global_position)<35.*35.:
 			member.wade(terrain.rain,now)
 		# Both heels can strike in one accelerated or throttled pose.
-		_step(member.left,k*2,state,audio,member.height_scale)
-		_step(member.right,k*2+1,state,audio,member.height_scale)
+		_step(member.left,member.carriage*2,state,audio,member.height_scale)
+		_step(member.right,member.carriage*2+1,state,audio,member.height_scale)
 
 func _step(leg,slot:int,state,audio,size:float):
 	if press.active and leg.bearing: press.tread(leg.foot,1,4.8)
@@ -319,6 +319,32 @@ func _step(leg,slot:int,state,audio,size:float):
 	# A submerged slab can shed water even when it cannot take a print.
 	if eye.distance_squared_to(p)<22.*22.:
 		ejecta.cast_step(terrain,mark,now)
+
+# [FICTIONAL] Use the actual part touching the ground. The first shift
+# of the pack is still airborne and must not kick up soil.
+func landing(point:Vector3,cue:String,rate:float):
+	if quality==0 or cue=="shift" or eye.distance_squared_to(point)>42.*42.: return
+	var at=Vector2(point.x,point.z)
+	var height=terrain.height(at)
+	if absf(height-point.y)>.109: return
+	var broad=cue=="weight"
+	var radius=.146 if broad else (.064 if cue=="knees" else .034)
+	var strength=(.58 if broad else .19)+.409*smoothstep(.04,3.2,rate)
+	if press.active: press.tread(at,2 if broad else 1,12.2 if broad else 5.1)
+	if terrain.rain: terrain.rain.touch(at,strength*1.22)
+	ejecta.cast_contact(terrain,at,strength,radius,climate,now)
+	if climate in [2,3] or terrain._region==4: return
+	var soft=terrain.soft_ground(at)
+	if soft<.12 or (terrain.rain and terrain.rain.depth_at(at)>.014): return
+	var count=3 if broad else 1
+	var theta=rng.randf_range(.0,TAU)
+	for i in count:
+		var angle=theta+TAU*i/float(count)
+		var side=Vector3(cos(angle),.0,sin(angle))
+		var p=Vector3(at.x,height+.014,at.y)+side*radius
+		_puff(DUST,p,side*.35*strength+Vector3.UP*.079,.407*strength,
+			rng.randf_range(.33,.69),.243*soft*strength)
+
 
 func _observe(roots, audio):
 	var sort_now = now >= next_sort

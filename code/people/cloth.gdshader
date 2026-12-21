@@ -18,6 +18,8 @@ instance uniform float effort = .0;
 // [FICTIONAL] People inside a cab stay under the roof during rain.
 instance uniform float sheltered = .0;
 instance uniform float page_focus = 0.0;
+// [FICTIONAL] Outdoor loss. Ease the lid, jaw and gaze to rest.
+instance uniform float quiet_face = 0.0;
 instance uniform vec3 cadence = vec3(0., .1, 1.);
 uniform sampler2D print_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D fibres : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -112,7 +114,7 @@ void vertex() {
 		float breath = (field_time + cadence.x) * (1.26 + cadence.y*4.4);
 		vec2 mm = UV2 * 256. - vec2(128.,77.);
 		float jaw = smoothstep(74.,89.,mm.y)*(1.-smoothstep(21.,70.,abs(mm.x)));
-		VERTEX -= head_vector(vec3(.0,1.,.0)) * COLOR.a * jaw * (.00091 + .00115*sin(breath) - .00021*sin(2.*breath));
+		VERTEX -= head_vector(vec3(.0,1.,.0)) * COLOR.a * jaw * (.00091 + (1.-quiet_face)*(.00115*sin(breath) - .00021*sin(2.*breath)));
 	}
 	float up = normalize(MODEL_NORMAL_MATRIX * NORMAL).y;
 	exposure = wetness * (1.-sheltered) * (.25 + .75 * smoothstep(-.28, .94, up));
@@ -125,7 +127,7 @@ void vertex() {
 
 void fragment() {
 	if (UV2.x > .04) {
-		float clock = field_time + cadence.x;
+		float clock = mix(field_time + cadence.x, .0, step(.999,quiet_face));
 		vec2 p = UV2*256. - vec2(128.,77.);
 		vec2 uv = UV2;
 		// A slight asymmetric brow raise as the gaze crosses the horizon.
@@ -133,13 +135,13 @@ void fragment() {
 		float brow = (smoothstep(5.94,6.31,glance)-smoothstep(6.81,7.78,glance));
 		brow *= 1.-smoothstep(3.,17.,abs(p.y+15.));
 		brow *= 1.-smoothstep(16.,33.,abs(p.x+cadence.z*34.));
-		uv.y += .0058*brow;
+		uv.y += .0058*brow*(1.-quiet_face);
 		// Lower lip releases slightly with the exhale. Keep the upper lip and
 		// the corners pinned. Move colour and relief together, not the seam alone.
 		if (abs(p.x)<28. && abs(p.y-78.)<16.) {
 			float exhale = .5+.5*sin(clock*(1.26+cadence.y*4.4));
 			float lower = smoothstep(72.,76.6,p.y)*(1.-smoothstep(81.,94.,p.y));
-			uv.y -= exhale*lower*(1.-smoothstep(6.,28.,abs(p.x)))*.0042;
+			uv.y -= (1.-quiet_face)*exhale*lower*(1.-smoothstep(6.,28.,abs(p.x)))*.0042;
 		}
 		vec2 tile = face_uv(uv);
 		vec3 pigment = texture(portraits,tile,-.28).rgb;

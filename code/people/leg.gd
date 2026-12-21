@@ -163,7 +163,8 @@ func place(actor, terrain, pelvis: Quaternion, close: bool, dt: float, first: bo
 	var previous_foot = foot
 	var previous_yaw = yaw
 	var previous_phase = last_phase
-	var strike = advance(actor,dt,first)
+	var catching=actor.startle and actor.startle.recovery_boot==self
+	var strike=actor.startle.plant(self) if catching else advance(actor,dt,first)
 	socket = pelvis * base
 	var center: Vector3 = actor.global_position
 	var y = center.y
@@ -191,7 +192,7 @@ func place(actor, terrain, pelvis: Quaternion, close: bool, dt: float, first: bo
 	roll = Quaternion(Vector3.RIGHT, flex)
 	var pivot = HEEL if rocker > 0. else BALL
 	target += grade*(pivot-SOLE) - swivel*pivot
-	if (strike or (bearing and not loaded)) and not first and actor.stepping and actor.speed > .45:
+	if (strike or (bearing and not loaded)) and not first and (catching or actor.stepping and actor.speed > .45):
 		contact = landing
 		contact_yaw=yaw
 		if not bearing:

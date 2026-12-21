@@ -22,6 +22,7 @@ var air = {}
 var world = []
 var desk = []
 var steps = []
+var landings=[]
 var benches=[]
 var panes=[]
 var next_glass=[-INF,-INF]
@@ -70,6 +71,7 @@ func setup(game, field, weather):
 	burning.setup(self)
 	for i in 4: desk.append(_flat("Interface"))
 	for i in 8: steps.append(_local("Motion"))
+	for i in 10: landings.append(_local("Motion"))
 	for i in 6: benches.append(_local("Motion"))
 	for i in 6: panes.append(_local("Encounters"))
 	for i in 12: strikes.append(_local("Encounters"))
@@ -300,6 +302,38 @@ func construction(point:Vector3,take:String,level:float):
 	if not voice: return
 	var size=5.4 if take=="cradle" else 4.1
 	_place(voice,step_take(take),point,size,level,rng.randf_range(.953,1.058))
+
+# [FICTIONAL] Use the part that contacted the surface. A single
+# sound pasted to the start of a fall would run before the weight lands.
+func landing(point:Vector3,cue:String,rate:float):
+	if paused or muted: return
+	var voice=_available(landings)
+	if not voice: return
+	var kind="fall_"+cue
+	var gain=-9.2
+	var size=4.8
+	if cue=="shift": gain=-13.3
+	elif cue=="metal": gain=-9.1
+	elif cue=="buckle": gain=-9.7
+	else:
+		var road=terrain.road(Vector2(point.x,point.z)) if terrain and terrain.has_method("road") else .0
+		var surface=step_bank(point,road,terrain,climate)
+		if cue=="heel" or cue=="knees":
+			kind=surface
+			gain=-11.1 if cue=="heel" else -9.3
+		elif cue=="weight":
+			gain=-4.9
+			size=7.4
+			if surface=="hard": kind="fall_firm"
+		if surface in ["edge","wade"]: kind=surface
+	var level=gain+lerpf(-3.2,1.25,smoothstep(.0,3.56,rate))
+	var speed=rng.randf_range(.908,1.058)*(.87 if cue=="knees" else 1.)
+	_place(voice,step_take(kind),point,size,level,speed)
+
+
+func stop_landings():
+	for voice in landings: voice.stop()
+
 
 func stop_work():
 	for voice in benches: voice.stop()

@@ -18,6 +18,7 @@ var roots = {}
 var frames = {}
 var sites = {}
 var remains = []
+var fallen=preload("res://code/people/field_falls.gd").new()
 var damage = preload("res://code/aftermath.gd").new()
 var rigged = 0
 const Passage=preload("res://code/hamlet/passage.gd")
@@ -33,6 +34,7 @@ func setup(game, buildings, field, artists):
 	if buildings and not footing.field: footing.setup(field)
 	sources = artists
 	add_child(garrisons)
+	add_child(fallen)
 	snapshot()
 
 func _exit_tree(): damage.close()
@@ -48,7 +50,7 @@ func _spawn(e):
 		if sandbox_paint and not e.air: damage.prepare(root.body.mesh,e.design*10+e.faction)
 		damage.apply(root,e)
 	if e.building and e.kind<5: sites[e.id] = e.get("breached",e.box)
-	frames[e.id] = {node=root,grade=grade,previous=e.pos,angle=e.yaw,pace=e.travel,sample=e.duplicate(),
+	frames[e.id] = {node=root,grade=grade,previous=e.pos,angle=e.yaw,pace=e.travel,sample=e.duplicate(),present=e.get("count",0),
 		pos=e.pos,yaw=e.yaw,travel=e.travel,room=e.room,passage=null,room_view=null,prev_vel=e.vel,vel=e.vel,delta=0.,fresh=true,active=true,stale=false,
 		strikes=e.get("strikes",0),wear_health=e.hp}
 	return frames[e.id]
@@ -70,6 +72,7 @@ func startle(at:Vector2,clock:float,scale:float):
 					person.posture.react_at=person.startle.start+.584/person.startle.rate
 
 func settle(p:Vector2, radius:float):
+	fallen.settle(p,radius)
 	for root in remains:
 		var at = Vector2(root.position.x,root.position.z)
 		# A tail, blade or wing can settle some distance from the fuselage.
@@ -97,7 +100,9 @@ func lost(event,quiet=false,refit_next=false):
 	if event.building:
 		hamlet.ruin(event,null if quiet else roots.get(event.id))
 		return
-	if event.kind<2: return
+	if event.kind<2:
+		if not quiet and frames.has(event.id): fallen.reduce(frames[event.id],0,event,footing)
+		return
 	var root = roots.get(event.id)
 	var new_root=not root
 	if not root:
@@ -185,7 +190,7 @@ func _cross(frame,e):
 	frame.delta=0.
 	frame.fresh=true
 
-func snapshot(advance_endpoints=true):
+func snapshot(advance_endpoints=true,clock=.0):
 	# Advance endpoints only on a simulation step. Art gets its own shallow
 	# view so interpolated motion can never affect a later simulation tick.
 	for id in frames.keys():
@@ -204,6 +209,8 @@ func snapshot(advance_endpoints=true):
 			if frame != null:
 				_release(frame)
 				frame.room=e.room
+				frame.present=e.get("count",0)
+				frame.wear_health=e.hp
 				frame.node.visible = false
 				frame.active = false
 				frame.fresh = true
@@ -216,6 +223,11 @@ func snapshot(advance_endpoints=true):
 		if frame.room!=e.room:
 			_cross(frame,e)
 			frame.active=false
+		if not e.building and e.kind<2:
+			if frame.present!=e.count:
+				fallen.reduce(frame,e.count,e,footing,clock)
+				frame.wear_health=e.hp
+			elif e.hp!=frame.wear_health: fallen.struck(frame,e,clock)
 		if not e.building and e.kind>=2: refresh_damage(frame,e)
 		# A frozen placement or impact must not move unrelated actors
 		# from the displayed pose to the next simulation endpoint.
@@ -329,6 +341,7 @@ func _doorway(id:int):
 	return hamlet.entrances.get(id) if hamlet else null
 
 func animate(camera,dt:float,clock:float,posed:int):
+	fallen.advance(dt,camera.global_position)
 	for root in remains:
 		if dt>0. and root.has_method("fall"): root.fall(dt)
 		elif dt>0. and "descent" in root and root.descent: root.descent.advance(dt)
@@ -362,8 +375,10 @@ func subject(id:int,member_index:int) -> Vector3:
 	if e.building or e.room: return root.position+Vector3.UP*1.95
 	if e.air:
 		return root.get_child(0).global_position + (Vector3.UP*.48 if e.kind==8 else Vector3.ZERO)
-	if e.kind < 2 and member_index>=0 and member_index<root.get_child_count():
-		var person = root.get_child(member_index)
-		if person is Node3D and person.has_meta("member") and person.visible:
-			return person.global_position + Vector3.UP*1.06
+	if e.kind < 2 and member_index>=0:
+		# A loss can change child order. The follow camera stays with
+		# the selected survivor and falls back to the section if lost.
+		for person in root.members:
+			if person.carriage==member_index and person.visible:
+				return person.global_position + Vector3.UP*1.06
 	return root.position+Vector3.UP*INSPECT[e.kind]

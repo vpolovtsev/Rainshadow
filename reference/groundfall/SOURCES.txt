@@ -1,0 +1,90 @@
+RAINSHADOW  /  FOOTING AND BALANCE
+
+[FICTIONAL] Section strength, response to a hit, compression, contacts,
+dynamics and timing are artistic choices. The performances are retargeted
+studio exercises. They provide no evidence about injuries or equipment.
+
+MOTION
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+Carnegie Mellon University Motion Capture Database
+https://mocap.cs.cmu.edu/
+https://mocap.cs.cmu.edu/search.php?subjectnumber=90
+https://mocap.cs.cmu.edu/search.php?subjectnumber=77
+https://mocap.cs.cmu.edu/search.php?subjectnumber=140
+https://mocap.cs.cmu.edu/search.php?subjectnumber=104
+Acclaim ASF and AMC via https://www.kaggle.com/datasets/kmader/cmu-mocap
+90_18 slip and lead-in, 90_16 landing, 104_13 stride, 77_16, 77_17,
+77_18, 140_01, 140_03, 140_04 and 140_09 floor transitions. Selected
+floor-to-standing excerpts run in reverse. Segments are retimed, joined,
+retargeted, resampled at 60 Hz and refitted to the clothing and packs.
+See pipeline/groundfall/takes.py for source time maps.
+
+The two data sets below are distributed under Creative Commons
+Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+Licence text in reference/people/original/CC-BY-4.0.txt and in the player
+credits. No endorsement by the contributors or institutions is implied.
+
+Sierra, S. D. et al. Full-Body IMU Dataset for Fall Detection Research.
+Figshare. https://doi.org/10.6084/m9.figshare.32023536
+Record v3, A Multimodal IMU-Based Dataset for Fall Detection Research
+https://doi.org/10.6084/m9.figshare.32023536.v3
+Sierra M., S. D. et al. A Full-Body IMU Dataset for Fall Detection
+Research. Scientific Data (2026). https://doi.org/10.1038/s41597-026-08835-3
+
+This work used the Full-Body IMU Dataset for Fall Detection Research, developed at the Bristol Robotics Laboratory, University of the West of England, and made available under the Creative Commons Attribution 4.0 International licence.
+
+Eight short angular cues come from assisted laboratory falls. Input files
+are the No-Walker Segment Angular Velocity and Segment Acceleration CSVs
+from record 25 in FullBody_MotionDataset.zip, Figshare file 63758913.
+The game uses neither raw signals nor participant identities. We selected
+windows including lead-ins, integrated the 120 Hz angular velocities,
+estimated orientation from smoothed acceleration differences, reoriented
+and blended relative segment turns, retimed and mirrored them, and used
+the separate CMU sequences above for ground contacts. See balance_loss.py.
+
+Thomas Chatagnon (data collector), Full Body Motion Capture of Single
+Individuals Following External Perturbations from Different Directions.
+Zenodo, https://doi.org/10.5281/zenodo.10512652
+https://zenodo.org/records/10512652
+Related study https://doi.org/10.1016/j.jbiomech.2023.111703
+Source archive Push-Recovery-OpenSource.7z, S0_NI. Fifteen 200 Hz C3D
+trials are selected in pipeline/groundfall/recover.py. ForceSensor.csv
+provides the time origin. Smooth marker tracks, fit the waist, chest and
+head, isolate each shoulder, retain the first recovery step and adapt
+its timing and travel to the section. The step back and mirrored
+directions are game adaptations. Sampled at 60 Hz.
+
+VISUAL REFERENCES ONLY
+
+Bruce Hardcastle, 2020. DVIDS public domain demonstrations. Observe
+weight transfer, arm placement and the sequence of ground contacts.
+https://www.dvidshub.net/video/756673/back-break-fall
+https://www.dvidshub.net/video/756767/front-break-fall
+https://www.dvidshub.net/video/756798/left-side-break-fall
+https://www.dvidshub.net/video/756810/right-side-break-fall
+
+SOUND
+
+Freesound, Creative Commons Zero 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+We selected transients, edited the lead, filtered, pitched, layered,
+faded and mixed the following sounds into twelve mono clips. Original
+preview names, checksums and edit points in pipeline/atmos/fall_sound.py.
+
+jacobzeier / heavy cloth rustle.wav
+https://freesound.org/people/jacobzeier/sounds/163164/
+cinevid / FallingDown.wav
+https://freesound.org/people/cinevid/sounds/172413/
+vckhaze / canvas bag metal buckels moved around.wav
+https://freesound.org/people/vckhaze/sounds/380701/
+burbujafilms / HEAVY BAG DROP DIRT.wav
+https://freesound.org/people/burbujafilms/sounds/392008/
+Timmeh515 / Backpack Drop
+https://freesound.org/people/Timmeh515/sounds/413278/
+leonelmail / BODY FALL - V HVY - DIRT
+https://freesound.org/people/leonelmail/sounds/504626/
+Nox_Sound / Foley_Object_Toolbox_Metal_Drop_Mono.wav
+https://freesound.org/people/Nox_Sound/sounds/556648/
+BlondPanda / Cloth_And_Shoes_On_Concrete_01
+https://freesound.org/people/BlondPanda/sounds/778499/
