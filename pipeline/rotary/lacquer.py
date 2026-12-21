@@ -18,7 +18,11 @@ def cloud(rng,sx,sy,w,h):
 
 
 def glazing(name):
-    rng=np.random.default_rng(FLEET.index(name)+84291)
+    return glass_film(FLEET.index(name)+84291,COLOUR[name])
+
+
+def glass_film(seed,colour):
+    rng=np.random.default_rng(seed)
     w,h=1024,512
     stains=cloud(rng,7,5,w,h)*.45+cloud(rng,17,12,w,h)*.33
     haze=cloud(rng,58,31,w,h)*.22
@@ -35,7 +39,7 @@ def glazing(name):
             cv2.circle(dust,(x,y),int(rng.random()**5*2.1),float(rng.uniform(.2,.78)),-1)
     dust=cv2.GaussianBlur(dust,(5,5),.74)
     rain=cv2.GaussianBlur(wet,(3,3),.665)
-    tint=u8(np.array(COLOUR[name])+(fog*5.+dust*66.)[...,None])
+    tint=u8(np.array(colour)+(fog*5.+dust*66.)[...,None])
     orm=u8(np.stack((255.-rain*185.,44.+fog*9.+dust*101.,11.+fog*2.),axis=-1))
     return Image.fromarray(tint),None,Image.fromarray(orm)
 

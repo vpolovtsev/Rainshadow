@@ -3,23 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5sq7e6yialue"
-path="res://.godot/imported/chengdu_chengdu_glass_orm.jpg-dcde403ec9611df263cbc3fd13281195.ctex"
+path.bptc="res://.godot/imported/chengdu_chengdu_glass_orm.jpg-dcde403ec9611df263cbc3fd13281195.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "138d6843c7035dd9e03e7ae140dad20e"
+"md5": "93f0f98cd3c44b1d6221e4362783d90b"
 }
 
 [deps]
 
 source_file="res://assets/units/flight/chengdu_chengdu_glass_orm.jpg"
-dest_files=["res://.godot/imported/chengdu_chengdu_glass_orm.jpg-dcde403ec9611df263cbc3fd13281195.ctex"]
+dest_files=["res://.godot/imported/chengdu_chengdu_glass_orm.jpg-dcde403ec9611df263cbc3fd13281195.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/s00 = Vector4(0.0,0.263,-3.367,0.921)
+metadata/s10 = Vector4(0.0,0.43,-4.116,0.972)
+metadata/s20 = Vector4(0.0,0.407,-4.996,0.955)
+metadata/s30 = Vector4(0.0,0.212,-4.751,0.921)
+metadata/s31 = Vector4(0.0,0.423,-3.187,0.908)

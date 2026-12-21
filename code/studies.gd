@@ -254,6 +254,10 @@ func _choices():
 		drill_key.caption="Pass" if lifting else "Lift"
 		drill_key.accessibility_name="Fly past" if lifting else "Start, lift and land"
 		drill_key.tooltip_text="Start cold, lift off, circle and land. V switches back to the flying pass."
+		if role==7:
+			drill_key.caption="Orbit" if lifting else "Pass"
+			drill_key.accessibility_name="Circle" if lifting else "Low pass"
+			drill_key.tooltip_text="Cross the field at two heights. V returns to the orbit."
 	drill_key.set_choice(drill or firing or lifting)
 	stride_key.caption="Pace" if drill or low_walk else FOOT_MODES[stride_mode]
 	stride_key.set_choice(not drill and not low_walk and stride_mode!=0)
@@ -312,7 +316,9 @@ func _role(value):
 		if phase==0 and site_index==0: phase=1
 		if phase==7 and site_index not in [1,2,3]: phase=1
 		if phase in [SiteStudy.BENCH,SiteStudy.CARRY] and site_index not in [1,2,3,4]: phase=1
-	else: role=value
+	else:
+		if role!=value: lifting=false
+		role=value
 	_change()
 
 func _section(index):
@@ -340,7 +346,7 @@ func _phase(value):
 	_change()
 
 func _airframe():
-	return not (site_mode or earth_mode) and role==8 and not wrecked
+	return not (site_mode or earth_mode) and role in [7,8] and not wrecked
 
 func _restart():
 	if descent:
@@ -1138,7 +1144,9 @@ func _change():
 	transit_lead=(.96 if faction in [1,2] else .29) if role==3 else .0
 	provider = game._artists[shell]
 	model = provider.spawn(actor)
-	if lifting:
+	if lifting and role==7:
+		model.jet.course=preload("res://code/flight/flyby.gd").new().place(game.terrain,front,right)
+	elif lifting:
 		model.rehearsal=provider.Lift.new()
 		var pad=stage.starts[0]+front*19.2-right*22.7
 		model.rehearsal.park(faction,pad,model.phase)
@@ -1151,7 +1159,7 @@ func _change():
 		else: model.mount.activate(game.atmos.discharge.bind(role==3))
 	_unit_title(actor.spec)
 	if _airframe(): panel.fit_line(pace_line,"C  GROUND     V  LIFT / PASS     F3  CLEAN")
-	if role==7: panel.fit_line(pace_line,"D  DAMAGE     D × 4  LOSS     F3  CLEAN")
+	if role==7: panel.fit_line(pace_line,"C  GROUND     V  LOW PASS     D × 4  LOSS")
 	var cam = game.camera
 	cam.setup(game.terrain,stage,false)
 	cam.bearing = facing+2.43
@@ -1350,7 +1358,9 @@ func update_view(real_dt:float):
 		lamp_clock+=dt
 		pace=_lamp_pace(lamp_clock,pace)
 	var lift = game.company.ALTITUDE[shell]
-	if lifting:
+	if lifting and role==7:
+		lift=model.jet.course.sample(stream,actor,model.jet)
+	elif lifting:
 		lift=model.rehearsal.sample(stream,actor,stage.home_yaw)
 	elif not wrecked and (dt>0. or not did_pose): _circuit(actor.travel+pace*dt,pace)
 	elif wrecked: model.fall(dt)

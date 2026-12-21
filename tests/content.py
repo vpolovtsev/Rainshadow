@@ -340,7 +340,15 @@ def main():
              for view in 'mark before touch rest'.split()]
     assert len(angles)==96
     stereo_reel('arrivals','breakup',1198,angles)
-    for review in ('fleet','guns','loss','links','posture','carriers','porters','patrols','rotors','arrivals'):
+    angles=[f'{k}-{view}-{state}' for k in range(70,74)
+            for view in ('nose','profile','aft','plan','low') for state in ('old','new')]
+    angles += [f'{k}-seat{i}' for k in range(70,74) for i in range(1,11)]
+    angles += [f'{k}-{view}' for k in range(70,74)
+               for view in 'arrive overhead open hinge lean heat bow sight'.split()]
+    angles += ['70-menu']
+    assert len(angles)==113
+    stereo_reel('jets','pass',1456,angles)
+    for review in ('fleet','guns','loss','links','posture','carriers','porters','patrols','rotors','arrivals','jets'):
         study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
         for part in ('vehicle.css','vehicle.js'):
             assert part in study and (atlas_dir/part).is_file(),(review,part)
@@ -485,7 +493,7 @@ def main():
     # [FICTIONAL] Road bodies, separate hydraulic pivots, hit surfaces
     # and the two edited clips must travel together in a clean checkout.
     road=(ROOT/'reference/carriers/SOURCES.txt').read_text(encoding='utf8')
-    assert ' carriers patrol rotary airloss)' in (ROOT/'Build.cmd').read_text(encoding='utf8')
+    assert ' carriers patrol rotary airloss jets)' in (ROOT/'Build.cmd').read_text(encoding='utf8')
     assert all(name in road for name in ('DeadLink','lm9241221','Attribution 4.0',
         'Poly Haven','698988','671005','PHL-03','Fajr-5','Johannes Maximilian'))
     sources=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',road,re.M)
@@ -543,6 +551,58 @@ def main():
             if layer=='normal.png': assert 'compress/normal_map=1' in flags
     assert struct.unpack_from('>2I',(aircraft/'consoles.png').read_bytes(),16)==(2048,1280)
     print('PASS eight rotary-wing models, compressed paint, 13 masters and five sound layers')
+    jets=(ROOT/'reference/jets/SOURCES.txt').read_text(encoding='utf8')
+    assert all(x in jets for x in ('romel2021','manilov.ap','ilikeboeings.snk.123','mgg8',
+        'Attribution 4.0','CC0 1.0','Andy Dunaway','Caycee Watson','Burt Traynor',
+        'Christopher Drudge','Benjamin Ingold','Andrew Moseley','Carnegie Mellon'))
+    masters=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',jets,re.M)
+    assert len(masters)==len(dict(masters))==15
+    if not source_only:
+        for key,digest in masters:
+            base={'chengdu.glb':'flight/originals','falcon-0.jpg':'flight/photos'}.get(key,'jets/original')
+            with (ROOT/'reference'/base/key).open('rb') as raw:
+                checksum=hashlib.sha256()
+                while block:=raw.read(524288):
+                    checksum.update(block)
+            assert checksum.hexdigest()==digest,key
+    linkage=(aircraft/'linkage.tres').read_text(encoding='utf8')
+    for i,key in enumerate(('falcon','chengdu','flanker','phantom')):
+        for tag in (key,'jetcrew'+str(i)):
+            model=aircraft/(tag+'.glb')
+            with model.open('rb') as glb_in:
+                magic,version,length,size,kind=struct.unpack('<4s4I',glb_in.read(20))
+                assert magic==b'glTF' and version==2 and kind==0x4e4f534a
+                assert length==model.stat().st_size
+                data=json.loads(glb_in.read(size))
+            names=[n['name'] for n in data['nodes']]
+            if tag!=key:
+                assert names==['Aviator','Crown','Shield','Straps','Lever','Stick']
+                continue
+            assert names[0]==key and len(names)-1==(9,7,6,7)[i]
+            for node in names[1:]:
+                assert f'metadata/p{i}{node} = PackedFloat32Array(' in linkage,node
+            assert len(data['images'])==5
+            assert [m['name'] for m in data['materials']]==[key+'_'+s for s in
+                ('skin','trim','cabin','alloy','instruments','glass','combiner')]
+            assert sum(data['accessors'][p['indices']]['count'] for m in data['meshes']
+                       for p in m['primitives'])>=78000*3
+        for layer in ('skin.jpg','skin_orm.jpg','normal.png'):
+            base=aircraft/f'{key}_{key}_{layer}'
+            flags=(base.with_name(base.name+'.import')).read_text(encoding='utf8')
+            assert all(x in flags for x in ('compress/mode=2','compress/high_quality=true','mipmaps/generate=true')),base
+            if layer=='normal.png':
+                assert 'compress/normal_map=1' in flags
+                assert struct.unpack_from('>2I',base.read_bytes(),16)==(4096,4096)
+    cues=set()
+    for stem,count in [('reheat',4),('bypass',2),('canopy',2)]:
+        for i in range(count):
+            ogg=(ROOT/'assets/sound'/f'{stem}{i}.ogg').read_bytes()
+            assert ogg.startswith(b'OggS')
+            assert struct.unpack_from('<BI',ogg,ogg.index(b'\x01vorbis')+11)==(1,32000)
+            assert struct.unpack_from('<Q',ogg,ogg.rindex(b'OggS')+6)[0]>117000
+            cues.add(hashlib.sha256(ogg).digest())
+    assert len(cues)==8
+    print('PASS four jets, four gear sets, 29 hinges, 15 masters and eight flight sound layers')
     # [FICTIONAL] A new livery or an edited wing must carry its matching
     # panels, contacts and torn closures through the swap on impact.
     roles=['Keel','Port','Starboard','Aft']
@@ -572,7 +632,7 @@ def main():
             assert len(values)%3==0 and all(abs(v)<32 for v in values)
             assert len(values)==9 if not idx else 24<=len(values)<=156
     sources=(ROOT/'reference/airloss/SOURCES.txt').read_text(encoding='utf8')
-    assert all(mark in sources for mark in ('20160006501','flight/SOURCES.txt','rotary/SOURCES.txt'))
+    assert all(mark in sources for mark in ('20160006501','flight/SOURCES.txt','rotary/SOURCES.txt','jets/SOURCES.txt'))
     masters=re.findall(r'^(\d+\.ogg) SHA-256 ([0-9a-f]{64})$',sources,re.M)
     assert {f for f,h in masters}=={'1776.ogg','1778.ogg','1808.ogg'}
     if not source_only:

@@ -3,23 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://gjm8fa1ycgk2"
-path="res://.godot/imported/falcon_falcon_glass.jpg-d979cc6e4a271503c4b970832b383675.ctex"
+path.bptc="res://.godot/imported/falcon_falcon_glass.jpg-d979cc6e4a271503c4b970832b383675.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "cfa3f8b8826b7e5d075f42c893d0f8cb"
+"md5": "19b06d28f4798bc8e7e3d2f1d918c0e2"
 }
 
 [deps]
 
 source_file="res://assets/units/flight/falcon_falcon_glass.jpg"
-dest_files=["res://.godot/imported/falcon_falcon_glass.jpg-d979cc6e4a271503c4b970832b383675.ctex"]
+dest_files=["res://.godot/imported/falcon_falcon_glass.jpg-d979cc6e4a271503c4b970832b383675.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

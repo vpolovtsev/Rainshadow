@@ -10,6 +10,9 @@ var spool:float
 var lift:float
 var turn:float
 var tilt:Vector3
+var demand:Vector4
+var glance:float
+var attitude:Vector3
 var sweep:float
 var main:Basis
 var tail:Basis
@@ -41,6 +44,10 @@ func record(v):
 	if air.rotary:
 		main=air.crown.basis
 		tail=air.fin.basis
+	else:
+		demand=air.jet.demand
+		glance=air.jet.focus
+		attitude=air.attitude
 	clock=v.stream
 	first_yaw=v.actor.yaw
 	lift_mode=v.lifting
@@ -71,7 +78,12 @@ func again(v,variation=false):
 	if air.rotary:
 		air.crown.basis=main
 		air.fin.basis=tail
-		v.provider._board(air,v.actor,clock)
+	else:
+		air.jet.clock=clock
+		air.jet.move(demand,spool)
+		air.jet.focus=glance
+		air.attitude=attitude
+	v.provider._board(air,v.actor,clock)
 	v.game.atmos.present(v.stage,{v.actor.id:air})
 	v.game.camera.cut()
 	piece=-1

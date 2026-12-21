@@ -152,7 +152,7 @@ func _flight(tag:String,n:int,side:int,hour:float,point:int,start:float,a:Vector
 	rig.record("TAKE %s engine frames %d..%d / clock %.4f"%[tag,first,Engine.get_frames_drawn(),age])
 	rig.check(ok and v.aviation==point and v.faction==side and (sheet or absf(age-n/30.)<.001),
 		"Captured unbroken take "+tag)
-	rig.check(mix.engines.any(func(o): return o.id==v.actor.id and o.motor.stream==mix.clips["blade%d"%side]),
+	rig.check(mix.engines.any(func(o): return o.id==v.actor.id and o.motor.stream==mix.clips[("blade%d" if v.shell==8 else "reheat%d")%side]),
 		"Aircraft layer "+tag)
 	await rig.draw(3)
 

@@ -5,9 +5,10 @@ structure, deformation, detachment and ignition are authored effects.
 
 All eight broken aircraft use the artwork, texture coordinates and materials
 of the aircraft already in the game. The same author credits and licenses
-apply to the derivative meshes. Read flight.txt and rotary.txt in the
-player's credits folder, or reference/flight/SOURCES.txt and
-reference/rotary/SOURCES.txt in the source tree. Pilot and observer credits
+apply to the derivative meshes. Read jets.txt, flight.txt and rotary.txt in the
+player's credits folder, or reference/jets/SOURCES.txt,
+reference/flight/SOURCES.txt and reference/rotary/SOURCES.txt
+in the source tree. Pilot and observer credits
 are in people.txt. Existing collision sounds, dust and fire come from the
 same sound and visual library as the vehicle and building losses.
 

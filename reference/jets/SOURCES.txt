@@ -1,0 +1,236 @@
+RAINSHADOW  /  FIXED WING
+
+[FICTIONAL] Airframes, paint, uniforms, flight motion, sounds, display
+instruments, controls and damage response are game artwork. Several
+references depict other variants and other operators. No endorsement
+by the artists, their institutions, the services or the U.S. Department
+of Defense is implied.
+
+MODEL CREDITS
+
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+See CC-BY-4.0.txt. GLB author records retained in the source archive.
+The first link for each adaptation is the artist's model page. The
+second identifies the specific copy via Objaverse.
+
+70  /  F-16
+F16 Cred by romel2021 (https://sketchfab.com/romel2021)
+https://sketchfab.com/3d-models/f16-cred-4b53e9a27fb542ddaf44f14f04979fcf
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-132/4b53e9a27fb542ddaf44f14f04979fcf.glb
+Reworked the wing, tail, equipment, gear openings and canopy. Cut
+independent tailplanes, roll controls, split brake panels and rudder.
+New mouth, liner, side-stick station, finishes and markings.
+
+71  /  J-10
+Chengdu J-10 - 65357 by mgg8, CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+https://sketchfab.com/3d-models/chengdu-j-10-65357-6060d4d53f2c4e80abdf4059b912db3a
+Adapted from the same CC0 exterior credited in flight.txt. New flight
+configuration, working canards, inner and outer panels, rudder, canopy
+surrounds, occupied station, exhaust, paint and markings.
+
+72  /  Su-27
+Su27 by manilov.ap (https://sketchfab.com/manilov.ap)
+https://sketchfab.com/3d-models/su27-1e4d5f1551a94e75b407bb5119fca8c2
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-015/1e4d5f1551a94e75b407bb5119fca8c2.glb
+Kept the swept plan, twin nacelles, tail booms and airframe detail.
+Replaced the afterbodies, cockpit, glazing and finish. Fitted paired
+rudders, wing controls and moving stabilators.
+
+73  /  F-4E
+F-4E Phantom ii by ilikeboeings.snk.123 (https://sketchfab.com/ilikeboeings.snk.123)
+https://sketchfab.com/3d-models/f-4e-phantom-ii-f1a700d3b7bd4b18b2740d6843bf3bc2
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-097/f1a700d3b7bd4b18b2740d6843bf3bc2.glb
+Reworked the external shell, doors and aft fairing, wing panels, canted
+tailplanes, rudder, two engines and tandem canopy. New front and rear
+stations, instruments and a desert camouflage scheme.
+
+Changes throughout include selection and removal of parked components,
+rescaling, cleanup, new topology and UV charts, panel lines, mechanical
+details, materials, articulated parts, crew, independent damage sections,
+repainted skins and game animation. Derived work also appears in the
+purchase portraits, comparison images, viewer and demonstration reel.
+The old exterior credits for the comparison frames are in flight.txt.
+
+INSTRUMENTS AND SURFACES
+
+AlfvanBeem, Mil Mi-24P Hind pilot seat pic1, CC0 1.0
+https://commons.wikimedia.org/wiki/File:Mil_Mi-24P_Hind_pilot_seat_pic1.JPG
+U.S. Army, AH-1S Pilot's Instrument Panel and Console, public domain
+https://commons.wikimedia.org/wiki/File:AH-1S_Pilot%27s_Instrument_Panel_and_Console.jpg
+Crops of instrument faces and panels, rectified, rearranged, scaled and
+recoloured in the shared consoles texture. Additional drawn instruments,
+map, markings, gearing and the live display are project work.
+
+Metal Plate 02, Rob Tuytel, Poly Haven
+https://polyhaven.com/a/metal_plate_02
+Green Metal Rust, Poly Haven
+https://polyhaven.com/a/green_metal_rust
+Both CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+Filtered and combined the surface relief and stain patterns with a
+high-frequency patch of painted wing from F-16 June 2008, Master Sgt.
+Andy Dunaway, U.S. Air Force, public domain, 080610-F-BC606-048.
+https://commons.wikimedia.org/wiki/File:F-16_June_2008.jpg
+
+PILOT MOTION
+
+Carnegie Mellon Graphics Lab, CMU Motion Capture Database
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+https://mocap.cs.cmu.edu/
+https://mocap.cs.cmu.edu/search.php?subjectnumber=86
+https://mocap.cs.cmu.edu/search.php?subjectnumber=13
+ASF and AMC mirror https://www.kaggle.com/datasets/kmader/cmu-mocap
+Index https://github.com/una-dinosauria/cmu-mocap/blob/master/cmu-mocap-index-text.txt
+Upper-body movement drawn from 86_09 and 13_05. Selected turns from
+separate passages, filtered, retargeted, blended and resampled to two
+60 Hz loops.
+The fixed-wing crew uses these same motion loops from rotary.txt with
+new turns, mask and breathing line motion, headset fitting, wrist aims,
+palm and foot contacts, and control inputs. The performers were not
+filmed flying these aircraft. See people.txt for the shared body and
+wardrobe sources.
+
+FLIGHT RECORDINGS
+
+Each linked DVIDS record marks the work public domain. The pictures
+informed the art and motion. Only the edited sound excerpts enter the
+game. The J-10 mix combines shifted, filtered F-16 and Su-27 recordings.
+The intake and cabin layers are shared and pitched for each jet. None of
+the recordings is presented as a measurement of a specific variant.
+
+Ukrainian SU-27 Take Off / CMSgt Christopher Drudge
+https://www.dvidshub.net/video/121414
+https://d34w7g4gy10iej.cloudfront.net/video/1107/DOD_100213901/DOD_100213901-640x360-1200k.m3u8
+24.692-30.968 s, Su-27 exhaust and J-10 mid layer.
+
+Ukraine SU-27 Landing / CMSgt Christopher Drudge
+https://www.dvidshub.net/video/121416
+https://d34w7g4gy10iej.cloudfront.net/video/1107/DOD_100213903/DOD_100213903-640x360-1200k.m3u8
+6.136-14.521 s, intake air and J-10 top layer.
+
+Air to Air B-roll of Ukraine SU-27 and US ANG F-16 / CMSgt Christopher Drudge
+https://www.dvidshub.net/video/121421
+https://d34w7g4gy10iej.cloudfront.net/video/1107/DOD_100213908/DOD_100213908-640x360-1200k.m3u8
+13.048-20.146 s, air-to-air ambience under J-10 and Su-27 canopies.
+
+F-16 Takeoffs / SMSgt Caycee Watson
+https://www.dvidshub.net/video/370807
+https://d34w7g4gy10iej.cloudfront.net/video/1411/DOD_102063979/DOD_102063979-1024x576-1769k.mp4
+44.684-49.584 s, F-16 exhaust air.
+
+QF-4 Departs Tyndall / MSgt Burt Traynor
+https://www.dvidshub.net/video/416482
+https://d34w7g4gy10iej.cloudfront.net/video/1507/DOD_102618430/DOD_102618430-1024x576-1769k.mp4
+74.184-81.871 s, front turbine. 93.926-100.828 s, Phantom wake.
+
+Major Garret "Toro" Schmitz takeoff b-roll / Benjamin Ingold
+https://www.dvidshub.net/video/759869
+https://d34w7g4gy10iej.cloudfront.net/video/2007/DOD_107897904/DOD_107897904-640x480-922k.mp4
+5.237-16.623 s, cabin bed shared by F-16 and Phantom.
+
+177th Fighter Wing F-16C Taxi and Takeoff B-Roll Video / Andrew Moseley
+https://www.dvidshub.net/video/870884
+https://d34w7g4gy10iej.cloudfront.net/video/2301/DOD_109409709/DOD_109409709.mp4
+153.386-159.327 s, F-16 wake and J-10 low layer.
+
+VISUAL REFERENCES
+
+The links below identify photographs or footage used for observation
+only. Several depict other air shows, operators or related equipment.
+No images from these pages were used as textures or shipped as files.
+
+Aircraft shape and finish
+https://www.dvidshub.net/image/9368944/f-16-viper-demo-team-brings-noise-pennsylvania
+https://www.dvidshub.net/image/7286105/f-16-viper-demo-team-performs-miami-air-and-sea-show
+https://dailyittehad.com.pk/news/2025/10/07/chief-designer-j-10c-fighter-jet-has-high-weapon-mounting-capabilities/
+https://www.zona-militar.com/foros/threads/club-del-j-10.18049/page-106
+https://inf.news/en/military/5004d72ac022eebfa6ce839d4809aac2.html
+https://www.aviacionargentina.net/topic/64/fuerza-a%C3%A9rea-de-paquist%C3%A1n?page=10
+https://www.europeanairshows.co.uk/aviation-anniversaries/may/sukhoi-su-27-first-flight
+https://aviation.stackexchange.com/questions/59227/why-do-western-fighters-afterburner-glow-is-reddish-orange-while-eastern-bloc-f
+https://plane-encyclopedia.com/cold-war/su-27/
+https://www.slashgear.com/1240112/best-fighter-jets-in-the-world-in-2023/
+https://www.iranintl.news/en/20211107021342
+https://www.airteamimages.com/mcdonnell-douglas-f-4-phantom_3-6615_iran-air-force_403121
+
+Pilots, mask, seats and glare shields
+https://www.yenisafak.com/foto-galeri/gundem/goklerdeki-istikbalin-temsilcileri-dunyanin-en-iyi-savas-pilotlarini-burada-yetistiriyoruz-2065626
+https://www.forbes.com/sites/harrisonmonarth/2025/12/25/dont-visualize-success-visualize-the-system-that-gets-you-there/
+https://www.kankanews.com/detail/PqwP5E8PA2V
+https://www.businessinsider.com/china-state-tv-bragged-fighter-pilots-could-shoot-spy-balloon-2023-2
+https://www.readkong.com/page/pla-air-force-naval-aviation-and-army-aviation-aviator-4047137
+https://bigfoto.top/1841-zhesty-pilotov-istrebitelej.html
+https://forum.warthunder.com/t/sukhoi-su-27-30-33-35-37-flanker-series-su-34-fullback-history-design-performance-dissection-part-1/45646?page=116
+https://voenhronika.ru/publ/vojna_na_ukraine/khladnokrovie_i_podgotovka_kak_otlichilsja_na_ukraine_letchik_istrebitel_viktor_dudin_2022/60-1-0-11549
+https://ru.sputnik.kg/20230705/rossiya-ukraina-nato-vooruzhenie-aviaciya-modernizaciya-preimushchestvo-1076795703.html
+https://www.vietnam.vn/fa/qatar-bac-thong-tin-bat-giu-3-phi-cong-iran
+https://www.calcalist.co.il/calcalistech/article/hy8xkvl8xx
+
+Exhaust colours and control surfaces
+https://commons.wikimedia.org/wiki/File%3AUSAF_F-16C_Block_40H_%2890-0710%29_exhaust_nozzle_at_MCAS_Iwakuni_May_5%2C_2016.jpg
+https://commons.wikimedia.org/wiki/File%3AF-16_Fighting_Falcon_engine.jpg
+https://def.ltn.com.tw/article/breakingnews/4706069
+https://ipms.nl/walkarounds/walkaround-jets/walkaround-f4-phantom-f-4ej
+https://forum.warthunder.com/t/chengdu-j-10-history-performance-discussion/5212?page=6
+https://www.sohu.com/a/282220482_99993869
+https://defensemirror.com/news/26455/China_Replaces_Russian_Engine_in_J_10C_Jet_With_Locally_made_WS_10_Taihang
+https://24.ae/article/907613/
+https://ipms.nl/walkarounds/walkaround-jets/walkaround-sukhoi-flanker
+https://www.gao-shou.com/t-34826.html
+
+Display glass, hand placement and heat distortion
+https://www.f-16.net/g3/f-16-photos/album03/album72/aav
+https://tech.wp.pl/amerykanski-straznik-pilotow-dzieki-niemu-rzadziej-sie-rozbijaja%2C7194487724616640a
+https://www.mycity-military.com/slika.php?slika=113109_157383870_f-16in-cockpit.jpg
+https://www.7atc.army.mil/Media-News/Video/?dvpTag=LA&dvpmoduleid=4969&videoid=969659
+https://tangosix.rs/2018/02/04/analiza-borbenih-aviona-f-16-koje-su-kupili-nasi-zapadni-susedi-izraelske-munje-i-gromovi-za-hrvatsku/
+https://commons.wikimedia.org/wiki/File%3AF-16D_cockpit_at_EFKA.jpg
+https://www.fastcompany.com/91071772/the-design-story-behind-the-f-16-an-almost-perfect-airplane
+https://warriorlodge.com/pages/general-dynamics-f-16-fighting-falcon
+https://www.flickr.com/photos/clearskyphotography/2010579989
+https://www.airandspaceforces.com/russian-spy-plane-norad-alaska-experts/
+https://www.airandspaceforces.com/pilots-safe-in-unrelated-f-22-f-16-crashes/
+https://www.webcenterfairbanks.com/2020/09/23/eielson-f-16-fighter-jets-make-emergency-landing-at-bethel-airport/
+https://www.airandspaceforces.com/us-launches-renewed-airstrikes-against-iran/
+
+Short-lived condensation and wing shape
+https://www.europeanairshows.co.uk/news/tag/F-16
+https://www.fulldiscaviation.com/stories/2018/7/10/rain
+https://hazersflightline.com/2022-athens-flying-week-tanagra-ab
+https://www.anthonybaines.co.uk/blog/tag/airshow
+https://www.ainonline.com/aviation-news/defense/2018-11-09/thrust-vectoring-j-10-stars-zhuhai
+https://www.europeanairshows.co.uk/performers/ukrainian-air-force-su-27-flanker-display-team
+https://p-sign123.jp/entry/2022/02/09/181911
+https://theaviationgeekclub.com/cool-video-shows-thk-phantom-iis-low-flying-through-turkeys-mach-loop-during-the-50th-anniversary-event-for-the-turkish-air-force-f-4e/
+https://www.theunitreport.com/post/turkish-phantom-anniversary
+https://aspotterabroad.com/blog/iniochos-2026-spotters-day-andravida-part-2
+
+LOCAL PROVENANCE
+
+Archive input in reference/jets/original, ignored by Git. Publisher
+records accompany the three model downloads. The older chengdu.glb and
+falcon-0.jpg are under reference/flight/originals and flight/photos.
+For 121414, 121416 and 121421 the local MP4 is a stream copy of the
+listed 640x360 HLS rendition, using its original manifest and segments
+with FFmpeg 9.0.2 -c copy -bsf:a aac_adtstoasc. Container bytes can
+depend on the exact FFmpeg build. All other film files are direct MP4s.
+Script environment includes Python 3.11.15, NumPy 2.2.6, SciPy 1.17.1,
+Pillow 11.3.0, OpenCV 5.1, Embreex 4.4.0.post1, xatlas 0.0.11 and
+imageio-ffmpeg 0.8.2. Tools and raw archives are not game dependencies.
+
+4b53e9a27.glb  SHA-256 fa460820d55f7813254b4cebcb68463a638aa3597cfef30be91da25294b28ca5
+4b53e9a27.json  SHA-256 d0718217e6b060f0fc17793887db23ed687572afbe725b0695bb17fba7bd1f58
+1e4d5f155.glb  SHA-256 1217e8fb824754ce1ac94c452c3417a68d043a5e00c17ef7000cda39332a1ea8
+1e4d5f155.json  SHA-256 d5d8e56e7ec2f43c3765ac8e11f26d9d3af0d6402f47fa4cfc2555a0c5226293
+f1a700d3b.glb  SHA-256 0a384beae2fe200ef6836c311f3658e409cf803f2cd007a7487937715acba008
+f1a700d3b.json  SHA-256 464e7fa72aaceb0f6a9cc0ee264ea137f056baf17af9246df4a61f536664bb7f
+370807.mp4  SHA-256 72046f0b8f3dc1fd9f6c70f8665ce041cecfbfba66bc18ac1cbc7c59ce12e87d
+416482.mp4  SHA-256 b47d94dbf708d75c881f9cbaa73daabbc224582693a3e1962e53cce2c86bc07c
+759869.mp4  SHA-256 de5f553c5c4f84e015867d8d8b7f80afad2725f69ef0df587d77368897460445
+870884.mp4  SHA-256 60b997b0a3a7ad73d350dc8853fd3b837e5155c12ba2f59c5d0928ce95f0ea75
+121414.mp4  SHA-256 ac8708a77165ff51d298aa554b4e4eea992ad05b1485564cea3b21a2917c7423
+121416.mp4  SHA-256 be14200960a8568795130892777e8c4c2dea6496cb0e3c6c1ff63a886b672c36
+121421.mp4  SHA-256 2f28a68ce9429f9b4afa4a8213ebc5d7e19387fee17368d7bc508baafce64e3d
+chengdu.glb  SHA-256 e447107c6e5877e336b2810ae88f9b5fa8329586b32486abba21ac8fb1159cc2
+falcon-0.jpg  SHA-256 b8114a5bedcdd361c99cc2e63610b953ac21bfd0726fa852c41abe9ee9917dd0

@@ -1,6 +1,7 @@
 extends RefCounted
 # [FICTIONAL] Moving camera mounts on an aircraft in the unit viewer.
 # All stations share the actual pose and clock. No duplicated preview rigs.
+const Jets=preload("res://code/flight/jet_lenses.gd")
 const GROUP=[0,1,1,3,3,3,3,7,7,9,9]
 const NEXT=[0,2,1,4,5,6,3,8,7,10,9]
 const LABELS=["","PILOT","OBSERVER","REAR SEAT","FRONT SEAT","REAR GRIPS","FRONT GRIPS","ROTOR HEAD","TAIL HUB","GROUND","TOWER"]
@@ -16,6 +17,10 @@ static func controls(v):
 		"Follow the pilot from inside. R cycles faces and controls.",
 		"Follow the rotor head. R changes to the tail.",
 		"Change station without restarting." if point else "Inspect the next stage of damage."]
+	if v.role==7:
+		labels[2]="Whole" if group==7 else "Tail"
+		tips[0]="See the crew through the canopy. R changes position."
+		tips[2]="Follow the exhaust. R changes to the wing and tail."
 	for i in actions.size():
 		var button=actions[i]
 		button.visible=true
@@ -25,7 +30,8 @@ static func controls(v):
 		button.accessibility_name=button.caption
 	v.help.visible=false
 	if point:
-		v.panel.fit_line(v.pace_line,LABELS[point]+"   R  NEXT   D  DAMAGE   F3  CLEAN")
+		var text=Jets.label(v.faction,point) if v.role==7 else LABELS[point]
+		v.panel.fit_line(v.pace_line,text+"   R  NEXT   D  DAMAGE   F3  CLEAN")
 
 
 static func select(v,mode:int,cycle=false):
@@ -56,6 +62,9 @@ static func select(v,mode:int,cycle=false):
 
 
 static func lens(v,cam):
+	if v.role==7:
+		Jets.lens(v,cam)
+		return
 	var point=v.aviation
 	var craft=v.model
 	if point>=9:

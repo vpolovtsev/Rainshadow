@@ -25,7 +25,8 @@ def space(name,index,u,v):
 
 
 class Guide:
-    def __init__(self,name,panels):
+    def __init__(self,name,panels,unproject=space):
+        self.unproject=unproject
         self.name=name
         self.surface=merged(panels)
         self.scene=rtcore_scene.EmbreeScene()
@@ -36,7 +37,7 @@ class Guide:
         # and the physical response are subsequently painted at full size.
         k=index//2
         v,u=np.mgrid[:h//2,:w//2].astype('f')*2.+1.
-        p=space(self.name,index,(u-INSET)/(w-INSET*2),(v-INSET)/(h-INSET*2))
+        p=self.unproject(self.name,index,(u-INSET)/(w-INSET*2),(v-INSET)/(h-INSET*2))
         origin=p.reshape(-1,3)
         ray=np.zeros_like(origin)
         ray[:,k]=(-1.,1.,-1.,1.,1.,-1.)[index]

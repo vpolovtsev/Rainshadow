@@ -3,9 +3,12 @@ extends RefCounted
 
 # Root position and heading belong to the match presenter. Only the suspended
 # body, disc inclination and shutter phase live in this visual component.
+const Surfaces=preload("res://code/flight/surfaces.gd")
+const ALLOY=preload("res://code/flight/alloy.gdshader")
 const Aviator=preload("res://code/flight/aviator.gd")
 const Hangar=preload("res://code/flight/hangar.gd")
 const CASTINGS = preload("res://code/flight/castings.gdshader")
+const COMBINER=preload("res://code/flight/combiner.gdshader")
 const INSTRUMENTS = preload("res://code/flight/instruments.gdshader")
 const Lift=preload("res://code/flight/lift.gd")
 const Arrival=preload("res://code/flight/arrival.gd")
@@ -43,6 +46,7 @@ class Airframe extends Node3D:
 	var drift = Vector2.ZERO
 	var deck: MeshInstance3D
 	var pilots=[]
+	var jet:Surfaces
 	var retired=false
 	var descent:Arrival
 
@@ -67,6 +71,7 @@ class Airframe extends Node3D:
 			drift = Vector2.ZERO
 			sweep = 0.011
 
+var humidity=.957
 var _weather = FastNoiseLite.new()
 var _fans = {}
 var _wardrobe={}
@@ -86,7 +91,7 @@ func spawn(e: Dictionary) -> Node3D:
 	var style: int = e.faction
 	var scene=Hangar.acquire(e.kind,style)
 	a.body.add_child(scene.instantiate())
-	_glaze(a, a.rotary and style == 1)
+	_glaze(a, style)
 	if a.rotary:
 		a.crown = a.body.find_child("CrownHub", true, false)
 		a.fin = a.body.find_child("FinHub", true, false)
@@ -97,6 +102,8 @@ func spawn(e: Dictionary) -> Node3D:
 		a.spool = 0.87 + fmod(a.stream * 0.117, 0.08)
 		a.phase = Vector2(fmod(a.stream, TAU), fmod(a.stream * 1.91, TAU))
 		_spin(a, style, 0.0, a.spool)
+	else:
+		a.jet=Surfaces.new().fit(a,style)
 	return a
 
 func release(root: Airframe, e:Dictionary, ground, wear, arc, quiet=false, study=false, barriers=null):
@@ -105,7 +112,8 @@ func release(root: Airframe, e:Dictionary, ground, wear, arc, quiet=false, study
 	root.descent.body.barriers=barriers
 	return root.descent.start(root,e,ground,arc,CADENCE[e.faction],quiet,study)
 
-func _glaze(a: Airframe, polarized: bool):
+func _glaze(a: Airframe, style:int):
+	var polarized=style==1 if a.rotary else style==0
 	# One shared coating per imported material, no per-frame camera uniforms.
 	# The GLB itself also carries ordinary alpha glass for offline preview.
 	for part: MeshInstance3D in a.body.find_children("*", "MeshInstance3D", true, false):
@@ -114,7 +122,6 @@ func _glaze(a: Airframe, polarized: bool):
 			var glass = source.resource_name.ends_with("_glass")
 			var paint=source.resource_name.ends_with("_skin")
 			var panel=source.resource_name.ends_with("_instruments")
-			if not (glass or paint or a.rotary): continue
 			if panel: a.deck=part
 			if not _coatings.has(source):
 				var film = ShaderMaterial.new()
@@ -126,6 +133,12 @@ func _glaze(a: Airframe, polarized: bool):
 						film.set_shader_parameter(&"dichroic", 0.243 if polarized else 0.105)
 					else:
 						film.set_shader_parameter(&"relief", source.normal_texture)
+				elif source.resource_name.ends_with("_alloy"):
+					film.shader=ALLOY
+					film.set_shader_parameter(&"tube",Surfaces.DATA.get_meta("engine%d"%style))
+					film.set_shader_parameter(&"lip_radius",Surfaces.DATA.get_meta("ring%d"%style))
+				elif source.resource_name.ends_with("_combiner"):
+					film.shader=COMBINER
 				elif panel:
 					film.shader=INSTRUMENTS
 					film.set_shader_parameter(&"consoles",load("res://assets/units/flight/consoles.png"))
@@ -141,7 +154,7 @@ func _glaze(a: Airframe, polarized: bool):
 
 func pose(node: Node3D, e: Dictionary, _terrain, dt: float, clock: float, distance: float):
 	var a: Airframe = node
-	if a.rotary and not a.retired:
+	if not a.retired:
 		if distance>Aviator.EXIT and not a.pilots.is_empty():
 			a.vacate()
 		elif distance<Aviator.ENTER and a.pilots.is_empty():
@@ -207,6 +220,12 @@ func pose(node: Node3D, e: Dictionary, _terrain, dt: float, clock: float, distan
 		roll = clampf(roll, -1.19, 1.19)
 		pitch = 0.029 + 0.053 * roll * roll - 0.017 * height_error + 0.034 * wind + 0.009 * gust
 		slip = clampf(-a.turn * 0.056, -0.074, 0.074) + thermal * 0.026
+		if a.jet.course:
+			# The private F4 flight uses the local path tangent. Keep the
+			# same inertia and airstream variation as the match presenter.
+			roll=a.jet.course.bank+.039*eddy
+			pitch=a.jet.course.climb+.031+.032*roll*roll+.022*wind
+			height_error*=.08
 		heave = wind * 0.52 + thermal * 0.42 - roll * roll * 0.39
 	# Critically damped body inertia. Analytic update remains continuous under
 	# time acceleration and high render rates; pausing advances no state.
@@ -229,6 +248,9 @@ func pose(node: Node3D, e: Dictionary, _terrain, dt: float, clock: float, distan
 		a.rehearsal.adjust(a)
 		a.lift=a.rehearsal.load_factor
 		_spin(a,e.faction,dt,a.rehearsal.power,distance)
+	if a.jet:
+		a.jet.clock=clock
+		a.jet.follow(a,velocity,dt,first,wind,eddy,humidity)
 	if a.deck:
 		a.deck.set_instance_shader_parameter(&"aviation_pose",Vector3(a.body.rotation.x,a.body.rotation.z,a.spool))
 	for pilot in a.pilots: pilot.advance(a,clock)
@@ -236,12 +258,14 @@ func pose(node: Node3D, e: Dictionary, _terrain, dt: float, clock: float, distan
 
 func _board(a:Airframe,e:Dictionary,clock:float):
 	var style=e.faction
-	if not _wardrobe.has(style):
-		_wardrobe[style]=Aviator.wardrobe(style)
-	for i in 2:
+	var slot=style if a.rotary else style+4
+	if not _wardrobe.has(slot):
+		_wardrobe[slot]=Aviator.wardrobe(style,not a.rotary)
+	var count=2 if a.rotary or style==3 else 1
+	for i in count:
 		var pilot=Aviator.new()
 		a.body.add_child(pilot)
-		pilot.seat(e.id,style,i,_wardrobe[style])
+		pilot.seat(e.id,style,i,_wardrobe[slot])
 		a.pilots.append(pilot)
 		pilot.advance(a,clock)
 	a.set_meta(&"changed_geometry",true)

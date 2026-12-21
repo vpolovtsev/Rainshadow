@@ -3,23 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3xibhef1pjge"
-path="res://.godot/imported/flanker_flanker_glass_orm.jpg-88809b4497337b10ed6053636f671c40.ctex"
+path.bptc="res://.godot/imported/flanker_flanker_glass_orm.jpg-88809b4497337b10ed6053636f671c40.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "fa994b34d37b6fc2db33895eefd21198"
+"md5": "e792f964e7f322bd5ffd01e85b77ac16"
 }
 
 [deps]
 
 source_file="res://assets/units/flight/flanker_flanker_glass_orm.jpg"
-dest_files=["res://.godot/imported/flanker_flanker_glass_orm.jpg-88809b4497337b10ed6053636f671c40.ctex"]
+dest_files=["res://.godot/imported/flanker_flanker_glass_orm.jpg-88809b4497337b10ed6053636f671c40.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

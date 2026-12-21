@@ -3,23 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://xj5oan8kmnfb"
-path="res://.godot/imported/phantom_phantom_glass.jpg-9b1c511a942f106016e38fe22f75b1d0.ctex"
+path.bptc="res://.godot/imported/phantom_phantom_glass.jpg-9b1c511a942f106016e38fe22f75b1d0.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "73311fa3370942926542c9b29da95182"
+"md5": "011b6090976894e932d09bd5287afd49"
 }
 
 [deps]
 
 source_file="res://assets/units/flight/phantom_phantom_glass.jpg"
-dest_files=["res://.godot/imported/phantom_phantom_glass.jpg-9b1c511a942f106016e38fe22f75b1d0.ctex"]
+dest_files=["res://.godot/imported/phantom_phantom_glass.jpg-9b1c511a942f106016e38fe22f75b1d0.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

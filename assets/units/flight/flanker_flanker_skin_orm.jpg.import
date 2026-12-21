@@ -3,23 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://do4dqyemisygj"
-path="res://.godot/imported/flanker_flanker_skin_orm.jpg-6ce999708727cea15bbdbf44051a5f84.ctex"
+path.bptc="res://.godot/imported/flanker_flanker_skin_orm.jpg-6ce999708727cea15bbdbf44051a5f84.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "5c43487bf0d529ae3aa7a3bf082d8e9b"
+"md5": "953d03e5ff025745a720f82fd14f4bc0"
 }
 
 [deps]
 
 source_file="res://assets/units/flight/flanker_flanker_skin_orm.jpg"
-dest_files=["res://.godot/imported/flanker_flanker_skin_orm.jpg-6ce999708727cea15bbdbf44051a5f84.ctex"]
+dest_files=["res://.godot/imported/flanker_flanker_skin_orm.jpg-6ce999708727cea15bbdbf44051a5f84.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

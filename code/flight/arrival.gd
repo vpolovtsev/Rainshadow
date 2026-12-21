@@ -61,6 +61,9 @@ func start(root,e,plane,flight,cadence:float,silent:bool,view:bool):
 	air.global_transform=path.origin
 	split.request(air,e.kind,style)
 	split.stain(.712)
+	if air.jet:
+		air.jet.initial=air.jet.demand
+		air.jet.wear()
 	var centre=Vector3(.0,.064,-.689) if air.rotary else Vector3(.0,.0,.31)
 	body.fit(split.samples[0],centre)
 	body.probe=split.envelope()
@@ -94,6 +97,7 @@ func _loose(i:int):
 
 func _first():
 	contact=frame
+	if air.jet: split.open(air)
 	air.vacate()
 	var n=body.last_normal
 	var local=n*body.basis
@@ -209,6 +213,9 @@ func _step():
 	scatter.step(field,quiet)
 	if not contact:
 		var t=mini(frame,4*drop.steps)*DT
+		if air.jet:
+			air.jet.clock+=DT
+			air.jet.drift(t,drop.steps*DT*4.-t,starting)
 		path.sample(body,field,t)
 		air.global_transform=body.frame()
 		if frame>=4*drop.steps: _first()

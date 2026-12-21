@@ -2,6 +2,8 @@
 
 Rainshadow is an offline Windows RTS built with Godot 4.8 and Vulkan. Choose a force, a landscape and a starting light at deployment. The match simulates connected territory, construction, garrisons and damage to the field. F1 opens the controls and F4 opens the interactive model and terrain studies.
 
+To fly a low pass, open **F4**, press **Right** seven times from the rifle section, choose **1–4** and press **V**. **C** follows the jet from the ground. **L** takes you inside the cockpit. Press **R** for the other seat, hands or display, and **Y** for the exhaust and tail. [Compare the four jets in 4K](design/atlas/jets.html) · [Watch the stereo film](design/atlas/jets/pass.mp4) · [Controls and build notes](design/JETS.md)
+
 To try an aircraft loss, open **F4**, then press **Right** seven times for jets or eight for helicopters. Use **1–4** to choose the aircraft. Press **D** four times. **R** repeats the same impact, **V** changes it and **Y** follows a loose piece. In Sandbox, hold with **K**, shoot the aircraft with **F** and advance one tick with **Period**. [Inspect all eight in 4K](design/atlas/arrivals.html) · [Watch the film](design/atlas/arrivals/breakup.mp4) · [Controls and rebuild](design/AIR_LOSS.md)
 
 For the helicopters, open **F4** and press **Right** eight times from the rifle section. **1–4** changes aircraft. Press **V** for a cold start, lift, circuit and landing. Try **C** for a camera on the ground, **L** to ride inside, **W** for a look through the canopy or **Y** to follow the hubs. **R** changes stations. [Compare all four aircraft in 4K](design/atlas/rotors.html) · [Play the stereo film](design/atlas/rotors/flight.mp4) · [Crew, sound and controls](design/ROTARY.md)

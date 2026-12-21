@@ -105,6 +105,9 @@ class Builder(Exhibit):
         self.part('glass',m.glass)
         self.part('CrownHub',m.hub,m.crown)
         self.part('FinHub',m.tail,m.axis)
+        self.save(m.geometry())
+
+    def save(self,parts):
         self.data['buffers']=[{'byteLength':len(self.blob)}]
         info=json.dumps(self.data,separators=(',',':')).encode('utf8')
         info+=b' '*(-len(info)%4)
@@ -115,7 +118,8 @@ class Builder(Exhibit):
             f.write(info)
             f.write(struct.pack('<I4s',len(self.blob),b'BIN\0'))
             f.write(self.blob)
-        print(self.key,sum(len(p.faces) for p in m.geometry()),'faces',len(self.data['materials']),
+        print(self.key,sum(len(p.faces) for p in parts),'faces',
+              sum(len(mesh['primitives']) for mesh in self.data['meshes']),
               'draws',round(target.stat().st_size/2**20,2),'MiB',flush=True)
 
 

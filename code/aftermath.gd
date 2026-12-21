@@ -235,6 +235,9 @@ func apply(root,e,dead=false,study_mark=Vector4.ZERO):
 	var last=state.marks[latest]
 	state.local=Vector3(last.x,last.y,last.z)
 	state.group=groups[latest]
+	if e.air and e.kind==7 and root.jet:
+		state.flight=root.jet
+		root.jet.wear()
 	root.set_meta("last_hit",root.to_local(contact(root)))
 	if not e.air:
 		if not state.get("requested",false) and (not dead or not root.sheet):
@@ -276,7 +279,10 @@ static func _rubber(root,point:Vector3,loss:float):
 static func contact(root) -> Vector3:
 	if root.has_meta("surface_wear"):
 		var state=root.get_meta("surface_wear")
-		if state.get("group",-1)>=0: return root.mount.parts[state.group].to_global(state.local)
+		if state.get("group",-1)>=0:
+			if state.has("flight"):
+				if not state.flight.separated: return state.flight.parts[state.group].to_global(state.local)
+			else: return root.mount.parts[state.group].to_global(state.local)
 		return state.shell.to_global(state.local)
 	return root.to_global(Vector3.UP*1.26)
 

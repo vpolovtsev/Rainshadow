@@ -34,6 +34,7 @@ func request(root,kind:int,faction:int):
 
 func open(air):
 	if ready: return
+	if air.jet: air.jet.transfer()
 	var intact={}
 	for i in hull.mesh.get_surface_count():
 		var mat=hull.mesh.surface_get_material(i)

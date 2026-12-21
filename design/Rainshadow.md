@@ -7,6 +7,14 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### Low pass
+
+**[FICTIONAL]** The F-16, J-10, Su-27 and Phantom have new skins, occupied cockpits, movable controls, illuminated engine interiors, wing condensation and heat distortion. The two crew in the Phantom move independently. Their breathing hoses follow the masks. A hit on a moving panel follows the hinge and carries across to the matching wreck.
+
+In F4, press **Right** seven times, then **V**. **W** looks through the canopy. **L** takes you inside, **Y** looks aft and **C** sets down a camera. **R** cycles the selected group. Press the group key again to return. **D** four times starts an aircraft loss.
+
+[113 full-size 4K frames](atlas/jets.html) · [Low pass with stereo sound](atlas/jets/pass.mp4) · [Models and controls](JETS.md) · [Credits](../reference/jets/SOURCES.txt)
+
 ### Aircraft losses
 
 **[FICTIONAL]** A lost jet or helicopter keeps moving after removal from the roster. The ground event happens at the end of that flight. Panels and blade sections can break away from a moving or rolling aircraft. Detached pieces have their own spin, sound and contact with the terrain. The shell takes a local crease and the burn stays on the sliding fuselage.

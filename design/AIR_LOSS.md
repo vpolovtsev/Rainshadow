@@ -45,7 +45,7 @@ python -B tests/check.py --replay player --only shaders air_loss arrivals airfie
 
 After changing an intact GLB, run the first command with the stem as an optional argument, for example `python -B pipeline/airloss/pieces.py flanker`. [saw.py](../pipeline/airloss/saw.py) describes the joint profiles. [flanges.py](../pipeline/airloss/flanges.py) finishes each exposed edge. Inspect the new section cuts. The contact file stores the original GLB digest. The content audit checks each pairing.
 
-The following capture names are for release 92b. Use an unused name for another run. The test host needs its normal idle secondary display and video memory reserve.
+The images here use the release 92b exterior artwork. The new [jet study](JETS.md) includes moving panels and the current paint. Its four breakup models were regenerated with those changes. The following capture names are for release 92b. Use an unused name for another run. The test host needs its normal idle secondary display and video memory reserve.
 
 ```powershell
 python -B pipeline/inspect_player.py arrivals-2160 --name release92b-arrivals-2160 --reserve-mb 4608 --timeout 1800

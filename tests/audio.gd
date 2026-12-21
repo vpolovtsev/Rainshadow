@@ -309,6 +309,60 @@ func rotorcraft(sound):
 	return ok
 
 
+func jets(sound):
+	var craft=preload("res://code/flight.gd").Airframe.new()
+	craft.jet=preload("res://code/flight/surfaces.gd").new()
+	craft.add_child(craft.body)
+	sound.add_child(craft)
+	craft.pilots=[{hips=Vector3(.0,.132,-3.),size=.92}]
+	var roots={84:craft}
+	var e={id=84,visible=true,air=true,hp=22.,kind=7,faction=0,pace=58.,vel=Vector2(.0,-58.)}
+	sound.sim.entities={84:e}
+	var ok=true
+	for side in 4:
+		craft.jet.engine=craft.jet.DATA.get_meta("engine%d"%side)
+		craft.spool=.94
+		e.hp=42.
+		e.faction=side
+		sound.begin_audition()
+		sound.audition(e,4.)
+		sound.finish_audition(roots)
+		var v=sound.engines[0]
+		var cue=sound.clips["reheat%d"%side]
+		ok=ok and v.motor.stream==cue and cue.loop and cue.get_length()>3.3 and v.ground.stream.loop
+		craft.position=Vector3(.0,1.,44.)
+		var at=Vector3.UP
+		sound.update_motors(at,.32,roots)
+		var idle=v.motor.pitch_scale
+		var approach=v.motor.volume_db
+		var whistle=v.ground.volume_db
+		ok=ok and v.jet.shift==.0 and v.motor.global_position.distance_to(v.ground.global_position)>8.
+		for i in 16:
+			craft.position.z-=5.
+			sound.update_motors(at,.1,roots)
+			if i==6: ok=ok and v.motor.pitch_scale>idle+.102
+		ok=ok and v.motor.pitch_scale<idle-.102 and v.motor.volume_db>approach+3. and v.ground.volume_db<whistle-6.
+		for i in 5:
+			craft.position.z-=5.
+			sound.update_motors(craft.position+Vector3(.0,.739,-3.11),.1,roots)
+		ok=ok and v.intake and v.intake.playing and v.intake.volume_db>v.motor.volume_db+7. and absf(v.jet.shift)<.001
+		for i in 2: await physics_frame
+		sound.pause_world(true)
+		for i in 2: await physics_frame
+		ok=ok and v.intake.stream_paused and v.motor.stream_paused and v.ground.stream_paused
+		sound.pause_world(false)
+		sound.update_motors(at,.48,roots)
+		ok=ok and not v.intake.playing
+		sound.update_motors(craft.position+Vector3(.0,.739,-3.11),.28,roots)
+		sound.descending({unit_id=84})
+		ok=ok and not v.ground.playing and not v.intake.playing and v.motor.playing
+		sound.stop_air()
+		ok=ok and not v.motor.playing and not v.jet and v.intake.panning_strength>.8
+	craft.pilots.clear()
+	craft.free()
+	print("PASS " if ok else "FAIL ","Jet mixes, tracking, crossing, canopy, hold and transfer")
+	return ok
+
 func _initialize(): call_deferred("exercise")
 
 func exercise():
@@ -330,6 +384,7 @@ func exercise():
 		if not await held_edit(sound): failures+=1
 		if not await patrol(sound): failures+=1
 		if not await rotorcraft(sound): failures+=1
+		if not await jets(sound): failures+=1
 		for i in 6:
 			sound._place(sound.engines[i].motor,sound.clips.diesel,Vector3(1.,2.,3.),5.,-2.,1.,true)
 			sound._place(sound.engines[i].ground,sound.clips.tracks,Vector3(1.,2.,3.),5.,-2.,1.,true)

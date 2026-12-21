@@ -63,6 +63,15 @@ static func _airframe(out:Dictionary,root,e,damage):
 	if (delta-out.dir*along).length_squared()>225.: return
 	var shell=damage._shell(root,e)
 	if not shell: return
+	_air_piece(out,shell,e.id,damage,-1)
+	if e.kind==7 and root.jet:
+		for i in root.jet.parts.size():
+			_air_piece(out,root.jet.parts[i],e.id,damage,i)
+
+
+# [FICTIONAL] Return the contact in undeformed material coordinates. Keep
+# the world point for the cursor and apply marks to the same moving sheet.
+static func _air_piece(out:Dictionary,shell:MeshInstance3D,id:int,damage,group:int):
 	var frame=shell.global_transform.affine_inverse()
 	var ray=frame.basis*out.dir
 	var start=frame*out.eye
@@ -73,8 +82,8 @@ static func _airframe(out:Dictionary,root,e,damage):
 	out.skin=hit.position
 	out.contact=shell.to_global(out.skin)
 	out.nearest=out.eye.distance_squared_to(out.contact)
-	out.group=-1
-	out.id=e.id
+	out.group=group
+	out.id=id
 	out.lot=0
 	out.pos=Vector2(out.contact.x,out.contact.z)
 

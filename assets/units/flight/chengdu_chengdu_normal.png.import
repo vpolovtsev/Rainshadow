@@ -3,29 +3,30 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cj664vc4g0fwt"
-path="res://.godot/imported/chengdu_chengdu_normal.png-ac8a3c1c8f1bb708a172a598f4b2b796.ctex"
+path.bptc="res://.godot/imported/chengdu_chengdu_normal.png-ac8a3c1c8f1bb708a172a598f4b2b796.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "42b7a70e17db2a193808611b3b1f7dd5"
+"md5": "0d9f4aa44b578bfbba57edfc76d94b93"
 }
 
 [deps]
 
 source_file="res://assets/units/flight/chengdu_chengdu_normal.png"
-dest_files=["res://.godot/imported/chengdu_chengdu_normal.png-ac8a3c1c8f1bb708a172a598f4b2b796.ctex"]
+dest_files=["res://.godot/imported/chengdu_chengdu_normal.png-ac8a3c1c8f1bb708a172a598f4b2b796.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

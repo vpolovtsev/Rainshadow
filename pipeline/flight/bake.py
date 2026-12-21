@@ -13,7 +13,7 @@ import sys
 import cv2
 import numpy as np
 from PIL import Image
-from source import NAMES, REFERENCE, OUTPUT
+from source import NAMES, REFERENCE
 from shapes import build
 from cabins import detail
 from coachwork import spanwise
@@ -239,7 +239,8 @@ class Export:
         self.doc['buffers']=[{'byteLength':len(self.data)}]
         header=json.dumps(self.doc,separators=(',',':'),allow_nan=False).encode()
         header+=b' '*(-len(header)%4)
-        dest=OUTPUT/(self.name+'.glb')
+        dest=REFERENCE.parents[1]/'.work/previous-flight'/(self.name+'.glb')
+        dest.parent.mkdir(parents=True,exist_ok=True)
         with dest.open('wb') as f:
             f.write(struct.pack('<4sIIII',b'glTF',2,28+len(header)+len(self.data),len(header),0x4e4f534a))
             f.write(header)
@@ -248,15 +249,9 @@ class Export:
         return dest.stat().st_size
 
 
-def rotorcraft(names):
-    # A bulk rebuild must preserve the independent hulls and paint layouts.
-    script=REFERENCE.parents[1]/'pipeline/rotary/shell.py'
-    subprocess.run([sys.executable,'-B',script,*names],check=True)
-
-
-def bake(name):
-    if name in NAMES[4:]:
-        return rotorcraft([name])
+def legacy_study(name):
+    """Rebuild a superseded still in .work/previous-flight for comparison."""
+    if name not in NAMES[:4]:raise ValueError(name)
     model=Export(name)
     parts=build(name)
     for part in parts:
@@ -294,13 +289,20 @@ def bake(name):
     print(f'{name:<8s} {len(pts):6d} tris {draws} draws; {size/1e6:.2f} MB',flush=True)
 
 
+def batch(names):
+    # Keep production builds on the same exporters used for hinges,
+    # material names, paint, crew and fragment registration.
+    if not set(names)<=set(NAMES):raise ValueError(names)
+    for subset,src in [(NAMES[:4],'jets/sortie.py'),(NAMES[4:],'rotary/shell.py')]:
+        picked=[key for key in names if key in subset]
+        if picked:
+            script=REFERENCE.parents[1]/'pipeline'/src
+            subprocess.run([sys.executable,'-B',script,*picked],check=True)
+
+
+def bake(name):
+    batch([name])
+
+
 if __name__=='__main__':
-    OUTPUT.mkdir(parents=True,exist_ok=True)
-    remaining=[]
-    for item in sys.argv[1:] or NAMES:
-        if item in NAMES[4:]:
-            remaining.append(item)
-        else:
-            bake(item)
-    if remaining:
-        rotorcraft(remaining)
+    batch(sys.argv[1:] or NAMES)

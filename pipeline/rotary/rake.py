@@ -25,7 +25,7 @@ def coords(name,vertices):
     return np.stack([.5+x/7.86,(3.35-y)/5.85,(z-fore)/(aft-fore)],axis=1)
 
 
-def chart(name,p):
+def chart(name,p,rectangles=CHARTS,project=coords):
     face=p.faces
     points=p.position[face]
     a,b,c=points.transpose(1,0,2)
@@ -39,8 +39,8 @@ def chart(name,p):
     split,mapping=np.unique(corners.reshape(-1,2),axis=0,return_inverse=True)
     index,point=split.T
     uv=np.zeros((len(index),2),'f')
-    x,y,z=coords(name,p.position[point]).T
-    for i,(left,top,right,bottom) in enumerate(CHARTS):
+    x,y,z=project(name,p.position[point]).T
+    for i,(left,top,right,bottom) in enumerate(rectangles):
         u,v=[(1-z,y),(z,y),(z,1-x),(z,x),(x,y),(1-x,y)][i]
         pos=index==i
         uv[pos,0]=(left+INSET+(right-left-2*INSET)*u[pos])/WIDTH

@@ -3,23 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3c75plpfq8ou"
-path="res://.godot/imported/falcon_falcon_skin.jpg-763c3166fa38179c9f910eef55d6f408.ctex"
+path.bptc="res://.godot/imported/falcon_falcon_skin.jpg-763c3166fa38179c9f910eef55d6f408.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "d5e87913fe0d708bac26328b33921f5a"
+"md5": "f2bb17f8fc9a3c16c8a0c794556139ba"
 }
 
 [deps]
 
 source_file="res://assets/units/flight/falcon_falcon_skin.jpg"
-dest_files=["res://.godot/imported/falcon_falcon_skin.jpg-763c3166fa38179c9f910eef55d6f408.ctex"]
+dest_files=["res://.godot/imported/falcon_falcon_skin.jpg-763c3166fa38179c9f910eef55d6f408.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

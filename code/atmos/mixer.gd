@@ -3,7 +3,9 @@ extends Node
 
 # Each match owns its buses. Overlapping scene teardown must not change the
 # next field's levels, or the enclosing application's Master bus.
-const LOOP = ["air", "gust", "rain", "city", "dawn", "night", "diesel", "patrol_low", "patrol_high", "tracks", "tyres", "shaft", "blade0", "blade1", "blade2", "blade3", "drone", "turbine", "hearth", "crackle"]
+const LOOP = ["air", "gust", "rain", "city", "dawn", "night", "diesel", "patrol_low", "patrol_high", "tracks", "tyres", "shaft", "blade0", "blade1", "blade2", "blade3",
+	"reheat0", "reheat1", "reheat2", "reheat3", "bypass0", "bypass1", "canopy0", "canopy1", "drone", "turbine", "hearth", "crackle"]
+const JetVoice=preload("res://code/atmos/jet_voice.gd")
 const SkyClock=preload("res://code/sky_clock.gd")
 const RANGE = [0., 0., 22., 20., 11., 11., 7., 57., 43., 15.]
 const PROFILE = ["", "", "diesel", "diesel", "drone", "drone", "drone", "turbine", "blade0", "diesel"]
@@ -72,7 +74,7 @@ func setup(game, field, weather):
 	for i in 6: panes.append(_local("Encounters"))
 	for i in 12: strikes.append(_local("Encounters"))
 	for i in N_MOTORS:
-		engines.append({id=0, motor=_local("Motion"), ground=_local("Motion"), intake=null, patrol=false, descent=null,
+		engines.append({id=0, motor=_local("Motion"), ground=_local("Motion"), intake=null, patrol=false, descent=null, jet=null,
 			load_ratio=.0, gain=0., phase=0., fading=false})
 	for layer in ["air", "gust", "rain", "dawn", "night", "city"]:
 		if layer == "rain" and climate != 2: continue
@@ -426,6 +428,9 @@ func finish_audition(roots):
 			v.phase*=[.971,1.056,1.119,.924][e.faction]
 			v.load_ratio=clampf(e.vel.length()/maxf(1.,e.pace),.0,1.)
 			_place(v.intake,clips.patrol_high,p,RANGE[e.kind],-60.,v.phase,true)
+		if e.kind==7:
+			v.jet=JetVoice.new().start(self,v,e.faction,p)
+			continue
 		if e.kind==8:
 			# A rotary-wing unit has no tread layer. Reuse that voice for
 			# the independently accelerating engine above the crew.
@@ -440,7 +445,10 @@ func finish_audition(roots):
 func _release(v):
 	v.motor.stop()
 	v.ground.stop()
-	if v.intake: v.intake.stop()
+	if v.intake:
+		v.intake.stop()
+		v.intake.panning_strength=.84
+	v.jet=null
 	v.patrol=false
 	v.descent=null
 	v.id = 0
@@ -448,6 +456,9 @@ func _release(v):
 func descending(arrival):
 	for v in engines:
 		if v.id==arrival.unit_id:
+			if v.jet:
+				v.ground.stop()
+				if v.intake: v.intake.stop()
 			v.descent=arrival
 			return
 	# [FICTIONAL] A replay or a paused, newly spawned unit can have no
@@ -466,7 +477,7 @@ func descending(arrival):
 			_place(v.ground,clips.shaft,at,RANGE[k]*.617,-60.,v.phase,true)
 			_place(v.motor,clips["blade%d"%arrival.style],at,RANGE[k],-60.,v.phase,true)
 		else:
-			_place(v.motor,clips[PROFILE[k]],at,RANGE[k],-60.,v.phase,true)
+			_place(v.motor,clips["reheat%d"%arrival.style],at,RANGE[k],-60.,v.phase,true)
 		return
 
 func stop_air():
@@ -541,6 +552,9 @@ func update_motors(eye, dt, roots):
 		if v.fading and v.gain == 0.:
 			_release(v)
 			continue
+		if v.jet:
+			v.jet.update(self,v,roots[v.id],eye,dt)
+			continue
 		var speed = minf(1., e.vel.length() / maxf(1., e.pace))
 		var doppler = clampf(Vector3(e.vel.x, 0., e.vel.y).dot(p.direction_to(eye)) / 343., -.085, .085)
 		if e.kind==8:
@@ -558,8 +572,7 @@ func update_motors(eye, dt, roots):
 		v.motor.pitch_scale = lerpf(v.motor.pitch_scale, rpm, ease)
 		var db = linear_to_db(maxf(.001, v.gain))
 		if e.air:
-			if e.kind==7: nearest=maxf(nearest,v.gain*(1.-smoothstep(42.,141.,p.distance_to(eye))))
-			_volume(v.motor, db + (1.73 if e.kind==7 else -11.))
+			_volume(v.motor, db - 11.)
 		else:
 			var level=db+lerpf(-16.,-7.5,speed)
 			if v.patrol:

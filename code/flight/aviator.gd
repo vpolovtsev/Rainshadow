@@ -3,6 +3,8 @@ extends "res://code/column/occupant.gd"
 # correlated upper-body gestures. Grip and pedal contact, seat positions,
 # the way a head follows a turn, and the controls are game animation.
 const AIR=preload("res://assets/units/people/aircrew.tres")
+const Hose=preload("res://code/flight/hose.gd")
+const JETS=preload("res://assets/units/flight/pilots.tres")
 const PLACES=preload("res://assets/units/flight/tandem.tres")
 # [FICTIONAL] Contacts in the rest frames of the eight actual gloves.
 # Each point and rotation was fitted to palm vertices and triangle samples.
@@ -29,6 +31,7 @@ const EXIT=63.
 const BASES=[Vector3(.0,-.328,-.066),Vector3(.0,-.477,-.096)]
 const HANDS=[Vector3(-.259,.151,-.245),Vector3(.069,.246,-.333)]
 var seat_index:int
+var oxygen:Hose
 var hips:Vector3
 var helmet:MeshInstance3D
 var screen:MeshInstance3D
@@ -40,8 +43,9 @@ var boot_targets=[]
 var pivots=[]
 
 
-static func wardrobe(style:int):
-	var scene=load("res://assets/units/flight/aviator%d.glb"%style).instantiate()
+static func wardrobe(style:int,fixed=false):
+	var garment="jetcrew" if fixed else "aviator"
+	var scene=load("res://assets/units/flight/%s%d.glb"%[garment,style]).instantiate()
 	var set={}
 	for part:MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
 		set[part.name]=part.mesh
@@ -53,6 +57,7 @@ static func wardrobe(style:int):
 	shade.shader=SHIELD
 	set.surface=finish
 	set.lens=shade
+	if fixed: set.rubber=Hose.tube()
 	return set
 
 
@@ -78,7 +83,8 @@ func _place(parent:Node,inventory:Dictionary,part:StringName):
 func seat(number:int,style:int,index:int,inventory:Dictionary):
 	seat_index=index
 	name="Observer" if index else "Pilot"
-	var p:Vector4=PLACES.get_meta("s%d%d"%[style,index])
+	var fixed=inventory.has("rubber")
+	var p:Vector4=(JETS if fixed else PLACES).get_meta("s%d%d"%[style,index])
 	hips=Vector3(p.x,p.y,p.z)
 	suit(number*2+index,{donor=80+style,faction=style,size_m=p.w,aviator=true},false,hips)
 	body.visibility_range_end=.0
@@ -88,10 +94,13 @@ func seat(number:int,style:int,index:int,inventory:Dictionary):
 	var socket=_mount(&"Head")
 	helmet=_place(socket,inventory,&"Crown")
 	screen=_place(socket,inventory,&"Shield")
-	screen.set_instance_shader_parameter(&"tint",.411 if index else .677)
+	screen.set_instance_shader_parameter(&"tint",(.734 if index else .816) if fixed else (.411 if index else .677))
 	straps=_place(_mount(&"Chest"),inventory,&"Straps")
 	straps.set_instance_shader_parameter(&"webbing",1.)
 	control=[_place(self,inventory,&"Lever"),_place(self,inventory,&"Stick")]
+	if fixed:
+		oxygen=Hose.new()
+		oxygen.fit(self,inventory.rubber)
 	for i in 2:
 		var side=-1. if i==0 else 1.
 		var key="L" if i==0 else "R"
@@ -103,6 +112,7 @@ func seat(number:int,style:int,index:int,inventory:Dictionary):
 		_chain(joint,target,Vector3(.147*side,.372,-.92),Quaternion.IDENTITY,turn)
 		boot_targets.append(person.transform*target)
 		var grasp=HANDS[i]
+		if fixed and style==0 and i==1: grasp=Vector3(.281,.228,-.295)
 		if index and i==1: grasp+=Vector3(.019,.003,.024)
 		pivots.append(hips+(grasp+BASES[i])*size)
 
@@ -135,6 +145,12 @@ func advance(craft,clock:float):
 	var shoulder=Quaternion.from_euler(Vector3(.027+forward+spine.y,spine.x*handed,sway+spine.z*handed))
 	gaze_yaw=clampf(gaze.x*handed+yaw*(.25 if seat_index else .43),-.973,.973)
 	var nod=gaze.y-.083+.051*gaze.w-.388*pitch
+	if oxygen:
+		# [FICTIONAL] Lead a bank with the eyes and head. The recorded
+		# glance and counter-lean continue under the larger movement.
+		var ahead=craft.jet.focus*.484+yaw*.13
+		gaze_yaw=clampf(gaze_yaw+ahead,-.957,.957)
+		nod+=clampf(.181*absf(ahead)+.036*absf(bank),.0,.113)
 	var head=Quaternion.from_euler(Vector3(nod,gaze_yaw,gaze.z*handed-bank*.386))
 	pose_spine(back,shoulder,head)
 	# Both levers rotate about pivots in the floor. A separately phased
@@ -142,6 +158,16 @@ func advance(craft,clock:float):
 	var lift=.04*sin(t*.937)+.021*elbow.x+forward+.12*pitch
 	var side=clampf(-.414*bank+.061*yaw+.019*sin(t*1.4)+.011*elbow.y,-.135,.135)
 	var fore=clampf(.43*pitch+.021*sin(t*.941)+.019*elbow.y,-.109,.098)
+	if oxygen:
+		lift+=clampf((.67-craft.jet.power)*.161,-.081,.084)
+		side=clampf(side+.124*craft.jet.demand.y,-.183,.183)
+		fore=clampf(fore-.09*craft.jet.demand.x,-.163,.153)
+		# Very small wrist cues at the side stick. A full centre-stick
+		# sweep would push the pilot's knuckles into the side console.
+		if profile.faction==0:
+			fore*=.236
+			side*=.209
+		oxygen.route(self,t,craft.attitude.z)
 	if seat_index:
 		fore*=.41
 		side*=.46

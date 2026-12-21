@@ -3,23 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bq2t4qhjf20g2"
-path="res://.godot/imported/chengdu_chengdu_skin_orm.jpg-a3a151ff87c587a19e8062046faf50d4.ctex"
+path.bptc="res://.godot/imported/chengdu_chengdu_skin_orm.jpg-a3a151ff87c587a19e8062046faf50d4.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "2a416c5cea298c89042116ab0d5f2cc4"
+"md5": "4be4390fc5114eee8d6c03f6aad95e50"
 }
 
 [deps]
 
 source_file="res://assets/units/flight/chengdu_chengdu_skin_orm.jpg"
-dest_files=["res://.godot/imported/chengdu_chengdu_skin_orm.jpg-a3a151ff87c587a19e8062046faf50d4.ctex"]
+dest_files=["res://.godot/imported/chengdu_chengdu_skin_orm.jpg-a3a151ff87c587a19e8062046faf50d4.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

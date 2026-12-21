@@ -280,6 +280,7 @@ func _load_field(brief:bool, sandbox:bool=false):
 	sim.setup(cfg,sandbox)
 	terrain = _attach("terrain",world)
 	terrain.setup(sim)
+	_artists[7].humidity=[.957,1.,.763,.127,.641][cfg.region]
 	terrain.quality(gfx.quality,gfx.reflections>0)
 	camera.setup(terrain,sim,brief)
 	lighting.arrange(cfg)

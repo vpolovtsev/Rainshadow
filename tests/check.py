@@ -19,7 +19,7 @@ ENGINE = ROOT / 'runtime/Godot_v4.8-stable_win64_console.exe'
 PLAYER = ROOT / 'player'
 DUMMY = ['--headless', '--accessibility-driver', 'dummy']
 BAD = re.compile(r'(?:^|\s)(?:ERROR:|WARNING:|FAIL |SCRIPT ERROR:|Parse Error:)|END failures=[1-9]', re.M)
-SCRIPTS = ['shaders', 'air_loss', 'hangar', 'aircrew', 'rotors', 'sky_clock', 'textiles', 'eyes', 'headwear', 'luggage', 'lens', 'coatings', 'carriage', 'sandbox', 'scenery', 'yards', 'utilities', 'curb', 'grade', 'street_rays', 'roofline', 'preview', 'networks', 'audio', 'fire_mix', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'sift', 'ruts', 'understory', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'parking', 'rollover', 'destruction', 'fracture', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'plumes', 'cinders', 'winter', 'startle', 'bodywork', 'wear', 'paint', 'wreckage', 'traverse', 'separation', 'links', 'tyres', 'sites', 'passages', 'interiors', 'delivery', 'return_walk', 'joinery', 'loading', 'actors', 'portraits', 'gestures', 'transitions', 'posture',
+SCRIPTS = ['shaders', 'jets', 'air_loss', 'hangar', 'aircrew', 'rotors', 'sky_clock', 'textiles', 'eyes', 'headwear', 'luggage', 'lens', 'coatings', 'carriage', 'sandbox', 'scenery', 'yards', 'utilities', 'curb', 'grade', 'street_rays', 'roofline', 'preview', 'networks', 'audio', 'fire_mix', 'balance', 'editor', 'economy', 'income', 'simulation', 'earthworks', 'banks', 'debris', 'sift', 'ruts', 'understory', 'footfalls', 'rainwater', 'woodland', 'showers', 'lamps', 'drivers', 'parking', 'rollover', 'destruction', 'fracture', 'borders', 'rubble', 'openings', 'glass', 'wall_losses', 'billows', 'plumes', 'cinders', 'winter', 'startle', 'bodywork', 'wear', 'paint', 'wreckage', 'traverse', 'separation', 'links', 'tyres', 'sites', 'passages', 'interiors', 'delivery', 'return_walk', 'joinery', 'loading', 'actors', 'portraits', 'gestures', 'transitions', 'posture',
            'desk', 'catalogue', 'land', 'campaign', 'ten']
 # Frame rates here advance the simulation clock only. Do not report them as GPU performance.
 REPLAYS = {
@@ -69,6 +69,10 @@ REPLAYS = {
     'links-view': ('--stride --fleet --links', '1280x720', 30),
     'porters': ('--stride --porters --all', '1280x720', 30),
     'porters-film': ('--stride --porters --motion', '1920x1080', 30),
+    'jets-pairs': ('--stride --jets --pairs', '1280x720', 30),
+    'jets-seats': ('--stride --jets --seats --bank', '1280x720', 30),
+    'jets-pass': ('--stride --jets --pass', '1280x720', 30),
+    'jets-film': ('--stride --jets --motion', '1920x1080', 30),
     'rotors-seats': ('--stride --rotors --seats', '1280x720', 30),
     'rotors-pair': ('--stride --rotors --pair', '1280x720', 30),
     'airfield': ('--airfield', '1280x720', 30),
@@ -168,12 +172,12 @@ def main():
             script = 'campaign' if name=='ten' else name
             # Skin streaming waits for worker threads while the frame clock runs.
             # Bound the frame rate so busy disk I/O cannot exhaust 210 empty frames.
-            cadence = ['--max-fps', '100', '--quit-after', '9000'] if name in ('bodywork','drivers','wear','paint','hangar','aircrew','rotors','air_loss','fire_mix','traverse') else ['--quit-after', '210']
+            cadence = ['--max-fps', '100', '--quit-after', '9000'] if name in ('bodywork','drivers','wear','paint','hangar','aircrew','rotors','jets','audio','air_loss','fire_mix','traverse') else ['--quit-after', '210']
             cmd = [ENGINE,*DUMMY,'--path',ROOT,'--log-file',engine,*cadence,
                    '--script','res://tests/'+script+'.gd']
             if name=='ten':
                 cmd += ['--','ten']
-            required = ['END failures=0' if name in ['shaders','hangar','aircrew','rotors','air_loss','yards','sky_clock','textiles','eyes','headwear','luggage','lens','coatings','carriage','sandbox','scenery','utilities','curb','grade','street_rays','roofline','preview','networks','audio','fire_mix','ten','campaign','land','banks','sift','destruction','fracture','borders','ruts','footfalls','rainwater','passages','interiors','return_walk','rubble','openings','glass','wall_losses','billows','plumes','cinders','winter','startle','bodywork','wear','paint','wreckage','traverse','separation','links','tyres','posture','economy','gestures','transitions','loading','portraits','woodland','showers','lamps','drivers','rollover'] else 'PASS ']
+            required = ['END failures=0' if name in ['shaders','jets','hangar','aircrew','rotors','air_loss','yards','sky_clock','textiles','eyes','headwear','luggage','lens','coatings','carriage','sandbox','scenery','utilities','curb','grade','street_rays','roofline','preview','networks','audio','fire_mix','ten','campaign','land','banks','sift','destruction','fracture','borders','ruts','footfalls','rainwater','passages','interiors','return_walk','rubble','openings','glass','wall_losses','billows','plumes','cinders','winter','startle','bodywork','wear','paint','wreckage','traverse','separation','links','tyres','posture','economy','gestures','transitions','loading','portraits','woodland','showers','lamps','drivers','rollover'] else 'PASS ']
         elif name=='content':
             cmd = [sys.executable,'-B',ROOT/'tests/content.py']
             if opts.source_only:

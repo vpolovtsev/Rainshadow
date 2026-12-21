@@ -17,6 +17,10 @@ CHUNK = RATE // FPS
 # Each list gives the capture order and the number of 30 Hz images in
 # that take. The encoder keeps the draw-clock cross-check on every cut.
 REELS = {
+    'jets': ('pass', [('approach', 145), ('viper', 71), ('ladder', 83), ('bank', 102),
+                          ('delta', 108), ('inside', 65), ('canard', 65), ('cross', 103),
+                          ('flanker', 100), ('reheat', 81), ('turn', 73),
+                          ('brake', 77), ('phantom', 104), ('backseat', 68), ('driver', 70), ('departure', 141)]),
     'arrivals': ('breakup', [('drop80', 134), ('drop81', 119), ('drop82', 146), ('drop83', 131),
                               ('drop70', 172), ('drop71', 159), ('drop72', 181), ('drop73', 156)]),
     'rotors': ('flight', [('clutch', 96), ('power', 68), ('lift', 142), ('chin', 70),
@@ -138,7 +142,7 @@ def render(ff, files, pcm, out, takes, quality):
            '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
            '-c:v', 'libx264', '-preset', 'slow', '-crf', str(quality), '-threads', '6',
            '-c:a', 'aac', '-b:a', '224k', '-movflags', '+faststart', str(out)]
-    if takes in (REELS['rotors'][1], REELS['arrivals'][1]):
+    if takes in (REELS['jets'][1], REELS['rotors'][1], REELS['arrivals'][1]):
         cmd[-1:-1] = ['-maxrate', '16100k', '-bufsize', '28400k']
     elif takes == REELS['patrols'][1]:
         # Dense foliage, sparks and rain exceed the offline gallery budget at
@@ -197,7 +201,7 @@ def main(study=None):
         study = args.study
     name, takes = REELS[study]
     out = args.out or ROOT/'design/atlas'/study/(name+'.mp4')
-    quality = args.quality if args.quality is not None else {'cinders':15,'patrols':17.5,'rotors':17,'arrivals':17}.get(study,16)
+    quality = args.quality if args.quality is not None else {'cinders':15,'patrols':17.5,'rotors':17,'jets':17,'arrivals':17}.get(study,16)
     if not 0<=quality<=51: parser.error('CRF must be between 0 and 51')
     folder = args.folder
     if args.encoder:

@@ -1739,6 +1739,9 @@ func _stride():
 	if "--arrivals" in args:
 		await preload("res://code/inspection/arrivals.gd").new().run(self)
 		return
+	if "--jets" in args:
+		await preload("res://code/inspection/jets.gd").new().run(self)
+		return
 	if "--rotors" in args:
 		await preload("res://code/inspection/rotors.gd").new().run(self)
 		return
