@@ -53,6 +53,32 @@ static func _painted(out:Dictionary,root,id:int,damage) -> bool:
 		found=true
 	return found
 
+# [FICTIONAL] Trace the actual banked airframe, including the wing and
+# tail outside the old rectangle. Pass through empty sky between them.
+# The translucent rotor exposure never acts as a solid disc.
+static func _airframe(out:Dictionary,root,e,damage):
+	var delta=root.global_position-out.eye
+	var along=delta.dot(out.dir)
+	if along< -15. or along>sqrt(out.nearest)+15.: return
+	if (delta-out.dir*along).length_squared()>225.: return
+	var shell=damage._shell(root,e)
+	if not shell: return
+	var frame=shell.global_transform.affine_inverse()
+	var ray=frame.basis*out.dir
+	var start=frame*out.eye
+	if shell.mesh.get_aabb().intersects_ray(start,ray)==null: return
+	var tree=damage.air_surface(shell.mesh)
+	var hit=tree.intersect_segment(start,start+ray*sqrt(out.nearest))
+	if hit.is_empty(): return
+	out.skin=hit.position
+	out.contact=shell.to_global(out.skin)
+	out.nearest=out.eye.distance_squared_to(out.contact)
+	out.group=-1
+	out.id=e.id
+	out.lot=0
+	out.pos=Vector2(out.contact.x,out.contact.z)
+
+
 # [FICTIONAL] The axle transform includes steering, grade, travel and
 # lowering. Share the moulded tyre triangles across all the paint tools.
 # The small rubber displacements in the material stay in the renderer.
@@ -184,6 +210,9 @@ static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 			_check(out,AABB(Vector3(box.position.x,root.global_position.y-.25,box.position.y),
 				Vector3(box.size.x,HEIGHT[e.kind]+.25,box.size.y)),Transform3D.IDENTITY,id)
 		else:
+			if e.air and e.kind in [7,8]:
+				_airframe(out,root,e,app.company.damage)
+				continue
 			if not e.air:
 				var paint=_painted(out,root,id,app.company.damage)
 				if _wheel(out,root,id) or paint or root.mount: continue

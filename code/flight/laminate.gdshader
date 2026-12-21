@@ -6,12 +6,13 @@ uniform sampler2D film : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D response : filter_linear_mipmap, repeat_disable;
 uniform float dichroic = 0.0;
 global uniform float wetness;
+#include "res://code/flight/kneel.gdshaderinc"
 #include "res://code/aftermath.gdshaderinc"
 
 void vertex() {
     rest_point = VERTEX;
     rest_axis = NORMAL;
-    VERTEX = buckle(VERTEX);
+    VERTEX = compact_airframe(buckle(VERTEX));
 }
 
 void fragment() {

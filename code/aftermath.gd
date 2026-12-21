@@ -2,7 +2,8 @@ extends RefCounted
 # [FICTIONAL] Poses, appearance, damage and motion use authored game behavior.
 
 # Ground marks use baked barycentric points on visible painted panels. Air
-# views sample exterior vertices. Placement is cosmetic and independent of
+# views sample exterior vertices except for painted Sandbox contacts.
+# Placement is cosmetic and independent of
 # the formation-level damage calculation.
 var _samples = {}
 static var _coating:ImageTexture
@@ -72,6 +73,7 @@ class PaintSurface:
 			job=-1
 
 var surfaces={}
+var air_surfaces={}
 
 func prepare(mesh:Mesh,key:int):
 	if surfaces.has(mesh): return
@@ -98,7 +100,15 @@ func section(mesh:Mesh,mount,index:int) -> TriangleMesh:
 		if batch.joints.size()==mount.parts.size(): return batch.joints[index]
 	return mount.design.sources[index].generate_triangle_mesh()
 
+# [FICTIONAL] Only an aircraft under the pointer needs a triangle tree.
+# All liveries of one mesh in the field share a single tree.
+func air_surface(mesh:Mesh) -> TriangleMesh:
+	if not air_surfaces.has(mesh): air_surfaces[mesh]=mesh.generate_triangle_mesh()
+	return air_surfaces[mesh]
+
+
 func close():
+	air_surfaces.clear()
 	for batch in surfaces.values(): batch.join()
 	surfaces.clear()
 

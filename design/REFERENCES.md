@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Aircraft losses.** [Ground contact](AIR_LOSS.md) · [Flight sequence and Sandbox frames](atlas/arrivals.html) · [Sources](../reference/airloss/SOURCES.txt). The reference set includes NASA Langley’s transport fuselage drop tests and photographs of damaged and recovered aircraft. Existing flight meshes supply the skins and exterior geometry. Joseph Sardin’s CC0 steel drops and outdoor report are layered into the impact sounds.
+
 **[FICTIONAL] Rotary wing.** [Aircraft, cameras and motion](ROTARY.md) · [4K comparison and flight film](atlas/rotors.html) · [Masters, times and hashes](../reference/rotary/SOURCES.txt). Three model adaptations by way of manilov.ap and one original Z-10. Two CMU performances drive the tandem crew. The cockpit references include a Mi-24P pilot station and an AH-1S panel. DVIDS and LEJ.approach/dvldi supply the sound of related aircraft. See the source record for differences between the sound and the models.
 
 **[FICTIONAL] Patrols.** [Cab, roof and wheel](PATROLS.md) describes the adapted M-ATV, Mengshi and Tigr exteriors and the original Toofan. [Credits](../reference/patrol/SOURCES.txt) include the adapted meshes, eleven photo studies, two field recordings and four CMU performances. Compare the [moving roof, wet streets and cabins](atlas/patrols.html). The driving and look-around takes supply upper body motion. Both hand contacts, seating and roof movement are fitted to each mesh.

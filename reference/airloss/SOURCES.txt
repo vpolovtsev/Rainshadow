@@ -1,0 +1,67 @@
+RAINSHADOW  /  Aircraft losses
+
+[FICTIONAL] A visual interpretation for a game. Speeds, loads, aircraft
+structure, deformation, detachment and ignition are authored effects.
+
+All eight broken aircraft use the artwork, texture coordinates and materials
+of the aircraft already in the game. The same author credits and licenses
+apply to the derivative meshes. Read flight.txt and rotary.txt in the
+player's credits folder, or reference/flight/SOURCES.txt and
+reference/rotary/SOURCES.txt in the source tree. Pilot and observer credits
+are in people.txt. Existing collision sounds, dust and fire come from the
+same sound and visual library as the vehicle and building losses.
+
+Original work for this pass includes the fracture contours, lips, internal
+sheet, wiring, blade breaks, press marks and motion. The photographs,
+film and engineering report remain external references.
+
+Field recordings for impact sounds
+
+Joseph SARDIN, BigSoundBank / LaSonotheque, CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+https://bigsoundbank.com/fall-2-sheet-steel-bars-1-s1776.html
+https://bigsoundbank.com/fall-2-sheet-steel-bars-3-s1778.html
+https://bigsoundbank.com/explosion-2-s1808.html
+
+Full Ogg downloads from https://bigsoundbank.com/UPLOAD/ogg/<name>?v=d
+in reference/airloss/raw on the art workstation.
+
+1776.ogg SHA-256 d616c82d7106a99456da48ca5d88e2ec909f3edb7d78c947b3a93f4b0f8aa5eb
+1778.ogg SHA-256 2b7b092276ebfa7b86c01795fe322cdca72dce10c12ee757a1e7b7d0f3aa6084
+1808.ogg SHA-256 391364c45297eabf75e25932435f48c4635e19c22668fc4fbd2823d6d864b55c
+
+The two sheet steel drops and a bird scarer are sound effects. They
+are not aircraft recordings. pipeline/atmos/airloss.py filters, changes
+pitch and combines them with the thuds and long weather recording
+credited in atmos.txt. Each cue is mono for world-space playback.
+
+Study sources
+
+NASA Langley, Overview of the Transport Rotorcraft Airframe Crash Testbed,
+20160006501. The TRACT test articles give a view of load, rebound and
+drag on a transport fuselage. See PDF pages 20, 26 and 29. An instrumented
+test article differs from an aircraft with turning rotors.
+https://ntrs.nasa.gov/citations/20160006501
+https://ntrs.nasa.gov/api/citations/20160006501/downloads/20160006501.pdf
+
+Photographs consulted for silhouettes after contact, the way short blades
+rest around a hub, changes to paint and what stays attached to the body.
+None of the game scenarios depicts one of these events.
+
+AH-64, Utah National Guard training incident in West Jordan. ABC News 4.
+https://abcnews4.com/news/nation-world/utah-national-guard-ah-64d-apache-longbow-helicopter-involved-in-training-accident-west-jordan-army-aviation-support-facility
+
+Tiel, De Gelderlander. Rotor and fuselage positions.
+https://www.gelderlander.nl/rivierenland/laagvliegende-helikopters-rond-tiel~a1952966/
+
+Mi-24, Military Africa. Airframe and detached equipment.
+https://www.military.africa/2025/10/ivorian-mi-24-attack-fleet-faces-collapse-after-latest-crash/
+
+AH-1Z, Marine Corps Times. Related aircraft, different from the Iranian model.
+https://www.marinecorpstimes.com/news/your-marine-corps/2022/01/07/marine-corps-viper-helicopter-crashes-near-new-jersey-base/
+
+F-16, gallery record 89-2134, F-16.net.
+https://www.f-16.net/g3/image_block/show/25528
+
+F-16, Bodø air station, Norwegian Aviation Museum via DigitaltMuseum.
+https://digitaltmuseum.no/0210111674595/jagerflyet-f-16-etter-a-ha-buklandet-pa-bodo-flystasjon-i-1988

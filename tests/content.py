@@ -334,7 +334,13 @@ def main():
     angles += ['80-lift-menu']
     assert len(angles)==117
     stereo_reel('rotors','flight',1267,angles)
-    for review in ('fleet','guns','loss','links','posture','carriers','porters','patrols','rotors'):
+    angles=[f'{k}-{view}' for k in (80,81,82,83,70,71,72,73)
+            for view in 'hit controls above contact dust slide rest wreck plan piece other'.split()]
+    angles+=[f'{k}-lab-{view}' for k in (80,72)
+             for view in 'mark before touch rest'.split()]
+    assert len(angles)==96
+    stereo_reel('arrivals','breakup',1198,angles)
+    for review in ('fleet','guns','loss','links','posture','carriers','porters','patrols','rotors','arrivals'):
         study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
         for part in ('vehicle.css','vehicle.js'):
             assert part in study and (atlas_dir/part).is_file(),(review,part)
@@ -479,7 +485,7 @@ def main():
     # [FICTIONAL] Road bodies, separate hydraulic pivots, hit surfaces
     # and the two edited clips must travel together in a clean checkout.
     road=(ROOT/'reference/carriers/SOURCES.txt').read_text(encoding='utf8')
-    assert ' carriers patrol rotary)' in (ROOT/'Build.cmd').read_text(encoding='utf8')
+    assert ' carriers patrol rotary airloss)' in (ROOT/'Build.cmd').read_text(encoding='utf8')
     assert all(name in road for name in ('DeadLink','lm9241221','Attribution 4.0',
         'Poly Haven','698988','671005','PHL-03','Fajr-5','Johannes Maximilian'))
     sources=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',road,re.M)
@@ -537,6 +543,47 @@ def main():
             if layer=='normal.png': assert 'compress/normal_map=1' in flags
     assert struct.unpack_from('>2I',(aircraft/'consoles.png').read_bytes(),16)==(2048,1280)
     print('PASS eight rotary-wing models, compressed paint, 13 masters and five sound layers')
+    # [FICTIONAL] A new livery or an edited wing must carry its matching
+    # panels, contacts and torn closures through the swap on impact.
+    roles=['Keel','Port','Starboard','Aft']
+    rims={'lost_rim1','lost_rim2','lost_rim3'}
+    for key in ('apache','storm','hind','cobra','falcon','chengdu','flanker','phantom'):
+        path=aircraft/'debris'/(key+'_parts.glb')
+        with path.open('rb') as model:
+            magic,version,length,size,kind=struct.unpack('<4s4I',model.read(20))
+            assert magic==b'glTF' and version==2 and kind==0x4e4f534a and length==path.stat().st_size
+            glb=json.loads(model.read(size))
+        assert [node['name'] for node in glb['nodes'][1:]]==roles
+        assert len(glb['meshes'])==4 and not glb.get('images')
+        for idx,section in enumerate(glb['meshes']):
+            surfaces=section['primitives']
+            active={glb['materials'][s['material']]['name'] for s in surfaces}
+            assert active & rims==(rims if idx==0 else {'lost_rim'+str(idx)}),key
+            assert len(active-rims)>=1
+            assert sum(glb['accessors'][s['indices']]['count'] for s in surfaces)>1500
+            for surface in surfaces:
+                assert {'POSITION','NORMAL','TEXCOORD_0','COLOR_0'}<=set(surface['attributes'])
+        text=(aircraft/'debris'/(key+'_fit.tres')).read_text(encoding='utf8')
+        digest=hashlib.sha256((aircraft/(key+'.glb')).read_bytes()).hexdigest()
+        assert f'metadata/source = "{digest}"' in text,(key,'Regenerate the broken aircraft with pipeline/airloss/pieces.py')
+        for idx,role in enumerate(['joints']+roles):
+            pts=re.search(r'metadata/'+role+r' = PackedVector3Array\(([^)]+)\)',text)
+            values=[float(x) for x in pts[1].split(',')]
+            assert len(values)%3==0 and all(abs(v)<32 for v in values)
+            assert len(values)==9 if not idx else 24<=len(values)<=156
+    sources=(ROOT/'reference/airloss/SOURCES.txt').read_text(encoding='utf8')
+    assert all(mark in sources for mark in ('20160006501','flight/SOURCES.txt','rotary/SOURCES.txt'))
+    masters=re.findall(r'^(\d+\.ogg) SHA-256 ([0-9a-f]{64})$',sources,re.M)
+    assert {f for f,h in masters}=={'1776.ogg','1778.ogg','1808.ogg'}
+    if not source_only:
+        for f,h in masters:
+            assert hashlib.sha256((ROOT/'reference/airloss/raw'/f).read_bytes()).hexdigest()==h
+    for name in ('crush','fold'):
+        for index in range(3):
+            with wave.open(str(ROOT/'assets/sound'/f'{name}{index}.wav'),'rb') as cue:
+                assert (cue.getnchannels(),cue.getframerate(),cue.getsampwidth())==(1,32000,2)
+                assert cue.getnframes()>24500
+    print('PASS 32 matched airframe sections with closures, contact samples and six audio cues')
     patrol=(ROOT/'reference/patrol/SOURCES.txt').read_text(encoding='utf8')
     assert all(name in patrol for name in ('macadaneo','博格博士','maxwikdahl','SiMaI',
         'Attribution 4.0','Carnegie Mellon','90450','926492','Toofan','QJC88A'))

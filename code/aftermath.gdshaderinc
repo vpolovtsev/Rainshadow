@@ -36,7 +36,9 @@ vec3 buckle(vec3 p) {
     if (loss > .0) {
         float r = closest_scar(p);
         fold = -normalize(p+vec3(.001))*min(.082,strike0.w*.14)*(1.-smoothstep(.0,.55,r));
+#ifndef AIRFRAME_WEAR
         fold += wreck_sag(p);
+#endif
     }
     return p+fold;
 }
@@ -71,7 +73,21 @@ void weather_damage(vec3 p, float grit, bool pane, inout vec3 albedo,
         float high = smoothstep(.05,1.54,q.y);
         float heat = .43+.12*high+stain+.35*pit+.17*dust;
         float veil = smoothstep(.235,.74,heat);
+#ifdef AIRFRAME_WEAR
+        // Airframe soot spreads from a single moving source. A wing
+        // torn clear in the first instant keeps its cooler paint.
+        float spread=hot_spot.w;
+        vec3 relative=(p-hot_spot.xyz)*vec3(.92,1.02,.74);
+        float fire=1.-smoothstep(.34+.39*spread,1.62+2.86*spread,length(relative)+stain*.86+.218*pit);
+        fire*=smoothstep(.0,.27,spread);
+        float pinch=dot(pinched.xyz,pinched.xyz)>.25?pinched.w-dot(pinched.xyz,p): -1.;
+        float rubbed=smoothstep(-.11,.32,pinch+stain*.78)*total;
+        burnt=max(burnt*.913,fire*(.73+.256*veil));
+        burnt=max(burnt,total*(.041+.13*veil));
+        total*=.113+.316*fire;
+#else
         burnt = max(burnt,total*(.87+.13*veil));
+#endif
         float pale = smoothstep(.53,.94,heat+.14*flakes.g);
         float layer = smoothstep(.42,.68,flakes.g+.44*pit);
         float rim = smoothstep(.079,.153,edge)*(1.-smoothstep(.18,.42,edge));
@@ -97,6 +113,17 @@ void weather_damage(vec3 p, float grit, bool pane, inout vec3 albedo,
         roughness = mix(roughness,clamp(.81+.19*pit+.14*flakes.r-.39*chip,.34,.98),burnt);
         metallic = mix(metallic,.055+.61*chip+.13*pale*layer,burnt);
         clearcoat *= 1.-burnt;
+#ifdef AIRFRAME_WEAR
+        if(!pane){
+            float scratch=.5+.5*sin(p.z*116.+42.*flakes.r+14.*p.x);
+            float scrape=rubbed*smoothstep(.217,.72,.36+stain+.34*scratch-.18*pit);
+            vec3 scrape_tone=mix(vec3(.046,.034,.024),vec3(.242,.229,.21),layer);
+            albedo=mix(albedo,scrape_tone,scrape*.86);
+            metallic=mix(metallic,.783,scrape);
+            roughness=mix(roughness,.341+.38*flakes.b,scrape);
+            clearcoat*=1.-scrape;
+        }
+#endif
     }
 }
 

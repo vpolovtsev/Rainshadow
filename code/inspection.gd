@@ -163,6 +163,7 @@ func run(app):
 	if "--meadow" in args: await preload("res://code/inspection/meadow.gd").new().run(self)
 	if "--sandbox" in args:
 		await _sandbox()
+	if "--airfield" in args: await preload("res://code/inspection/airfield.gd").new().run(self)
 	if "--frames" in args: await _freeze_test()
 	if "--bays" in args: await preload("res://code/inspection/bays.gd").new().run(self)
 	if "--cinders" in args: await preload("res://code/inspection/cinders.gd").new().run(self)
@@ -1735,6 +1736,9 @@ func _earth_study(s):
 # [FICTIONAL] Exercise the actual pace and orbit controls. These images show
 # the same formation that the player can inspect from deployment.
 func _stride():
+	if "--arrivals" in args:
+		await preload("res://code/inspection/arrivals.gd").new().run(self)
+		return
 	if "--rotors" in args:
 		await preload("res://code/inspection/rotors.gd").new().run(self)
 		return

@@ -51,6 +51,7 @@ func crew_steps(group:Node3D,previous:Dictionary):
 
 func present(state, roots):
 	entities_by_id = roots
+	mix.stop_air()
 	mix.sim = state
 	mix.held_impacts.clear()
 	mix.stop_glass()
@@ -70,6 +71,41 @@ func present(state, roots):
 	effects.next_sort = 0.
 	for source in [effects.particles,effects.trails,effects.prints,effects.scars,effects.ejecta]:
 		source.retire(INF)
+
+# [FICTIONAL] Only the live field owns terrain edits. A viewer loss
+# reuses the local ground spray and report without changing the map.
+func watch_air(arrival):
+	arrival.trail.connect(effects.trail_air)
+	arrival.burning.connect(effects.ignite_air)
+	arrival.drag.connect(effects.drag_air)
+	arrival.struck.connect(_belly_hit.bind(arrival.study))
+	arrival.sheared.connect(_tear)
+	arrival.scatter.knock.connect(_loose_panel)
+	mix.descending(arrival)
+
+func _belly_hit(at:Vector3,slide:Vector2,normal:Vector3,force:float,preview:bool):
+	if preview:
+		var floor_pos=Vector2(at.x,at.z)
+		if force>.582:
+			effects.disturb({type="blast",pos=floor_pos,radius=clampf(force*1.813,1.14,3.16),
+				street=.0,source="vehicle",airfall=true},at)
+		else:
+			effects.billows.smoulder(at+Vector3.UP,effects.now,.612)
+	var reach=clampf(force*1.831,.48,3.517)
+	_landing(Vector2(at.x,at.z),slide.limit_length(1.6),reach,false,.0)
+	effects.impact_spray(at,slide,normal,force)
+	var take=0 if force<.842 else (2 if force>1.745 else 1)
+	mix._impact("belly",68,"crush%d"%take,at,38.+force*9.,-7.34+minf(force,1.68)*3.2)
+
+func _tear(at:Vector3,motion:Vector3,size:float):
+	effects.tear_air(at,motion,size)
+	var take=1 if size>1. else (0 if size<.57 else 2)
+	mix._impact("skin",71,"fold%d"%take,at,24.,-11.6+size*3.14)
+
+func _loose_panel(at:Vector3,slide:Vector2,size:float,velocity:float):
+	var push=slide.limit_length(1.16)
+	_landing(Vector2(at.x,at.z),push,size,false,.0)
+	mix._impact("panel",87,"link0" if size<.61 else "fold1",at,23.,-14.3+minf(velocity,12.)*.564)
 
 func watch_debris(scatter,preview=false):
 	if not scatter.landed.is_connected(_landing):

@@ -7,6 +7,14 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### Aircraft losses
+
+**[FICTIONAL]** A lost jet or helicopter keeps moving after removal from the roster. The ground event happens at the end of that flight. Panels and blade sections can break away from a moving or rolling aircraft. Detached pieces have their own spin, sound and contact with the terrain. The shell takes a local crease and the burn stays on the sliding fuselage.
+
+In F4 go Right seven or eight times. Use D four times for a loss, R to repeat, V to vary the outcome and Y to follow a separated part. In Sandbox use K to hold a moving aircraft, F to click its visible body and Period to step through impact.
+
+[4K impact views and stereo film](atlas/arrivals.html) · [Controls, limitations and rebuild](AIR_LOSS.md) · [Sources](../reference/airloss/SOURCES.txt)
+
 ### Rotary wing
 
 **[FICTIONAL]** Follow the Apache, Z-10, Hind and Iranian Cobra from the pad. In F4 use Right eight times from the first infantry section, then V to start the engines. C gives a fixed vantage point. R raises it. Look for the lift of the blade tips, the wheel and skid shadows separating from the aircraft, and the grass bending before the dust clears the field. W, L and Y follow the crew, interior and hubs. Space holds the aircraft and its sound. F3 hides the controls.

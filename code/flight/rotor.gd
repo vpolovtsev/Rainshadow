@@ -24,6 +24,7 @@ var aft:bool
 var side:int
 var arc:float
 var flex:Vector4
+var cut=PackedInt32Array()
 
 
 func fit(pivot:Node3D,style:int,fin:bool,cache:Dictionary):
@@ -84,7 +85,61 @@ func sweep(interval:float,drive:float,load_factor:float,wind:Vector2):
 	shadow.set_instance_shader_parameter(&"breadth",1.-.781*smoothstep(.16,.831,drive))
 
 
-func _build(k:int,f:int,mat:Material):
+# [FICTIONAL] Near the ground, a slowing strip bends upward on contact.
+# Sample the field under the hub and across a fraction of this actual span.
+func support(field):
+	var p=global_position
+	var at=Vector2(p.x,p.z)
+	var height=field.height(at)
+	var plane=Vector4.ZERO
+	if p.y-height<tip+1.:
+		var scale=tip*.527
+		var x=Vector2(scale,.0)
+		var z=Vector2(.0,scale)
+		var n=Vector3(field.height(at-x)-field.height(at+x),2.*scale,field.height(at-z)-field.height(at+z)).normalized()
+		var local=n*global_basis
+		plane=Vector4(local.x,local.y,local.z,(p.y-height-.041)*n.y)
+	set_instance_shader_parameter(&"support_plane",plane)
+	shadow.set_instance_shader_parameter(&"support_plane",plane)
+
+
+func axis_of(blade:int) -> Vector3:
+	var theta=_angle(side,int(aft),blade)
+	return Vector3(cos(theta),0.,sin(theta))
+
+
+func reach(blade:int) -> float:
+	if cut.is_empty(): return tip
+	return lerpf(MOUNT[side][int(aft)],tip,STATIONS[cut[blade]])
+
+
+func broken(blade:int) -> bool:
+	return not cut.is_empty() and cut[blade]<STATIONS.size()-1
+
+
+func break_tip(index:int,station:int):
+	if broken(index): return null
+	if cut.is_empty():
+		cut.resize(COUNT[side][int(aft)])
+		cut.fill(STATIONS.size()-1)
+	var metal=mesh.surface_get_material(0)
+	var fragment=MeshInstance3D.new()
+	fragment.mesh=_build(side,int(aft),metal,index,station)
+	fragment.name="DetachedBlade"
+	fragment.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
+	fragment.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	cut[index]=station
+	mesh=_build(side,int(aft),metal)
+	shadow.mesh=mesh
+	return fragment
+
+
+static func _angle(k:int,f:int,blade:int) -> float:
+	if k==0 and f==1: return [.18,1.23,PI+.18,PI+1.23][blade]
+	return PHASE[k][f]+float(blade)*TAU/COUNT[k][f]
+
+
+func _build(k:int,f:int,mat:Material,only=-1,first_station=0):
 	var s=SurfaceTool.new()
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	s.set_material(mat)
@@ -93,9 +148,8 @@ func _build(k:int,f:int,mat:Material):
 	var chord=SPAN[k][f]
 	var j=0
 	for blade in count:
-		var theta=PHASE[k][f]+float(blade)*TAU/count
-		if k==0 and f==1:
-			theta=[.18,1.23,PI+.18,PI+1.23][blade]
+		if only>=0 and only!=blade: continue
+		var theta=_angle(k,f,blade)
 		var along=Vector3(cos(theta),0.,sin(theta))
 		var across=Vector3(-along.z,0.,along.x)
 		var offset=.0
@@ -103,7 +157,9 @@ func _build(k:int,f:int,mat:Material):
 			if k==0: offset=-.097 if (blade%2)==0 else .097
 			elif k==2: offset=.008
 		var first=j
-		for u in STATIONS:
+		var end_station=STATIONS.size()-1 if cut.is_empty() or only>=0 else cut[blade]
+		for row in range(first_station,end_station+1):
+			var u=STATIONS[row]
 			var radial=lerpf(start,tip,u)
 			var shoe=smoothstep(.012,.091,u)
 			var end=smoothstep(.951,1.,u)
@@ -125,7 +181,7 @@ func _build(k:int,f:int,mat:Material):
 				s.set_uv2(Vector2(theta,half))
 				s.set_normal(normal)
 				s.add_vertex(xyz)
-				if u>.0:
+				if row>first_station:
 					var w=CURVE.size()
 					var b=j+1 if c<w-1 else j-w+1
 					for at in [j-w,j,b-w,b-w,j,b]: s.add_index(at)

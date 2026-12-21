@@ -35,6 +35,8 @@ var _next_id = 1
 var _sites = []
 var unseen_cuts = []
 var _dead = []
+const Drop=preload("res://code/sim/drop.gd")
+var flights=[]
 var sandbox
 
 func setup(config: Dictionary, free_play:bool=false):
@@ -47,6 +49,7 @@ func setup(config: Dictionary, free_play:bool=false):
 	defeated = false
 	_next_id = 1
 	_dead.clear()
+	flights.clear()
 	unseen_cuts.clear()
 	intel.reset()
 	quarters.rooms.clear()
@@ -230,6 +233,9 @@ func damage(e, points: float,contact=Vector3.INF,direction=Vector3.ZERO):
 	e.hp = maxf(0.0, e.hp - points)
 	if not e.building and e.kind >= 2 and points > 0.:
 		e.strikes = e.get("strikes",0)+1
+		if e.kind in [7,8]:
+			e.last_air_contact=contact
+			e.last_air_direction=direction
 	if e.building and e.kind<=5 and points>.0:
 		var destroyed=e.hp<=.0
 		var opening=e.kind<4 and e.progress>=1. and e.hp<=.35*e.max_hp
@@ -285,7 +291,7 @@ func _break_site(e,at:Vector3,heading:Vector3,whole:bool):
 	ground.rebuild(entities)
 	if e.visible: events.append({type="breach",pos=Vector2(at.x,at.z),id=e.id,kind=e.kind,yaw=e.yaw})
 
-func blast(p: Vector2, radius: float, source="ground", remains=null, surface_only:bool=false,contact=Vector3.INF,aimed=0,drift=Vector3.ZERO):
+func blast(p: Vector2, radius: float, source="ground", remains=null, surface_only:bool=false,contact=Vector3.INF,aimed=0,drift=Vector3.ZERO,airfall=false):
 	if radius<=0.: return
 	var street=ground.street_radius(radius,contact,aimed)
 	if street<.12: street=.0
@@ -293,6 +299,7 @@ func blast(p: Vector2, radius: float, source="ground", remains=null, surface_onl
 	var cuts = {} if surface_only else ground.strike(self,p,radius,contact,aimed,drift,street)
 	var event = {type="blast",pos=p,radius=radius,street=street,source=source,plots=cuts}
 	if aimed and contact.is_finite(): event.contact=contact
+	if airfall: event.airfall=true
 	# Keep unobserved scenery with the same deferred ground change. Never
 	# retain a full entity, its orders, or the live formation in the fog.
 	if remains!=null: event.remains=remains
@@ -323,8 +330,20 @@ func _purge():
 		if e.has("fractures"):
 			lost.fractures=e.fractures
 			lost.stage=e.progress
+		# [FICTIONAL] Stop issuing orders on the loss tick. A moving hull
+		# changes the ground once, when its flight ends. Hidden losses keep
+		# just the same compact appearance record as a deferred ground cut.
+		var falling=not e.building and e.kind in [7,8]
+		if falling:
+			var arc=Drop.new().launch(e,half)
+			flights.append(arc)
+			if e.visible: lost.drop=arc
+			else:
+				lost.pos=arc.stop
+				lost.landing=arc.ending()
+				arc.abandoned=lost
 		if e.visible: events.append(lost)
-		if e.building or e.kind > 1:
+		if not falling and (e.building or e.kind > 1):
 			var effect = "vehicle" if not e.building else ("structure" if e.kind<=4 else "cover")
 			blast(e.pos, (6.5 if e.kind<=4 else 2.1) if e.building else (1.35 if e.air and e.kind<7 else 3.),effect,null if e.visible else lost)
 		if e.building:
@@ -382,6 +401,11 @@ func step(dt: float):
 		return
 	tick += 1
 	time = tick / 30.0
+	for i in range(flights.size()-1,-1,-1):
+		var arc=flights[i]
+		if arc.step():
+			blast(arc.stop,arc.radius,"vehicle",arc.abandoned,false,Vector3.INF,0,Vector3.ZERO,arc.abandoned==null)
+			flights.remove_at(i)
 	if not sandbox: _contest(dt)
 	for site in _sites:
 		if site.hp>0.: Production.step(self, site)

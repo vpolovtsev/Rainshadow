@@ -308,6 +308,7 @@ func _load_field(brief:bool, sandbox:bool=false):
 	atmos.entities_by_id = nodes
 	atmos.setup(sim,terrain)
 	company.wreck_ready.connect(atmos.watch_debris)
+	company.flight_lost.connect(atmos.watch_air)
 	company.site_sound.connect(atmos.mix.construction)
 	company.garrisons.contact.connect(atmos.mix.construction)
 	company.garrisons.steps.connect(atmos.crew_steps)
@@ -609,7 +610,9 @@ func _events():
 				if event.has("remains"): company.lost(event.remains,true)
 				if radius>.0: company.settle(event.pos,radius)
 				if radius>.0: growth.impact(event.pos,radius,_elapsed,event.get("quiet",false))
-				if hamlet.impact(event.pos,radius,event.get("quiet",false),event.plots): _obstacles()
+				if hamlet.impact(event.pos,radius,event.get("quiet",false),event.plots):
+					_obstacles()
+					company.refit_flights()
 				var quiet = event.get("quiet",false)
 				if radius>.0: atmos.chips.resettle(event.pos,radius)
 				if radius>.0: atmos.effects.billows.drift.resettle(event.pos,radius,_elapsed)

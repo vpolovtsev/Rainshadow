@@ -431,6 +431,7 @@ func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
 		chips.clear(house)
 		_trace(lot.contact,release,size)
 		_fracture(house,release,quiet,1.,-1.,now)
+		lot.cleared=cut.gone
 		if cut.gone:
 			_lots.remove_at(i)
 			obstacles.remove_at(i)
@@ -440,6 +441,7 @@ func impact(p: Vector2, radius: float, quiet:bool, cuts:Dictionary) -> bool:
 			lot.held=release.remaining
 			lot.blocks=release.blocks
 			obstacles[i]=cut.box
+			lot.standing=cut.box
 			# Keep elevated overhangs in the broad picker.
 	return changed
 

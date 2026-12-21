@@ -6,6 +6,7 @@ uniform sampler2D film : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D response : filter_linear_mipmap_anisotropic, repeat_disable;
 global uniform float wetness;
+#include "res://code/flight/kneel.gdshaderinc"
 #include "res://code/aftermath.gdshaderinc"
 
 varying vec2 exposure;
@@ -13,7 +14,7 @@ varying vec2 exposure;
 void vertex() {
     rest_point = VERTEX;
     rest_axis = NORMAL;
-    VERTEX = buckle(VERTEX);
+    VERTEX = compact_airframe(buckle(VERTEX));
     // Sun-bleached upper faces and the sheltered belly share a plan-view
     // chart. Keep the separation fixed on the body as it banks.
     exposure = vec2(NORMAL.y, (MODEL_NORMAL_MATRIX * NORMAL).y);

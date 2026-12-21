@@ -28,6 +28,8 @@ var previous_step={}
 var strikes = []
 var burning=preload("res://code/atmos/fire_audio.gd").new()
 var engines = []
+var rotor_near=.0
+var nearest=.0
 var thunder: AudioStreamPlayer
 var next_roll = 0.0
 var last = {}
@@ -70,7 +72,7 @@ func setup(game, field, weather):
 	for i in 6: panes.append(_local("Encounters"))
 	for i in 12: strikes.append(_local("Encounters"))
 	for i in N_MOTORS:
-		engines.append({id=0, motor=_local("Motion"), ground=_local("Motion"), intake=null, patrol=false,
+		engines.append({id=0, motor=_local("Motion"), ground=_local("Motion"), intake=null, patrol=false, descent=null,
 			load_ratio=.0, gain=0., phase=0., fading=false})
 	for layer in ["air", "gust", "rain", "dawn", "night", "city"]:
 		if layer == "rain" and climate != 2: continue
@@ -352,6 +354,7 @@ func event(ev, p, entity):
 			var key = "metal" if entity != null and not entity.building and entity.kind > 1 else ("stone" if terrain.road(ev.pos) > .48 else "contact")
 			_impact("hit",69,key,p,24.,-5.)
 		"blast":
+			if ev.get("airfall",false): return
 			_impact("blast",108,"settle" if ev.get("radius",4.)>4.5 else "break",p,57.,-3.)
 
 func _level(sound, db, follow):
@@ -363,13 +366,13 @@ func update_air(eye, dt):
 	var above = smoothstep(12., 160., eye.y)
 	var exposed = sim.cfg.region in [3, 4] or climate == 3
 	var f = 1.0 - exp(-dt * 3.6)
-	_level(air.air, -8.0 - 5.0 * above - (4.0 if climate == 2 else 0.), f)
-	_level(air.gust, (-14. if exposed else -21.) + 8. * above, f)
+	_level(air.air, -8.0 - 6.5*rotor_near - 5.0 * above - (4.0 if climate == 2 else 0.), f)
+	_level(air.gust, (-14. if exposed else -21.) - 4.*rotor_near + 8. * above, f)
 	if air.has("city"): _level(air.city, -16. - 5. * above, f)
 	if air.has("dawn"):
 		var hush = (9.0 if climate == 2 else 0.0) + (9.0 if sim.cfg.region == 3 else 0.) + 15.0 * above
-		_level(air.dawn, lerpf(-55., -13. if sim.cfg.region == 1 else -17., day) - hush - 24.*burning.nearby, f)
-		_level(air.night, lerpf(-21., -53., day) - hush - 17.*burning.nearby, f)
+		_level(air.dawn, lerpf(-55., -13. if sim.cfg.region == 1 else -17., day) - hush - 24.*burning.nearby - 21.*rotor_near, f)
+		_level(air.night, lerpf(-21., -53., day) - hush - 17.*burning.nearby - 14.*rotor_near, f)
 	if climate == 2:
 		_level(air.rain, -7.5 - 6.0 * above, f)
 		if sim.time > next_roll and not thunder.playing:
@@ -439,7 +442,59 @@ func _release(v):
 	v.ground.stop()
 	if v.intake: v.intake.stop()
 	v.patrol=false
+	v.descent=null
 	v.id = 0
+
+func descending(arrival):
+	for v in engines:
+		if v.id==arrival.unit_id:
+			v.descent=arrival
+			return
+	# [FICTIONAL] A replay or a paused, newly spawned unit can have no
+	# previous audition. Start on a free channel, preserving other motors.
+	if muted or arrival.quiet: return
+	for v in engines:
+		if v.id: continue
+		var k=8 if arrival.air.rotary else 7
+		var at=arrival.air.global_position
+		v.id=arrival.unit_id
+		v.descent=arrival
+		v.fading=false
+		v.gain=1.
+		v.phase=TONE[k]
+		if k==8:
+			_place(v.ground,clips.shaft,at,RANGE[k]*.617,-60.,v.phase,true)
+			_place(v.motor,clips["blade%d"%arrival.style],at,RANGE[k],-60.,v.phase,true)
+		else:
+			_place(v.motor,clips[PROFILE[k]],at,RANGE[k],-60.,v.phase,true)
+		return
+
+func stop_air():
+	for v in engines:
+		if v.descent: _release(v)
+	rotor_near=.0
+	nearest=.0
+
+func _fading_flight(v,eye,dt,ease):
+	var drop=v.descent
+	if muted or drop.finished or not is_instance_valid(drop.air):
+		_release(v)
+		return
+	var p=drop.air.global_position
+	var doppler=clampf(drop.body.speed.dot(p.direction_to(eye))/343.,-.14,.14)
+	if drop.contact:
+		v.gain=move_toward(v.gain,.0,dt*(1.803 if drop.air.rotary else 4.28))
+	if v.gain<=.0001 and drop.contact:
+		_release(v)
+		return
+	if drop.air.rotary:
+		_flight_mix(v,drop.air,drop.style,eye,doppler,.0,ease)
+	else:
+		v.motor.global_position=p
+		nearest=maxf(nearest,v.gain*(1.-smoothstep(42.,141.,p.distance_to(eye))))
+		var pitch=(1.+doppler)*v.phase*(1.-smoothstep(.0,drop.drop.duration,drop.frame*drop.DT)*.42)
+		v.motor.pitch_scale=lerpf(v.motor.pitch_scale,pitch,ease)
+		_volume(v.motor,linear_to_db(maxf(.00001,v.gain))+1.9)
 
 func _flight_mix(v,craft,style:int,eye:Vector3,doppler:float,speed:float,ease:float):
 	var power=clampf(craft.spool,.0,1.06)
@@ -461,14 +516,22 @@ func _flight_mix(v,craft,style:int,eye:Vector3,doppler:float,speed:float,ease:fl
 	v.motor.pitch_scale=lerpf(v.motor.pitch_scale,beat,ease)
 	var whine=v.gain*smoothstep(.081,.537,shaft)*(.384-.129*load_factor+.134*close)
 	var pulse=v.gain*smoothstep(.153,.776,power)*(.39+.537*load_factor+.141*circle)
-	_volume(v.ground,-6.3+linear_to_db(maxf(.00001,whine)))
-	_volume(v.motor,-5.82-3.6*close+linear_to_db(maxf(.00001,pulse)))
+	# A running rotor masks the quieter bed near the camera. Preserve
+	# intelligibility of other unit cues in an overhead command view.
+	var near=1.-smoothstep(31.,107.,hub.distance_to(eye))
+	nearest=maxf(nearest,near*v.gain*smoothstep(.141,.84,power))
+	_volume(v.ground,-6.3+near*3.3+linear_to_db(maxf(.00001,whine)))
+	_volume(v.motor,-5.82+near*6.2-3.6*close+linear_to_db(maxf(.00001,pulse)))
 
 
 func update_motors(eye, dt, roots):
 	var ease = 1. - exp(-8.5 * dt)
+	nearest=.0
 	for v in engines:
 		if v.id == 0: continue
+		if v.descent:
+			_fading_flight(v,eye,dt,ease)
+			continue
 		var e = sim.entities.get(v.id)
 		if muted or e == null or not e.visible or not roots.has(v.id) or e.get("hp",1.)<=.0:
 			_release(v)
@@ -495,7 +558,8 @@ func update_motors(eye, dt, roots):
 		v.motor.pitch_scale = lerpf(v.motor.pitch_scale, rpm, ease)
 		var db = linear_to_db(maxf(.001, v.gain))
 		if e.air:
-			_volume(v.motor, db - (5.5 if e.kind >= 7 else 11.))
+			if e.kind==7: nearest=maxf(nearest,v.gain*(1.-smoothstep(42.,141.,p.distance_to(eye))))
+			_volume(v.motor, db + (1.73 if e.kind==7 else -11.))
 		else:
 			var level=db+lerpf(-16.,-7.5,speed)
 			if v.patrol:
@@ -506,3 +570,4 @@ func update_motors(eye, dt, roots):
 			v.ground.global_position = p - Vector3.UP * .61
 			v.ground.pitch_scale = lerpf(v.ground.pitch_scale, .59 + speed * .67, ease)
 			_volume(v.ground, db - 11. + linear_to_db(maxf(.001, speed)))
+	rotor_near=lerpf(rotor_near,nearest,1.-exp(-dt*(6.71 if nearest>rotor_near else 1.32)))

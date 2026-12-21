@@ -4,6 +4,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 uniform float enclosed=0.;
 uniform float pivot=0.;
 global uniform float wetness;
+#include "res://code/flight/kneel.gdshaderinc"
 #include "res://code/aftermath.gdshaderinc"
 varying float upward;
 
@@ -12,7 +13,7 @@ void vertex(){
 	rest_axis=NORMAL;
 	upward=(MODEL_NORMAL_MATRIX*NORMAL).y;
 	if(pivot<.5){
-		VERTEX=buckle(VERTEX);
+		VERTEX=compact_airframe(buckle(VERTEX));
 	}
 }
 

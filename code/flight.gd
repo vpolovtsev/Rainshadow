@@ -8,6 +8,7 @@ const Hangar=preload("res://code/flight/hangar.gd")
 const CASTINGS = preload("res://code/flight/castings.gdshader")
 const INSTRUMENTS = preload("res://code/flight/instruments.gdshader")
 const Lift=preload("res://code/flight/lift.gd")
+const Arrival=preload("res://code/flight/arrival.gd")
 const Rotor = preload("res://code/flight/rotor.gd")
 const LAMINATE = preload("res://code/flight/laminate.gdshader")
 const ENAMEL = preload("res://code/flight/enamel.gdshader")
@@ -43,6 +44,10 @@ class Airframe extends Node3D:
 	var deck: MeshInstance3D
 	var pilots=[]
 	var retired=false
+	var descent:Arrival
+
+	func rest_on(ground):
+		if descent: descent.settle(ground)
 
 	func vacate():
 		for pilot in pilots: pilot.free()
@@ -93,6 +98,12 @@ func spawn(e: Dictionary) -> Node3D:
 		a.phase = Vector2(fmod(a.stream, TAU), fmod(a.stream * 1.91, TAU))
 		_spin(a, style, 0.0, a.spool)
 	return a
+
+func release(root: Airframe, e:Dictionary, ground, wear, arc, quiet=false, study=false, barriers=null):
+	wear.apply(root,e,true)
+	root.descent=Arrival.new()
+	root.descent.body.barriers=barriers
+	return root.descent.start(root,e,ground,arc,CADENCE[e.faction],quiet,study)
 
 func _glaze(a: Airframe, polarized: bool):
 	# One shared coating per imported material, no per-frame camera uniforms.

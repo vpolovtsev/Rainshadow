@@ -493,6 +493,7 @@ func draw(now:float,camera):
 	volume.begin()
 	for i in range(columns.size()-1,-1,-1):
 		var s=columns[i]
+		if s.has("anchor"): s.point=s.anchor.point
 		if now>=s.started+s.span:
 			s.blend=.0
 			columns.remove_at(i)

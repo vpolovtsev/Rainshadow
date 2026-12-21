@@ -81,6 +81,7 @@ var porter=0
 var phase=0
 var site
 var preview_wear=0
+var descent
 var wrecked=false
 var cabin=false
 var panel_index=-1
@@ -238,8 +239,8 @@ func _choices():
 	member_key.visible=faces
 	stride_key.visible=faces
 	var can_fire=_tracked() or (role in [13,14] and not (site_mode or earth_mode))
-	drill_key.visible=faces or can_fire or _airframe()
-	if not _airframe(): lifting=false
+	drill_key.visible=faces or can_fire or _airframe() or descent!=null
+	if not _airframe() and not descent: lifting=false
 	low_key.visible=faces
 	if not faces:
 		drill=false
@@ -342,6 +343,9 @@ func _airframe():
 	return not (site_mode or earth_mode) and role==8 and not wrecked
 
 func _restart():
+	if descent:
+		descent.again(self)
+		return
 	if aviation: Tandem.select(self,aviation,true)
 	elif earth_mode: earth.replay()
 	elif not site_mode and shell<2:
@@ -453,6 +457,9 @@ func _member(value:int,back=false,props=false):
 # [FICTIONAL] Each lens follows the cab on its moving carriage, including
 # when freeze is selected. Swapping panes never changes the unit or time.
 func _glass_controls():
+	if descent:
+		descent.controls(self)
+		return
 	windscreen_key.tooltip_text=""
 	tyre_key.tooltip_text="Follow a wheel. Press R for the next one or D to see damage."
 	action_key.tooltip_text=""
@@ -569,6 +576,9 @@ func _links():
 	_reframe=true
 
 func _wheel_view():
+	if descent:
+		descent.next(self)
+		return
 	if _airframe():
 		Tandem.select(self,7)
 		return
@@ -807,6 +817,9 @@ func _focus_name(detail:bool):
 	return "Whole site" if detail else "Detail"
 
 func _focus():
+	if descent:
+		descent.camera(self)
+		return
 	if _airframe():
 		Tandem.select(self,9)
 		return
@@ -897,6 +910,9 @@ func _condition_line():
 		var cycle="    R  CYCLE" if preview_wear>1 else ""
 		panel.fit_line(pace_line,"MARK  %d/%d    C  OUT%s    D  NEXT"%[panel_index+1,preview_wear,cycle])
 		return
+	if role in [7,8] and preview_wear==3:
+		panel.fit_line(pace_line,"D  LOSE AIRCRAFT    SPACE  HOLD")
+		return
 	var close="    C  CLOSE" if not actor.air else ""
 	panel.fit_line(pace_line,"DAMAGE  %d%%%s    D  NEXT"%[roundi(100.-actor.hp/actor.max_hp*100.),close])
 
@@ -917,11 +933,20 @@ func _wear():
 		_phase(3)
 		return
 	if shell<2: return
+	if descent:
+		var framing=Vector3(theta,descent.saved_zoom,game.camera.elevation)
+		lifting=descent.lift_mode
+		_change()
+		theta=framing.x
+		zoom=framing.y
+		game.camera.elevation=framing.z
+		return
+	var fixed_air=aviation>=9
 	if aviation and preview_wear==3: Tandem.select(self,Tandem.GROUP[aviation])
 	if windscreen and preview_wear==3: _windscreen()
 	if lamp_view and preview_wear==3: _lamp_view()
 	preview_wear+=1
-	if preview_wear>(3 if actor.air else 4):
+	if preview_wear>(3 if actor.air and shell<7 else 4):
 		var station=tyre_view
 		var angle=exterior.x if cabin else theta
 		var scale_before=exterior.y if cabin else zoom
@@ -937,6 +962,11 @@ func _wear():
 	actor.strikes=preview_wear
 	actor.hp=actor.max_hp*game.company.damage.PREVIEW_HEALTH[preview_wear]
 	wrecked=preview_wear==4
+	if wrecked and actor.air and shell in [7,8]:
+		descent=preload("res://code/flight/drop_study.gd").new()
+		descent.tripod=fixed_air
+		descent.record(self)
+		return
 	if wrecked:
 		if panel_index>=0: _panel_view(-1)
 		if tyre_view>=0:
@@ -983,6 +1013,9 @@ func _restage():
 	game.camera.cut()
 
 func _drill():
+	if descent:
+		descent.again(self,true)
+		return
 	if site_mode or earth_mode: return
 	if _airframe():
 		var point=aviation
@@ -1048,6 +1081,7 @@ func _change():
 	model=null
 	actor=null
 	preview_wear=0
+	descent=null
 	member_index=-1
 	crop=Vector2.ZERO
 	shifting=false
@@ -1117,6 +1151,7 @@ func _change():
 		else: model.mount.activate(game.atmos.discharge.bind(role==3))
 	_unit_title(actor.spec)
 	if _airframe(): panel.fit_line(pace_line,"C  GROUND     V  LIFT / PASS     F3  CLEAN")
+	if role==7: panel.fit_line(pace_line,"D  DAMAGE     D × 4  LOSS     F3  CLEAN")
 	var cam = game.camera
 	cam.setup(game.terrain,stage,false)
 	cam.bearing = facing+2.43
@@ -1285,6 +1320,10 @@ func update_view(real_dt:float):
 		return
 	if site_mode:
 		_site_view(dt,real_dt)
+		return
+	if descent:
+		model.descent.advance(dt)
+		descent.view(self)
 		return
 	var pace=provider.study_pace(stream,actor.pace) if role==10 else actor.pace
 	if firing:

@@ -6,6 +6,7 @@ const ALTITUDE = [0.,0.,0.,0.,34.,22.,5.5,82.,19.5,0.]
 const INSPECT = [1.03,1.05,1.41,1.7,.17,.13,.14,.95,1.22,1.34]
 const MAX_REMAINS = 34
 signal wreck_ready(scatter)
+signal flight_lost(arrival)
 signal site_sound(point:Vector3,take:String,level:float)
 var sandbox_paint=false
 var sim
@@ -71,7 +72,12 @@ func startle(at:Vector2,clock:float,scale:float):
 func settle(p:Vector2, radius:float):
 	for root in remains:
 		var at = Vector2(root.position.x,root.position.z)
-		if at.distance_to(p)>radius*1.54+8.: continue
+		# A tail, blade or wing can settle some distance from the fuselage.
+		if at.distance_to(p)>radius*1.54+8.:
+			if not ("descent" in root and root.descent): continue
+			root.descent.scatter.settle_near(footing,p,radius)
+			if not root.descent.scatter.finished: root.descent.finished=false
+			continue
 		if root.has_method("rest_on"):
 			root.rest_on(footing)
 			continue
@@ -82,12 +88,18 @@ func settle(p:Vector2, radius:float):
 				floor_y = maxf(floor_y,footing.height(at+axis.rotated(-root.rotation.y)*spread*sign_value)-.13)
 		root.position.y = floor_y+root.get_meta("sink")
 
+func refit_flights():
+	for node in remains:
+		if "descent" in node and node.descent: node.descent.settle(footing)
+
+
 func lost(event,quiet=false,refit_next=false):
 	if event.building:
 		hamlet.ruin(event,null if quiet else roots.get(event.id))
 		return
 	if event.kind<2: return
 	var root = roots.get(event.id)
+	var new_root=not root
 	if not root:
 		root = sources[event.kind].spawn(event)
 		root.name = "Remains_"+str(event.id)
@@ -97,10 +109,25 @@ func lost(event,quiet=false,refit_next=false):
 	var e = event
 	root.set_meta("spread",.13 if e.air and e.kind<7 else 2.92)
 	root.set_meta("sink",(.08 if e.kind<7 else .55) if e.air else -.065)
-	root.position = Vector3(pos.x,footing.height(pos),pos.y)
-	root.rotation = Vector3(.04+sin(event.id*3.18)*.12,event.yaw,.13*cos(event.id*2.6)) if e.air else Vector3(0.,event.yaw,0.)
-	if not e.air and root.first: root.place({vel=Vector2.ZERO},footing,0.,4.)
-	damage.wreck(root,e)
+	if e.air and e.kind in [7,8]:
+		var arc=e.get("drop")
+		if e.has("landing"): arc=preload("res://code/sim/drop.gd").new().discovered(e,sim.half)
+		if not arc:
+			var stationary=e.duplicate()
+			stationary.vel=Vector2.ZERO
+			arc=preload("res://code/sim/drop.gd").new().launch(stationary,sim.half,.0)
+		if new_root or quiet or not root.initialized:
+			root.position=Vector3(pos.x,terrain.height(pos)+arc.height,pos.y)
+			root.rotation=Vector3(.0,event.yaw,.0)
+			root.body.transform=Transform3D.IDENTITY
+		var plots=preload("res://code/flight/barriers.gd").new().gather(hamlet,arc.stop,sites,roots)
+		var arrival=sources[e.kind].release(root,e,footing,damage,arc,quiet,false,plots)
+		if not quiet: flight_lost.emit(arrival)
+	else:
+		root.position = Vector3(pos.x,footing.height(pos),pos.y)
+		root.rotation = Vector3(.04+sin(event.id*3.18)*.12,event.yaw,.13*cos(event.id*2.6)) if e.air else Vector3(0.,event.yaw,0.)
+		if not e.air and root.first: root.place({vel=Vector2.ZERO},footing,0.,4.)
+		damage.wreck(root,e)
 	root.process_mode = Node.PROCESS_MODE_DISABLED
 	remains.push_back(root)
 	if not refit_next or quiet: settle(pos,0.)
@@ -304,6 +331,7 @@ func _doorway(id:int):
 func animate(camera,dt:float,clock:float,posed:int):
 	for root in remains:
 		if dt>0. and root.has_method("fall"): root.fall(dt)
+		elif dt>0. and "descent" in root and root.descent: root.descent.advance(dt)
 		if root.has_method("track_shadows") and root.belts:
 			root.track_shadows(root.global_position.distance_squared_to(camera.global_position))
 	garrisons.sync(sim,terrain,sources[0],dt,clock,camera.global_position,frames,_doorway)

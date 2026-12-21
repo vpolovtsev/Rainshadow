@@ -378,6 +378,56 @@ func flare(at:Vector3):
 		_puff(CINDER,at+v*.125,v,rng.randf_range(.029,.102),rng.randf_range(.18,.59),.96)
 		if i%3==0: _puff(DUST,at+v*.24,v*.56,rng.randf_range(1.1,2.06),.89,.41)
 
+# [FICTIONAL] Smoke breaks up on the flight path. The next puff starts
+# at the moving mark, leaving the previous puff in world space.
+func trail_air(at:Vector3,motion:Vector3,power:float):
+	if eye.distance_squared_to(at)>410.*410.: return
+	var wind=Vector3(rng.randf_range(-.82,.94),rng.randf_range(1.024,2.481),rng.randf_range(-1.16,.318))
+	var v=wind-.059*motion
+	_puff(SMOKE,at,v,rng.randf_range(.861,1.581)+.73*power,2.161+power,.342+.46*power)
+	if quality>0 and rng.randf()<.61:
+		_puff(FLAME,at,v*.461,rng.randf_range(.473,1.05),.221,.53+power*.36)
+
+# [FICTIONAL] The initial flash is at the first contact. Feed the slower
+# flame, soot and sound from the same point on the sliding shell.
+func ignite_air(anchor:Dictionary):
+	var at=anchor.point
+	if eye.distance_squared_to(at)>530.*530.: return
+	var life=rng.randf_range(20.,32.)
+	if quality>0:
+		billows.ignition(at,now,life)
+		billows.columns.back().anchor=anchor
+	else:
+		if squalls.size()>=20: squalls.pop_front()
+		var fire=Fire.source(at,now,life)
+		squalls.append({p=at,end=now+life,next=.0,start=now,departure=false,burning=true,fire=fire,anchor=anchor})
+
+
+func tear_air(at:Vector3,motion:Vector3,size:float):
+	for i in 3+3*quality:
+		var v=Vector3(rng.randf_range(-4.,4.),rng.randf_range(.233,4.078),rng.randf_range(-5.,5.))
+		_puff(CINDER,at+v*.058,v+motion*.138,rng.randf_range(.031,.079),.517,.67+.24*size)
+
+func impact_spray(at:Vector3,slide:Vector2,normal:Vector3,force:float):
+	var motion=Vector3(slide.x,.0,slide.y)
+	for i in 5+6*quality:
+		var theta=rng.randf_range(.0,TAU)
+		var radial=Vector3(cos(theta),.0,sin(theta))
+		var v=(radial*rng.randf_range(1.427,6.48)+normal*rng.randf_range(.14,2.936))*minf(1.38,force)
+		_puff(DUST,at+radial*.561,v+.213*motion,rng.randf_range(1.09,2.763),1.64,.452)
+		if i%3==0: _puff(CINDER,at+v*.063,v+.361*motion,.075,.387,.924)
+
+func drag_air(at:Vector3,slide:Vector2,amount:float):
+	var vel=Vector3(slide.x,.0,slide.y)
+	var skid=Vector2(at.x,at.z)
+	var floor_y=terrain.height(skid)
+	var base=Vector3(at.x,floor_y+.042,at.z)
+	var h=Vector3(rng.randf_range(-.614,.8),rng.randf_range(.56,2.),rng.randf_range(-.81,.47))
+	_puff(DUST,at,.13*vel+h,.694+1.831*amount,1.37,.414*amount)
+	_stamp(scars,base,atan2(slide.x,slide.y),Vector3(.553+amount,.18,1.261+1.679*amount),3,171.,.637*amount)
+	if terrain.rain: terrain.rain.touch(skid,1.46)
+	if press.active: press.tread(skid,2,8.46)
+
 func disturb(ev, p):
 	var breach = ev.type == "breach"
 	var big = ev.type == "blast" or breach
@@ -391,7 +441,7 @@ func disturb(ev, p):
 		if struck: surface.y=terrain.height(ev.pos)
 		_stamp(scars, surface, rng.randf() * TAU, Vector3(street * 2., street * .55, street * 1.76), 3, 245., .83)
 	if eye.distance_squared_to(p) > 530. * 530.: return
-	if burning: p.y += 1.18
+	if burning: p.y += .264 if ev.get("airfall",false) else 1.18
 	if big and not breach and ev.get("source","ground")=="ground":
 		if street>.0: billows.loft(terrain,ev.pos,street,now)
 	if big and not breach or struck:
@@ -420,6 +470,7 @@ func disturb(ev, p):
 		_puff(DUST, from, v, radius * rng.randf_range(.46, .98), rng.randf_range(.79, 1.51) * (1.95 if big else 1.), .63 if big else .28)
 		if big and quality > 0:
 			_puff(CINDER, from, v * 1.2, rng.randf_range(.052, .14), rng.randf_range(.14, .6), .92)
+	if ev.get("airfall",false): return
 	if big and burning and quality>0:
 		billows.ignition(p+Vector3.UP*.44,now,rng.randf_range(20.,32.))
 	elif (big and not breach) or departure:
@@ -431,6 +482,9 @@ func disturb(ev, p):
 func _smoke():
 	for i in range(squalls.size() - 1, -1, -1):
 		var s = squalls[i]
+		if s.has("anchor"):
+			s.p=s.anchor.point
+			s.fire.point=s.p
 		if now > s.end:
 			squalls.remove_at(i)
 			continue

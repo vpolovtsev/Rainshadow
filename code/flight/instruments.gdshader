@@ -5,12 +5,13 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform sampler2D consoles : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 instance uniform vec3 aviation_pose : instance_index(6) = vec3(0.);
 global uniform float field_time;
+#include "res://code/flight/kneel.gdshaderinc"
 #include "res://code/aftermath.gdshaderinc"
 
 void vertex(){
 	rest_point=VERTEX;
 	rest_axis=NORMAL;
-	VERTEX=buckle(VERTEX);
+	VERTEX=compact_airframe(buckle(VERTEX));
 }
 
 float ink(float d,float edge,float feather){

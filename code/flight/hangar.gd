@@ -14,6 +14,7 @@ const ROTARY=[
 	"res://assets/units/flight/hind.glb",
 	"res://assets/units/flight/cobra.glb"
 ]
+static var edges={}
 static var pending={}
 static var scenes={}
 
@@ -22,13 +23,21 @@ static func path(kind:int,style:int)->String:
 
 static func prepare(kind:int,style:int):
 	if kind!=7 and kind!=8: return
-	var source=path(kind,style)
+	_request(path(kind,style))
+
+static func _request(source:String):
 	if scenes.has(source) or pending.has(source): return
 	if ResourceLoader.load_threaded_request(source,"PackedScene")==OK:
 		pending[source]=true
 
 static func acquire(kind:int,style:int)->PackedScene:
-	var source=path(kind,style)
+	return _scene(path(kind,style))
+
+static func partitions(kind:int,style:int)->String:
+	var model=path(kind,style).get_file().get_basename()
+	return "res://assets/units/flight/debris/"+model+"_parts.glb"
+
+static func _scene(source:String)->PackedScene:
 	if not scenes.has(source):
 		# Direct keyboard changes and immediate Sandbox placements must
 		# still see the real model on the very first frame.
@@ -41,5 +50,6 @@ static func acquire(kind:int,style:int)->PackedScene:
 static func close():
 	# Balance requests even for cards the player hovered without picking.
 	for source in pending: ResourceLoader.load_threaded_get(source)
+	edges.clear()
 	pending.clear()
 	scenes.clear()
