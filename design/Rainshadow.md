@@ -7,6 +7,14 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
+### Rotary wing
+
+**[FICTIONAL]** Follow the Apache, Z-10, Hind and Iranian Cobra from the pad. In F4 use Right eight times from the first infantry section, then V to start the engines. C gives a fixed vantage point. R raises it. Look for the lift of the blade tips, the wheel and skid shadows separating from the aircraft, and the grass bending before the dust clears the field. W, L and Y follow the crew, interior and hubs. Space holds the aircraft and its sound. F3 hides the controls.
+
+The two people aboard each helicopter run separate upper-body motion captures, fitted to its seats, levers and canopy. The new models, crew, downwash, sound and blade rendering also appear in play. The startup and landing circuit belongs to the viewer. It adds no runway, fuel, rearm or balance rules.
+
+[117 native 4K views](atlas/rotors.html) · [42-second flight film](atlas/rotors/flight.mp4) · [Modelling and reproduction](ROTARY.md) · [Attribution](../reference/rotary/SOURCES.txt)
+
 ### Patrol cars
 
 [FICTIONAL] Role 13 has four bodies with their own seats, windows, roof assemblies and wheels. Try **F4 → Left × 3 → V → H**. The M-ATV, GAZ Tigr and Toofan carry a second crew member in the ring. The CSK-181 has a remote head. The live driver follows the wheel as the suspension moves. A wheel hit can soften one tyre. When a car is lost, the roof swings down with the momentum from its last turn. The impact point, the road and the load can all change where the pieces settle. The existing patrol ratings and prices still come from the balance file.

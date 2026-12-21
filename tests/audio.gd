@@ -262,6 +262,53 @@ func patrol(sound):
 	print("PASS " if ok else "FAIL ","Four moving patrol mixes, idle, pass, hold and loss")
 	return ok
 
+func rotorcraft(sound):
+	var air=preload("res://code/flight.gd").Airframe.new()
+	air.crown=Node3D.new()
+	air.add_child(air.body)
+	air.body.add_child(air.crown)
+	air.crown.position=Vector3(.0,1.87,-1.31)
+	sound.add_child(air)
+	air.position=Vector3(7.,3.2,-3.)
+	var actors={81:air}
+	var e={id=81,visible=true,air=true,hp=22.,kind=8,faction=0,pace=18.,vel=Vector2.ZERO}
+	sound.sim.entities={81:e}
+	var ok=sound.clips.shaft.loop
+	for side in 4:
+		e.hp=22.
+		e.faction=side
+		air.spool=.0
+		air.lift=.0
+		sound.begin_audition()
+		sound.audition(e,4.)
+		sound.finish_audition(actors)
+		var v=sound.engines[0]
+		var cue=sound.clips["blade%d"%side]
+		ok=ok and cue.loop and cue.get_length()>3. and v.motor.stream==cue and v.ground.stream==sound.clips.shaft
+		sound.update_motors(Vector3.ZERO,.37,actors)
+		ok=ok and v.motor.volume_db<-80. and v.ground.volume_db<-80.
+		air.spool=.12
+		sound.update_motors(Vector3.ZERO,.37,actors)
+		ok=ok and v.motor.volume_db<v.ground.volume_db-12.
+		var early=v.ground.pitch_scale
+		air.spool=.981
+		air.lift=.86
+		sound.update_motors(Vector3.ZERO,.37,actors)
+		ok=ok and v.motor.volume_db>v.ground.volume_db+6. and v.ground.pitch_scale>early
+		ok=ok and v.motor.global_position.distance_to(v.ground.global_position)>1.3
+		for i in 2: await physics_frame
+		sound.pause_world(true)
+		for i in 2: await physics_frame
+		ok=ok and v.motor.stream_paused and v.ground.stream_paused
+		sound.pause_world(false)
+		e.hp=.0
+		sound.update_motors(Vector3.ZERO,.1,actors)
+		ok=ok and not v.motor.playing and not v.ground.playing
+	air.free()
+	print("PASS " if ok else "FAIL ","Four rotor mixes, cold, spool, lift, hold and loss")
+	return ok
+
+
 func _initialize(): call_deferred("exercise")
 
 func exercise():
@@ -282,6 +329,7 @@ func exercise():
 		if not await fires(sound): failures+=1
 		if not await held_edit(sound): failures+=1
 		if not await patrol(sound): failures+=1
+		if not await rotorcraft(sound): failures+=1
 		for i in 6:
 			sound._place(sound.engines[i].motor,sound.clips.diesel,Vector3(1.,2.,3.),5.,-2.,1.,true)
 			sound._place(sound.engines[i].ground,sound.clips.tracks,Vector3(1.,2.,3.),5.,-2.,1.,true)

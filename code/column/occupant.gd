@@ -37,10 +37,16 @@ func suit(number:int,plan:Dictionary,lookout:bool,hips:Vector3):
 		phase+=2.14
 		tempo*=.869
 	size=(.969 if lookout else plan.size_m)*(.981+.033*fposmod(.719*number,1.))
-	var source=tailor.sources.get(plan.faction)
+	# Aircrew use the same unhelmeted cut as the construction crew.
+	# Their helmet and harness live on the Head and Chest sockets.
+	var flight=plan.get("aviator",false)
+	var cache=tailor.builders if flight else tailor.sources
+	var source=cache.get(plan.faction)
 	if not source:
-		source=load(People.DIRECTORY+"crew_%d.glb"%plan.faction)
-		tailor.sources[plan.faction]=source
+		var file="builder_%d.glb" if flight else "crew_%d.glb"
+		source=load(People.DIRECTORY+file%plan.faction)
+		cache[plan.faction]=source
+	if flight: size=plan.size_m
 	person=source.instantiate()
 	add_child(person)
 	for piece in person.find_children("*","MeshInstance3D",true,false):

@@ -272,6 +272,16 @@ def object_data(name,pose=None):
                 color[:]=[.022,.039,.041]
                 ids[:]=material('',.26)
             else: ids[:]=material('',.15)
+        elif mode=='shutter':
+            # [FICTIONAL] Static exposure on the same closed blades as
+            # the active game, including the split pair on the Apache.
+            color[:]=tint
+            caps=(uv[:,0]>.961)&(uv[:,0]<.992)
+            if name in ('unit-1-8','unit-3-8'):
+                color[caps]=[.53,.338,.066]
+            ids[:]=material('',.52)
+        elif mode=='instruments':
+            color[:]=[.237,.294,.281]
         elif mode=='fieldwork':
             color*=color
             if 'stage' in part:

@@ -1,5 +1,11 @@
 RAINSHADOW | Flight art credits
 
+The fixed-wing models below remain in service. For the current helicopters,
+including the source meshes of the three adaptations, the original Z-10,
+moving crew, paint and sound, see rotary.txt in the player or
+reference/rotary/SOURCES.txt in a checkout. The earlier helicopter credits
+here document the superseded art and its review images.
+
 Original downloads in originals/ are third-party GLBs plus their publisher JSON records. The runtime models in assets/units/flight/ are adaptations. Changes throughout: selected one exterior, stripped extraneous display geometry, reoriented, rescaled and fitted forms, repaired shading splits, repacked and reduced geometry, generated UVs and ambient occlusion, repainted surfaces, added roughness and normal textures and tinted canopy finishes. Moving hubs were extracted and registered anew. Rotor exposure and pose are new game animation. Nothing in this set is a functional representation or a claim of exact subtype. No endorsement implied. No credit purchase, generation service, or runtime downloads.
 
 The fitted cabin interiors, seated silhouettes, blown arches, window reveals, wheel trim, revised cheek and shoulder contours and surface lettering are new Rainshadow artwork. Highlights in the laminate follow the live environment; no person or cockpit photograph is projected into a cabin. The fictional paint breaks and weathering use the visual references credited below. The existing public-domain wing crop remains the only photographed texture source here.

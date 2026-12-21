@@ -262,18 +262,30 @@ func liftoff(at:Vector3,bearing:Vector3,tail:Vector3):
 	if close: ejecta.backwash(terrain,tail,bearing,climate,now)
 	if quality: billows.liftoff(at,bearing,tail,now,sim.cfg.region,close)
 
-func _wash(origin, state):
-	if state.next > now: return
-	state.next = now + [.17, .098, .072][quality]
+func _wash(origin,state,craft):
+	if state.next>now and not press.active: return
+	var power=smoothstep(.384,.93,craft.spool)
+	if power<.003: return
+	var over=origin.y-terrain.height(Vector2(origin.x,origin.z))
+	var spread=(1.-smoothstep(5.17,21.,over))*power
+	var wash=power*(.372+.88*craft.lift)
+	var hub=craft.body.to_global(craft.crown.position)
+	var force=power*(.13+.85*spread)*(.53+.578*craft.lift)
+	press.rotor(hub,craft.main.tip,force,eye.distance_squared_to(hub))
+	if state.next>now: return
+	state.next=now+[.17,.098,.072][quality]/maxf(.213,wash*(1.+1.83*spread))
 	# Thin and close to the ground at hover height. Overlap intermittent
 	# lobes beyond the inner clear patch rather than drawing a circular ring.
 	var outward = Vector2.from_angle(rng.randf() * TAU)
-	var source = Vector2(origin.x, origin.z) + outward * rng.randf_range(2.8, 7.7)
+	var source=Vector2(hub.x,hub.z)+outward*rng.randf_range(2.8,7.7)
+	var side=Vector2(-outward.y,outward.x)
+	outward=(outward+side*rng.randf_range(-.08,.387)).normalized()
 	var ground = _ground(source) + Vector3.UP * rng.randf_range(.14, .72)
-	var flow = Vector3(outward.x, rng.randf_range(.07, .38), outward.y) * rng.randf_range(3.3, 7.8)
+	var flow=Vector3(outward.x,rng.randf_range(.07,.38),outward.y)*rng.randf_range(3.3,7.8)
+	flow*=power*(1.+.47*spread)
 	var dry = sim.cfg.region == 3 and climate == 1
 	var amount = .165 if dry else (.057 if climate == 2 else .098)
-	amount *= 1. - terrain.road(source) * .57
+	amount*=wash*(1.+.464*spread)*(1.-terrain.road(source)*.57)
 	_puff(DUST, ground, flow, rng.randf_range(3., 5.), rng.randf_range(1.25, 2.8), amount)
 
 func _boots(node, state, audio):
@@ -341,7 +353,7 @@ func _observe(roots, audio):
 				_puff(SMOKE,origin,Vector3(.48,1.48,-.32),1.1+amount*1.6,3.6,.22+.47*amount)
 				if amount>.48: _puff(FLAME,origin,Vector3(.14,1.36,-.11),.47,.42,.59)
 		if e.kind < 2: _boots(node, state, audio)
-		elif e.kind == 8: _wash(position3, state)
+		elif e.kind == 8: _wash(position3,state,node)
 		else: _wake(e, position3, state, node)
 	if sort_now: audio.finish_audition(roots)
 	if now > next_sweep:

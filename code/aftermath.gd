@@ -286,6 +286,8 @@ func wreck(root,e):
 		root.retire(prior)
 	else:
 		if e.kind == 8:
+			root.retired=true
+			root.vacate()
 			root.main.hide()
 			root.tail.hide()
 		elif e.kind < 7:

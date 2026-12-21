@@ -3,23 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://da646qhuihuer"
-path="res://.godot/imported/apache_apache_skin.jpg-0b5490a574b2ea2470ce68b33af0b54a.ctex"
+path.bptc="res://.godot/imported/apache_apache_skin.jpg-0b5490a574b2ea2470ce68b33af0b54a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "e67acee51844aaf1b69a834072de2f65"
+"md5": "4ec2aea900d24cb9e18cb9db2dd11429"
 }
 
 [deps]
 
 source_file="res://assets/units/flight/apache_apache_skin.jpg"
-dest_files=["res://.godot/imported/apache_apache_skin.jpg-0b5490a574b2ea2470ce68b33af0b54a.ctex"]
+dest_files=["res://.godot/imported/apache_apache_skin.jpg-0b5490a574b2ea2470ce68b33af0b54a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

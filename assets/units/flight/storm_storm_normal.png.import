@@ -3,29 +3,30 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dgs1fn170r6gr"
-path="res://.godot/imported/storm_storm_normal.png-a39ab71cef98452b75a359b0bdb2622b.ctex"
+path.bptc="res://.godot/imported/storm_storm_normal.png-a39ab71cef98452b75a359b0bdb2622b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "f2d09f47b421fec4d61bf66d54bd2025"
+"md5": "d6c0d0185a38b4aa24e6ee8eebdf9254"
 }
 
 [deps]
 
 source_file="res://assets/units/flight/storm_storm_normal.png"
-dest_files=["res://.godot/imported/storm_storm_normal.png-a39ab71cef98452b75a359b0bdb2622b.ctex"]
+dest_files=["res://.godot/imported/storm_storm_normal.png-a39ab71cef98452b75a359b0bdb2622b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

@@ -3,23 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dqocuushg1l6j"
-path="res://.godot/imported/cobra_cobra_skin_orm.jpg-9ee4c66157f7aa7d698d417c7e5f17c0.ctex"
+path.bptc="res://.godot/imported/cobra_cobra_skin_orm.jpg-9ee4c66157f7aa7d698d417c7e5f17c0.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "c073d405ef7f2c44450759c3a1dc3f9a"
+"md5": "749c530663f0a77ab55abc51c80e1886"
 }
 
 [deps]
 
 source_file="res://assets/units/flight/cobra_cobra_skin_orm.jpg"
-dest_files=["res://.godot/imported/cobra_cobra_skin_orm.jpg-9ee4c66157f7aa7d698d417c7e5f17c0.ctex"]
+dest_files=["res://.godot/imported/cobra_cobra_skin_orm.jpg-9ee4c66157f7aa7d698d417c7e5f17c0.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

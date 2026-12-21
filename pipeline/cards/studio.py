@@ -63,25 +63,6 @@ def lamp(name,pos,watts,tint,radius):
     aim(light)
 
 
-def rotors(subject,radius,hub,tail=False):
-    # Game motion blur is a screen shader. Set a readable stationary outline.
-    for i in range(2 if tail else 4):
-        from math import sin,cos,pi
-        a=i*pi/(1 if tail else 2)+.42
-        x,y=cos(a),sin(a)
-        v=np.array([x,y,0]) if not tail else np.array([0,x,y])
-        b=np.array([-y,x,0]) if not tail else np.array([0,-y,x])
-        p=np.array(hub)
-        base=radius*.08
-        w=radius*(.03 if not tail else .055)
-        points=[p+base*v+w*b,p+radius*v+.44*w*b,p+radius*v-.67*w*b,p+base*v-w*b]
-        m=bpy.data.meshes.new('Blade')
-        m.from_pydata(points,[],[(0,1,2,3)])
-        blade=link('Blade',m)
-        blade.parent=subject
-        m.materials.append(steel)
-
-
 def prop(tag):
     model=np.load(WORK/(tag+'.npz'))
     vertices=model['pos']
@@ -169,12 +150,6 @@ def render(tag):
     aim(camera)
     basis=np.array(camera.rotation_euler.to_matrix())
     top=pts[:,2].max()
-    if not site and k==8:
-        # The hub is the high end of the rotor column in the central fuselage.
-        core=pts[np.abs(pts[:,1]-np.median(pts[:,1]))<np.ptp(pts[:,1])*.16]
-        loc=core[core[:,2].argmax()].copy()
-        loc[0]=0.
-        rotors(subject,np.ptp(pts[:,1])*.416,loc)
     if site or not wing: pts=pts[pts[:,2]>-.09]
     frame=pts@basis
     low,high=frame.min(0),frame.max(0)
@@ -257,8 +232,5 @@ bsdf=mat.node_tree.nodes['Principled BSDF']
 bsdf.inputs['Base Color'].default_value=(.065,.098,.11,1.)
 bsdf.inputs['Roughness'].default_value=.78
 floor.data.materials.append(mat)
-steel=bpy.data.materials.new('Rotor')
-steel.diffuse_color=(.026,.032,.028,1.)
-steel.use_fake_user=True
 for tag in args or sorted(x.stem for x in WORK.glob('*.npz')):
     render(tag)

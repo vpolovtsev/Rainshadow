@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Rotary wing.** [Aircraft, cameras and motion](ROTARY.md) · [4K comparison and flight film](atlas/rotors.html) · [Masters, times and hashes](../reference/rotary/SOURCES.txt). Three model adaptations by way of manilov.ap and one original Z-10. Two CMU performances drive the tandem crew. The cockpit references include a Mi-24P pilot station and an AH-1S panel. DVIDS and LEJ.approach/dvldi supply the sound of related aircraft. See the source record for differences between the sound and the models.
+
 **[FICTIONAL] Patrols.** [Cab, roof and wheel](PATROLS.md) describes the adapted M-ATV, Mengshi and Tigr exteriors and the original Toofan. [Credits](../reference/patrol/SOURCES.txt) include the adapted meshes, eleven photo studies, two field recordings and four CMU performances. Compare the [moving roof, wet streets and cabins](atlas/patrols.html). The driving and look-around takes supply upper body motion. Both hand contacts, seating and roof movement are fitted to each mesh.
 
 **[FICTIONAL] Fortification.** [Carrying the last course](FORTIFY.md) fits CMU 113_26 and 143_13 to Ziggy Van Onacker’s sandbag scan. A separate Hessian 380 swatch supplies the weave. Footage by Brandy Fowler and Stephen Gifford informed the two-handed approach and the landing. The game uses short cuts of Fowler’s location sound. [Credits and adaptation details](../reference/people/SOURCES.txt) · [Follow the hands and the walk back to the door](atlas/porters.html).

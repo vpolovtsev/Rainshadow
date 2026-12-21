@@ -28,9 +28,11 @@ func face_buttons(s):
 	var active=not (s.site_mode or s.earth_mode) and Book.CHASSIS[s.role]<2
 	var tracked=not (s.site_mode or s.earth_mode) and s.role in [2,3]
 	var glass=not (s.site_mode or s.earth_mode) and Book.CHASSIS[s.role]==9
+	var flight=not (s.site_mode or s.earth_mode) and s.role==8
+	var windows=glass or flight
 	var wall=s.site_mode and s.site_index<4
 	var workers=s.site_mode and s.site_index in [1,2,3,4]
-	verify(s.portrait_key.visible==active and s.pack_key.visible==active and s.gear_key.visible==active and s.member_key.visible==active and s.stride_key.visible==active and s.help.visible==(not (active or glass or wall or workers or tracked)),"portrait control visibility")
+	verify(s.portrait_key.visible==active and s.pack_key.visible==active and s.gear_key.visible==active and s.member_key.visible==active and s.stride_key.visible==active and s.help.visible==(not (active or windows or wall or workers or tracked)),"portrait control visibility")
 	verify(s.steps[8].visible==wall and s.next_wall.visible==(wall and s.phase==8) and s.wall_help.visible==(wall and not workers and s.phase!=8),"finish control visibility")
 	var earlier=s.steps[8]
 	for key in [s.steps[9],s.steps[10]]:
@@ -64,24 +66,30 @@ func face_buttons(s):
 			var size=Plate.SANS.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(16*button.unit))
 			verify(size.x+hotkey.x+12*button.unit<=button.size.x,"track button "+label)
 		track_x=button.get_rect().end.x
-	verify(s.tyre_key.visible==glass and s.windscreen_key.visible==glass and s.action_key.visible==glass and s.lamp_key.visible==glass,"windscreen control visibility")
-	if glass:
+	verify(s.tyre_key.visible==windows and s.windscreen_key.visible==windows and s.action_key.visible==windows and s.lamp_key.visible==windows,"windscreen control visibility")
+	if flight:
+		verify([s.windscreen_key.caption,s.lamp_key.caption,s.tyre_key.caption,s.action_key.caption]==["Crew","Inside","Hubs","Damage"],"four helicopter stations")
+		verify([s.windscreen_key.hint,s.lamp_key.hint,s.tyre_key.hint,s.action_key.hint]==["W","L","Y","D"],"helicopter shortcuts")
+	if windows:
 		for button in [s.windscreen_key,s.lamp_key,s.tyre_key,s.action_key]:
 			verify(Rect2(Vector2.ZERO,s.panel.size).encloses(button.get_rect()),"glass control in panel")
 			verify(button.position.y>=s.modes[0].get_rect().end.y,"glass clears playback")
-			for title in (["Lights","Whole","Replay","Next","Rack"] if button==s.lamp_key else ([button.caption,"Whole"] if button!=s.action_key else ["Damage","Pane","Front","Rear","Angle","Inside","Reset"])):
+			var options=["Lights","Whole","Replay","Next","Rack"] if button==s.lamp_key else ([button.caption,"Whole"] if button!=s.action_key else ["Damage","Pane","Front","Rear","Angle","Inside","Reset"])
+			if flight: options=[button.caption,"Whole" if button!=s.action_key else "Next"]
+			for title in options:
 				var size=Plate.SANS.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(16*button.unit))
 				var hint=Plate.MONO.get_string_size(button.hint,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(12*button.unit))
 				verify(size.x+hint.x+12*button.unit<=button.size.x,"glass button "+title)
 				captions+=1
 		verify(s.windscreen_key.get_rect().end.x<=s.lamp_key.position.x and s.lamp_key.get_rect().end.x<=s.tyre_key.position.x and s.tyre_key.get_rect().end.x<=s.action_key.position.x,"glass and lamp buttons clear")
 	var weapon=tracked or (s.role in [13,14] and not (s.site_mode or s.earth_mode))
-	verify(s.drill_key.visible==(active or weapon),"movement drill, tracked and wheeled fire availability")
-	verify(s.drill_key.caption==("Fire" if weapon else "Drill"),"context for V")
+	verify(s.drill_key.visible==(active or weapon or flight),"movement drill, lift and weapons availability")
+	var title_v=("Pass" if s.lifting else "Lift") if flight else ("Fire" if weapon else "Drill")
+	verify(s.drill_key.caption==title_v,"context for V")
 	verify(s.low_key.visible==active and s.low_key.caption=="Low" and s.low_key.hint=="U","low walk on foot only")
 	var controls=s.modes.duplicate()
 	if active: controls.append(s.low_key)
-	if active or weapon: controls.append(s.drill_key)
+	if active or weapon or flight: controls.append(s.drill_key)
 	var right_edge=0.
 	for key in controls:
 		var width=Plate.SANS.get_string_size(key.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(16*key.unit)).x

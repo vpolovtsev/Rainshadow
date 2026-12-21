@@ -17,6 +17,10 @@ CHUNK = RATE // FPS
 # Each list gives the capture order and the number of 30 Hz images in
 # that take. The encoder keeps the draw-clock cross-check on every cut.
 REELS = {
+    'rotors': ('flight', [('clutch', 96), ('power', 68), ('lift', 142), ('chin', 70),
+                          ('sweep', 103), ('watch', 66), ('turn', 101), ('wing', 110),
+                          ('observer', 67), ('pass', 131), ('skid', 96),
+                          ('earth', 111), ('stop', 106)]),
     'patrols': ('round', [('trail', 93), ('scout', 71), ('hands', 63), ('verge', 83), ('sweep', 97),
                            ('optic', 71), ('strut', 58), ('broad', 96), ('shield', 84), ('fall', 110),
                            ('wipers', 63), ('storm', 87), ('glow', 75)]),
@@ -132,7 +136,9 @@ def render(ff, files, pcm, out, takes, quality):
            '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
            '-c:v', 'libx264', '-preset', 'slow', '-crf', str(quality), '-threads', '6',
            '-c:a', 'aac', '-b:a', '224k', '-movflags', '+faststart', str(out)]
-    if takes == REELS['patrols'][1]:
+    if takes == REELS['rotors'][1]:
+        cmd[-1:-1] = ['-maxrate', '16100k', '-bufsize', '28400k']
+    elif takes == REELS['patrols'][1]:
         # Dense foliage, sparks and rain exceed the offline gallery budget at
         # constant quality. Borrow bits over short cuts with a bounded buffer.
         cmd[-1:-1] = ['-maxrate', '19750k', '-bufsize', '32500k']
@@ -189,7 +195,7 @@ def main(study=None):
         study = args.study
     name, takes = REELS[study]
     out = args.out or ROOT/'design/atlas'/study/(name+'.mp4')
-    quality = args.quality if args.quality is not None else {'cinders':15,'patrols':17.5}.get(study,16)
+    quality = args.quality if args.quality is not None else {'cinders':15,'patrols':17.5,'rotors':17}.get(study,16)
     if not 0<=quality<=51: parser.error('CRF must be between 0 and 51')
     folder = args.folder
     if args.encoder:

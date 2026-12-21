@@ -3,29 +3,30 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbd6mft3me0wf"
-path="res://.godot/imported/hind_hind_normal.png-2154f8d64929b4cdc1d6ee6de5344b02.ctex"
+path.bptc="res://.godot/imported/hind_hind_normal.png-2154f8d64929b4cdc1d6ee6de5344b02.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "8858ef251d96f7bdbace24a1bb14554f"
+"md5": "84bafb0040159b0da79ad8c0f66a394b"
 }
 
 [deps]
 
 source_file="res://assets/units/flight/hind_hind_normal.png"
-dest_files=["res://.godot/imported/hind_hind_normal.png-2154f8d64929b4cdc1d6ee6de5344b02.ctex"]
+dest_files=["res://.godot/imported/hind_hind_normal.png-2154f8d64929b4cdc1d6ee6de5344b02.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

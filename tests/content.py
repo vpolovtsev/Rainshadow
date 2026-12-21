@@ -326,7 +326,15 @@ def main():
                for view in 'hold report puncture strike street'.split()]
     assert len(angles)==124
     stereo_reel('patrols','round',1051,angles)
-    for review in ('fleet','guns','loss','links','posture','carriers','porters','patrols'):
+    angles=[f'{k}-{view}-{state}' for k in range(80,84)
+            for view in ('nose','profile','aft','plan','low') for state in ('old','new')]
+    angles += [f'{k}-seat{i}' for k in range(80,84) for i in range(1,9)]
+    angles += [f'{k}-{view}' for k in range(80,84)
+               for view in 'park idle ground high hub fin rolling lift eye hands down'.split()]
+    angles += ['80-lift-menu']
+    assert len(angles)==117
+    stereo_reel('rotors','flight',1267,angles)
+    for review in ('fleet','guns','loss','links','posture','carriers','porters','patrols','rotors'):
         study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
         for part in ('vehicle.css','vehicle.js'):
             assert part in study and (atlas_dir/part).is_file(),(review,part)
@@ -471,7 +479,7 @@ def main():
     # [FICTIONAL] Road bodies, separate hydraulic pivots, hit surfaces
     # and the two edited clips must travel together in a clean checkout.
     road=(ROOT/'reference/carriers/SOURCES.txt').read_text(encoding='utf8')
-    assert ' carriers patrol)' in (ROOT/'Build.cmd').read_text(encoding='utf8')
+    assert ' carriers patrol rotary)' in (ROOT/'Build.cmd').read_text(encoding='utf8')
     assert all(name in road for name in ('DeadLink','lm9241221','Attribution 4.0',
         'Poly Haven','698988','671005','PHL-03','Fajr-5','Johannes Maximilian'))
     sources=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',road,re.M)
@@ -488,6 +496,47 @@ def main():
             assert 21500<max(map(abs,samples))<30200
             reports.add(hashlib.sha256(data).digest())
     assert len(reports)==9
+    rotary=(ROOT/'reference/rotary/SOURCES.txt').read_text(encoding='utf8')
+    assert all(name in rotary for name in ('manilov.ap','Attribution 4.0','Attribution 3.0',
+        'Carnegie Mellon','LEJ.approach/dvldi','AlfvanBeem','Frank Spatt','Cory Reese','Chad Kiehl'))
+    sources=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',rotary,re.M)
+    assert len(sources)==len(dict(sources))==13
+    if not source_only:
+        for name,digest in sources:
+            path='rotary/photos' if name.endswith('.jpg') else (
+                'people/original' if name.endswith(('.asf','.amc')) else 'rotary/original')
+            assert hashlib.sha256((ROOT/'reference'/path/name).read_bytes()).hexdigest()==digest,name
+    sounds=set()
+    for name in ('shaft','blade0','blade1','blade2','blade3'):
+        data=(ROOT/'assets/sound'/(name+'.ogg')).read_bytes()
+        assert data.startswith(b'OggS')
+        assert struct.unpack_from('<BI',data,data.index(b'\x01vorbis')+11)==(1,32000)
+        assert struct.unpack_from('<Q',data,data.rindex(b'OggS')+6)[0]>125000
+        sounds.add(hashlib.sha256(data).digest())
+    assert len(sounds)==5
+    aircraft=ROOT/'assets/units/flight'
+    for index,name in enumerate(('apache','storm','hind','cobra')):
+        for i,key in enumerate((name,'aviator'+str(index))):
+            with (aircraft/(key+'.glb')).open('rb') as model:
+                magic,version,length,size,kind=struct.unpack('<4s4I',model.read(20))
+                assert magic==b'glTF' and version==2 and kind==0x4e4f534a
+                assert length==(aircraft/(key+'.glb')).stat().st_size
+                glb=json.loads(model.read(size))
+            if i:
+                assert [n['name'] for n in glb['nodes']]==['Aviator','Crown','Shield','Straps','Lever','Stick']
+            else:
+                assert [n['name'] for n in glb['nodes']]==[name,'CrownHub','FinHub']
+                assert all(len(n['translation'])==3 for n in glb['nodes'][1:])
+                assert len(glb['images'])==5 and len(glb['materials'])==7
+                assert sum(glb['accessors'][p['indices']]['count'] for m in glb['meshes']
+                           for p in m['primitives'])>=70000*3
+        for layer in ('skin.jpg','skin_orm.jpg','normal.png'):
+            base=aircraft/f'{name}_{name}_{layer}'
+            flags=(base.with_name(base.name+'.import')).read_text(encoding='utf8')
+            assert all(x in flags for x in ('compress/mode=2','compress/high_quality=true','mipmaps/generate=true'))
+            if layer=='normal.png': assert 'compress/normal_map=1' in flags
+    assert struct.unpack_from('>2I',(aircraft/'consoles.png').read_bytes(),16)==(2048,1280)
+    print('PASS eight rotary-wing models, compressed paint, 13 masters and five sound layers')
     patrol=(ROOT/'reference/patrol/SOURCES.txt').read_text(encoding='utf8')
     assert all(name in patrol for name in ('macadaneo','博格博士','maxwikdahl','SiMaI',
         'Attribution 4.0','Carnegie Mellon','90450','926492','Toofan','QJC88A'))

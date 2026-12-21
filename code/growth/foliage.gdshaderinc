@@ -12,6 +12,26 @@ uniform sampler2D clearings : repeat_disable, filter_linear;
 uniform sampler2D shelter : repeat_disable, filter_linear;
 uniform sampler2D pressed : repeat_disable, filter_nearest;
 uniform vec3 press_map;
+uniform vec4 downdraft_a=vec4(0.);
+uniform vec4 downdraft_b=vec4(0.);
+
+// A quiet centre, an advancing curl underneath the outer blades and a
+// short, turbulent recovery. World space keeps the disturbance under the
+// shaft rather than attached to the camera or a tiled grass cluster.
+vec3 flatten_grass(vec4 hub,vec2 p,float seed) {
+	vec2 r=p-hub.xy;
+	float d2=dot(r,r);
+	if(hub.w<=.001 || d2>hub.z*hub.z*4.64) return vec3(0.);
+	float len=sqrt(max(.0001,d2));
+	vec2 radial=r/len;
+	float t=len/max(.001,hub.z);
+	float curl=sin(2.98*len-12.32*field_time+seed*3.);
+	float wave=.77+.159*curl+.071*sin(13.21*len-18.11*field_time+seed*23.);
+	float push=hub.w*wave*(1.-smoothstep(.74,2.15,t));
+	float side=push*smoothstep(.077,.549,t);
+	vec2 flow=radial+vec2(-radial.y,radial.x)*(.14+.18*curl);
+	return vec3(flow*side,push*(.77+.17*side));
+}
 uniform float field_span;
 uniform float snow;
 uniform int species;
@@ -330,6 +350,14 @@ void vertex() {
 			if (wild) bend*=rs_region==1 ? .32 : .69;
 			vec2 sway = gust*h*h*bend;
 			sway += vec2(.112,.077)*pressure*h*h;
+			if(ground_cover && (downdraft_a.w>0. || downdraft_b.w>0.)){
+				vec3 air=flatten_grass(downdraft_a,base.xz,phase);
+				if(downdraft_b.w>0.) air+=flatten_grass(downdraft_b,base.xz,phase);
+				float weight=smoothstep(.03,1.,h);
+				float size=max(.0,world_offset.y);
+				sway=mix(sway,air.xy*size,weight*clamp(air.z*1.91,.0,1.));
+				world_offset.y-=size*weight*min(.71,air.z*.664);
+			}
 			#ifdef TOPPLED
 			// The early impulse runs up the stem. At landing, each spray
 			// rebounds on a different phase before the wind subsides.

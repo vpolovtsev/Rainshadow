@@ -1,0 +1,171 @@
+RAINSHADOW  /  ROTARY WING
+
+[FICTIONAL] The aircraft, uniforms, marks, controls, instrumentation,
+performances, camera movement, motion, audio and damage are game art.
+Names identify visual subjects. Several references depict other variants.
+No endorsement by the authors, their institutions, the services or the
+U.S. Department of Defense is implied.
+
+ADAPTED EXTERIORS
+
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+See CC-BY-4.0.txt. The three GLBs credit manilov.ap in asset.extras.
+The first link is the artist's model page. The second is the specific
+GLB via Objaverse. Rainshadow adaptations include changes in scale,
+topology, equipment, colours and markings, new texture layouts, interior
+shells, glazing, moving assemblies, game portraits, stills and video.
+
+80  /  AH-64D Apache Longbow
+Ah64 by manilov.ap (https://sketchfab.com/manilov.ap)
+https://sketchfab.com/3d-models/ah64-3bc9b90cc97a40a6bfc13237329ce51b
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-005/3bc9b90cc97a40a6bfc13237329ce51b.glb
+Kept the angular hull, nacelles, wings and equipment. Fitted the spinning
+parts, stationary radome, sights, segmented seals, wipers, wiring and
+two occupied stations. Painted a new finish and markings.
+
+81  /  Changhe Z-10
+Original Rainshadow fuselage, nacelles, wings, equipment, undercarriage,
+canopies and paint from photo study. No external airframe mesh.
+
+82  /  Mi-24 Hind
+Mi24 by manilov.ap (https://sketchfab.com/manilov.ap)
+https://sketchfab.com/3d-models/mi24-5d0b5d8dc985401685f217a775deadad
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-023/5d0b5d8dc985401685f217a775deadad.glb
+Retained the bulk of the airframe and its staggered bubble shapes.
+Reworked the surrounds, engine outlets, gear, doors, hubs and cockpit.
+New paint, windows and grime.
+
+83  /  AH-1J International Cobra
+Ah1 by manilov.ap (https://sketchfab.com/manilov.ap)
+https://sketchfab.com/3d-models/ah1-a30fb981effd439fb046a7318f0c2065
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-033/a30fb981effd439fb046a7318f0c2065.glb
+Adapted the later AH-1W form to suggest the Iranian AH-1J. Reshaped
+the nose, intakes, engine covers, outlets, stubs and mast. Replaced
+fittings, cabin and glazing, and painted a new finish and tail markings.
+
+INSTRUMENTS AND SURFACES
+
+AlfvanBeem, Mil Mi-24P Hind pilot seat pic1, CC0 1.0
+https://commons.wikimedia.org/wiki/File:Mil_Mi-24P_Hind_pilot_seat_pic1.JPG
+U.S. Army, AH-1S Pilot's Instrument Panel and Console, public domain
+https://commons.wikimedia.org/wiki/File:AH-1S_Pilot%27s_Instrument_Panel_and_Console.jpg
+Crops of instrument faces and panels, rectified, rearranged, scaled and
+recoloured in the shared consoles texture. Additional drawn instruments,
+map, markings, gearing and the live display are project work.
+
+Metal Plate 02, Rob Tuytel, Poly Haven
+https://polyhaven.com/a/metal_plate_02
+Green Metal Rust, Poly Haven
+https://polyhaven.com/a/green_metal_rust
+Both CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+Filtered and combined the surface relief and stain patterns with a
+high-frequency patch of painted wing from F-16 June 2008, Master Sgt.
+Andy Dunaway, U.S. Air Force, public domain, 080610-F-BC606-048.
+https://commons.wikimedia.org/wiki/File:F-16_June_2008.jpg
+See loss.txt, fleet.txt and flight.txt for the shared sources. See
+people.txt, costume.txt and column.txt for the base human, textiles,
+skin and gloves. The helmets, eye pieces, communications equipment,
+visor material, controls and tandem seat fittings are project work.
+
+MOTION
+
+Carnegie Mellon Graphics Lab, CMU Motion Capture Database
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+https://mocap.cs.cmu.edu/
+https://mocap.cs.cmu.edu/search.php?subjectnumber=86
+https://mocap.cs.cmu.edu/search.php?subjectnumber=13
+ASF and AMC mirror https://www.kaggle.com/datasets/kmader/cmu-mocap
+Index https://github.com/una-dinosauria/cmu-mocap/blob/master/cmu-mocap-index-text.txt
+Upper-body movement drawn from 86_09 and 13_05. Selected turns from
+separate passages, filtered, retargeted, blended and resampled to two
+60 Hz loops. The original performers were not recorded in a helicopter.
+Rainshadow poses the legs and fits the arms to the moving controls.
+
+AUDIO
+
+The Apache and related Cobra recordings are public-domain U.S. military
+material identified by DVIDS. The master links follow the source pages.
+No speech from the recordings is used.
+
+Apache B-Roll, CPT Frank Spatt, 2nd Combat Aviation Brigade, 25 May 2022
+https://www.dvidshub.net/video/847453/apache-b-roll
+https://d34w7g4gy10iej.cloudfront.net/video/2206/DOD_109061034/DOD_109061034.mp4
+51.980–59.870 s. Rate-corrected, filtered and looped to make blade0.
+
+B-Roll AH-64D Apache helicopters take off from Storck Barracks
+SSG Cory Reese, 7th Army Training Command, 23 February 2022
+https://www.dvidshub.net/video/832420/b-roll-ah-64d-apache-helicopters-take-off-storck-barracks
+https://d34w7g4gy10iej.cloudfront.net/video/2202/DOD_108830568/DOD_108830568.mp4
+22.912–28.071 s. Filtered start/turbine layer shared by the four craft.
+
+AH-1W Super Cobra Flight Operation B-Roll
+MSgt Chad Kiehl, 24th Marine Expeditionary Unit, 4 September 2012
+https://www.dvidshub.net/video/154053/ah-1w-super-cobra-flight-operation-b-roll
+https://d34w7g4gy10iej.cloudfront.net/video/1209/DOD_100483160/DOD_100483160-720x406-800k.mp4
+201.683–208.560 s. Separated the pulse and rush, attenuated deck
+rumble and looped for blade3. The recording is of a related aircraft.
+
+Mi-24 Hind at ILA Berlin Air Show 2016, LEJ.approach/dvldi
+https://www.youtube.com/watch?v=1o8U3G9ETMw
+https://commons.wikimedia.org/wiki/File:Mi-24_Hind_at_ILA_Berlin_Air_Show_2016.ogv
+https://upload.wikimedia.org/wikipedia/commons/2/2c/Mi-24_Hind_at_ILA_Berlin_Air_Show_2016.ogv
+Creative Commons Attribution 3.0 Unported
+https://creativecommons.org/licenses/by/3.0/
+6.351–11.816 s. Changed playback rate over the pass, filtered, mixed
+and crossfaded for blade2. Also used with Apache B-Roll for blade1, a
+designed Z-10 substitute. The player changes the mix, level, pitch and
+position of the loops in real time. The replay film contains this mix.
+
+VISUAL STUDY ONLY
+
+No parts of these photographs or videos are embedded in the shipped art.
+apache4.jpg Author Michał Derela CC BY-SA 4.0 https://commons.wikimedia.org/wiki/File:AH64D_Apache_MSPO17.jpg
+apache8.jpg Author US Army Public domain https://commons.wikimedia.org/wiki/File:AH-64D_(u).jpg
+cobra0.jpg Author Shahram Sharifi GFDL 1.2 https://commons.wikimedia.org/wiki/File:IRIAA_Bell_AH-1J_International_Cobra_(3-4485)_flying_over_Tehran_in_2022.jpg
+hind0.jpg Author AlfvanBeem CC0 https://commons.wikimedia.org/wiki/File:Mil_Mi-24P_Hind_pilot_seat_pic1.JPG
+hind4.jpg Author Thomas Vogt from Paderborn, Deutschland CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Mil_Mi-24P_(Nato_Code_Hind-F)_(28433323887).jpg
+hind5.jpg Author simon butler from halesowen, uk CC BY 2.0 https://commons.wikimedia.org/wiki/File:HUNGARIAN_AIR_FORCE_MIL_MI-24P_HIND-F_332_(52240454711).jpg
+storm1.jpg Author Shimin Gu GFDL 1.2 https://commons.wikimedia.org/wiki/File:Changhe_Z-10.jpg
+storm3.jpg Author 乘号同学 CC0 https://commons.wikimedia.org/wiki/File:Z-10_at_ZhuHai_Air_Show_2018.jpg
+storm4.jpg Author Z3144228 CC0 https://commons.wikimedia.org/wiki/File:Changhe_Z-10_helicopter_armament.jpg
+https://commons.wikimedia.org/wiki/File:Iranian_Army_Bell_AH-1J_International_Cobra_(209)_Sharifi-1.jpg
+https://commons.wikimedia.org/wiki/File:AH-64_Apache_Cockpit.jpg
+Main and tail head joints, castings, cables, linkages, scales of parts
+Burkhard Domke, Apache and Cobra close-ups
+https://b-domke.de/AviationImages/Apache/Images/AH-64D_00-05207_11122-1.jpg
+https://www.b-domke.de/AviationImages/Apache/Images/AH-64D_00-05207_11129.jpg
+https://b-domke.de/AviationImages/Cobra/Images/AH-1S_70-15985_8976.jpg
+Albert Bergonzo, Mil Mi-24 main rotor close-up
+https://commons.wikimedia.org/wiki/File:Mil_Mi-24_main_rotor_close-up_(160632429).jpg
+Apache maintenance, DVIDS image 9260407
+https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/2508/9260407/1000w_q95.jpg
+Z-10, Hind and Iranian Cobra aircrew and cabin study
+https://news.cntv.cn/2013/09/07/ARTI1378523646576545.shtml
+https://hushkit.net/2019/03/28/red-dawn-why-i-flew-a-soviet-mi-24-hind-gunship-helicopter-over-texas/
+https://www.xairforces.net/newsd.asp?newsid=1413&newst=5
+SrA Courtney Sebastianelli, 23rd Wing, 30 June 2022, Mi-24 cockpit,
+ground roll and airborne passes alongside HH-60W, DVIDS
+https://www.dvidshub.net/video/850190/hh-60w-takes-mi-24-first-air-combat-maneuver-training-b-roll
+
+REPRODUCTION
+
+Put GLB and recording masters in reference/rotary/original, instrument
+photographs in reference/rotary/photos and CMU data in
+reference/people/original. The source masters stay out of the player.
+Resources in the game and its gallery are the adaptations described above.
+See design/ROTARY.md for the baking commands and the review procedure.
+
+13.asf  SHA-256 eb33390bcbccb739d7622bd583fd9be55020868f68689aa6f2060ad688df10dc
+13_05.amc  SHA-256 d90d757885717b2931a8596f1aea305ce42295b51f64ef65f1514758a1f83df0
+86.asf  SHA-256 79055f3713978b92d660d6858048d7550d3f6eb582a03d7f9378443fdafbcb06
+86_09.amc  SHA-256 cde591853f8597c5453da25b111b233082504800e3c99592cc85511a01fdf7b4
+154053.mp4  SHA-256 c49e5d841101e27c055879c6493c7b9284eb6d3d75c5cd462277889bb8ea07e0
+3bc9b90cc.glb  SHA-256 9817aaa32b243f6d6b86b9a9b8065b9786539c9abfe2e610af0a5474f8694e22
+5d0b5d8dc.glb  SHA-256 83e1ba105d78311025cd303a52f46d3f17734e3a6515ad265f027df1e5bec0c8
+832420.mp4  SHA-256 e64c123161239420c8da9a0ede3f40633a053e5aebc7e9d0c07853c9d0dc26e3
+847453.mp4  SHA-256 6d1c23089051d584194cbb1d7d2cc79a20d30f86632f20f4fe6e60629ef23431
+a30fb981e.glb  SHA-256 93a60d3bc446e6e6d23d9d6866aa58916b32a4dfe62b87806f9a4c08c4f6c4f9
+ila.ogv  SHA-256 260a51fea0b7fb5abd18c0ce9f4d0221e901d79157cd4c64d27a79c65c4b1eb2
+cobrapit.jpg  SHA-256 51877409114dd22aa032d08afee1536d89a1be8072334d9cd782d137ee3e1f05
+hind0.jpg  SHA-256 f9af02afa1ff12442eafa830a37f8096eda7f4a926d0b47d18f71e6f8a86b249

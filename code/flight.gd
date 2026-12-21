@@ -3,16 +3,19 @@ extends RefCounted
 
 # Root position and heading belong to the match presenter. Only the suspended
 # body, disc inclination and shutter phase live in this visual component.
+const Aviator=preload("res://code/flight/aviator.gd")
 const Hangar=preload("res://code/flight/hangar.gd")
-const SHUTTER = preload("res://code/flight/shutter.gdshader")
+const CASTINGS = preload("res://code/flight/castings.gdshader")
+const INSTRUMENTS = preload("res://code/flight/instruments.gdshader")
+const Lift=preload("res://code/flight/lift.gd")
+const Rotor = preload("res://code/flight/rotor.gd")
 const LAMINATE = preload("res://code/flight/laminate.gdshader")
 const ENAMEL = preload("res://code/flight/enamel.gdshader")
-# Registration against the resculpted display shells, not operating data.
-const DISC_SIZE = [Vector2(7.56,1.44), Vector2(6.58,1.2), Vector2(8.36,1.83), Vector2(6.59,1.23)]
-const LOBES = [Vector2i(4,4), Vector2i(5,4), Vector2i(5,3), Vector2i(2,2)]
-# Perceptual cadence, in painted strokes per second. Keep successive
-# silhouettes progressing forward even when the viewer samples at 30 Hz.
-const CADENCE = [10.73,10.86,11.42,10.29]
+const DISC_SIZE = Rotor.SIZE
+const LOBES = Rotor.COUNT
+# [FICTIONAL] Strokes per second in the edited audio. The short
+# exposure lets a blade strobe in either direction on slower cameras.
+const CADENCE = [19.24,20.78,20.12,10.44]
 
 class Airframe extends Node3D:
 	var body = Node3D.new()
@@ -28,13 +31,23 @@ class Airframe extends Node3D:
 	var crown: Node3D
 	var fin: Node3D
 	var tilt = Vector3.ZERO
-	var main: MeshInstance3D
-	var tail: MeshInstance3D
+	var main: Rotor
+	var tail: Rotor
+	var lift=.85
+	var rehearsal:Lift
 	var spool: float
 	var phase: Vector2
 	var sweep = 0.011
 	var buoyancy = 0.0
 	var drift = Vector2.ZERO
+	var deck: MeshInstance3D
+	var pilots=[]
+	var retired=false
+
+	func vacate():
+		for pilot in pilots: pilot.free()
+		if not pilots.is_empty(): set_meta(&"changed_geometry",true)
+		pilots.clear()
 
 	func _notification(what: int):
 		if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
@@ -51,6 +64,7 @@ class Airframe extends Node3D:
 
 var _weather = FastNoiseLite.new()
 var _fans = {}
+var _wardrobe={}
 var _coatings = {}
 
 func _init():
@@ -67,42 +81,60 @@ func spawn(e: Dictionary) -> Node3D:
 	var style: int = e.faction
 	var scene=Hangar.acquire(e.kind,style)
 	a.body.add_child(scene.instantiate())
-	_glaze(a.body, a.rotary and style == 1)
+	_glaze(a, a.rotary and style == 1)
 	if a.rotary:
 		a.crown = a.body.find_child("CrownHub", true, false)
 		a.fin = a.body.find_child("FinHub", true, false)
-		a.main = _rotor(a.crown, DISC_SIZE[style].x, LOBES[style].x)
-		a.tail = _rotor(a.fin, DISC_SIZE[style].y, LOBES[style].y)
-		a.tail.rotation.z = PI * 0.5
+		a.main=Rotor.new()
+		a.main.fit(a.crown,style,false,_fans)
+		a.tail=Rotor.new()
+		a.tail.fit(a.fin,style,true,_fans)
 		a.spool = 0.87 + fmod(a.stream * 0.117, 0.08)
 		a.phase = Vector2(fmod(a.stream, TAU), fmod(a.stream * 1.91, TAU))
 		_spin(a, style, 0.0, a.spool)
 	return a
 
-func _glaze(body: Node3D, polarized: bool):
+func _glaze(a: Airframe, polarized: bool):
 	# One shared coating per imported material, no per-frame camera uniforms.
 	# The GLB itself also carries ordinary alpha glass for offline preview.
-	for part: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+	for part: MeshInstance3D in a.body.find_children("*", "MeshInstance3D", true, false):
 		for i in part.mesh.get_surface_count():
 			var source = part.mesh.surface_get_material(i) as StandardMaterial3D
 			var glass = source.resource_name.ends_with("_glass")
-			if not glass and not source.resource_name.ends_with("_skin"):
-				continue
+			var paint=source.resource_name.ends_with("_skin")
+			var panel=source.resource_name.ends_with("_instruments")
+			if not (glass or paint or a.rotary): continue
+			if panel: a.deck=part
 			if not _coatings.has(source):
 				var film = ShaderMaterial.new()
-				film.shader = LAMINATE if glass else ENAMEL
-				preload("res://code/aftermath.gd").bind_wear(film)
-				film.set_shader_parameter(&"film", source.albedo_texture)
-				film.set_shader_parameter(&"response", source.roughness_texture)
-				if glass:
-					film.set_shader_parameter(&"dichroic", 0.43 if polarized else 0.105)
+				if glass or paint:
+					film.shader = LAMINATE if glass else ENAMEL
+					film.set_shader_parameter(&"film", source.albedo_texture)
+					film.set_shader_parameter(&"response", source.roughness_texture)
+					if glass:
+						film.set_shader_parameter(&"dichroic", 0.243 if polarized else 0.105)
+					else:
+						film.set_shader_parameter(&"relief", source.normal_texture)
+				elif panel:
+					film.shader=INSTRUMENTS
+					film.set_shader_parameter(&"consoles",load("res://assets/units/flight/consoles.png"))
 				else:
-					film.set_shader_parameter(&"relief", source.normal_texture)
+					film.shader=CASTINGS
+					if source.resource_name.ends_with("_cabin"):
+						film.set_shader_parameter(&"enclosed",1.)
+					elif source.resource_name.ends_with("Hub"):
+						film.set_shader_parameter(&"pivot",1.)
+				preload("res://code/aftermath.gd").bind_wear(film)
 				_coatings[source] = film
 			part.set_surface_override_material(i, _coatings[source])
 
 func pose(node: Node3D, e: Dictionary, _terrain, dt: float, clock: float, distance: float):
 	var a: Airframe = node
+	if a.rotary and not a.retired:
+		if distance>Aviator.EXIT and not a.pilots.is_empty():
+			a.vacate()
+		elif distance<Aviator.ENTER and a.pilots.is_empty():
+			_board(a,e,clock)
 	var first = not a.initialized
 	if dt <= 0.0 and not first:
 		return
@@ -153,7 +185,9 @@ func pose(node: Node3D, e: Dictionary, _terrain, dt: float, clock: float, distan
 		# returns towards level as the cabin swings through the stop.
 		var lead = Vector3(-surge * 0.41 + gust * 0.017, 0.0, -sway * 0.28 - eddy * 0.024)
 		a.tilt = a.tilt.lerp(lead, 1.0 - exp(-dt * 9.8))
-		_spin(a, e.faction, dt, 0.94 + 0.085 * load_factor + 0.026 * wind, distance)
+		a.lift=clampf(.724+load_factor*.31-.063*height_error+wind*.093,.403,1.)
+		if not a.rehearsal:
+			_spin(a,e.faction,dt,.94+.085*load_factor+.026*wind,distance)
 		heave = wind * 0.43 + eddy * 0.125 - load_factor * 0.25 - (1.0 - a.spool) * 0.92
 	else:
 		# Round out of a bank progressively. A sustained catalogue turn can
@@ -180,6 +214,28 @@ func pose(node: Node3D, e: Dictionary, _terrain, dt: float, clock: float, distan
 	a.drift = a.drift.lerp(displacement, 1.0 - exp(-dt * 3.1))
 	a.body.position = Vector3(a.drift.x, height_error + a.buoyancy, a.drift.y)
 
+	if a.rehearsal:
+		a.rehearsal.adjust(a)
+		a.lift=a.rehearsal.load_factor
+		_spin(a,e.faction,dt,a.rehearsal.power,distance)
+	if a.deck:
+		a.deck.set_instance_shader_parameter(&"aviation_pose",Vector3(a.body.rotation.x,a.body.rotation.z,a.spool))
+	for pilot in a.pilots: pilot.advance(a,clock)
+
+
+func _board(a:Airframe,e:Dictionary,clock:float):
+	var style=e.faction
+	if not _wardrobe.has(style):
+		_wardrobe[style]=Aviator.wardrobe(style)
+	for i in 2:
+		var pilot=Aviator.new()
+		a.body.add_child(pilot)
+		pilot.seat(e.id,style,i,_wardrobe[style])
+		a.pilots.append(pilot)
+		pilot.advance(a,clock)
+	a.set_meta(&"changed_geometry",true)
+
+
 func _spin(a: Airframe, style: int, dt: float, drive: float, distance: float = 0.0):
 	# Integrate the spool curve exactly; exposure must not control phase.
 	var response = 1.0 - exp(-dt * 1.73)
@@ -188,64 +244,18 @@ func _spin(a: Airframe, style: int, dt: float, drive: float, distance: float = 0
 	var blades: Vector2i = LOBES[style]
 	a.phase.x = fposmod(a.phase.x + arc / blades.x, TAU)
 	a.phase.y = fposmod(a.phase.y + arc * 1.18 / blades.y, TAU)
-	a.crown.basis = Basis.from_euler(a.tilt) * Basis(Vector3.UP, a.phase.x)
+	if a.rehearsal:
+		var amount=a.rehearsal.phase*CADENCE[style]
+		a.phase=a.rehearsal.initial+Vector2(amount/blades.x,amount*1.18/blades.y)
+		a.phase=a.phase.posmod(TAU)
+		a.spool=drive
+	a.crown.basis = Basis.from_euler(a.tilt) * Basis(Vector3.RIGHT,Rotor.RAKE[style]) * Basis(Vector3.UP,a.phase.x)
 	a.fin.rotation.x = a.phase.y
 	# Short exposure for the tracking lens. Isolated slow frames shouldn't
 	# turn the silhouettes into a continuous disc. Broaden at map scale.
 	var opening = clampf(dt * 0.62, 0.0045, 0.022) + 0.006 * smoothstep(88.0, 255.0, distance)
 	a.sweep = lerpf(a.sweep, opening, 1.0 - exp(-dt * 8.0))
 	var span = TAU * CADENCE[style] * a.spool * a.sweep
-	var width = 0.097 if style == 3 else 0.074
-	a.main.set_instance_shader_parameter(&"exposure", Vector3(width, span / blades.x, 0.0))
-	a.tail.set_instance_shader_parameter(&"exposure", Vector3(0.14, span * 1.18 / blades.y, 1.0))
-
-func _rotor(parent: Node3D, radius: float, count: int) -> MeshInstance3D:
-	if not _fans.has(count):
-		_fans[count] = _make_fan(count)
-	var rotor = MeshInstance3D.new()
-	rotor.mesh = _fans[count]
-	rotor.scale = Vector3.ONE * radius
-	rotor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(rotor)
-	return rotor
-
-func _make_fan(count: int) -> ArrayMesh:
-	# Two crossed strips per stroke. The shallow edge survives a grazing
-	# camera where a planar annulus projects to virtually no pixels.
-	const STATIONS = [0.039, 0.108, 0.15, 0.41, 0.70, 0.86, 0.935, 0.981, 1.0]
-	var surface = SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mat = ShaderMaterial.new()
-	mat.shader = SHUTTER
-	surface.set_material(mat)
-	var index = 0
-	for blade in count:
-		var angle = blade * TAU / count
-		var radial = Vector3(cos(angle), 0, sin(angle))
-		var across = Vector3(-radial.z, 0, radial.x)
-		for edge in 2:
-			# Curve the shutter arc rather than stretching the tips into
-			# rectangles. The narrow vertical return needs only two columns.
-			var columns = 2 if edge else 5
-			for r in STATIONS:
-				var rise = 0.049 * (r - 0.039) - 0.016 * r * r
-				var centre = radial * r + Vector3.UP * rise
-				var half_span = Vector3.UP * 0.01 if edge else across * 0.04
-				for j in columns:
-					var side = 2.0 * j / (columns - 1) - 1.0
-					surface.set_uv(Vector2(r, side))
-					surface.set_uv2(Vector2(edge, float(blade) / count))
-					surface.set_normal(across if edge else Vector3.UP)
-					surface.add_vertex(centre + half_span * side)
-					if r != STATIONS[0] and j > 0:
-						surface.add_index(index - columns - 1)
-						surface.add_index(index - columns)
-						surface.add_index(index - 1)
-						surface.add_index(index - 1)
-						surface.add_index(index - columns)
-						surface.add_index(index)
-					index += 1
-	var mesh = surface.commit()
-	# Position expansion happens in the vertex shader, including the edge.
-	mesh.custom_aabb = AABB(Vector3(-1.2, -0.05, -1.2), Vector3(2.4, 0.15, 2.4))
-	return mesh
+	var wind=Vector2(cos(a.phase.x),sin(a.phase.x)).rotated(a.stream)
+	a.main.sweep(span/blades.x,a.spool,a.lift,wind)
+	a.tail.sweep(span*1.18/blades.y,a.spool,.0,Vector2.ZERO)

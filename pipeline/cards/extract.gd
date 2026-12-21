@@ -102,11 +102,16 @@ func _geometry(model,e):
 			var face = 0
 			if mat is ShaderMaterial:
 				var shader = mat.shader.resource_path.get_file().get_basename()
-				if shader in ["shutter","exposure","footprint","stripped"]: continue
+				if shader in ["rotor_shadow","exposure","footprint","stripped"]: continue
 				group = shader
 				if shader=="cloth":
 					texture = "assets/units/people/cloth_%d.png"%e.faction
 					face = int(mat.get_shader_parameter("portrait"))
+				elif shader=="instruments":
+					texture="assets/units/flight/consoles.png"
+				elif shader=="shutter":
+					var paint=mat.get_shader_parameter("enamel")
+					tint=Color(paint.x,paint.y,paint.z)
 				elif shader=="shell": texture="assets/units/drones/finish.png"
 				elif shader in ["enamel","laminate"]:
 					var tex = mat.get_shader_parameter("film")

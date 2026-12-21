@@ -3,23 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dfio60oefyu4i"
-path="res://.godot/imported/storm_storm_skin_orm.jpg-90033a0bbdb89b31062ddaa36093ef04.ctex"
+path.bptc="res://.godot/imported/storm_storm_skin_orm.jpg-90033a0bbdb89b31062ddaa36093ef04.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "26cf74b6e21c4f9db8f6e47d9cbd8b09"
+"md5": "77f6e723facc73cf6388c9a5ae7da653"
 }
 
 [deps]
 
 source_file="res://assets/units/flight/storm_storm_skin_orm.jpg"
-dest_files=["res://.godot/imported/storm_storm_skin_orm.jpg-90033a0bbdb89b31062ddaa36093ef04.ctex"]
+dest_files=["res://.godot/imported/storm_storm_skin_orm.jpg-90033a0bbdb89b31062ddaa36093ef04.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

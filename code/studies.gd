@@ -58,6 +58,9 @@ var lamp_side=0
 var lamp_clock=.0
 var action_key
 var windscreen=false
+const Tandem=preload("res://code/flight/lenses.gd")
+var aviation=0
+var lifting=false
 var driver_view=0
 var seat_turn=Vector2.ZERO
 var seat_zoom=1.
@@ -235,7 +238,8 @@ func _choices():
 	member_key.visible=faces
 	stride_key.visible=faces
 	var can_fire=_tracked() or (role in [13,14] and not (site_mode or earth_mode))
-	drill_key.visible=faces or can_fire
+	drill_key.visible=faces or can_fire or _airframe()
+	if not _airframe(): lifting=false
 	low_key.visible=faces
 	if not faces:
 		drill=false
@@ -245,7 +249,11 @@ func _choices():
 	drill_key.caption="Fire" if can_fire else "Drill"
 	drill_key.accessibility_name="Traverse and fire" if can_fire else "Movement drill"
 	drill_key.tooltip_text="Traverse, fire, recover and repeat. Press V again to leave." if can_fire else "Rehearse a sprint, two turns, a stop and a walking start. Press V again to leave."
-	drill_key.set_choice(drill or firing)
+	if _airframe():
+		drill_key.caption="Pass" if lifting else "Lift"
+		drill_key.accessibility_name="Fly past" if lifting else "Start, lift and land"
+		drill_key.tooltip_text="Start cold, lift off, circle and land. V switches back to the flying pass."
+	drill_key.set_choice(drill or firing or lifting)
 	stride_key.caption="Pace" if drill or low_walk else FOOT_MODES[stride_mode]
 	stride_key.set_choice(not drill and not low_walk and stride_mode!=0)
 	# Change only the playback row. Keep the caller's scale and
@@ -330,8 +338,12 @@ func _phase(value):
 	wall_index=0
 	_change()
 
+func _airframe():
+	return not (site_mode or earth_mode) and role==8 and not wrecked
+
 func _restart():
-	if earth_mode: earth.replay()
+	if aviation: Tandem.select(self,aviation,true)
+	elif earth_mode: earth.replay()
 	elif not site_mode and shell<2:
 		_member((member_index+1)%model.members.size(),pack_mode,gear_mode)
 	elif not site_mode and rack_view>=0:
@@ -441,6 +453,9 @@ func _member(value:int,back=false,props=false):
 # [FICTIONAL] Each lens follows the cab on its moving carriage, including
 # when freeze is selected. Swapping panes never changes the unit or time.
 func _glass_controls():
+	windscreen_key.tooltip_text=""
+	tyre_key.tooltip_text="Follow a wheel. Press R for the next one or D to see damage."
+	action_key.tooltip_text=""
 	var front=not (site_mode or earth_mode) and Book.CHASSIS[role]==9
 	windscreen_key.visible=front
 	lamp_key.visible=front
@@ -465,6 +480,7 @@ func _glass_controls():
 		button.accessibility_name=button.caption
 	_track_controls()
 	help.visible=not (front or portrait_key.visible or _tracked())
+	if _airframe(): Tandem.controls(self)
 
 func _track_controls():
 	var tracked=_tracked()
@@ -481,7 +497,7 @@ func _track_controls():
 	for button in tracked_keys: button.accessibility_name=button.caption
 
 func _glass_action():
-	if windscreen or lamp_view: _restart()
+	if aviation or windscreen or lamp_view: _restart()
 	else: _wear()
 
 # [FICTIONAL] A travelling camera with a per-wheel detail view. The
@@ -553,6 +569,9 @@ func _links():
 	_reframe=true
 
 func _wheel_view():
+	if _airframe():
+		Tandem.select(self,7)
+		return
 	if gun_view: _gun_view()
 	if site_mode or earth_mode or (shell!=9 and not _tracked()): return
 	if panel_index>=0: _panel_view(-1)
@@ -635,6 +654,9 @@ func _lamp_action():
 # [FICTIONAL] A separate circuit for light inspection. Both ends use
 # the sprung body, including when the user changes magnification on pause.
 func _lamp_view():
+	if _airframe():
+		Tandem.select(self,3)
+		return
 	if role in [13,14] and firing: return
 	if tyre_view>=0 and not wrecked: _wheel_view()
 	if site_mode or earth_mode or wrecked or shell!=9: return
@@ -695,6 +717,9 @@ static func _lamp_pace(t:float,speed:float) -> float:
 	return speed*roll-minf(2.31,speed*.53)*reverse
 
 func _windscreen():
+	if _airframe():
+		Tandem.select(self,1)
+		return
 	if rack_view>=0 or (gun_view and role==13): _gun_view()
 	if tyre_view>=0 and not wrecked: _wheel_view()
 	if site_mode or earth_mode or wrecked or shell!=9: return
@@ -782,6 +807,9 @@ func _focus_name(detail:bool):
 	return "Whole site" if detail else "Detail"
 
 func _focus():
+	if _airframe():
+		Tandem.select(self,9)
+		return
 	if earth_mode:
 		earth.angle((earth.lens+1)%(4 if earth.fourth_view() else 3))
 		return
@@ -889,6 +917,7 @@ func _wear():
 		_phase(3)
 		return
 	if shell<2: return
+	if aviation and preview_wear==3: Tandem.select(self,Tandem.GROUP[aviation])
 	if windscreen and preview_wear==3: _windscreen()
 	if lamp_view and preview_wear==3: _lamp_view()
 	preview_wear+=1
@@ -955,7 +984,20 @@ func _restage():
 
 func _drill():
 	if site_mode or earth_mode: return
-	if _tracked() or role in [13,14]:
+	if _airframe():
+		var point=aviation
+		var orbit=Vector3(theta,zoom,game.camera.elevation)
+		var saved=exterior
+		lifting=not lifting
+		_change()
+		if point:
+			Tandem.select(self,point)
+			exterior=saved
+		theta=orbit.x
+		zoom=orbit.y
+		game.camera.elevation=orbit.z
+		game.camera.cut()
+	elif _tracked() or role in [13,14]:
 		if rack_view>=0 or (role==13 and gun_view): _gun_view()
 		firing=not firing
 		if role in [13,14] and (windscreen or lamp_view or cabin or driver_view): _change()
@@ -1023,6 +1065,7 @@ func _change():
 	rack_view=-1
 	tyre_view=-1
 	windscreen=false
+	aviation=0
 	driver_view=0
 	lamp_view=0
 	lamp_clock=.0
@@ -1061,6 +1104,10 @@ func _change():
 	transit_lead=(.96 if faction in [1,2] else .29) if role==3 else .0
 	provider = game._artists[shell]
 	model = provider.spawn(actor)
+	if lifting:
+		model.rehearsal=provider.Lift.new()
+		var pad=stage.starts[0]+front*19.2-right*22.7
+		model.rehearsal.park(faction,pad,model.phase)
 	add_child(model)
 	if role==10: model.members[0].sync_performance(fposmod(4.31-game._elapsed,6.4))
 	game.atmos.present(stage,{actor.id:model})
@@ -1069,6 +1116,7 @@ func _change():
 		elif role==13: model.mount.activate(game.atmos.patrol_report)
 		else: model.mount.activate(game.atmos.discharge.bind(role==3))
 	_unit_title(actor.spec)
+	if _airframe(): panel.fit_line(pace_line,"C  GROUND     V  LIFT / PASS     F3  CLEAN")
 	var cam = game.camera
 	cam.setup(game.terrain,stage,false)
 	cam.bearing = facing+2.43
@@ -1145,6 +1193,8 @@ func _site_view(dt,real_dt):
 	cam.view(real_dt,false,motion,false,game.gfx.quality,false,guide)
 
 func _framing_range():
+	if aviation>=9: return 29.
+	if aviation: return 3.41
 	if rack_view>=0: return [5.1,5.27,5.72][rack_view]*(1.28 if faction==1 else 1.)
 	if gun_view: return 3.281 if role==13 else 5.42
 	if tyre_view>=0:
@@ -1260,9 +1310,11 @@ func update_view(real_dt:float):
 	if lamp_view:
 		lamp_clock+=dt
 		pace=_lamp_pace(lamp_clock,pace)
-	if not wrecked and (dt>0. or not did_pose): _circuit(actor.travel+pace*dt,pace)
-	elif wrecked: model.fall(dt)
 	var lift = game.company.ALTITUDE[shell]
+	if lifting:
+		lift=model.rehearsal.sample(stream,actor,stage.home_yaw)
+	elif not wrecked and (dt>0. or not did_pose): _circuit(actor.travel+pace*dt,pace)
+	elif wrecked: model.fall(dt)
 	model.position = Vector3(actor.pos.x,game.terrain.height(actor.pos)+lift,actor.pos.y)
 	model.rotation.y = actor.yaw
 	var cam = game.camera
@@ -1285,6 +1337,10 @@ func update_view(real_dt:float):
 		var support=game.company.footing if shell<2 else game.terrain
 		provider.pose(model,actor,support,dt,clock,range_m)
 		did_pose = true
+	if aviation:
+		if aviation<9 and model.pilots.is_empty(): provider.pose(model,actor,game.terrain,.0,stream,3.)
+		Tandem.lens(self,cam)
+		return
 	if driver_view==3 and model.driver:
 		_inside_view(cam)
 		return
@@ -1454,7 +1510,7 @@ func _unhandled_input(event):
 			shifting=event.pressed
 		elif event.pressed:
 			_reframe = true
-			if driver_view==3:
+			if driver_view==3 or Tandem.GROUP[aviation]==3:
 				if event.button_index==MOUSE_BUTTON_WHEEL_UP: seat_zoom=maxf(.704,seat_zoom*.86)
 				if event.button_index==MOUSE_BUTTON_WHEEL_DOWN: seat_zoom=minf(1.38,seat_zoom/.86)
 				get_viewport().set_input_as_handled()
@@ -1478,8 +1534,8 @@ func _unhandled_input(event):
 		rotating = event.button_mask & MOUSE_BUTTON_MASK_LEFT != 0
 		if rotating:
 			_reframe = true
-			if driver_view==3:
-				var lim=Vector2(.071,.069)
+			if driver_view==3 or Tandem.GROUP[aviation]==3:
+				var lim=Vector2(.182,.187) if aviation else Vector2(.071,.069)
 				seat_turn=(seat_turn+event.relative*Vector2(-.004,.004)).clamp(-lim,lim)
 				get_viewport().set_input_as_handled()
 				return

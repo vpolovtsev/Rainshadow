@@ -3,23 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://t0jxkcws7ubp"
-path="res://.godot/imported/hind_hind_skin.jpg-7787ccb9860f83ec2615731c890a8f81.ctex"
+path.bptc="res://.godot/imported/hind_hind_skin.jpg-7787ccb9860f83ec2615731c890a8f81.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "e22b19c546d7cf718828374b9309485e"
+"md5": "0d97f4c9120187fe75a91ea487331f42"
 }
 
 [deps]
 
 source_file="res://assets/units/flight/hind_hind_skin.jpg"
-dest_files=["res://.godot/imported/hind_hind_skin.jpg-7787ccb9860f83ec2615731c890a8f81.ctex"]
+dest_files=["res://.godot/imported/hind_hind_skin.jpg-7787ccb9860f83ec2615731c890a8f81.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

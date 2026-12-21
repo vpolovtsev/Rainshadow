@@ -42,8 +42,11 @@ func _valid_mesh(m):
 # Recover the actual glove surface from the imported skin using its bind
 # indices. Include triangle interiors so a crease cannot hide a deep cut.
 func _glove(d,i):
+	return palm_surface(d,i,glove_cache)
+
+static func palm_surface(d,i,cache:Dictionary):
 	var key=d.profile.faction*2+i
-	if glove_cache.has(key): return glove_cache[key]
+	if cache.has(key): return cache[key]
 	var hand=d.bones[&"LHand" if i==0 else &"RHand"]
 	var slot=-1
 	var skin=d.body.skin
@@ -75,7 +78,7 @@ func _glove(d,i):
 		sample.append(bind*((vertices[x]+vertices[y])*.5))
 		sample.append(bind*((vertices[y]+vertices[z])*.5))
 		sample.append(bind*((vertices[z]+vertices[x])*.5))
-	glove_cache[key]=sample
+	cache[key]=sample
 	return sample
 
 func _touch(d,i):

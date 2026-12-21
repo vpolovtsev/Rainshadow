@@ -222,21 +222,7 @@ class Export:
 
     def mesh(self,p,n,uv,tint,finish,joint):
         primitives=self.primitives
-        if joint:
-            # Register the two moving masses in model space. The pose code
-            # uses these actual pivots, not a second artist-maintained table.
-            origins={
-                'apache': ((0,1.97,-1.), (-.76,2.12,8.06)),
-                'storm': ((0,2.23,-.54), (.5,1.84,7.26)),
-                'hind': ((0,2.15,-1.79), (-.656,1.82,9.07)),
-                'cobra': ((0,2.31,-2.06), (-.377,.737,6.568))
-            }
-            centre=origins[self.name][joint=='FinHub']
-            p=p-centre
-            primitives=[]
-            ix=self.add('meshes',{'name':self.name+'_'+joint,'primitives':primitives})
-            child=self.add('nodes',{'name':joint,'mesh':ix,'translation':centre})
-            self.doc['nodes'][0].setdefault('children',[]).append(child)
+        assert not joint, 'Moving hubs are exported by pipeline/rotary/shell.py'
         linear=np.clip(tint/1.12,.04,1.)**2.2
         if linear.ndim==2:
             linear=np.broadcast_to(linear[:,:,None],p.shape)
@@ -262,24 +248,24 @@ class Export:
         return dest.stat().st_size
 
 
+def rotorcraft(names):
+    # A bulk rebuild must preserve the independent hulls and paint layouts.
+    script=REFERENCE.parents[1]/'pipeline/rotary/shell.py'
+    subprocess.run([sys.executable,'-B',script,*names],check=True)
+
+
 def bake(name):
+    if name in NAMES[4:]:
+        return rotorcraft([name])
     model=Export(name)
     parts=build(name)
     for part in parts:
         reduce(part)
         valid=norm(face_vectors(part.xyz))>1.e-9
         part.xyz,part.tint=part.xyz[valid],part.tint[valid]
-        if name in ('falcon','phantom','hind') and not part.joint:
+        if name in ('falcon','phantom') and not part.joint:
             round_joined_edges(part)
             if name=='falcon' and part.finish=='skin' and len(part.xyz)<2100:
-                round_joined_edges(part)
-        if name=='apache' and part.finish=='skin':
-            round_joined_edges(part)
-        if name=='storm' and part.finish=='skin':
-            # Fair over the sparse donor's broad flats without rounding the
-            # actual sheet-glass boundaries or the trim cast over them.
-            repeat=2 if 250<len(part.xyz)<650 else 1
-            for _ in range(repeat):
                 round_joined_edges(part)
     spanwise(name,parts)
     detail(name,parts)
@@ -310,5 +296,11 @@ def bake(name):
 
 if __name__=='__main__':
     OUTPUT.mkdir(parents=True,exist_ok=True)
+    remaining=[]
     for item in sys.argv[1:] or NAMES:
-        bake(item)
+        if item in NAMES[4:]:
+            remaining.append(item)
+        else:
+            bake(item)
+    if remaining:
+        rotorcraft(remaining)

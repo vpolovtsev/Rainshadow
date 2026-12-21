@@ -3,10 +3,10 @@ extends Node
 
 # Each match owns its buses. Overlapping scene teardown must not change the
 # next field's levels, or the enclosing application's Master bus.
-const LOOP = ["air", "gust", "rain", "city", "dawn", "night", "diesel", "patrol_low", "patrol_high", "tracks", "tyres", "rotor", "drone", "turbine", "hearth", "crackle"]
+const LOOP = ["air", "gust", "rain", "city", "dawn", "night", "diesel", "patrol_low", "patrol_high", "tracks", "tyres", "shaft", "blade0", "blade1", "blade2", "blade3", "drone", "turbine", "hearth", "crackle"]
 const SkyClock=preload("res://code/sky_clock.gd")
 const RANGE = [0., 0., 22., 20., 11., 11., 7., 57., 43., 15.]
-const PROFILE = ["", "", "diesel", "diesel", "drone", "drone", "drone", "turbine", "rotor", "diesel"]
+const PROFILE = ["", "", "diesel", "diesel", "drone", "drone", "drone", "turbine", "blade0", "diesel"]
 const TONE = [1., 1., .85, .79, .86, 1.02, 1.23, .94, 1., 1.03]
 const N_MOTORS = 8
 const BUS = ["Mix", "Ambience", "Motion", "Interface", "Encounters"]
@@ -423,6 +423,13 @@ func finish_audition(roots):
 			v.phase*=[.971,1.056,1.119,.924][e.faction]
 			v.load_ratio=clampf(e.vel.length()/maxf(1.,e.pace),.0,1.)
 			_place(v.intake,clips.patrol_high,p,RANGE[e.kind],-60.,v.phase,true)
+		if e.kind==8:
+			# A rotary-wing unit has no tread layer. Reuse that voice for
+			# the independently accelerating engine above the crew.
+			v.phase=lerpf(1.,v.phase,.307)
+			_place(v.ground,clips.shaft,p,RANGE[e.kind]*.617,-60.,v.phase,true)
+			_place(v.motor,clips["blade%d"%e.faction],p,RANGE[e.kind],-60.,v.phase,true)
+			continue
 		_place(v.motor,clips.patrol_low if v.patrol else clips[PROFILE[e.kind]],p,RANGE[e.kind],-60.,v.phase,true)
 		if not e.air:
 			_place(v.ground, clips.tyres if e.kind == 9 else clips.tracks, p, RANGE[e.kind] * .72, -60., v.phase, true)
@@ -433,6 +440,30 @@ func _release(v):
 	if v.intake: v.intake.stop()
 	v.patrol=false
 	v.id = 0
+
+func _flight_mix(v,craft,style:int,eye:Vector3,doppler:float,speed:float,ease:float):
+	var power=clampf(craft.spool,.0,1.06)
+	var hub=craft.body.to_global(craft.crown.position)
+	var column=craft.body.global_basis.y
+	v.ground.global_position=hub-column*1.416+craft.body.global_basis.z*1.226
+	v.motor.global_position=hub
+	var away=hub.direction_to(eye)
+	var close=1.-smoothstep(1.73,6.84,hub.distance_to(eye))
+	var circle=1.-absf(away.dot(column))
+	var load_factor=clampf(craft.lift,.0,1.)
+	# The turbine starts first. Keep some spin under the decaying blades
+	# until both are quiet. The slower layer keeps its own pulse train.
+	var shaft=sqrt(power)
+	var turbine=[1.042,1.188,.858,1.019][style]
+	var rpm=v.phase*(.234+.796*shaft+doppler+.022*speed)*turbine
+	v.ground.pitch_scale=lerpf(v.ground.pitch_scale,rpm,ease)
+	var beat=v.phase*(maxf(.161,power)+doppler+.014*speed)
+	v.motor.pitch_scale=lerpf(v.motor.pitch_scale,beat,ease)
+	var whine=v.gain*smoothstep(.081,.537,shaft)*(.384-.129*load_factor+.134*close)
+	var pulse=v.gain*smoothstep(.153,.776,power)*(.39+.537*load_factor+.141*circle)
+	_volume(v.ground,-6.3+linear_to_db(maxf(.00001,whine)))
+	_volume(v.motor,-5.82-3.6*close+linear_to_db(maxf(.00001,pulse)))
+
 
 func update_motors(eye, dt, roots):
 	var ease = 1. - exp(-8.5 * dt)
@@ -449,6 +480,9 @@ func update_motors(eye, dt, roots):
 			continue
 		var speed = minf(1., e.vel.length() / maxf(1., e.pace))
 		var doppler = clampf(Vector3(e.vel.x, 0., e.vel.y).dot(p.direction_to(eye)) / 343., -.085, .085)
+		if e.kind==8:
+			_flight_mix(v,roots[v.id],e.faction,eye,doppler,speed,ease)
+			continue
 		var rpm = v.phase * (1. + doppler + (.055 if e.air else .29) * speed)
 		if v.patrol:
 			var response=4.46 if speed>v.load_ratio else 2.214

@@ -27,11 +27,11 @@ void fragment() {
     vec3 oxide = 1.0 + dichroic * cos(vec3(path) + vec3(0.0, 2.8, 4.2));
     // Keep the laminated inlay visible without whitening a whole flat window
     // at the angle of the sun. Reflections rise rapidly at the crown instead.
-    ALBEDO = tint * oxide * (FRONT_FACING ? 0.48 + 0.45 * flare : 0.13);
+    ALBEDO = tint * oxide * (FRONT_FACING ? 0.437 + 0.261 * flare : 0.13);
     METALLIC = 0.068 + 0.097 * dichroic;
-    SPECULAR = FRONT_FACING ? 0.51 + 0.23 * rim : 0.11;
-    ROUGHNESS = clamp(orm.g + 0.045 - 0.041 * wetness + 0.16 * drop, 0.082, 0.39);
-    ALPHA = FRONT_FACING ? 0.397 + 0.12 * rim + 0.417 * flare + 0.058 * drop : 0.776;
+    SPECULAR = FRONT_FACING ? 0.367 + 0.182 * rim : 0.11;
+    ROUGHNESS = clamp(orm.g + 0.045 - 0.041 * wetness + 0.16 * drop, 0.132, 0.397);
+    ALPHA = FRONT_FACING ? 0.343 + 0.091 * rim + 0.359 * flare + 0.058 * drop : 0.776;
     float clear_film = 0.;
     weather_damage(rest_point,orm.g,true,ALBEDO,ROUGHNESS,METALLIC,clear_film);
     ALPHA *= 1.-.88*smoothstep(.71,.999,loss);

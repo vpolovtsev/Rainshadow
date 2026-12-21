@@ -17,6 +17,13 @@ var _dirty = false
 var _until = 0.
 var _now = 0.
 var active = false
+# [FICTIONAL] Two near-field downdrafts, selected by apparent strength.
+# Only materials in this sod patch receive them. A quiet field sends no
+# updates, and a settling pulse never writes to the footprint texture.
+var wake=[Vector4.ZERO,Vector4.ZERO]
+var draw=[Vector4.ZERO,Vector4.ZERO]
+var priority=Vector2.ZERO
+var _duration=.0
 
 func bind(sod):
 	_layers = sod.layers
@@ -31,6 +38,8 @@ func _mapping():
 
 func clear():
 	active = false
+	for i in 2: _set_wake(i,Vector4.ZERO)
+	priority=Vector2.ZERO
 	if _until > 0.:
 		_data.fill(Color.BLACK)
 		_image.update(_data)
@@ -38,6 +47,8 @@ func clear():
 		_dirty = false
 
 func begin(eye:Vector3, clock:float, quality:int):
+	_duration=clampf(clock-_now,.0,.23)
+	priority=Vector2.ZERO
 	_now = clock
 	active = quality>0 and eye.y < 35.
 	if not active: return
@@ -71,7 +82,37 @@ func wheel(a:Vector2,b:Vector2,narrow:bool):
 	for i in count+1:
 		tread(a.lerp(b,float(i)/count),1 if narrow else 2,12.)
 
+func rotor(hub:Vector3,radius:float,power:float,d2:float):
+	if not active or d2>72.*72. or power<.003: return
+	var score=power/(d2+106.)
+	if score<=priority.y: return
+	var k=0 if score>priority.x else 1
+	if k==0:
+		draw[1]=draw[0]
+		priority.y=priority.x
+	draw[k]=Vector4(hub.x,hub.z,radius,power)
+	priority[k]=score
+
+
+func _set_wake(i:int,value:Vector4):
+	if wake[i].is_equal_approx(value): return
+	wake[i]=value
+	if _layers!=null:
+		for layer in _layers:
+			layer.mat.set_shader_parameter(&"downdraft_a" if i==0 else &"downdraft_b",value)
+
+
 func publish():
+	for k in 2:
+		if priority[k]>.0:
+			_set_wake(k,draw[k])
+		elif wake[k].w>.0:
+			var fade=wake[k]
+			if k==1 and priority.x>.0 and Vector2(fade.x,fade.y).distance_squared_to(Vector2(draw[0].x,draw[0].y))<9.:
+				_set_wake(k,Vector4.ZERO)
+				continue
+			fade.w*=exp(-9.*_duration)
+			_set_wake(k,fade if fade.w>.008 else Vector4.ZERO)
 	if _dirty:
 		_image.update(_data)
 		_dirty = false
