@@ -70,7 +70,7 @@ func cloth(faction: int, shade: int) -> ShaderMaterial:
 		fabrics[index] = m
 	return fabrics[index]
 
-func spawn(e: Dictionary) -> Node3D:
+func spawn(e: Dictionary,wanted=null) -> Node3D:
 	var workwear=preload("res://code/people/load.gd").workwear(e.design)
 	var actors=builders if workwear else sources
 	if not actors.has(e.faction):
@@ -83,10 +83,15 @@ func spawn(e: Dictionary) -> Node3D:
 	var heavy = e.kind == 1
 	var slots = THREE if e.spec.count==3 else FIVE
 	for i in e.spec.count:
+		if wanted and i>wanted[-1]: break
 		var actor = Walker.new()
 		var shift = Vector2(rng.randf_range(-.104,.104),rng.randf_range(-.126,.126))
 		var size = ([1,2,2] if heavy else [0,1,0,0,1])[i]
 		if e.design<0: size=-1
+		if wanted and not wanted.has(i):
+			actor.build_variant(size,heavy,rng)
+			actor.free()
+			continue
 		var shades = posmod(e.id+i*3+e.faction,5) < 2
 		# Without replacement within a section. Neither role nor complexion is
 		# tied to faction. Stagger the opening strides, then pace by distance.

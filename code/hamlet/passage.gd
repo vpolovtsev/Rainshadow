@@ -11,6 +11,7 @@ var unit
 var node
 var site
 var floor
+var steps
 var door:Vector2
 var outward:Vector2
 var right:Vector2
@@ -56,6 +57,7 @@ func begin(room,section,actor,building,support,enter:bool,carry=-1.,apron=.0):
 	inside=1.41 if room.bay else (1.39 if room.facility==4 else 1.27)
 	level=building.global_position.y
 	landing=level+(.18 if room.facility==4 else (.29 if room.bay else .314))
+	steps=Steps.new(self)
 	traveling_in=enter
 	if not enter: node.alignment=room.yaw
 	var start:Vector2=actor.door
@@ -140,27 +142,65 @@ func stop():
 		site.remove_meta(&"entry_motions")
 	finished=true
 
+# [FICTIONAL] The detached floor sample keeps no section, order, door
+# animation or building controller alive after the passage closes.
+class Steps:
+	var floor
+	var site
+	var door:Vector2
+	var outward:Vector2
+	var right:Vector2
+	var level:float
+	var landing:float
+	var wide:bool
+	var facility:int
+
+	func _init(track):
+		floor=track.floor
+		site=track.site
+		door=track.door
+		outward=track.outward
+		right=track.right
+		level=track.level
+		landing=track.landing
+		wide=track.wide
+		facility=track.frame.facility
+
+	func height(point:Vector2):
+		# Same level as the authored steps, with a short ramp between risers.
+		var d=point-door
+		var ahead=d.dot(outward)
+		var edge=1.48 if not wide else 1.85
+		var blend=1.-smoothstep(edge-.54,edge,absf(d.dot(right)))
+		var ground=floor.height(point)
+		if not is_instance_valid(site) or site.is_queued_for_deletion(): return ground
+		if wide:
+			var pad=landing-(.12 if facility!=4 else .05)*smoothstep(.33,.74,ahead)
+			return lerpf(ground,pad,blend*(1.-smoothstep(.744,1.11,ahead)))
+		# The outer walk, drain and stepped porch are built by compound.py.
+		# Civilian houses have the two risers and a sill without the drain.
+		var support=ground
+		if facility in [0,1]:
+			var grate=.032*(1.-smoothstep(.056,.114,absf(ahead-1.162)))
+			support=lerpf(ground,level+.047+grate,1.-smoothstep(1.62,1.81,ahead))
+		support=lerpf(support,level+.145,1.-smoothstep(.807,.977,ahead))
+		support=lerpf(support,level+.27,1.-smoothstep(.528,.702,ahead))
+		support=lerpf(support,level+.354,1.-smoothstep(.258,.426,ahead))
+		support=lerpf(level+.29,support,smoothstep(-.237,-.084,ahead))
+		return lerpf(ground,support,blend)
+
+
 func height(point:Vector2):
-	# Same level as the authored steps, with a short ramp between risers.
-	var d=point-door
-	var ahead=d.dot(outward)
-	var edge=1.48 if not wide else 1.85
-	var blend=1.-smoothstep(edge-.54,edge,absf(d.dot(right)))
-	var ground=floor.height(point)
-	if wide:
-		var pad=landing-(.12 if frame.facility!=4 else .05)*smoothstep(.33,.74,ahead)
-		return lerpf(ground,pad,blend*(1.-smoothstep(.744,1.11,ahead)))
-	# The outer walk, drain and stepped porch are built by compound.py.
-	# Civilian houses have the two risers and a sill without the drain.
-	var support=ground
-	if frame.facility in [0,1]:
-		var grate=.032*(1.-smoothstep(.056,.114,absf(ahead-1.162)))
-		support=lerpf(ground,level+.047+grate,1.-smoothstep(1.62,1.81,ahead))
-	support=lerpf(support,level+.145,1.-smoothstep(.807,.977,ahead))
-	support=lerpf(support,level+.27,1.-smoothstep(.528,.702,ahead))
-	support=lerpf(support,level+.354,1.-smoothstep(.258,.426,ahead))
-	support=lerpf(level+.29,support,smoothstep(-.237,-.084,ahead))
-	return lerpf(ground,support,blend)
+	return steps.height(point)
+
+
+# Preserve the remaining people's slots in the staggered queue. A person
+# who has fallen must never be moved or hidden by the next doorway tick.
+func withdraw(index:int):
+	for i in range(line.size()-1,-1,-1):
+		var item=line[i]
+		if item.k==index: line.remove_at(i)
+		elif item.k>index: item.k-=1
 
 func _into(item):
 	# Parallel approaches converge on the path through the middle of the

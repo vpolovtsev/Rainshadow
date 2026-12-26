@@ -1765,6 +1765,9 @@ func _earth_study(s):
 # [FICTIONAL] Exercise the actual pace and orbit controls. These images show
 # the same formation that the player can inspect from deployment.
 func _stride():
+	if "--discovery" in args:
+		await preload("res://code/inspection/discovery.gd").new().run(self)
+		return
 	if "--field-cover" in args:
 		await preload("res://code/inspection/field.gd").new().run(self)
 		return

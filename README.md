@@ -12,6 +12,8 @@ Use **Roll** to move the bases on the same map. Share both seeds to repeat a lay
 
 For gunfire, press **K** on a rifle section in **F4** or **V** on a tank, patrol, artillery piece or rocket carrier. **Space** holds the current frame. The [light and smoke viewer](design/atlas/reports.html) has a [stereo film](design/atlas/reports/light.mp4) and 37 native 4K stills. Select **Field view** for the same road from the strategy camera.
 
+[Return to the field in 4K](design/DISCOVERY.md) to see what a patrol finds after a fight, including the same ground after a crater and a close view of the barracks steps.
+
 For infantry, open **F4**. **B** shows a balance recovery and **D** cycles eight falls. Use **R** to replay, **C** for the face, **G** for the pack, **H** for the equipment and **M** to return. In **F8**, try two Light hits on one member of a rifle section. After the landing, Ctrl-click the ground under them with Heavy. [Watch the motion and inspect the field](design/atlas/falls.html).
 
 To fly a low pass, open **F4**, press **Right** seven times from the rifle section, choose **1–4** and press **V**. **C** follows the jet from the ground. **L** takes you inside the cockpit. Press **R** for the other seat, hands or display, and **Y** for the exhaust and tail. [Compare the four jets in 4K](design/atlas/jets.html) · [Watch the stereo film](design/atlas/jets/pass.mp4) · [Controls and build notes](design/JETS.md)

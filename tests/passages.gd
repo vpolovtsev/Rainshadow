@@ -320,6 +320,59 @@ func mixed_orders():
 	company.pose_subject(unit.id,1./30.,37.3,9.)
 	expect(occupied and leave and unit.pos==unit.door and not Passage.aligned(room,unit.door) and not actor.passage and actor.node.members[0].location.distance_to(unit.pos)<2.,"blocked frontage falls back to a clear exit without walking through masonry")
 
+# [FICTIONAL] A visible loss on the apron belongs to the displayed
+# walker, even while the room flag already says "inside" or "outside".
+func losses():
+	var id=2
+	var room=sim.quarters.rooms[id]
+	var unit=sim.create(sim.players[0],0,false,room.threshold+room.front*5.,room.yaw)
+	company.snapshot()
+	company.place(1.)
+	var actor=company.frames[unit.id]
+	var field=company.fallen
+	var arrived=walk_in(unit,id)
+	expect(arrived and actor.passage!=null,"the near section takes the stairs")
+	var start=field.entries.size()
+	for pass_id in 2:
+		if pass_id:
+			expect(sim.shelter(unit.id,"leave")=="","leave with remaining members")
+			company.snapshot()
+			company.place(1.)
+		var path=actor.passage
+		var lost=null
+		var kept=null
+		var valid=true
+		if not path:
+			expect(false,"passage still available")
+			break
+		for tick in 198:
+			company.pose_subject(unit.id,1./30.,16.+pass_id*7.+tick/30.,4.)
+			if not lost:
+				for person in actor.node.members:
+					if person.waiting or not person.is_visible_in_tree(): continue
+					var depth=path.outward.dot(person.location-path.door)
+					if depth<.13 or depth>.95: continue
+					lost=person
+					sim.damage(unit,unit.max_hp*.228,person.global_position+Vector3.UP)
+					company.snapshot()
+					company.place(1.)
+					if field.entries.size()>start+pass_id: kept=field.entries.back()
+					break
+			if kept:
+				valid=valid and kept.actor==lost and kept.threshold==path.steps and lost.is_visible_in_tree()
+				for item in path.line:
+					valid=valid and item.person!=lost and actor.node.members[item.k]==item.person
+			field.advance(1./30.,Vector3(unit.pos.x,4.,unit.pos.y))
+		expect(kept!=null and valid and kept.finished and actor.passage==null and path.finished and path.passed==unit.count and not lost in actor.node.members,"stairs retain the original actor and release the other walkers %d"%pass_id)
+		if kept:
+			var c=kept.center()
+			var foot=Vector2(c.x,c.z)
+			var level=path.height(foot)
+			expect(path.outward.dot(foot-path.door)>.128 and c.y>level-.07 and c.y<level+.8,"the resting pose clears the door and rests on the built steps %d"%pass_id)
+	expect(field.entries.size()==start+2 and unit.count==unit.spec.count-2 and not room.occupant,"both losses persist after the room empties")
+	sim.entities.erase(unit.id)
+	company.snapshot()
+
 func exercise():
 	Book.configure()
 	shutters()
@@ -343,6 +396,7 @@ func exercise():
 	for index in 5:
 		for faction in ([0,1,2,3] if index==1 else [index%4]): visit(index,faction)
 	shade_motion()
+	losses()
 	real_match()
 	mixed_orders()
 	company.free()

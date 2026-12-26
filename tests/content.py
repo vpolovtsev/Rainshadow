@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','POSTURE','FLEET','ARTILLERY','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS','REVETMENTS','FIELD'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','POSTURE','FLEET','ARTILLERY','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS','REVETMENTS','FIELD','DISCOVERY'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -185,6 +185,7 @@ def main():
             assert tuple(int.from_bytes(data[i:i+2],'big') for i in (sizes+28,sizes+30))==clip_size,file
             signatures.add(hashlib.sha256(data).digest())
         assert len(signatures)==2*len(frames)+len(details)+len(clips)
+    inspect_movie('discovery',[],{},'unseen first kit second again regraded door-before door-fall door-after porch'.split())
     inspect_movie('fall',falling,dict.fromkeys(falling[:3],270))
     inspect_movie('joinery',['bench','trestle','scaffold','bench-a','bench-c','bench-f','collect','carry','deliver','climb','guide','release'],
                   {'bench':126,'trestle':246,'scaffold':366},['bench-controls','seat','stroke','pickup','walk','place'])

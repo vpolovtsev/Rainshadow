@@ -109,6 +109,15 @@ func _casualties(frame,count:int,event,clock=.0):
 	fallen.reduce(frame,count,event,footing,clock)
 
 
+# A newly observed field loss is a presentation record, never a new
+# formation, selectable actor, report, effect or live damage notification.
+func discover(event):
+	# A held Sandbox edit can have a fully posed section on its birth
+	# tick. In that case the original skeleton still takes precedence.
+	if event.get("immediate",false) and frames.has(event.id) and frames[event.id].active: return
+	fallen.reveal(event,sources[event.kind],footing)
+
+
 func lost(event,quiet=false,refit_next=false):
 	if event.building:
 		hamlet.ruin(event,null if quiet else roots.get(event.id))

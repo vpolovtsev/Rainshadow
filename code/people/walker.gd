@@ -106,6 +106,14 @@ func fit(model: Node3D, material: Material, slot: Vector2, load_index: int, shad
 	jog = Takes.get_meta(GAIT_STYLES[carriage])
 	walk = Takes.get_meta(&"passing" if carriage % 2 == 0 else &"walk")
 	offset = slot
+	build_variant(load_index,heavy,rng)
+	# Static instance data. Eye lead, blinks and lip motion use field_time;
+	# no per-frame material edits or extra animation player per person.
+	body.set_instance_shader_parameter(&"cadence", Vector3(offset_time, idle_rate, 1. if lead_hand else -1.))
+
+# [FICTIONAL] A discovered subset draws through the same variation
+# stream. Skipping an already accounted-for member consumes no mesh.
+func build_variant(load_index:int,heavy:bool,rng:RandomNumberGenerator):
 	height_scale = rng.randf_range(0.938, 1.028)
 	var width = height_scale * rng.randf_range(0.938, 1.078)
 	build = Vector3(width, height_scale, height_scale)
@@ -117,9 +125,6 @@ func fit(model: Node3D, material: Material, slot: Vector2, load_index: int, shad
 	offset_time = rng.randf_range(0.0, 23.0)
 	idle_rate = rng.randf_range(0.079, 0.117)
 	lead_hand = rng.randf() < 0.61
-	# Static instance data. Eye lead, blinks and lip motion use field_time;
-	# no per-frame material edits or extra animation player per person.
-	body.set_instance_shader_parameter(&"cadence", Vector3(offset_time, idle_rate, 1. if lead_hand else -1.))
 	cycle = rng.randf()
 
 func sync_performance(phase:float):

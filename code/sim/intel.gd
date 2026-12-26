@@ -108,4 +108,7 @@ func refresh(game):
 				e.seen |= 1 << team
 			elif team==0:
 				hints[id] = {pos=e.pos,amount=score*.01}
+		# [FICTIONAL] First contact can share a tick with a loss. Record
+		# when this section first becomes eligible for a displayed pose.
+		if not e.visible and (e.seen & 1)!=0: e.introduced=game.tick
 		e.visible = (e.seen & 1) != 0

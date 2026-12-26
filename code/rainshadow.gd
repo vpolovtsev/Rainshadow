@@ -626,6 +626,9 @@ func _events():
 			"discharge":
 				if not event.get("paired",false): atmos.report(event)
 				continue
+			"discovery":
+				company.discover(event)
+				continue
 			"test_trace":
 				atmos.test_trace(event)
 				continue

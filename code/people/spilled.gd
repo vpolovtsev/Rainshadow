@@ -164,6 +164,44 @@ func _contacts(rig):
 	return move.length_squared()>.000009 or (loop and pressure>.039)
 
 
+# [FICTIONAL] Place a silent, already separated load beside the fallen
+# carrier. Fit it to the surface and the same shoulder loop as a live fall.
+func discover(rig,phase:float):
+	var chest=rig.frame[2]
+	var field=rig.surface
+	var carry=chest*mount
+	if loop: loop.fit(piece,carry,chest,size)
+	free=true
+	piece.top_level=true
+	var across=chest.basis.x
+	across.y=.0
+	if across.length_squared()<.023:
+		across=rig.origin.basis.x
+		across.y=.0
+	if across.is_zero_approx(): across=Vector3.RIGHT
+	across=across.normalized()*side
+	var axis=Vector3.UP.cross(across).rotated(Vector3.UP,.514*phase+.12)
+	body.point=chest.origin+across*(.394+.039*phase)
+	body.basis=Basis(axis,Vector3.UP,axis.cross(Vector3.UP))*Basis(Vector3.RIGHT,.5*PI*side)
+	body.reseat(field)
+	var up=body.last_normal
+	body.basis=Basis(Quaternion(Vector3.UP,up))*body.basis
+	for i in 5:
+		body.reseat(field)
+		if loop: loop.pull(body,chest)
+		if not _contacts(rig): break
+	body.reseat(field)
+	if loop:
+		for i in 10:
+			loop.advance(field,body,chest,chest*Vector3(.0,.091,-.058),1./45.)
+	roll=.0
+	body.speed=Vector3.ZERO
+	body.spin=Vector3.ZERO
+	body.sleeping=true
+	reported=2
+	since=.49
+
+
 func wake():
 	if not free: return
 	body.sleeping=false

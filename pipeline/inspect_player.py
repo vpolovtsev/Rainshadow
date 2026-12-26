@@ -100,6 +100,8 @@ SCENES = {
     'falls-plan': (1600, 900, 30, '--stride --groundfall --motion --montage'),
     'falls-film': (1920, 1080, 30, '--stride --groundfall --motion --record-mix'),
     'deployments': (1280, 720, 30, '--stride --deployments'),
+    'discovery': (1920, 1080, 30, '--stride --discovery'),
+    'discovery-2160': (3840, 2160, 30, '--stride --discovery'),
     'boundaries': (1920, 1080, 30, '--stride --field-cover'),
     'boundaries-2160': (3840, 2160, 30, '--stride --field-cover'),
     'boundaries-film': (1920, 1080, 30, '--stride --field-cover --motion --record-mix'),

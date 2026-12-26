@@ -129,6 +129,7 @@ func create(player, kind: int, building: bool, p: Vector2, yaw: float) -> Dictio
 		steer=4.5 if foot else (2.6 if air else 1.55), accel=7.5 if air else (3.5 if foot else 2.8),
 		path=PackedVector2Array(), cursor=-1, path_end=p, revision=0,
 	}
+	if foot and e.visible: e.introduced=tick
 	_next_id += 1
 	entities[e.id] = e
 	if building:
@@ -245,6 +246,20 @@ func damage(e, points: float,contact=Vector3.INF,direction=Vector3.ZERO):
 	if not e.building and e.kind<2 and points>.0:
 		e.foot_contact=contact
 		e.foot_direction=direction
+		# [FICTIONAL] Keep the position and strength at this hit, even
+		# if the survivors move before a scout reaches the scene. Use the
+		# same observer gate as terrain cuts. No actor, team, health or
+		# orders are retained. Enclosed rooms have no outside pose.
+		var new_contact=e.visible and e.get("introduced",-1)==tick
+		if (not e.visible or new_contact) and (not e.room or e.dug_in):
+			var remaining=ceili(e.spec.count*e.hp/e.max_hp)
+			if remaining<e.count:
+				# A newly revealed section may be gone before a renderer
+				# has even seen the first member. Keep just the missed slots.
+				var stream=events if new_contact else unseen_cuts
+				stream.append({type="discovery",quiet=true,immediate=new_contact,pos=e.pos,yaw=e.yaw,vel=e.vel,
+					id=e.id,design=e.design,kind=e.kind,faction=e.faction,
+					count=e.count,left=remaining,channel=e.dug_in,direction=direction})
 	if not e.building and e.kind >= 2 and points > 0.:
 		e.strikes = e.get("strikes",0)+1
 		if e.kind in [7,8]:

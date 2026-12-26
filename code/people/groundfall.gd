@@ -43,7 +43,10 @@ var next_cue=.0
 var final_pose=false
 var regrade=false
 var channel
+var threshold
 var turn=.0
+var landing=PackedVector2Array()
+var space=Vector3.ZERO
 
 
 static func choose(actor,direction:Vector3,salt:int):
@@ -61,7 +64,7 @@ static func choose(actor,direction:Vector3,salt:int):
 	return [6,0,5,1,3,2,4][style]
 
 
-func begin(person,field,travel:Vector2,incoming:Vector3,salt:int,entry=-1,reflect=-1,passage=null):
+func begin(person,field,travel:Vector2,incoming:Vector3,salt:int,entry=-1,reflect=-1,passage=null,porch=false):
 	actor=person
 	support.bind(person,field)
 	pack_size=person.rig.get_bone_pose_scale(support.index[Support.PACK])
@@ -91,6 +94,10 @@ func begin(person,field,travel:Vector2,incoming:Vector3,salt:int,entry=-1,reflec
 				# losses space. A very narrow cut still permits overlap.
 				var towards=Vector3.RIGHT.rotated(Vector3.UP,passage.yaw)
 				flipped=basis.x.dot(towards)*station.x>.0
+	if porch:
+		threshold=field
+		if (person.location-field.door).dot(field.outward)<1.26:
+			take=6 if absf(basis.x.x*field.outward.x+basis.x.z*field.outward.y)<.67 else 0
 	if reflect>=0: flipped=reflect!=0
 	data=DATA.get_meta(TAKES[take]+str(maxi(0,person.load_size)))
 	last=data.size()/CHANNELS-1
@@ -161,7 +168,7 @@ func _motion(dt:float,force=false):
 		var retain=exp(-dt*damping)
 		drift+=motion*(1.-retain)/damping
 		motion*=retain
-	base+=support.origin.basis.inverse()*drift
+	base+=support.origin.basis.inverse()*(drift+space*smoothstep(.03,.74,ratio))
 	var foot=support.origin*base
 	if channel:
 		var q=(Vector2(foot.x,foot.z)-channel.at).rotated(channel.yaw)
@@ -170,6 +177,11 @@ func _motion(dt:float,force=false):
 		q.y=lerpf(q.y,floor_z,smoothstep(.012,.39,ratio))
 		var seat=channel.at+q.rotated(-channel.yaw)
 		foot=Vector3(seat.x,foot.y,seat.y)
+		base=support.origin.affine_inverse()*foot
+	if threshold:
+		var ahead=threshold.outward.dot(Vector2(foot.x,foot.z)-threshold.door)
+		var separation=maxf(.467-ahead,.0)*smoothstep(.0,.18,ratio)
+		foot+=Vector3(threshold.outward.x,.0,threshold.outward.y)*separation
 		base=support.origin.affine_inverse()*foot
 	support.grade(foot,dt,force)
 	var low=smoothstep(.16,.74,ratio)
@@ -230,6 +242,21 @@ func advance(dt:float):
 			break
 	if wrote: _show()
 	elif changed: gear.show_kit()
+
+
+# [FICTIONAL] The observer reaches this scene after the contact.
+# Project the end of the same take on today's ground without playing
+# old impacts, sounds or a burst of catch-up physics on discovery.
+func discover():
+	quiet=true
+	time=duration+.53
+	drift=motion*.177
+	motion=Vector3.ZERO
+	for i in 3: _motion(STEP,true)
+	gear.discover(support,phase)
+	final_pose=true
+	finished=true
+	_show()
 
 
 func settle():

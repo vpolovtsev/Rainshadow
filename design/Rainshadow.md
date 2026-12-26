@@ -19,6 +19,8 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 ### On the ground
 
+**[FICTIONAL]** A patrol that returns to the site of an unseen loss can find the same section members there. Exterior steps retain the actual walker after the door closes. See [Returning to the field](DISCOVERY.md) for ten native views, occupancy rules and the limits of the pose fit.
+
 **[FICTIONAL]** A visible outdoor loss keeps the actual member, stride, kit and sleeve mesh. The shoulders, pack and boots settle against the ground, and a fresh crater wakes only nearby poses. The section loses its normal share of strength. The fallen person stays in the field until the match closes, without contributing to targeting, garrisons or territory. A surviving hit can prompt a step or an upper-body recovery during a run. Open [the study](atlas/falls.html) or see [performance credits](../reference/groundfall/SOURCES.txt).
 
 Close views use the original uniform. Two smaller skinned meshes retain the material masks and pack as the camera pulls back. At most 36 resting or falling figures use the full skin at once. The rest retain their world locations even past the draw distance. Hidden losses never reveal an enemy through the fog. The landing uses retargeted clips and contact constraints. Characters can overlap on a crowded patch.
