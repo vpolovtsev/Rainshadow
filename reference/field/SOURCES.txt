@@ -1,0 +1,125 @@
+RAINSHADOW / Field margins
+
+[FICTIONAL] Cover rules, the assembly of the plants and rails, region
+labels and contact response are authored choices for the game. The plant
+names on the cards describe scenery roles. The vegetation includes several
+different physical specimens. They do not establish botanical identity.
+
+Source models, photographs and materials from Poly Haven
+CC0 1.0   https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+Polygon reduction, model assembly, orthographic reprojection, shape
+variation, weathering, material packing and distance crowns by Rainshadow.
+The manifest in pipeline/field/inputs.json lists the exact inputs.
+
+rock_moss_set_01
+Kless Gyzen
+https://polyhaven.com/a/rock_moss_set_01
+
+rock_moss_set_02
+Kless Gyzen
+https://polyhaven.com/a/rock_moss_set_02
+
+concrete_road_barrier_02
+Amal Kumar
+https://polyhaven.com/a/concrete_road_barrier_02
+
+rock_face_02
+Dario Barresi, Rico Cilliers (processing)
+https://polyhaven.com/a/rock_face_02
+
+boulder_01
+Rico Cilliers
+https://polyhaven.com/a/boulder_01
+
+rock_09
+Jenelle van Heerden
+https://polyhaven.com/a/rock_09
+
+shrub_02
+Rico Cilliers
+https://polyhaven.com/a/shrub_02
+
+searsia_lucida
+James Ray Cock (modeling), Jenelle van Heerden (photography)
+https://polyhaven.com/a/searsia_lucida
+
+shrub_01
+Rico Cilliers
+https://polyhaven.com/a/shrub_01
+
+wild_rooibos_bush
+James Ray Cock (modeling), Jenelle van Heerden (photography)
+https://polyhaven.com/a/wild_rooibos_bush
+
+shrub_03
+Rico Cilliers
+https://polyhaven.com/a/shrub_03
+
+worn_planks
+Dimitrios Savva
+https://polyhaven.com/a/worn_planks
+
+rough_wood
+Rob Tuytel
+https://polyhaven.com/a/rough_wood
+
+modular_chainlink_fence
+James Ray Cock, Amal Kumar (fence wire material)
+https://polyhaven.com/a/modular_chainlink_fence
+
+weathered_brown_planks
+Dimitrios Savva (photography), Rico Cilliers (processing)
+https://polyhaven.com/a/weathered_brown_planks
+
+weathered_peeling_timber
+Dimitrios Savva
+https://polyhaven.com/a/weathered_peeling_timber
+
+rock_boulder_cracked
+Dario Barresi (processing), Dimitrios Savva (photography)
+https://polyhaven.com/a/rock_boulder_cracked
+
+Field observations
+
+No reference photograph or recording below is shipped in the game.
+The terrain and footprints are generated for play. Original captions,
+authors and usage terms are on the linked pages.
+
+Pasture hedges, gates and fence runs
+https://commons.wikimedia.org/wiki/File:Hedgerow_between_fields_-_geograph.org.uk_-_6985467.jpg
+https://commons.wikimedia.org/wiki/File:Wooden_farm_fence_-_geograph.org.uk_-_7372154.jpg
+https://commons.wikimedia.org/wiki/File:Pasture_and_Rail_Fence.jpg
+
+Woodland margins, moss and split logs
+https://commons.wikimedia.org/wiki/File:Moss-covered_boulder_and_ferns_on_a_forest_floor.png
+https://commons.wikimedia.org/wiki/File:Split_rail_fencing.jpg
+https://commons.wikimedia.org/wiki/File:Wooden_Fence_in_Field,_Malheur_National_Forest_(36169534432).jpg
+
+Urban wire, posts and lifting eyes
+https://commons.wikimedia.org/wiki/File:Construction_Fence_and_Jersey_Barriers_at_a_Street_Corner_in_Prospect_Heights,_Brooklyn,_New_York_City_(MV-NYC-0092).jpg
+https://commons.wikimedia.org/wiki/File:Chainlink_fence_Fence_Barrier.jpg
+
+Desert ledges, frond windbreaks and small crowns
+https://commons.wikimedia.org/wiki/File:Jordan,_Wadi_Rum_Desert,_Rock_Formations.jpg
+https://commons.wikimedia.org/wiki/File:Sandstone_rocks._Petra.jpg
+https://commons.wikimedia.org/wiki/File:Sustainable_Desertification_Management_-_Details_of_Palm_frond_fencing,_Tinfu,_Morocco_(5492045338).jpg
+https://commons.wikimedia.org/wiki/File:Desert_Garden_Path,_Sunnylands_2-22-14_(13067064305).jpg
+
+Snow fencing, stakes and tundra erratics
+https://commons.wikimedia.org/wiki/File:Liquified_Snow_Fence_(30394198685).jpg
+https://commons.wikimedia.org/wiki/File:Old_snow_fence_-_geograph.org.uk_-_161964.jpg
+https://commons.wikimedia.org/wiki/File:Rock_with_orange_lichen_on_tundra.jpg
+
+Leaning rails, splintering at a support and separated spans
+https://commons.wikimedia.org/wiki/File:The_broken_farm_gate._(12710021145).jpg
+https://commons.wikimedia.org/wiki/File:Storm_Damage_-_Broken_Fence_(17464953456).jpg
+
+Tracked vehicle suspension, compression and passage
+Sullivan Laramie, U.S. Marine Corps via DVIDS
+https://www.dvidshub.net/video/333658/marines-crush-car-during-family-day
+See also reference/rollover/SOURCES.txt in the project and rollover.txt in the player.
+
+Mesh reduction uses meshoptimizer under its MIT license.
+See reference/flight/meshoptimizer in the project. No authoring executable
+is included in the player.

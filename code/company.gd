@@ -327,6 +327,17 @@ func _pose(frame, dt:float, clock:float, distance:float):
 		frame.fresh=false
 		frame.delta = 0.
 		return
+	if e.kind<2:
+		e.line=Vector2.ZERO
+		e.rim=.0
+		var index=e.get("screen",-1)
+		if index>=0 and not e.room and not e.entering and e.pos.distance_squared_to(e.dest)<1.66:
+			var item=sim.ground.field.records[index]
+			if item.active:
+				e.rim=item.size.y
+				e.line=e.dest.direction_to(item.spot)
+				if item.kind or item.region==2:
+					e.line=item.rear if e.line.dot(item.rear)>.0 else -item.rear
 	if sim.sandbox and e.kind<2 and not e.room and dt>.0:
 		# The laboratory skips encounters. Read the same shelter into
 		# the presentation copy only, including cuts and missing bays.

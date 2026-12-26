@@ -146,6 +146,20 @@ func _publish(game,s:Shape,pt:Vector2,motion:Vector2,speed:float,first:bool):
 		event.quiet=true
 		game.unseen_cuts.append(event)
 
+# [FICTIONAL] The taller wild hedges already rooted in the woodland
+# survey can also shelter a unit. Use their live feet, so cutting a
+# hedge out with a vehicle or an explosion also ends the benefit.
+func thicket(p:Vector2,source:Vector2) -> bool:
+	if cells.is_empty(): return false
+	for s in _near(p,2.13,true):
+		if s.kind!=&"plant" or s.index!=0 or s.half.x<.402: continue
+		if not source.is_finite(): return true
+		if (s.spot-p).dot(source-p)<=.0: continue
+		var nearest=Geometry2D.get_closest_point_to_segment(s.spot,source,p)
+		if s.spot.distance_squared_to(nearest)<pow(s.half.x*1.42,2.): return true
+	return false
+
+
 func clear_plot(area:Rect2):
 	# A replacement building retires the visual pile and the matching
 	# support. An old car cannot hold up a vehicle after redevelopment.
@@ -170,6 +184,11 @@ func _remove_car(game,s:Shape):
 func _break(game,s:Shape,pt:Vector2,dir:Vector2,speed:float,tracked:bool)->float:
 	var loss=.0
 	match s.kind:
+		&"field":
+			if not s.group.active: return .0
+			s.group.active=false
+			game.ground.field.serial+=1
+			loss=.029 if s.group.kind==1 else (.113 if s.group.region==2 else .064)
 		&"bay":
 			var strip=s.group
 			if not strip.spans[s.index]: return .0

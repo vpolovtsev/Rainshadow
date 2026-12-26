@@ -173,6 +173,15 @@ func shelter(id:int, command:String, building_id=0) -> String:
 	if command=="leave" and unit.room: return "" if quarters.leave(self,unit) else "Exit blocked"
 	return "Choose a garrisoned section"
 
+func seek_cover(id:int,item,point:Vector2) -> String:
+	var e=entities.get(id)
+	if not e or e.building or e.kind>=2 or not item.active or not point.is_finite():
+		return "No open position on this side"
+	var reason=order([id],"move",point)
+	if reason.is_empty(): e.screen=item.id
+	return reason
+
+
 func order(ids: Array, cmd: String, p: Vector2, target_id: int = 0) -> String:
 	if not _playing():
 		return "Command unavailable"
@@ -303,6 +312,7 @@ func blast(p: Vector2, radius: float, source="ground", remains=null, surface_onl
 	ground.mark(p, street)
 	var cuts = {} if surface_only else ground.strike(self,p,radius,contact,aimed,drift,street)
 	var event = {type="blast",pos=p,radius=radius,street=street,source=source,plots=cuts}
+	if street>.0: event.field=ground.field.impact(ground,p,street,drift)
 	if aimed and contact.is_finite(): event.contact=contact
 	if airfall: event.airfall=true
 	# Keep unobserved scenery with the same deferred ground change. Never

@@ -9,7 +9,8 @@ const GROUPS = ["Income","Ground control","Garrisons","Field support","Section u
 const FIELDS = [
 	["credits_per_hectare","opening_credits"],
 	["base_claim","bunker_claim","foot_claim","vehicle_claim","corridor_claim","fortification_bonus","scout_bonus"],
-	["fortification_price","fortification_time","occupied_multiplier","fortified_multiplier"],
+	["fortification_price","fortification_time","occupied_multiplier","fortified_multiplier",
+	 "rock_multiplier","hedge_multiplier","fence_multiplier"],
 	["support_gain","support_distance","engineer_bonus","fortify_speed_bonus"],
 	["kit_price","radio_price","kit_health_bonus","kit_strength_bonus","radio_view_bonus"],
 	["survey_price","relay_price","repair_price","survey_view_bonus","fabrication_time","transit_time","launch_time"],
@@ -22,6 +23,7 @@ const HELP = {
 	"credits_per_hectare":"credits per second", "opening_credits":"credits",
 	"fortification_price":"credits", "fortification_time":"seconds", "support_gain":"HP per update",
 	"support_distance":"board distance",
+	"rock_multiplier":"damage factor","hedge_multiplier":"damage factor","fence_multiplier":"damage factor",
 	"occupied_multiplier":"damage factor", "fortified_multiplier":"damage factor",
 }
 var file_path = ""

@@ -23,20 +23,29 @@ var yards=false
 var previous_street=0
 var previous_yard=0
 var previous_plot=""
+var field=false
+var previous_cover=0
+const Cover=preload("res://code/sim/field_cover.gd")
+const FIRST_COVER=47
 
-func show_sets(lines:bool,stock:bool):
-	if streets==lines and yards==stock: return
+func show_sets(lines:bool,stock:bool,outside=false):
+	if streets==lines and yards==stock and field==outside: return
 	if streets: previous_street=choice
 	elif yards: previous_yard=choice
+	elif field: previous_cover=choice
 	else: previous_plot=chosen()
 	streets=lines
 	yards=stock
+	field=outside
 	if streets:
 		slots=STREET.duplicate()
 		choice=previous_street
 	elif yards:
 		slots=Yards.KEYS.duplicate()
 		choice=previous_yard
+	elif field:
+		select_region(page)
+		choice=previous_cover
 	else:
 		select_region(page)
 		choice=maxi(0,slots.find(previous_plot))
@@ -67,18 +76,24 @@ func setup(hamlet):
 func select_region(region:int):
 	var previous="" if slots.is_empty() else slots[choice]
 	page=region
+	if field:
+		slots=["field%d_0"%page,"field%d_1"%page,"field%d_2"%page]
+		choice=clampi(choice,0,2)
+		return
 	slots=EXTRAS.duplicate()
 	for item in Streets.COLLECTIONS[region]:
 		if not slots.has(item): slots.append(item)
 	choice=maxi(0,slots.find(previous))
 
 static func atlas(item:String) -> int:
+	if item.begins_with("field"): return FIRST_COVER+int(item[5])*3+int(item[7])
 	if item in Yards.KEYS: return EXTRAS.size()+CIVIC.size()+STREET.size()+Yards.KEYS.find(item)
 	if item in STREET: return EXTRAS.size()+CIVIC.size()+STREET.find(item)
 	var i=EXTRAS.find(item)
 	return i if i>=0 else EXTRAS.size()+CIVIC.find(item)
 
 static func caption(item:String) -> String:
+	if item.begins_with("field"): return Cover.LABELS[int(item[5])][int(item[7])]
 	if item in Yards.KEYS: return Yards.CAPTIONS[Yards.KEYS.find(item)]
 	if item in STREET: return POSTS[STREET.find(item)]
 	var i=EXTRAS.find(item)
@@ -88,6 +103,7 @@ func chosen() -> String:
 	return slots[choice]
 
 func footprint(point:Vector2,yaw:float) -> Rect2:
+	if field: return Cover.footprint(point,yaw,choice,page)
 	var key=chosen()
 	var dimensions:Vector2
 	if yards:
@@ -124,10 +140,21 @@ func _spans(ground,box:Rect2) -> bool:
 	return false
 
 func issue(ground,rect:Rect2) -> String:
+	if ground.field.overlaps(rect.grow(.28)): return "Move clear of field cover"
 	if _spans(ground,rect.grow(.16)): return "Move clear of standing cover"
 	var key=chosen()
-	if (yards or streets) and village.yards.overlaps(rect.grow(.16)): return "Move clear of yard items"
+	if (yards or streets or field) and village.yards.overlaps(rect.grow(.16)): return "Move clear of yard items"
 	if village.furniture.overlaps(rect.grow(.24)): return "Move clear of street fittings"
+	if field:
+		var axis=Vector2.RIGHT if rect.size.x>rect.size.y else Vector2.DOWN
+		var p=rect.get_center()
+		var span=rect.size.dot(axis)*.5
+		var last=street._land.height(p-axis*span)
+		for i in 8:
+			var h=street._land.height(p+axis*span*((i+1)*.25-1.))
+			if absf(h-last)>.48: return "Find a gentler slope"
+			last=h
+		return ""
 	if key in Furniture.HEADS:
 		var step=Vector2.RIGHT if rect.size.x>rect.size.y else Vector2.DOWN
 		var p=rect.get_center()
@@ -151,6 +178,11 @@ func place(game,rect:Rect2,yaw:float):
 	var key=chosen()
 	var center=rect.get_center()
 	var front=Vector2.UP.rotated(-yaw).round()
+	if field:
+		var items=game.ground.field.place(game.ground,center,yaw,choice,page)
+		if choice==Cover.STONE: game.ground.rebuild(game.entities)
+		village.outdoors.install(items)
+		return
 	if streets:
 		_install(key,center,yaw)
 		return

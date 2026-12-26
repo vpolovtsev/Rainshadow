@@ -32,6 +32,7 @@ class Facility extends MeshInstance3D:
 var facades={}
 var site_piles={}
 var obstacles: Array[Rect2] = []
+var outdoors
 var _lots: Array = []
 var entrances={}
 var borders = []
@@ -452,6 +453,7 @@ func spawn(e,preview=false) -> Node3D:
 	var node = Facility.new()
 	node.preview=preview
 	if not preview:
+		if outdoors: outdoors.clear_plot(e)
 		yards.clear_plot(self,Ground.footprint(e.kind,e.pos,e.yaw).grow(.35))
 		furniture.clear_plot(self,Ground.footprint(e.kind,e.pos,e.yaw).grow(.35))
 		footing.clear_plot(e.pos,Book.BUILDINGS[e.kind].size,e.yaw)

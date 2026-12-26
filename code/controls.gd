@@ -67,8 +67,17 @@ func _unhandled_input(event):
 					if app.sim.entities[app.ids[0]].building: _issue("rally",cam.ground_at(event.position))
 					elif hit and hit.team!=0: _issue("engage",hit.pos,hit.id)
 					elif _enter_building(event.position,false): pass
+					elif _cover(event.position): pass
 					else: _issue("move",cam.ground_at(event.position))
 	get_viewport().set_input_as_handled()
+
+func _cover(screen):
+	var found=chart.cover_at(screen)
+	if not found: return false
+	var reason=app.sim.seek_cover(app.ids[0],found.item,found.at)
+	if app.accept(reason,"Moving to cover"): chart.show_order(found.at)
+	return true
+
 
 func _enter_building(screen,explicit):
 	if app.ids.is_empty() or (not explicit and app.ids.size()>1): return false

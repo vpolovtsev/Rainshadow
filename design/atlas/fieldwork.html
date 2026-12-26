@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<!-- [FICTIONAL] Local viewing room for captured Rainshadow sequences. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Field recordings</title>
+<style>
+@font-face{font-family:Barlow;src:url(../../ui/sans.ttf)}
+@font-face{font-family:Plex;src:url(../../ui/mono.ttf)}
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#101619;color:#f1eee4;--salt:#a9b8b7;--haze:#364347;--pale:#cbd6d1;--green:#99e2c3;--gold:#efbf83;font:18px/1.44 Barlow,system-ui,sans-serif}
+body{max-width:1890px;margin:auto;padding:0 clamp(14px,3.35vw,62px)}
+header,footer,.row,.controls,.numbers,.tabs,nav,a,button,.lockup{display:flex;align-items:center}
+header,footer,.row,.controls,.numbers{justify-content:space-between;gap:15px}
+header{padding:clamp(17px,2.07vw,42px) 0;border-bottom:1px solid var(--haze);flex-wrap:wrap}
+.lockup{gap:16px;font:600 clamp(17px,1.66vw,31px)/1 Barlow,sans-serif;letter-spacing:.145em}
+.lockup svg{width:1.73em;height:auto;color:var(--green)}
+nav{gap:clamp(10px,2vw,34px)}
+a{color:var(--green);text-decoration:none;gap:10px}
+a:hover{color:white;text-decoration:underline;text-underline-offset:.21em}
+button{font:inherit;cursor:pointer;border:none;padding:0;color:inherit;background:transparent;text-align:left}
+button:hover{color:#fff}
+button:focus-visible,a:focus-visible,video:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+small,.numbers,.label,time,footer,nav,.id,kbd,.step{font:clamp(11.5px,.83vw,15px)/1.25 Plex,monospace;text-transform:uppercase;letter-spacing:.055em}
+nav a,footer a{color:var(--pale)}
+#cycle{border:1px solid var(--green);padding:10px 15px;gap:10px;color:var(--green);text-transform:uppercase}
+#cycle[aria-pressed=true],#cycle:hover{background:var(--green);color:#0c2521}
+#cycle svg,.step svg{width:15px;height:15px;fill:currentColor}
+.row{margin:clamp(17px,1.7vw,31px) 0 12px}
+h1{font:inherit;font-weight:500;margin:0}
+.row .label{color:var(--salt);text-align:right}
+main{display:grid;grid-template-columns:minmax(0,2.85fr) minmax(290px,1fr);gap:clamp(25px,3vw,55px);align-items:center}
+.screen{position:relative}
+video{display:block;background:#050709;aspect-ratio:16/9;object-fit:contain;width:100%;height:auto}
+.controls{gap:13px;padding:11px 0 0;color:var(--salt)}
+.step{display:flex;align-items:center;color:var(--pale);gap:14px}
+.step button{color:var(--pale);padding:6px;border:1px solid var(--haze)}
+.step button:hover{border-color:var(--salt)}
+.step output{min-width:13ch;text-align:center}
+.controls a{font-size:.93em}
+aside{border-top:2px solid var(--green);padding:17px 0 5px}
+.numbers{color:var(--green)}
+#ordinal{color:var(--pale)}
+h2{margin:.56em 0 .34em;line-height:1.02;font-size:clamp(33px,3.47vw,64px);font-weight:500;letter-spacing:-.023em;text-wrap:balance}
+p{font-size:clamp(17px,1.22vw,22px);line-height:1.48;color:var(--pale);margin:.59em 0;text-wrap:pretty}
+aside .label{color:var(--gold);margin-top:1.53em}
+kbd{display:inline-block;background:#202c30;color:#fcf8e9;text-transform:none;border:1px solid #506063;border-bottom-width:2px;min-width:1.78em;text-align:center;padding:.105em .31em;border-radius:3px;vertical-align:.07em}
+#guide{margin-top:1.26em;border-top:1px solid var(--haze);padding-top:1em;justify-content:space-between}
+#guide span{font-family:Plex,monospace}
+.tabs{margin:clamp(24px,2.5vw,52px) 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(11px,1.15vw,24px)}
+.tabs button{display:block;min-width:0;align-self:stretch;border-top:2px solid var(--haze);padding-top:10px;color:var(--salt)}
+.tabs button[aria-pressed=true],.tabs button:hover{border-color:var(--green);color:var(--green)}
+.thumb{display:block;position:relative;aspect-ratio:16/8.7;overflow:hidden;background:#081010}
+.thumb img{width:100%;height:100%;object-fit:cover;opacity:.74}
+.tabs button:hover img,.tabs button[aria-pressed=true] img{opacity:1}
+.thumb time{position:absolute;right:5px;bottom:5px;color:#eee;background:#071115ce;padding:3px 5px;font-size:12px}
+.sample{margin-top:10px;display:flex;align-items:baseline;gap:10px}
+.sample b{font-weight:500;letter-spacing:.003em;color:#e3ebe6;font-size:clamp(16px,1.22vw,21px)}
+.tabs button[aria-pressed=true] b{color:var(--green)}
+footer{padding:14px 0 25px;border-top:1px solid var(--haze);line-height:1.8;color:var(--salt);flex-wrap:wrap}
+#failure{font-size:15px;color:var(--gold)}
+@media(max-width:990px){main{display:block}aside{display:grid;grid-template-columns:1fr 1fr;gap:0 23px;margin-top:18px}.numbers,h2,#guide{grid-column:1/-1}aside .label{margin-top:.9em}.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}nav a{display:none}}
+@media(max-width:610px){.lockup{gap:7px;letter-spacing:.09em;font-size:15px}header{gap:6px}#cycle{padding:9px 7px;gap:5px}.row .label,.controls a{display:none}.controls{justify-content:center}.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}aside{display:block}.step{gap:23px}.step button{padding:11px}.sample{gap:6px}.sample b{font-size:15.5px}}
+</style>
+<header>
+ <div class="lockup"><svg viewBox="0 0 48 38" aria-hidden="true"><path d="M2 31 18 7l5 8M11 31 30 3l16 24H30l-5-7-7 11H2" fill="none" stroke="currentColor" stroke-width="3"/><path stroke="currentColor" stroke-width="3" d="M21 35h25"/></svg>RAINSHADOW</div>
+ <nav><a href="index.html">Landscape studies ↗</a><button id="cycle" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2v12l10-6ZM13 2v12h2V2Z"/></svg><span>Play all</span></button></nav>
+</header>
+<div class="row"><h1>Field recordings</h1><span class="label">Windows player &nbsp; / &nbsp; 1080p · 30 fps · Stereo</span></div>
+<main>
+ <div class="screen">
+  <video id="player" playsinline preload="metadata" controls></video>
+  <div class="controls">
+   <div class="step"><button id="back" aria-label="Previous frame"><svg viewBox="0 0 16 16"><path d="m14 2-9 6 9 6ZM2 2v12h2V2Z"/></svg></button><output id="clock"></output><button id="next" aria-label="Next frame"><svg viewBox="0 0 16 16"><path d="M2 2v12l9-6ZM12 2v12h2V2Z"/></svg></button></div>
+   <a id="file">Open video ↗</a>
+  </div>
+  <p id="failure" hidden>Playback stopped. Keep the footage folders beside this page and open it locally in Edge or Chrome.</p>
+ </div>
+ <aside aria-label="Field notes">
+  <div class="numbers"><span id="topic"></span><span id="ordinal"></span></div>
+  <h2 id="subject"></h2>
+  <p id="blurb"></p>
+  <div><div class="label">Try it in game</div><p id="controls"></p></div>
+  <a id="guide"><strong>Compare the 4K stills</strong> <span>↗</span></a>
+ </aside>
+</main>
+<div class="tabs" id="chapters" role="group" aria-label="Choose a recording"></div>
+<footer><span>1–5 Select &nbsp; · &nbsp; ← → Step &nbsp; · &nbsp; Space Play</span><a id="sources">Sources and credits ↗</a></footer>
+<noscript>Turn on JavaScript to play these local recordings.</noscript>
+<script>
+const studies=[
+ ['boundaries','through','field','village-village-fold',982,'Field cover','Through the hedge',
+  'Watch the section crouch and rise to fire. Five tanks cross regional fences and shrubs. The pieces that stay upright still offer protection from that side.',
+  'Right-click cover with one foot section selected. In <kbd>F8</kbd>, choose Cover to place your own. <kbd>R</kbd> rotates the row.'],
+ ['revetments','bank','revetments','section-file',824,'Trenches','Below the bank',
+  'Follow the first cut through the soil, the walk down the ramp and the delivery of sandbags. Even a destroyed trench leaves its channel in the ground.',
+  'Press <kbd>T</kbd> in a match. Right-click the finished trench with a foot section. <kbd>U</kbd> fortifies it. <kbd>G</kbd> sends the section out.'],
+ ['falls','ground','groundfall','field-field12',816,'Infantry','On the ground',
+  'The visible soldier who falls remains where they landed. A new crater can change how the body, clothing and equipment rest on the soil.',
+  'Open <kbd>F4</kbd> on the rifle section. Press <kbd>D</kbd> for a fall, <kbd>B</kbd> for a recovery and <kbd>R</kbd> to repeat the take.'],
+ ['reports','light','reports','tank-flash',754,'Gunfire','Light and smoke',
+  'Compare a rifle flash with the much wider blast from a tank. Look for the moving origin of each tracer, the gas left behind and the separate impact.',
+  'In <kbd>F4</kbd>, use <kbd>K</kbd> on the rifle section and <kbd>V</kbd> on the tank. In <kbd>F8</kbd>, select a unit and press <kbd>F</kbd> to fire.'],
+ ['spaceport','delivery','spaceport','pad-ascent',789,'Spaceport','Out of the bay',
+  'Follow the transporter from the construction yard to the launch pad. The yard sits away from the rocket, with a lane left clear for the delivery.',
+  'Use Roll at deployment to change the starts. Press <kbd>Y</kbd> in <kbd>F8</kbd> to follow the delivery or <kbd>Shift</kbd> + <kbd>Y</kbd> for launch.']
+]
+const $=id=>document.getElementById(id),player=$('player')
+const pad=n=>String(n).padStart(2,'0'), time=n=>Math.floor(n/60)+':'+pad(n%60)
+let index=0,all=false,last=0,ticket=0
+function cycle(enabled){
+ all=enabled
+ $('cycle').setAttribute('aria-pressed',String(enabled))
+ $('cycle').querySelector('span').textContent=enabled?'Stop all':'Play all'
+}
+function frame(){
+ return Math.min(studies[index][4]-1,Math.floor(player.currentTime*30+.0001))
+}
+function progress(){
+ const k=frame()
+ if(k!==last){
+  last=k
+  $('clock').textContent='Frame '+String(k+1).padStart(3,'0')+' / '+studies[index][4]
+ }
+ cancelAnimationFrame(ticket)
+ if(!player.paused&&!player.ended)ticket=requestAnimationFrame(progress)
+}
+function play(){
+ player.play().catch(e=>{if(e.name!=='AbortError'){cycle(false);$('failure').hidden=false}})
+}
+function choose(i,run=false){
+ const [key,name,source,poster,count,topic,title,body,control]=studies[i]
+ index=i
+ last=-1
+ $('failure').hidden=true
+ player.pause()
+ player.poster=key+'/'+poster+'.webp'
+ $('file').href=player.src=key+'/'+name+'.mp4'
+ player.setAttribute('aria-label',title)
+ player.load()
+ $('topic').textContent=topic
+ $('ordinal').textContent=pad(i+1)+' / '+pad(studies.length)
+ $('subject').textContent=title
+ $('blurb').textContent=body
+ $('controls').innerHTML=control
+ $('guide').href=key+'.html'
+ $('sources').href='../../reference/'+source+'/SOURCES.txt'
+ Array.from($('chapters').children).forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)))
+ progress()
+ if(run)play()
+}
+function select(i){
+ const run=!player.paused
+ cycle(false)
+ choose(i,run)
+}
+studies.forEach(([key,,,poster,count,topic],i)=>{
+ const b=document.createElement('button')
+ b.innerHTML='<span class="thumb"><img alt="" src="'+key+'/'+poster+'.webp"><time>'+time(Math.round(count/30))+'</time></span><span class="sample"><span class="id">'+pad(i+1)+'</span><b>'+topic+'</b></span>'
+ b.onclick=()=>select(i)
+ $('chapters').append(b)
+})
+function step(d){
+ cycle(false)
+ player.pause()
+ if(!player.readyState)return
+ const next=Math.max(0,Math.min(studies[index][4]-1,frame()+d))
+ player.currentTime=(next+.15)/30
+ progress()
+}
+player.onplay=progress
+player.onseeked=progress
+player.ontimeupdate=()=>{if(player.paused)progress()}
+player.onerror=()=>{cycle(false);$('failure').hidden=false}
+player.onended=()=>{
+ if(all && index+1<studies.length)choose(index+1,true)
+ else{cycle(false);progress()}
+}
+$('back').onclick=()=>step(-1)
+$('next').onclick=()=>step(1)
+$('cycle').onclick=()=>{
+ cycle(!all)
+ if(all)choose(0,true)
+ else player.pause()
+}
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey||e.target===player)return
+ if(/^[1-5]$/.test(e.key))select(+e.key-1)
+ else if(e.key==='ArrowLeft'||e.key==='ArrowRight')step(e.key==='ArrowRight'?1:-1)
+ else if(e.code==='Space'&&!e.target.closest('button,a')){if(player.paused)play();else player.pause()}
+ else return
+ e.preventDefault()
+})
+choose(Math.max(0,studies.findIndex(x=>x[0]===location.hash.slice(1))))
+</script>
+</html>

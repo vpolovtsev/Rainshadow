@@ -4,6 +4,15 @@ Choose a landscape, seed, sky and time of day at deployment. Choose **Sandbox** 
 
 ![The field frozen on first contact. A formation and the playback clock remain visible.](atlas/playback.webp)
 
+## Put a section behind cover
+
+1. Press **K** to hold the frame. Choose **Cover** and a landscape. Place the feature with a click. **R** turns the run and **Shift** repeats placement.
+2. Choose **Units** and place a foot section nearby. Use **V** to select just that section. Hover a feature and right-click when the arrow points to the side you want. **K** starts the walk.
+3. Place a tank facing a fence or hedge. Select it, then right-click open ground beyond the far edge. Follow with **Space**. Pause at contact with **K** and step with **.**. Both ends can stay intact while the center opens.
+4. Use **F** and click a standing section. **Ctrl** aims at the ground. An adjacent crater can move pieces that were already down. A boulder or concrete block keeps its footprint.
+
+Sandbox applies the chosen test damage directly. Normal matches calculate directional protection for incoming attacks. The [field guide](FIELD.md) covers both modes. [Compare the five courses](atlas/boundaries.html).
+
 ## Drive through a street
 
 Choose a force and press **I** to add a short course near the camera. The game selects a tank and gives it a move order. Select Artillery first to use the tracked gun. Press **K** to go. **Period** advances one frame at a time. Press **K** to hold on the bent metal or the falling lamp. Right-click past the far side to drive over the same car again.

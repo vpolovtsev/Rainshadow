@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Through the hedge</title>
+<!-- [FICTIONAL] Through the hedge. -->
+<link href="vehicle.css" rel="stylesheet">
+<style>
+.guns .stills{grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr))}
+#models{flex:1 1 60%;justify-content:flex-end}
+#models button{font-size:14px;padding:7px 10px}
+.guns{--green:#9ddcde;--mute:#bdc9c5;--edge:#40514c;background:#111816}
+.guns button,.guns select{background:#1b2622}
+.guns button[aria-pressed=true],.guns #steps [aria-pressed=true]{background:#234346}
+.guns #steps button{padding-block:6px}
+.viewbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0}
+.viewbar a,.jump{font-size:14px}
+.viewbar .row{gap:5px}
+#note{min-height:5.3em}
+#title{color:#ecfcfa}
+#compare-note{font-size:14px;max-width:55ch}
+#details{padding-top:16px;border-top:1px solid var(--edge)}
+#details button{padding:8px 10px}
+.guns .stills img{border:1px solid var(--edge)}
+.guns .stills a:hover img{border-color:var(--green)}
+#frame-links{gap:13px}
+#caption{max-width:65ch}
+@media(max-width:550px){.viewbar .row:not(#frame-links),#models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.viewbar .row button{font-size:13px}}
+</style>
+</head>
+<body class="guns">
+<main>
+<header>
+ <div><small>Rainshadow &nbsp; / &nbsp; Field cover &nbsp; · &nbsp; 98</small>
+ <h1>Through the hedge</h1></div>
+ <nav class="row" aria-label="Review"><a href="#comparison">Compare frames ↓</a> &nbsp; <a href="../../reference/field/SOURCES.txt">Source record ↗</a></nav>
+</header>
+<div class="layout">
+<section class="panel" aria-label="Motion player">
+ <video id="film" controls playsinline preload="metadata" poster="boundaries/section-over-rail.webp" src="boundaries/through.mp4" aria-label="Take cover with a rifle section and follow five tanks through timber, chain-link, brush screens and snow fencing."></video>
+ <input type="range" min="0" max="981" value="0" id="seek" aria-label="Frame number">
+ <div class="bar">
+ <button id="play">Play</button>
+ <button id="prev" title="Previous frame" aria-label="Previous frame">−1</button>
+ <button id="next" title="Next frame" aria-label="Next frame">+1</button>
+ <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+ <button id="loop" aria-pressed="false" title="Repeat this camera angle">Loop shot</button>
+ <output id="read" for="seek">0001 / 982</output>
+ </div>
+ <div class="event-jump">
+ <button id="event" title="Pause on this event">Into cover</button>
+ <output id="delta" for="seek"></output>
+ </div>
+ <div id="status" role="status"></div>
+</section>
+<aside>
+ <div class="meta" id="number">01 &nbsp; / &nbsp; 08</div>
+ <h2 id="name">At the rail</h2>
+ <p id="note"></p>
+ <div id="steps" aria-label="Camera angles"></div>
+ <button id="subject" class="jump">View the stills ↓</button>
+ <p style="margin-top:12px">Space plays or pauses. Use the arrow keys to step and 1–8 for the listed shots. Each shot has a marked frame. Use Loop shot to repeat the current view.</p>
+ <a href="boundaries/through.mp4">Open the stereo film ↗</a>
+</aside>
+</div>
+<section class="details" id="comparison">
+ <div class="model">
+ <div><small>Before and after contact &nbsp; / &nbsp; 3840 × 2160</small>
+ <h2 id="title">At the rail</h2></div>
+ <nav class="row" id="models" aria-label="Action"></nav>
+ </div>
+ <div class="viewbar">
+  <div class="row"><span>Drag the divider to compare</span></div>
+  <nav class="row" id="frame-links" aria-label="Open full frames"><a id="first-link">First view ↗</a><a id="second-link">Second view ↗</a></nav>
+ </div>
+ <p hidden id="compare-note" aria-live="polite"></p>
+ <div class="split" id="split" style="--edgeX:43%">
+  <img id="latest" alt="Second view">
+  <img id="old" alt="First view">
+  <div id="divider"></div>
+  <div class="stamp" id="early">BEFORE</div>
+  <div class="stamp" id="late">AFTER</div>
+  <input type="range" min="0" max="100" value="43" step=".1" id="slide" aria-label="Share of the first view visible on the left">
+ </div>
+ <div class="remark">
+ <div class="row"><button id="left">First view</button><button id="middle">Split</button><button id="right">Second view</button></div>
+ <p id="caption"></p>
+ </div>
+ <div class="viewbar" id="details">
+  <h3>Full frames &nbsp; / &nbsp; 3840 × 2160</h3>
+  <a href="#film">Back to the footage ↑</a>
+ </div>
+ <div class="stills" id="stills"></div>
+</section>
+<div class="foot">Windows player · 1080p at 30 fps · Stereo · 67 stills at native 4K<br>
+Select one foot section and right-click a visible feature. In F8, choose Cover to place any of the fifteen types. R turns a run. K holds the frame. Press the period key to advance one tick.</div>
+</main>
+<script>
+// [FICTIONAL] Field cover. The timeline uses the captured display clock.
+const $=id=>document.getElementById(id)
+const folder='boundaries',total=982
+const shots=[[0,0,"Walk","The section approaches from this side and spreads into two staggered ranks.",113,"Into cover"],
+ [137,0,"Rifle","Watch the front carrier shift his weight. The flash follows the barrel above the top rail.",167,"Muzzle flash"],
+ [229,1,"Rails","Separate rails release as the front of the hull crosses each support.",285,"Timber"],
+ [383,2,"Blast","The blast cuts through the remaining end and carries old fragments into a fresh crater.",390,"First dust"],
+ [469,3,"Logs","Each section has its own posts and angled stays. The gap follows the width of the hull.",520,"Cross brace"],
+ [586,4,"Wire","The mesh sags inside the distorted frame before the whole panel goes down.",658,"Chain-link"],
+ [726,5,"Thorns","Look below the fender. Individual branches fold about their roots as the vehicle passes.",777,"Under the nose"],
+ [850,6,"Snow","Two standing ends and a line of timber on the snow mark the width of the opening.",910,"Broken slats"]]
+const models=[["At the rail","A section settles on the near side. The first rifle comes up over the wood, then the smoke drifts away from the muzzle.","section"],
+ ["Pasture","A track breaks through the field boundary. The posts on either side of the tank hold up the remaining rails.","village"],
+ ["After the hit","A second hit reaches the remaining end. Loose posts tumble into the newly exposed hollow.","impact"],
+ ["Woodland","Split logs and diagonal braces come apart separately. The mossy outcrops are permanent route obstacles.","forest"],
+ ["City","Mesh bows inside a metal frame. A tank can open a gap in the fence while the concrete blocks stay in place.","city"],
+ ["Dry ground","Follow the nose of the tank into a stand of thorn scrub. The same district has woven windbreaks and exposed sandstone.","desert"],
+ ["Snow","An overhead view shows the slats breaking away from the stakes. Look behind the tank for the track marks.","tundra"]]
+const details={"section":{"low-rail":"Hold under cover","over-rail":"Fire over the rail","over-rail-smoke":"Smoke","near-side":"Approach marker","sheltered":"Behind the fence","flank":"From the far side","shelter-ui":"Selected section","palette":"Sandbox • Cover"},"impact":{"village-burst":"First impact","village-breach":"Crater and rails","city-breach":"Hinged panels","tundra-breach":"Slats and ice"},"village":{"village-drive":"Approach","village-fold":"First break","village-cross":"Under the hull","village-leaves":"Into the hedge","village-opening":"Lane through both rows","village-rest":"Debris","village-wild-stone":"Fieldstone","village-wild-hedge":"Hawthorn","village-wild-fence":"Pasture rail","village-border":"On the map","village-scuff":"After a blast"},"forest":{"forest-drive":"Approach","forest-fold":"First break","forest-cross":"Under the hull","forest-leaves":"Into the hedge","forest-opening":"Lane through both rows","forest-rest":"Debris","forest-wild-stone":"Mossy rock","forest-wild-hedge":"Undergrowth","forest-wild-fence":"Split rail","forest-border":"On the map","forest-scuff":"After a blast"},"city":{"city-drive":"Approach","city-fold":"First break","city-cross":"Under the hull","city-leaves":"Into the hedge","city-opening":"Lane through both rows","city-rest":"Debris","city-wild-stone":"Concrete road block","city-wild-hedge":"Privet","city-wild-fence":"Chain-link","city-border":"On the map","city-scuff":"After a blast"},"desert":{"desert-drive":"Approach","desert-fold":"First break","desert-cross":"Under the hull","desert-leaves":"Into the hedge","desert-opening":"Lane through both rows","desert-rest":"Debris","desert-wild-stone":"Sandstone","desert-wild-hedge":"Thorn scrub","desert-wild-fence":"Brush screen","desert-border":"On the map","desert-scuff":"After a blast"},"tundra":{"tundra-drive":"Approach","tundra-fold":"First break","tundra-cross":"Under the hull","tundra-leaves":"Into the hedge","tundra-opening":"Lane through both rows","tundra-rest":"Debris","tundra-wild-stone":"Glacial rock","tundra-wild-hedge":"Low willow","tundra-wild-fence":"Snow fence","tundra-border":"On the map","tundra-scuff":"After a blast"}}
+function comparisonViews(key,name){
+ const pair=Object.entries(details[key])
+ for(const [i,[image,label,link]] of [['old','early','first-link'],['latest','late','second-link']].entries()){
+   const [suffix,caption]=pair[i]
+   $(label).textContent=caption.toUpperCase()
+   $(image).dataset.label=caption
+   $(image).alt=name+' · '+caption
+   $(link).href=$(image).src=folder+'/'+key+'-'+suffix+'.webp'
+   $(link).textContent=caption+' ↗'
+ }
+ divide(50)
+}
+$('subject').onclick=()=>{
+ v.pause()
+ select(shots[part][1])
+ $('comparison').scrollIntoView()
+}
+</script>
+<script src="vehicle.js"></script>
+</body>
+</html>

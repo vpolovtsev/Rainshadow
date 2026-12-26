@@ -17,6 +17,8 @@ CHUNK = RATE // FPS
 # Each list gives the capture order and the number of 30 Hz images in
 # that take. The encoder keeps the draw-clock cross-check on every cut.
 REELS = {
+    'boundaries': ('through', [('line', 137), ('cover', 92), ('village-push', 154), ('break', 86),
+                                ('forest-push', 117), ('city-push', 140), ('desert-push', 124), ('tundra-push', 132)]),
     'revetments': ('bank', [('cut', 105), ('approach', 103), ('file', 123), ('posts', 76),
                               ('bags', 105), ('salvo', 79), ('inside', 96), ('timbers', 137)]),
     'spaceport': ('delivery', [('doors', 102), ('rollout', 97), ('road', 128),
@@ -152,7 +154,7 @@ def render(ff, files, pcm, out, takes, quality):
            '-c:a', 'aac', '-b:a', '224k', '-movflags', '+faststart', str(out)]
     if takes in (REELS['jets'][1], REELS['rotors'][1], REELS['arrivals'][1], REELS['falls'][1]):
         cmd[-1:-1] = ['-maxrate', '16100k', '-bufsize', '28400k']
-    elif takes == REELS['patrols'][1]:
+    elif takes in (REELS['patrols'][1], REELS['boundaries'][1]):
         # Dense foliage, sparks and rain exceed the offline gallery budget at
         # constant quality. Borrow bits over short cuts with a bounded buffer.
         cmd[-1:-1] = ['-maxrate', '19750k', '-bufsize', '32500k']

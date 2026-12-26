@@ -387,6 +387,12 @@ func _formation(x:float, bottom:float, e) -> void:
 	var activity = "HOLDING" if e.order == "stop" else e.order.to_upper()
 	if e.entering: activity = "ENTERING"
 	if e.room: activity = "FORTIFIED" if e.fortified else ("DUG IN" if e.dug_in else "GARRISON")
+	if not grouped and not e.room and e.kind<2:
+		var field=_s.sim.ground.field
+		var item=field.nearest(e.pos)
+		if item:
+			var factor=Book.rules[field.FIELDS[item.kind]]
+			detail="%s   /   %d%% FROM COVERED SIDE"%[field.LABELS[item.region][item.kind].to_upper(),roundi(100.*(1.-factor))]
 	if e.dug_in and not grouped: detail="TRENCH   /   %d%% DAMAGE REDUCTION"%roundi(100.*(1.-e.cover))
 	_identity(x,y,e,"group" if grouped else ROLES[e.kind],title,detail,linked,activity,MINT if all_linked else AMBER)
 	if refits:

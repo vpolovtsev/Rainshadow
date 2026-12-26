@@ -47,7 +47,7 @@ Use UTF-8, a decimal point, quoted keys and numeric values without quotes. Keys 
 
 ## [FICTIONAL] Unit fields
 
-Choose **NATO**, **China**, **Russia** or **Iran**, then an entry from the roster. Each unit has 13 values. The editor exposes 901 fields across 79 entries. Human players, all computer commanders, F4 studies, production and combat share one resolved roster.
+Choose **NATO**, **China**, **Russia** or **Iran**, then an entry from the roster. Each unit has 13 values. The editor exposes 904 fields across 79 entries. Human players, all computer commanders, F4 studies, production and combat share one resolved roster.
 
 | Key | Valid values | Meaning in the game |
 | --- | --- | --- |
@@ -89,6 +89,7 @@ After editing the rate and restarting, press **I** or click credits during a mat
 | `fortification_price` | 0–10000, whole | One-time fee for a site |
 | `fortification_time` | 1–1800, whole | Occupied seconds to complete the job. Engineers progress twice as fast by default |
 | `occupied_multiplier`, `fortified_multiplier` | 0.01–1 each | Fraction of incoming game damage retained by an indoor garrison, blended by work progress |
+| `rock_multiplier`, `hedge_multiplier`, `fence_multiplier` | 0.01–1 each | Fraction of incoming damage kept by a nearby foot section when the shot or blast crosses the feature |
 | `support_gain` | 0–100 | Restoration per support update. Lost personnel stay lost |
 | `support_distance` | 0–80 | Reach of nearby medical, recovery and engineer assistance in board units. Zero disables proximity support |
 | `engineer_bonus`, `fortify_speed_bonus` | 0–200 each, whole | Percent speed added to construction near engineers and fortification by resident engineers, respectively |
@@ -97,6 +98,8 @@ After editing the rate and restarting, press **I** or click credits during a mat
 | `radio_view_bonus`, `survey_view_bonus` | 0–100 each, whole | Extra view percentage from a section radio or active team survey |
 | `survey_price`, `relay_price`, `repair_price` | 0–10000 each, whole | Prices for the spaceport projects and freight lane repair |
 | `fabrication_time`, `transit_time`, `launch_time` | 1–1800 each, whole | Seconds spent on each phase of an uninterrupted project |
+
+Under **Garrisons**, the new defaults are 0.52 for a boulder or road block, 0.81 for hedge cover and 0.92 for a field fence. For example, a value of 0.52 leaves 52 points of a 100-point hit before the normal unit calculation. The HUD shows the complementary 48% reduction. A shooter on the same side gets a clear shot. The best eligible feature wins when several overlap. A broken span contributes nothing. Existing sidecars inherit missing keys on load.
 
 A bonus of 50 gives 150% of the original rate. The default engineer bonus finishes an assisted construction in about two thirds of the solo time. The separate fortification bonus is 100, so engineers complete an occupied site in half the ordinary time. Sending two teams does not double the construction boost.
 

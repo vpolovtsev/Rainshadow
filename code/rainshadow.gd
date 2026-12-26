@@ -311,9 +311,12 @@ func _load_field(brief:bool, sandbox:bool=false):
 	port = _attach("port",world)
 	port.setup(sim,terrain)
 	sim.set_obstacles(port.obstacles)
+	hamlet.outdoors=preload("res://code/field/dressing.gd").new()
+	world.add_child(hamlet.outdoors)
+	var clearings=hamlet.outdoors.setup(sim,terrain,hamlet.yards.clearings)
 	var obstacles = _obstacles()
 	growth = _attach("growth",world)
-	growth.setup(sim,terrain,obstacles+hamlet.yards.clearings)
+	growth.setup(sim,terrain,obstacles+hamlet.yards.clearings,clearings)
 	camera.treetops.stands=growth.stands
 	growth.quality(gfx.quality)
 	terrain.surround(sim,growth)
@@ -476,7 +479,7 @@ func sandbox_click(at:Vector2,repeat:bool,ground:bool):
 		var problem=lab.place(sim,p,reticle.preview_yaw)
 		if not accept(problem,lab.title()+"   /   Placed"): return
 		if lab.scenery:
-			growth.clear_lot(lab.footprint(p,reticle.preview_yaw))
+			growth.clear_lot(lab.footprint(p,reticle.preview_yaw),lab.props.field)
 			_obstacles()
 		else:
 			ids.assign([lab.last])
@@ -629,6 +632,8 @@ func _events():
 			"roll":
 				if event.kind==&"plant":
 					growth.roll(event,_elapsed)
+				elif event.kind==&"field":
+					hamlet.outdoors.impact(event,_elapsed)
 				elif hamlet.roll(event):
 					_obstacles()
 				atmos.roll(event,_elapsed,hamlet.rubble)
@@ -642,6 +647,9 @@ func _events():
 				if event.has("remains"): company.lost(event.remains,true)
 				if radius>.0: company.settle(event.pos,radius)
 				if radius>.0: growth.impact(event.pos,radius,_elapsed,event.get("quiet",false))
+				if radius>.0: hamlet.outdoors.disturb(event.pos,radius,_elapsed,event.get("quiet",false))
+				for hit in event.get("field",[]):
+					hamlet.outdoors.impact(hit,_elapsed,event.get("quiet",false))
 				if hamlet.impact(event.pos,radius,event.get("quiet",false),event.plots):
 					_obstacles()
 					company.refit_flights()
@@ -781,6 +789,7 @@ func _process(raw_delta:float):
 	if not studies: company.animate(camera,delta,_elapsed,posed)
 	hamlet.clock = _elapsed
 	hamlet.update_view(camera,delta,nodes)
+	hamlet.outdoors.update(_elapsed)
 	growth.update_view(camera,delta,_elapsed)
 	port.update_view(delta)
 	lighting.present(self)

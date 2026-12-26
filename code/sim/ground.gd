@@ -2,6 +2,8 @@ extends RefCounted
 
 # [FICTIONAL] Game rules and numeric assumptions. Unit ratings and economy are in data/balance.json.
 
+const FieldCover=preload("res://code/sim/field_cover.gd")
+var field=FieldCover.new()
 const Frame=preload("res://code/sim/structure.gd")
 var district=0
 const Book = preload("res://code/book.gd")
@@ -91,12 +93,21 @@ func borders_in(p:Vector2,radius:float) -> Dictionary:
 				found[wall.serial]=wall
 	return found
 
-func protection(p:Vector2) -> float:
-	var result = 1.
+func protection(p:Vector2,source=Vector2.INF) -> float:
+	var result=field.protection(p,source)
+	if result>Book.rules.get("hedge_multiplier",1.) and crossing.thicket(p,source):
+		result=Book.rules.hedge_multiplier
 	for border in shelter.get(Vector2i((p/BORDER_CELL).floor()),[]):
 		if not border.intact: continue
 		if p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,border.a,border.b)) < 2.35*2.35:
-			var x=(p-border.a).dot(border.axis)
+			var point=p
+			if source.is_finite():
+				var a=border.axis.cross(source-border.a)
+				var b=border.axis.cross(p-border.a)
+				if a*b>.0 or absf(a-b)<.0001: continue
+				point=source.lerp(p,a/(a-b))
+			var x=(point-border.a).dot(border.axis)
+			if source.is_finite() and (x<.0 or x>border.pitch*border.spans.size()): continue
 			if border.opening>0. and absf(x-border.pitch)<border.opening: continue
 			var bay=clampi(floori(x/border.pitch),0,border.spans.size()-1)
 			if border.spans[bay]: result = minf(result,border.protection)
@@ -109,6 +120,7 @@ var yards = PackedVector4Array()
 func setup(size: float, starts: Array, region:int=0, seed_value:int=0):
 	district=seed_value
 	crossing=Crossing.new()
+	field=FieldCover.new()
 	stock_shapes.clear()
 	stock.clear()
 	_stock_number=0
@@ -213,6 +225,7 @@ func rebuild(actors: Dictionary):
 	for lot in plots: houses.append(lot.box)
 	houses.append_array(stock.values())
 	houses.append_array(permanent)
+	for item in field.blocks: houses.append(item.box)
 	grid.fill_solid_region(grid.region, false)
 	heavy.fill_solid_region(heavy.region, false)
 	for lot in plots:
@@ -222,6 +235,11 @@ func rebuild(actors: Dictionary):
 			_block(lot.box,MARGIN,lot.car)
 	for rect in stock.values(): _block(rect,MARGIN,true)
 	for rect in permanent: _block(rect)
+	for item in field.blocks:
+		# [FICTIONAL] Leave the lee side accessible on foot. Keep the
+		# centre of a tracked hull farther out even at a coarse turn.
+		_block(item.box,2.49)
+		_block(item.box,4.63,false,true)
 	for id in actors:
 		var e = actors[id]
 		if e.building and hard(e.kind):
@@ -233,17 +251,18 @@ func rebuild(actors: Dictionary):
 
 func add(e):
 	crossing.clear_plot(e.box)
+	if not field.records.is_empty(): e.cleared=field.remove_plot(self,e.box.grow(.29))
 	if hard(e.kind):
 		_block(e.box)
 		revision += 1
 
-func _block(rect: Rect2,padding=MARGIN,soft=false):
+func _block(rect: Rect2,padding=MARGIN,soft=false,tracked_only=false):
 	var padded = rect.grow(padding)
 	var a = Vector2i((padded.position / CELL).ceil())
 	var b = Vector2i((padded.end / CELL).floor())
 	var area = Rect2i(a, b - a + Vector2i.ONE).intersection(grid.region)
 	if area.has_area():
-		grid.fill_solid_region(area)
+		if not tracked_only: grid.fill_solid_region(area)
 		if not soft: heavy.fill_solid_region(area)
 
 func open(p: Vector2,tracked=false) -> bool:
@@ -276,14 +295,42 @@ func _nearest(p: Vector2, toward: Vector2,tracked=false) -> Vector2i:
 			break
 	return best
 
-func clear_path(a: Vector2, b: Vector2,tracked=false) -> bool:
-	var n = maxi(1, ceili(a.distance_to(b) / (CELL * 0.45)))
-	var stride = (b - a) / n
-	for i in n:
-		a += stride
-		if not open(a,tracked):
-			return false
+# [FICTIONAL] Walk every grid boundary on the proposed shortcut. A
+# segment can enter the corner of a blocked cell for a fraction of a
+# tick, particularly on the first turn from an off-centre position.
+func clear_path(a:Vector2,b:Vector2,tracked=false) -> bool:
+	var map=heavy if tracked else grid
+	var start=a/CELL
+	var cell=Vector2i(start.round())
+	var goal=Vector2i((b/CELL).round())
+	if not map.is_in_boundsv(goal) or map.is_point_solid(goal): return false
+	if cell==goal: return true
+	if not map.is_in_boundsv(cell): return false
+	var march=(goal-cell).sign()
+	var d=(b-a)/CELL
+	var dx=absf(1./d.x) if march.x else INF
+	var dy=absf(1./d.y) if march.y else INF
+	var tx=(.5+march.x*(cell.x-start.x))*dx
+	var ty=(.5+march.y*(cell.y-start.y))*dy
+	while cell!=goal:
+		if cell.x==goal.x: tx=INF
+		if cell.y==goal.y: ty=INF
+		if absf(tx-ty)<.000001:
+			# Match the grid's rule for crossing a diagonal.
+			if map.is_point_solid(cell+Vector2i(march.x,0)) or map.is_point_solid(cell+Vector2i(0,march.y)):
+				return false
+			cell+=march
+			tx+=dx
+			ty+=dy
+		elif tx<ty:
+			cell.x+=march.x
+			tx+=dx
+		else:
+			cell.y+=march.y
+			ty+=dy
+		if map.is_point_solid(cell): return false
 	return true
+
 
 func route(a: Vector2, b: Vector2,tracked=false) -> PackedVector2Array:
 	var map=heavy if tracked else grid

@@ -46,7 +46,7 @@ func _wait_for_panels(ride,wheeled:bool):
 
 # [FICTIONAL] Record an uninterrupted take on the Sandbox clock. A
 # slow renderer can take longer than real time without dropping frames.
-func take(label:String,count:int,rate:int,turn=.0):
+func take(label:String,count:int,rate:int,turn=.0,pan=Vector2.ZERO):
 	var folder=base.path_join(label)
 	if not logic_only: DirAccess.make_dir_recursive_absolute(folder)
 	var start=Engine.get_frames_drawn()
@@ -56,9 +56,11 @@ func take(label:String,count:int,rate:int,turn=.0):
 	var ok=true
 	var eye=game.camera
 	var yaw=eye.bearing
+	var start_focus=eye.focus
 	game.action("lab_rate",rate)
 	for i in count:
 		eye.bearing=yaw+turn*float(i)/(count-1)
+		if not pan.is_zero_approx(): eye.focus=start_focus+pan*smoothstep(.0,1.,float(i)/(count-1))
 		await draw()
 		if not logic_only:
 			var frame=viewport.get_texture().get_image()
@@ -1763,6 +1765,9 @@ func _earth_study(s):
 # [FICTIONAL] Exercise the actual pace and orbit controls. These images show
 # the same formation that the player can inspect from deployment.
 func _stride():
+	if "--field-cover" in args:
+		await preload("res://code/inspection/field.gd").new().run(self)
+		return
 	if "--trenches" in args:
 		await preload("res://code/inspection/revetments.gd").new().run(self)
 		return

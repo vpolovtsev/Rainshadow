@@ -122,7 +122,7 @@ func exercise():
 			for size in [Vector2(1280,720),Vector2(1600,900),Vector2(1920,1080),Vector2(3840,2160)]:
 				ed.panel.reflow(size)
 				fits=fits and footprint(ed)
-	expect(n==79 and m==901,"browse all 79 records and 901 fields")
+	expect(n==79 and m==904,"browse all 79 records and 904 fields")
 	expect(fits,"editable and default values fit every tab at four resolutions")
 	ed._switch(0)
 	ed._choose(10)

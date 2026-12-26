@@ -15,11 +15,11 @@ const PAGES = [
 	],
 	[
 		["Left click / drag", "Select a unit or building. Drag for a group. Hold Shift to add to a selection; double-click for the same class."],
-		["Right click", "Move to open ground, engage a visible opponent, or set the rally point of a selected production building."],
+		["Right click", "Move, engage or set a rally point. With one foot section, click a rock, hedge or fence for cover from the other side."],
 		["A   /   F", "Choose Advance with A or a ground order with F. Left-click the destination or right-click to cancel."],
 		["X   /   Esc", "X stops selected formations. Escape backs out of an active order or selection before opening the pause menu."],
 		["Ctrl + 1–9", "Store the selection as a numbered group. Press its number to recall the group; press twice to follow it."],
-		["G   /   Shelter", "Right-click a vacant house with infantry to garrison it. Fortify improves cover. Press G again to leave."],
+		["G   /   Shelter", "Right-click a vacant house or finished trench with infantry. U fortifies. Press G to leave by the door or ramp."],
 		["Command links", "A disconnected formation still takes orders, with a short delay. A signal carrier, radio or relay can extend coverage. Amber rings mark new contacts."],
 	],
 	[
@@ -70,7 +70,7 @@ const PAGES = [
 	[
 		["F8   /   Sandbox", "I sets up a drive test. K starts it. Y follows a delivery. Shift+Y goes straight to launch. F8 folds the tools. F3 hides the display."],
 		["Place models", "Pick a card, then click open ground. R turns it. Hold Shift to repeat. Use Watch build to see the crew."],
-		["Scenery", "Place a car, cover or house from any landscape. Select infantry, then G and click a house or trench. U fortifies. G leaves."],
+		["Scenery", "Choose Cover for all five landscapes. Right-click a barrier with one section. Tanks crush hedge and fence sections."],
 		["V   /   Select", "Click to select. Right-click to move. Space follows. Select a vehicle before firing to see a streak from that model."],
 		["F   /   Fire", "Choose Light, Heavy or Ruin. Ctrl-click reaches the ground. C frames the last hit, widens, then restores the view."],
 		["K   /   Period", "K freezes or plays. Period steps one frame. Shift-click in Fire freezes at impact. J and L change speed."],

@@ -76,6 +76,7 @@ const LIMITS = {
 	"foot_claim":[10,160], "vehicle_claim":[10,160], "corridor_claim":[16,100],
 	"fortification_bonus":[0,60], "scout_bonus":[0,60], "fortification_price":[0,10000],
 	"fortification_time":[1,1800], "occupied_multiplier":[.01,1.], "fortified_multiplier":[.01,1.],
+	"rock_multiplier":[.01,1.], "hedge_multiplier":[.01,1.], "fence_multiplier":[.01,1.],
 	"support_gain":[0.,100.],
 	"support_distance":[0.,80.], "engineer_bonus":[0,200], "fortify_speed_bonus":[0,200],
 	"kit_price":[0,10000], "radio_price":[0,10000], "kit_health_bonus":[0,200],
@@ -95,7 +96,8 @@ const UNIT_KEYS = ["cost","time","hp","speed","sight","contact","damage","reach"
 	"cooldown","penetration","armor_front","armor_side","armor_back"]
 const RULE_KEYS = ["opening_credits","base_claim","bunker_claim","foot_claim",
 	"vehicle_claim","corridor_claim","fortification_bonus","scout_bonus",
-	"fortification_price","fortification_time","occupied_multiplier","fortified_multiplier","support_gain",
+	"fortification_price","fortification_time","occupied_multiplier","fortified_multiplier",
+	"rock_multiplier","hedge_multiplier","fence_multiplier","support_gain",
 	"support_distance", "engineer_bonus", "fortify_speed_bonus", "kit_price",
 	"radio_price", "kit_health_bonus", "kit_strength_bonus", "radio_view_bonus",
 	"survey_price", "relay_price", "repair_price", "survey_view_bonus",

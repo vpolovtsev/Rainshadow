@@ -27,6 +27,8 @@ class DeckButton extends BaseButton:
 	var art_force = 0
 	var art_site = false
 	var art_scene = false
+	var cover_hint=""
+	var cover_rating=""
 	var marked = false:
 		set(value):
 			if marked != value:
@@ -126,6 +128,15 @@ class DeckButton extends BaseButton:
 			draw_texture_rect(relief_icon,inset,false,Color.WHITE if hot or chosen else Color(.82,.82,.81))
 			if chosen or hot:
 				draw_rect(block.grow(-rule),MINT if chosen else PAPER,false,2.*rule)
+			return
+		if art_scene and not cover_hint.is_empty():
+			# Full-height photos when there are only three regional choices.
+			var pic=Rect2((Vector2(5.,5.)*unit).round(),(Vector2(123.2,77.)*unit).round())
+			Cards.draw_scenery(self,pic,art_index)
+			var x=roundf(141.*unit)
+			draw_string(SANS,Vector2(x,roundf(26.*unit)),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(18.*unit),ink)
+			draw_string(MONO,Vector2(x,roundf(46.*unit)),cover_hint,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(12.*unit),MINT)
+			draw_string(SANS,Vector2(x,roundf(69.*unit)),cover_rating,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(14.*unit),SECONDARY)
 			return
 		if marked:
 			draw_circle(Vector2(size.x-8*unit,size.y*.5).round(),3*unit,MINT)

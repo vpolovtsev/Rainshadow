@@ -9,6 +9,8 @@ const ROLES = 16
 const SITES = 9
 static var texture:ImageTexture
 static var scenery:ImageTexture
+static var cover:ImageTexture
+const COVER=47
 
 static func prepare():
 	if texture: return
@@ -36,7 +38,18 @@ static func scenery_frame(slot:int) -> Rect2:
 	return Rect2(Vector2(slot%6,slot/6)*PITCH+Vector2(4.,4.),TILE)
 
 static func draw_scenery(panel:Control,area:Rect2,slot:int):
-	if scenery: panel.draw_texture_rect_region(scenery,area,scenery_frame(slot),Color.WHITE,false,true)
+	if slot>=COVER:
+		if not cover:
+			var image=Image.new()
+			if image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://assets/field/cards.bin"))!=OK or image.get_size()!=Vector2i(600,640):
+				push_error("Missing cover sheet. Run pipeline/field/cards.py.")
+				return
+			image.generate_mipmaps()
+			cover=ImageTexture.create_from_image(image)
+		var idx=slot-COVER
+		var tile=Rect2(Vector2(idx%3,idx/3)*PITCH+Vector2(4.,4.),TILE)
+		panel.draw_texture_rect_region(cover,area,tile,Color.WHITE,false,true)
+	elif scenery: panel.draw_texture_rect_region(scenery,area,scenery_frame(slot),Color.WHITE,false,true)
 
 static func frame(design:int,faction:int,building=false):
 	var k = FORCES*ROLES+design if building else faction*ROLES+design

@@ -211,6 +211,55 @@ func _front(section,e,people):
 		not cue.pointing and not cue.pending.is_valid(),"Hiding the performer cancels every pending movement")
 	section.free()
 
+# [FICTIONAL] Hold a rail, bring one rifle up, then retreat into cover.
+func _rail(people,data):
+	var e=data.duplicate()
+	var section=people.spawn(e)
+	root.add_child(section)
+	e.vel=Vector2.ZERO
+	e.hold=false
+	e.cover=.92
+	e.rim=1.194
+	e.line=Vector2.UP
+	section.isolate(0)
+	var p=section.members[0]
+	var cue=section.observation
+	var dt=1./60.
+	var clearance=-INF
+	var lowest=2.
+	var high=.0
+	var last=.0
+	var peak_step=.0
+	var start=[]
+	var slide=.0
+	seen.clear()
+	for i in 384:
+		if i==112:
+			cue.cue(Vector3(.0,1.02,-22.),_observe)
+		people.pose(section,e,self,dt,i*dt,4.)
+		var root_y=p.hip_height
+		if i>0: peak_step=maxf(peak_step,absf(root_y-last))
+		last=root_y
+		if i==111: start=[p.left.foot,p.right.foot]
+		if i<110: lowest=minf(lowest,root_y)
+		if i>111:
+			high=maxf(high,root_y)
+			slide=maxf(slide,maxf(p.left.foot.distance_to(start[0]),p.right.foot.distance_to(start[1])))
+		if not seen.is_empty() and not is_finite(clearance):
+			var tip=seen[0][0]
+			var axis=seen[0][1]
+			var edge=tip+axis*((-1.52-tip.z)/axis.z)
+			clearance=edge.y-height(Vector2(edge.x,edge.z))-e.rim
+		for leg in [p.left,p.right]:
+			lace=maxf(lace,p.rig.get_bone_global_pose(leg.boot).origin.distance_to(leg.target))
+	print("Rail ",e.faction," feet ",slide," up ",high-lowest," step ",peak_step," clear ",clearance," down ",last-lowest)
+	expect(seen.size()==1 and clearance>.008 and high-lowest>.267 and last-lowest<.051,
+		"The displayed shot clears the low rail before the carrier settles again")
+	expect(slide<.015 and peak_step<.036,"Deep posture keeps two planted boots and a smooth change of height")
+	seen.clear()
+	section.free()
+
+
 func exercise():
 	_tracks()
 	Book.configure()
@@ -228,6 +277,7 @@ func exercise():
 				var watch=people.spawn(e)
 				root.add_child(watch)
 				_front(watch,e,people)
+				_rail(people,e)
 			else: section.free()
 		print("Contact samples ",seat_checks," missed ",seat_misses," minima ",worst)
 	print("Forward agreement ",eye_match," first cue ",flash_match," strongest rebound ",ripple)

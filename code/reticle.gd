@@ -106,6 +106,23 @@ func pick(at:Vector2) -> int:
 				best = id
 	return best
 
+func cover_at(at:Vector2):
+	if scene.ids.size()!=1: return null
+	var unit=scene.sim.entities.get(scene.ids[0])
+	if not unit or unit.building or unit.kind>=2 or unit.owner!=0: return null
+	var ground=scene.sim.ground
+	if ground.field.records.is_empty(): return null
+	var p=camera.ground_at(at)
+	var eye=camera.project_ray_origin(at)
+	var limit=camera.far
+	if p.is_finite(): limit=eye.distance_to(Vector3(p.x,terrain.height(p),p.y))+.07
+	var found=ground.field.pick(terrain,eye,camera.project_ray_normal(at),limit)
+	if not found or not scene.sim.visible_at(found.item.spot): return null
+	found.at=ground.field.approach(ground,found.item,unit.pos)
+	if not found.at.is_finite(): return null
+	return found
+
+
 func room_at(at:Vector2,ground_point:Vector2) -> int:
 	# Test the pitched pick ray against each oriented above-ground shell.
 	# The terrain intersection caps the ray so a ridge cannot be clicked through.
@@ -336,3 +353,13 @@ func _draw():
 	elif scene.tool != "select":
 		draw_arc(pointer,12.*scale_px,0.,TAU,30,WHEAT,pen,true)
 		_tag(pointer+Vector2(0,35*scale_px),scene.tool.to_upper(),WHEAT)
+	elif not picking and not get_viewport().gui_get_hovered_control() and scene.ids.size()==1:
+		var found=cover_at(pointer)
+		if found:
+			var pt=_ground(found.at)
+			var face=pt.direction_to(_ground(found.item.spot))
+			var label=scene.sim.ground.field.LABELS[found.item.region][found.item.kind]
+			draw_arc(pt,7.*scale_px,0.,TAU,26,MINT,pen,true)
+			for side in [-1.,1.]:
+				draw_line(pt+face*10.*scale_px,pt+(face*5.+side*face.orthogonal()*6.)*scale_px,MINT,pen,true)
+			_tag(pointer+Vector2(0.,36.*scale_px),"TAKE COVER   /   "+label.to_upper(),MINT)

@@ -121,6 +121,51 @@ static func _enemy_start(game, p) -> Vector2:
 			aim = game.starts[rival.id]
 	return aim
 
+# [FICTIONAL] A foot section already in contact may take a short walk
+# behind a local feature. Use the formation's own sight mask and the same
+# finite segment, open cells and damage settings as a player's order.
+static func _field_position(game,e,troops):
+	if e.kind>=2 or e.room or e.entering or game.ground.field.records.is_empty(): return false
+	var field=game.ground.field
+	var slot=e.get("screen",-1)
+	if slot>=0 and field.records[slot].active and e.order=="move" and game.tick<e.get("post_due",0):
+		return true
+	if not e.hold: return false
+	var reach=e.spec.reach
+	var visible=game.intel.nearby(e.pos,reach+3.)
+	var opponent=preload("res://code/sim/encounters.gd")._nearest(e,visible,reach)
+	if not opponent: return false
+	var goal=null
+	var chosen=Vector2.INF
+	var cost=1.
+	for item in field.around(Rect2(e.pos,Vector2.ZERO).grow(8.)):
+		var protection=Book.rules[field.FIELDS[item.kind]]
+		if protection>=cost: continue
+		if item.id==slot and field.screened(item,field.local(item,e.pos),opponent.pos): return true
+		var at=field.approach(game.ground,item,e.pos)
+		if not at.is_finite() or at.distance_to(opponent.pos)>reach: continue
+		if not field.screened(item,field.local(item,at),opponent.pos): continue
+		var travel=e.pos.distance_to(at)
+		var score=protection+.012*travel
+		if travel>6.7 or score>=cost or not game.ground.clear_path(e.pos,at): continue
+		var occupied=false
+		for other in troops:
+			if e.id==other.id or other.room or other.air: continue
+			if other.dest.distance_squared_to(at)<7.29 or other.pos.distance_squared_to(at)<6.25:
+				occupied=true
+				break
+		if occupied: continue
+		cost=score
+		goal=item
+		chosen=at
+	if not goal: return false
+	if chosen.distance_squared_to(e.pos)>.42: Motion.assign(e,"move",chosen,0,game.tick)
+	else: Motion.assign(e,"stop",e.pos,0,game.tick)
+	e.screen=goal.id
+	e.post_due=game.tick+178
+	return true
+
+
 static func _direct(game, p, troops, threat):
 	var n = game.players.size()
 	var yard = game.sectors[p.id + 1]
@@ -132,6 +177,7 @@ static func _direct(game, p, troops, threat):
 	var taking_far = outpost.team != p.team or outpost.contested
 	for e in troops:
 		if e.room or e.entering: continue
+		if _field_position(game,e,troops): continue
 		var aim = enemy
 		if threat != null and (e.pos.distance_to(game.starts[p.id]) < 155.0 or vanguard < 2):
 			aim = threat.pos

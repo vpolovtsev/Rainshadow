@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Field margins.** [Compare the five regional sets](atlas/boundaries.html). [Photographs and CC0 models](../reference/field/SOURCES.txt) cover field hedges, moss, split posts, construction fencing, concrete blocks, windbreaks and snow fencing. [Asset notes](FIELD.md) explain how the artists fit scanned rocks, project a sandstone face, build crushed spans and preserve a small silhouette at a distance.
+
 **[FICTIONAL] Field trenches.** [Trench operations and excavation photographs](../reference/revetments/SOURCES.txt) informed the changing grade, mixed timber, profiles above the bank and spacing on the ramps. The two courses use Ziggy Van Onacker's [scanned hessian sandbag](https://sketchfab.com/3d-models/sandbag-photogrammetry-9b7d708af7cc46fd854eae700780f7e9). [Compare the in-game views](atlas/revetments.html).
 
 **[FICTIONAL] Orbital works.** [NASA photographs and material credits](../reference/spaceport/SOURCES.txt) inform the alternating white skin and dark collar, tapered lightning towers, transport cover, hinge movement, ground vapour and rising light. [Out of the bay](atlas/spaceport.html) follows the complete delivery and includes 28 stills from the Windows player. The setting and hardware are original designs.
@@ -342,5 +344,3 @@ For [Wall finishes](Art%20review.html#facades), compare the exposed layers in th
 | [Broken masonry](../reference/aftermath/8170664.jpg) | Destruction | Standing walls have uneven edges and an apron of differently sized brick and dust. | [DVIDS 8170664](https://www.dvidshub.net/image/8170664/transforming-batnaya-one-brick-time) |
 | [Snow under lamps](../reference/aftermath/1738622.jpg) | Weather | Warm local light on the road contrasts with dark roofs and individual flakes. | [DVIDS 1738622](https://www.dvidshub.net/image/1738622/ring-operation-juno) |
 | [Valley sky](../reference/aftermath/9331347.jpg) | Weather | Distant blue ridges, streaked cloud and low contrast at the skyline. | [DVIDS 9331347](https://www.dvidshub.net/image/9331347/valley-and-tahoe-national-forest) |
-
-

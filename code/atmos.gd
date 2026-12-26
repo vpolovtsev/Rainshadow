@@ -330,6 +330,10 @@ func roll(event,clock:float,rubble:Array):
 		&"plant":
 			family="stone" if event.index==4 else ("leaves" if event.index==0 else "timber")
 			scale=.36 if event.index in [4,0] else .61
+		&"field":
+			var item=sim.ground.field.records[event.key]
+			family="leaves" if item.kind==1 else ("metal" if item.region==2 else "timber")
+			scale=.69 if item.kind==1 else .517
 		&"bay":
 			family=rubble.back().family if not rubble.is_empty() else "stone"
 			scale=.91

@@ -23,7 +23,7 @@ var sites = {}
 var last_scan = 0.
 var dirty = false
 
-func setup(match_state, terrain, obstacles):
+func setup(match_state, terrain, obstacles,field_cover=[]):
 	sim = match_state
 	land = terrain
 	span = ceili(sim.half+112.)*2
@@ -51,6 +51,13 @@ func setup(match_state, terrain, obstacles):
 	for rect in obstacles:
 		_rect(rect.grow(.48))
 		timber.obstacles.append(rect)
+	# [FICTIONAL] Keep roots and crowns clear. A natural margin still
+	# admits grasses, fallen leaves and small shoots through the rails.
+	for rect in field_cover:
+		var margin=rect.grow(.068)
+		mask.fill_rect(Rect2i(_pixel(margin.position),Vector2i((margin.size*2.).ceil())+Vector2i.ONE),Color(.819,0,0))
+	for item in sim.ground.field.blocks:
+		timber.obstacles.append(item.box)
 	_buildings()
 	map = ImageTexture.create_from_image(mask)
 	dirty = false
@@ -142,8 +149,8 @@ func impact(p: Vector2, radius: float, clock:float=.0, quiet=false):
 
 # [FICTIONAL] Keep the clearing as narrow as the object, including a
 # single line of hedge. A circular pad could remove trees across the road.
-func clear_lot(area:Rect2):
-	_rect(area.grow(.32))
+func clear_lot(area:Rect2,keep_grass=false):
+	if not keep_grass: _rect(area.grow(.32))
 	stands.cut(area)
 	timber.clear_plot(area)
 	dirty=true

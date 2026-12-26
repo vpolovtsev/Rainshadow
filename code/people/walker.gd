@@ -534,7 +534,7 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	_inertia(root,load_pose,first,dt)
 	gear.move(self,clock,rest,breath,carry_lag,close)
 	expression(dt,close,first)
-	var open_knee=posture.curves.x*.174 if posture else .0
+	var open_knee=posture.curves.x*.174+posture.settle_depth*.374 if posture else .0
 	if gear.variant==gear.PORTER: open_knee=gear.job.bend*.235
 	left.bend(rig, root, pelvis,open_knee)
 	right.bend(rig, root, pelvis,open_knee)

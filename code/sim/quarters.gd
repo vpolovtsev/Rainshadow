@@ -109,6 +109,7 @@ func leave(game,unit,force=false) -> bool:
 	unit.dug_in=false
 	unit.fortified = false
 	unit.cover = 1.
+	unit.base_cover=1.
 	unit.pos = door if door.is_finite() else unit.door
 	unit.door = unit.pos
 	unit.vel = Vector2.ZERO

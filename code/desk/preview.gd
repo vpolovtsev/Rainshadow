@@ -51,6 +51,10 @@ func _slope(surface,p:Vector2,frame:Basis,origin:float):
 
 func _piece(app,key:String):
 	preview_line=null
+	if key.begins_with("field"):
+		var group=app.hamlet.outdoors.preview(int(key[5]),int(key[7]))
+		add_child(group)
+		return group
 	if key in Wall.Furniture.HEADS: return _run(app,key)
 	var model=MeshInstance3D.new()
 	if key in ["wall","hedge"]:
@@ -113,6 +117,8 @@ func project(app,p:Vector2,yaw:float,valid:bool):
 		var step=Vector2(frame.x.x,frame.x.z)*Wall.LINE_SPAN*.5
 		frame.x.y=(surface.height(p+step)-surface.height(p-step))/Wall.LINE_SPAN
 	elif preview_line: _slope(surface,p,frame,origin)
+	elif key.begins_with("field"):
+		app.hamlet.outdoors.project(subject,p,yaw,origin)
 	elif key in Wall.Yards.KEYS:
 		app.hamlet.yards._seat({key=key,spot=p,yaw=yaw,node=subject,mesh=subject.mesh},surface)
 		frame=subject.transform.basis

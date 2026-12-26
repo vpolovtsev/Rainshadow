@@ -228,6 +228,14 @@ static func mark(app,screen:Vector2,p:Vector2,bare:bool) -> Dictionary:
 			var box=_bounds(SPAN[e.kind])
 			if e.air: box.position.y-=box.size.y*.5
 			_check(out,box,root.global_transform,id)
+	var cover=app.sim.ground.field.pick(app.terrain,eye,dir,sqrt(out.nearest))
+	if cover:
+		out.nearest=cover.distance*cover.distance
+		out.id=0
+		out.lot=0
+		out.skin=Vector3.INF
+		out.contact=cover.point
+		out.pos=Vector2(cover.point.x,cover.point.z)
 	var town=app.hamlet
 	var pointer=town.pointer
 	var nearby=pointer.along(eye,dir,sqrt(out.nearest)) if pointer else null

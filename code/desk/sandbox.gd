@@ -20,6 +20,7 @@ var detail_index=-1
 var fortify
 var leave
 var cards = []
+var big_cards=false
 var steps = []
 var step_title
 var hits = []
@@ -35,8 +36,12 @@ func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(panel)
 	panel.mouse_filter=Control.MOUSE_FILTER_STOP
-	categories = panel.strip(Rect2(18,91,332,32),["Units","Structures","Scenery","Streets","Yards"],_tab)
-	for b in categories: b.tone=Plate.BASE
+	var tabs=["Units","Structures","Scenery","Streets","Yards","Cover"]
+	var xpos=18
+	for i in tabs.size():
+		var width=[42,74,58,52,46,50][i]
+		categories.append(panel.key(Rect2(xpos,91,width,32),tabs[i],_tab.bind(i),Plate.BASE))
+		xpos+=width+2
 	street_guide=panel.label(Rect2(18,127,332,32),"STREET DETAILS     /     R ROTATES",13,Plate.SECONDARY,true,HORIZONTAL_ALIGNMENT_CENTER)
 	forces = panel.strip(Rect2(18,127,332,32),Book.FACTIONS,_force)
 	regions=panel.strip(Rect2(18,127,332,32),Book.REGIONS,_region)
@@ -108,6 +113,19 @@ func _place(n:int): _send("lab_place",n)
 func _build(n:int): _send("lab_step",n)
 func _power(n:int): _send("lab_impact",n)
 
+func _card_layout(is_field:bool):
+	if is_field==big_cards: return
+	big_cards=is_field
+	for i in 3:
+		var key=cards[i]
+		var regular=Rect2(18+(i%2)*168,165+(i/2)*34,164,32)
+		key.set_meta(&"bounds",Rect2(18,165+i*91,332,87) if is_field else regular)
+		key.cover_hint=("BLOCKS VEHICLES" if i==0 else "CRUSHABLE") if is_field else ""
+		key.cover_rating="" if not is_field else "%d%% damage reduction"%roundi(100.*(1.-Book.rules[preload("res://code/sim/field_cover.gd").FIELDS[i]]))
+		key.queue_redraw()
+	panel.reflow(get_viewport().get_visible_rect().size)
+
+
 func refresh(state:Dictionary):
 	var lab = state.sim.sandbox
 	panel.visible=not lab.folded
@@ -127,6 +145,7 @@ func refresh(state:Dictionary):
 	for i in regions.size():
 		regions[i].visible=lab.scenery and not street_guide.visible
 		regions[i].set_choice(lab.props.page==i)
+	_card_layout(lab.props.field)
 	var preview=lab.props.choice
 	for i in cards.size():
 		var key=cards[i]
@@ -135,7 +154,7 @@ func refresh(state:Dictionary):
 			if not key.visible: continue
 			var item=lab.props.slots[i]
 			key.caption=lab.props.caption(item)
-			key.accessibility_name=key.caption
+			key.accessibility_name=key.caption+(' '+key.cover_hint+' '+key.cover_rating if big_cards else '')
 			key.set_scenery(lab.props.atlas(item))
 			key.set_choice(placing and i==lab.props.choice)
 			if key.is_hovered(): preview=i
@@ -146,8 +165,8 @@ func refresh(state:Dictionary):
 		key.set_card(i,lab.force,lab.structures)
 		key.set_choice(placing and i==(lab.site if lab.structures else lab.role))
 		key.accessibility_name=key.caption if lab.structures else Book.title(i,lab.force)
-	for item in [detail,detail_title,detail_note]: item.visible=lab.scenery
-	if lab.scenery:
+	for item in [detail,detail_title,detail_note]: item.visible=lab.scenery and not big_cards
+	if lab.scenery and not big_cards:
 		var subject=lab.props.slots[preview]
 		var index=lab.props.atlas(subject)
 		if index!=detail_index:
@@ -180,9 +199,17 @@ func refresh(state:Dictionary):
 			cue="RIGHT Move   SPACE Follow   F Fire"
 			if state.tool=="select" and not actor.building and actor.kind<2:
 				room=state.sim.quarters.rooms.get(actor.room)
-				cue="G Garrison   RIGHT Move   SPACE Follow" if not room else "G Leave   U Fortify   SPACE Follow"
+				cue="RIGHT Move or cover   G Garrison" if not room else "G Leave   U Fortify   SPACE Follow"
 			var title=Book.BUILDINGS[actor.kind].name if actor.building else Book.title(actor.design,actor.faction)
 			line="%s   /   %d%%"%[title,ceili(actor.hp*100./actor.max_hp)]
+			if not actor.building and actor.kind<2 and not room:
+				var field=state.sim.ground.field
+				var item=field.nearest(actor.pos)
+				if item:
+					line="%s   /   %d%% from covered side"%[field.LABELS[item.region][item.kind],roundi(100.*(1.-Book.rules[field.FIELDS[item.kind]]))]
+	if lab.props.field:
+		line="Right-click cover with infantry"
+		cue="Protection applies across the obstacle"
 	if placing:
 		line="Place   /   "+lab.title()
 		cue="R Rotate   SHIFT Repeat   RIGHT Cancel"

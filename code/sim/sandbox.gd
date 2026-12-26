@@ -19,17 +19,17 @@ var last_contact=Vector3.INF
 var lens=0
 var return_to={}
 var force = 0
-enum {UNITS,STRUCTURES,SCENERY,STREETS,YARDS}
+enum {UNITS,STRUCTURES,SCENERY,STREETS,YARDS,COVER}
 var props
 var category=UNITS:
 	set(value):
 		category=value
-		if props: props.show_sets(value==STREETS,value==YARDS)
+		if props: props.show_sets(value==STREETS,value==YARDS,value==COVER)
 var structures:bool:
 	get: return category==STRUCTURES
 	set(on): category=STRUCTURES if on else UNITS
 var scenery:bool:
-	get: return category==SCENERY or category==STREETS or category==YARDS
+	get: return category==SCENERY or category==STREETS or category==YARDS or category==COVER
 var building_up = false
 var role = 2
 var site = 0

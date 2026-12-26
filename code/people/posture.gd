@@ -13,6 +13,9 @@ var lowering:PackedVector4Array
 var rising:PackedVector4Array
 var low=false
 var bank=false
+var rim=.0
+var shelter=.0
+var settle_depth=.0
 var alert=false
 var linger=.0
 var carry=false
@@ -55,6 +58,9 @@ func reset(actor):
 	react_at=-100.
 	low=false
 	bank=false
+	rim=.0
+	shelter=.0
+	settle_depth=.0
 	alert=false
 	down=.0
 	action=.0
@@ -90,7 +96,18 @@ func update(actor,dt:float,first:bool):
 		jolt=(smoothstep(.0,.045,r)-smoothstep(.045,.226,r))-.17*(smoothstep(.102,.197,r)-smoothstep(.206,.394,r))
 	if actor.stepping and previous-actor.cycle>.5: cycle=1-cycle
 	previous=actor.cycle
-	if not low and not alert and down==.0 and shoulder==.0 and action==.0: return
+	# [FICTIONAL] Stagger the last transfer of weight onto the heels.
+	# A low screen calls for a deeper stance than a tall flowering hedge.
+	# Let the same leg solver raise the head and stock for a shot.
+	var rest=.0
+	if rim>.0:
+		var extra=1.-smoothstep(1.03,1.68,rim)
+		rest=(.106+.19*extra)*clampf(1.+.13*sin(actor.offset_time*1.361),.87,1.13)
+	rest*=1.-smoothstep(.05,.79,actor.gait)
+	shelter=rest if first else move_toward(shelter,rest,dt*.73*rate)
+	if not low and not alert and down==.0 and shoulder==.0 and action==.0:
+		settle_depth=.0
+		return
 	if low or alert: linger=stays
 	else: linger=maxf(.0,linger-dt)
 	var want=low or alert or linger>.0
@@ -109,6 +126,7 @@ func update(actor,dt:float,first:bool):
 	var pace=1.-.82*actor.gait_mix
 	# [FICTIONAL] Straighten the knees as the head comes up over the lip.
 	if bank: pace*=1.-.862*lift()
+	settle_depth=shelter*smoothstep(.09,.978,down)*(1.-smoothstep(.0,.912,action))
 	curves=_curve(rising,0).lerp(_curve(lowering,0),leaning)*pace
 	gaze=lerpf(_curve(rising,1).x,_curve(lowering,1).x,leaning)*pace
 	caution=smoothstep(.0,1.,shoulder)*(1.-.65*actor.gait_mix)
@@ -142,8 +160,8 @@ func body(actor,pelvis:Quaternion,spine:Quaternion,chest:Quaternion,neck:Quatern
 	# A walking hip has already moved onto the measured track. Keep the
 	# separate chest and head timing while the body settles onto two feet.
 	var y=actor.gait*(1.-actor.gait_mix)*curves.x
-	var hip=-.242*(curves.z-y)
-	var ribs=-.41*(curves.w-y)
+	var hip=-.242*(curves.z-y)-.31*settle_depth
+	var ribs=-.41*(curves.w-y)-.44*settle_depth
 	var look=-.115*(gaze-y)
 	var twist=-caution*(.462+.272*lift())
 	var lean=-.062*caution
@@ -160,7 +178,8 @@ func body(actor,pelvis:Quaternion,spine:Quaternion,chest:Quaternion,neck:Quatern
 func shift(actor):
 	var y=actor.gait*(1.-actor.gait_mix)*curves.x
 	# The actor sits back into the stance. Both soles remain independent.
-	return Vector3(-side*.017*(1.-actor.gait)*curves.y,-.166*bend*(curves.x-y),.115*(curves.y-y))
+	return Vector3(-side*.017*(1.-actor.gait)*curves.y,-.166*bend*(curves.x-y)-settle_depth,
+		.115*(curves.y-y)+.363*settle_depth)
 
 # Centre of the shoulder pad on the four art models, in their own frames.
 const BACK=[Vector3(.429,-.036,.001),Vector3(.472,.014,.002),

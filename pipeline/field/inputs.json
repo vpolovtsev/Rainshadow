@@ -1,0 +1,652 @@
+{
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/license",
+  "items": [
+    {
+      "id": "rock_moss_set_01",
+      "authors": {
+        "Kless Gyzen": "All"
+      },
+      "files": [
+        [
+          "rock_moss_set_01.bin",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_moss_set_01/rock_moss_set_01.bin",
+          1466380,
+          "de8360e6175879aaf02c171911069cf5f1852547f9ca7f10e440085dbcc3315e"
+        ],
+        [
+          "rock_moss_set_01_2k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/rock_moss_set_01/rock_moss_set_01_2k.gltf",
+          9987,
+          "794beaf2f4dc0ab155114f286049dc912a8f3287520965ca8bf6bb0d821ae3e2"
+        ],
+        [
+          "textures/rock_moss_set_01_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_moss_set_01/rock_moss_set_01_diff_2k.jpg",
+          649415,
+          "bdee6da8baba67bd7e85e414e669cd46aab9afaf755114fb5163f0e68775c3d6"
+        ],
+        [
+          "textures/rock_moss_set_01_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_moss_set_01/rock_moss_set_01_nor_gl_2k.jpg",
+          840957,
+          "f11c238a203eebd5e82da3a50468040a78d25fd2e46783c4ad79b1022b144c0d"
+        ],
+        [
+          "textures/rock_moss_set_01_rough_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_moss_set_01/rock_moss_set_01_rough_2k.jpg",
+          293827,
+          "a05a8bd9f2563cf55b738484b894671df7b2391aa02d66451366c5ad38077cd2"
+        ]
+      ]
+    },
+    {
+      "id": "rock_moss_set_02",
+      "authors": {
+        "Kless Gyzen": "All"
+      },
+      "files": [
+        [
+          "rock_moss_set_02.bin",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_moss_set_02/rock_moss_set_02.bin",
+          1316572,
+          "2df9d8eaaca4207529b0f613d4886d3962d0b9ffc0cdfd2bc4bf35dbcd391cb5"
+        ],
+        [
+          "rock_moss_set_02_2k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/rock_moss_set_02/rock_moss_set_02_2k.gltf",
+          11608,
+          "d17cf3d4ea94bdc5007b249cdc2f42c8525cf312043a90c6762361ef5c03fd4a"
+        ],
+        [
+          "textures/rock_moss_set_02_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_moss_set_02/rock_moss_set_02_diff_2k.jpg",
+          750955,
+          "796cbab6ee2708f443f5a57e9081ac8747c703ab035e9cf3a438147bcde187f0"
+        ],
+        [
+          "textures/rock_moss_set_02_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_moss_set_02/rock_moss_set_02_nor_gl_2k.jpg",
+          1000512,
+          "5d2d7095a4ad459b40d3da2c5d9083e0735484a7df6033ac696e4379fb2e86f3"
+        ],
+        [
+          "textures/rock_moss_set_02_rough_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_moss_set_02/rock_moss_set_02_rough_2k.jpg",
+          501755,
+          "89a178fc23de0c3df2f316a869bcd74a3c17bc646405a3ba66e4c6c51230a9e6"
+        ]
+      ]
+    },
+    {
+      "id": "concrete_road_barrier_02",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "files": [
+        [
+          "concrete_road_barrier_02.bin",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/concrete_road_barrier_02/concrete_road_barrier_02.bin",
+          542900,
+          "254ee05467733e224e127dc76e019e5b5211c0da4248fa3fc75117ec005d7c90"
+        ],
+        [
+          "concrete_road_barrier_02_2k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/concrete_road_barrier_02/concrete_road_barrier_02_2k.gltf",
+          2910,
+          "29cc9f5580f4d6413f88ce304bab27253bb6bb5eb5ab94f2026364390e254f11"
+        ],
+        [
+          "textures/concrete_road_barrier_02_arm_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/concrete_road_barrier_02/concrete_road_barrier_02_arm_2k.jpg",
+          2791052,
+          "4d479e15c0ad5e02df48b999b691e17aabf4ebd55b599e571163a2b3b834379e"
+        ],
+        [
+          "textures/concrete_road_barrier_02_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/concrete_road_barrier_02/concrete_road_barrier_02_diff_2k.jpg",
+          2974035,
+          "ca2e3ea67558887b80d113d6b5414f12a37967d4a868600ab23b118acaff11ba"
+        ],
+        [
+          "textures/concrete_road_barrier_02_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/concrete_road_barrier_02/concrete_road_barrier_02_nor_gl_2k.jpg",
+          3521614,
+          "57a9d9448612f0e904964e7c9e01681adb2c3565cf3e47ed60cc152ab7df3b2b"
+        ]
+      ]
+    },
+    {
+      "id": "rock_face_02",
+      "authors": {
+        "Dario Barresi": "All",
+        "Rico Cilliers": "processing"
+      },
+      "files": [
+        [
+          "rock_face_02.bin",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_face_02/rock_face_02.bin",
+          702068,
+          "cfa3dea8f0f91525b5dfe93d889acacf961d20f7174aae100eae2c6e101edf31"
+        ],
+        [
+          "rock_face_02_2k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/rock_face_02/rock_face_02_2k.gltf",
+          2794,
+          "532c5662536c59dde08e1ab3e0985addcf555d7c6bd9c4ee6957c6e5a7c200c6"
+        ],
+        [
+          "textures/rock_face_02_arm_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_face_02/rock_face_02_arm_2k.jpg",
+          2973304,
+          "06e106bf0d1c885cb245b5a85fb283d00e5871116c5bc8cc39bea150799dd4b8"
+        ],
+        [
+          "textures/rock_face_02_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_face_02/rock_face_02_diff_2k.jpg",
+          3399918,
+          "928fe2b96672ed5104abbeb5eaa7611ac65218d6b4e392f523549426284e2379"
+        ],
+        [
+          "textures/rock_face_02_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_face_02/rock_face_02_nor_gl_2k.jpg",
+          4023813,
+          "bb1a4cd13b02346f90efc95e71f9e019a7bc4169bd5f5d2b38825694b3c81253"
+        ]
+      ]
+    },
+    {
+      "id": "boulder_01",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "files": [
+        [
+          "boulder_01.bin",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/boulder_01/boulder_01.bin",
+          2938808,
+          "7f5b06503d62bd95bfe9c6b8a354a5cc8ff04a4d271a8cf87a3e3125db4232d7"
+        ],
+        [
+          "boulder_01_2k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/boulder_01/boulder_01_2k.gltf",
+          2773,
+          "52d118b56748a18509e4ec0075d07b254d72a0401793f22363c0bb3a682e7361"
+        ],
+        [
+          "textures/boulder_01_arm_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/boulder_01/boulder_01_arm_2k.jpg",
+          2273068,
+          "ab52859dde519b4822111aa60916b6d21f8a6966c67b6cec44d1cd0775b8a86a"
+        ],
+        [
+          "textures/boulder_01_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/boulder_01/boulder_01_diff_2k.jpg",
+          3672483,
+          "90bbaa17c1fe0254d2b0b6e5148264fa834953a72724d566f14af029eebe3ca3"
+        ],
+        [
+          "textures/boulder_01_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/boulder_01/boulder_01_nor_gl_2k.jpg",
+          4649207,
+          "5174b318712ac7725cbcb55d422607f9c66d7f8d035c5412ab897b5939e2db6b"
+        ]
+      ]
+    },
+    {
+      "id": "rock_09",
+      "authors": {
+        "Jenelle van Heerden": "All"
+      },
+      "files": [
+        [
+          "rock_09.bin",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_09/rock_09.bin",
+          286592,
+          "780c37d6fc11ca3a01c3763535ef883908b6007271a46bd446d2289ded820751"
+        ],
+        [
+          "rock_09_2k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/rock_09/rock_09_2k.gltf",
+          2745,
+          "f5f430215ad93e3d95755aa78c1c84a619497dfdc1ee297f8ac35df607ee03a3"
+        ],
+        [
+          "textures/rock_09_arm_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_09/rock_09_arm_2k.jpg",
+          863180,
+          "eaedeb8428079a27bc5e290a61375454035b5fcfb1e9c7d16ce4bc85313789da"
+        ],
+        [
+          "textures/rock_09_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_09/rock_09_diff_2k.jpg",
+          2102702,
+          "657406a77530db692061b475681f98cbf1c67be81a5c422830dbe6eb36df813a"
+        ],
+        [
+          "textures/rock_09_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_09/rock_09_nor_gl_2k.jpg",
+          2565303,
+          "944b7763b6431671e07b4e7ebe082cf747e791513e27c830a3bb2dbee0246614"
+        ]
+      ]
+    },
+    {
+      "id": "shrub_02",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "files": [
+        [
+          "shrub_02.bin",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_02/shrub_02.bin",
+          758692,
+          "5c1b79da1cfdbac90599542ccd1f75ba433a3a4d356b1ea03655adb39b0e2c96"
+        ],
+        [
+          "shrub_02_2k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/shrub_02/shrub_02_2k.gltf",
+          8083,
+          "9ce5762223498bfbaf33d03ef6cf4fdaeeb449cf4745d551e012e7d622a5367e"
+        ],
+        [
+          "textures/shrub_02_alpha_2k.png",
+          "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_02/shrub_02_alpha_2k.png",
+          198771,
+          "e4b3970611262ab4869794bba127067774d0cdc4b7b6beb3293153f9eeeff72c"
+        ],
+        [
+          "textures/shrub_02_arm_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_02/shrub_02_arm_2k.jpg",
+          1039322,
+          "52c769baab5a4d33e8967cea904bf57e34f45767ac8de302103d13f726dd0415"
+        ],
+        [
+          "textures/shrub_02_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_02/shrub_02_diff_2k.jpg",
+          1319985,
+          "ac1f0a16eef67a6e4884f3a5e913d7562f310c7a7a73d1f6039fbcd120445ca5"
+        ],
+        [
+          "textures/shrub_02_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_02/shrub_02_nor_gl_2k.jpg",
+          1667532,
+          "015833e2454cb3140730e1b89c12981de26023144df678eb2c88763d572e6250"
+        ]
+      ]
+    },
+    {
+      "id": "searsia_lucida",
+      "authors": {
+        "James Ray Cock": "modeling",
+        "Jenelle van Heerden": "Photography"
+      },
+      "files": [
+        [
+          "searsia_lucida.bin",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/searsia_lucida/searsia_lucida.bin",
+          17913396,
+          "e0be13cac215725de1f8438d96e1010049d655512a0608c36eabe2ba5abff851"
+        ],
+        [
+          "searsia_lucida_2k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/searsia_lucida/searsia_lucida_2k.gltf",
+          31443,
+          "083eff7f2b9587e5bdb3c4e80a1bb03d10d15b51d29d011c5c988f03ff230b8f"
+        ],
+        [
+          "textures/searsia_lucida_alpha_2k.png",
+          "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/searsia_lucida/searsia_lucida_alpha_2k.png",
+          126913,
+          "9aa295d922ce279e92f3a49ec98ee793ebc38c1c398da350bfcf3b183bc1ba5f"
+        ],
+        [
+          "textures/searsia_lucida_arm_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/searsia_lucida/searsia_lucida_arm_2k.jpg",
+          2029933,
+          "72223563a8fd63191c55c8a03b8917065756cdb2ae2e80e167ae341c97d62f00"
+        ],
+        [
+          "textures/searsia_lucida_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/searsia_lucida/searsia_lucida_diff_2k.jpg",
+          1797791,
+          "16eebc961b456192da906aa1385c6ab805ec9797fd600a15b3a2e72db1e3844d"
+        ],
+        [
+          "textures/searsia_lucida_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/searsia_lucida/searsia_lucida_nor_gl_2k.jpg",
+          2997220,
+          "1352cbc2ede3687d252b082c84b1a19ca820c083ed6385a8353073fce9c43a1f"
+        ]
+      ]
+    },
+    {
+      "id": "shrub_01",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "files": [
+        [
+          "shrub_01.bin",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_01/shrub_01.bin",
+          5239664,
+          "a8646f51386c84b12a6be8324dd0c2357c393c9108aac911847a203cf490b426"
+        ],
+        [
+          "shrub_01_2k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/shrub_01/shrub_01_2k.gltf",
+          2895,
+          "21f6db42b2e8948b44f635cfc26bdd8c00b91f11c6a3bd46c7c27d789168009b"
+        ],
+        [
+          "textures/shrub_01_alpha_2k.png",
+          "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_01/shrub_01_alpha_2k.png",
+          297762,
+          "238e65642075a5317d5a68b509dfef4f369fd6e76b84528bc37eac95587edd24"
+        ],
+        [
+          "textures/shrub_01_arm_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_01/shrub_01_arm_2k.jpg",
+          1232008,
+          "0c984bae6f587aba20eadc44e5a4de8c950c8246d1c0da234a4d6043d5a688e4"
+        ],
+        [
+          "textures/shrub_01_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_01/shrub_01_diff_2k.jpg",
+          1651989,
+          "d464a823982b28832a92d3edacc62461adfb3f99117829127e79eb253051e940"
+        ],
+        [
+          "textures/shrub_01_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_01/shrub_01_nor_gl_2k.jpg",
+          2628947,
+          "1b2f8631a66ef35c876238d6269f2cd2d1603102b7422f2cc57e3ec9ab209b62"
+        ]
+      ]
+    },
+    {
+      "id": "wild_rooibos_bush",
+      "authors": {
+        "James Ray Cock": "modeling",
+        "Jenelle van Heerden": "photography"
+      },
+      "files": [
+        [
+          "textures/wild_rooibos_bush_alpha_2k.png",
+          "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/wild_rooibos_bush/wild_rooibos_bush_alpha_2k.png",
+          206554,
+          "11a2bbdd11cfdccfb1badb716769b83504beef063709280fe757f8beb8398feb"
+        ],
+        [
+          "textures/wild_rooibos_bush_arm_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wild_rooibos_bush/wild_rooibos_bush_arm_2k.jpg",
+          1415231,
+          "6ac603cae5f4cd8f85209f8204b7e9acd097fd28a792313757b9d686249e479b"
+        ],
+        [
+          "textures/wild_rooibos_bush_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wild_rooibos_bush/wild_rooibos_bush_diff_2k.jpg",
+          1383104,
+          "9c8f32906f59483b576448d4b8815449ee395c49ff020f16af81aac6931c8049"
+        ],
+        [
+          "textures/wild_rooibos_bush_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wild_rooibos_bush/wild_rooibos_bush_nor_gl_2k.jpg",
+          1916171,
+          "f04d9e1d566bedd7d5c870b9a713450b4fcf5519aa3f44b14d6c94008f449ba9"
+        ],
+        [
+          "wild_rooibos_bush.bin",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wild_rooibos_bush/wild_rooibos_bush.bin",
+          1236928,
+          "7a3471b4d110fe9927f4a200191eae86fa3c0a08f8e8e797d22e94a1703322e1"
+        ],
+        [
+          "wild_rooibos_bush_2k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wild_rooibos_bush/wild_rooibos_bush_2k.gltf",
+          23122,
+          "315a5488d96ec69eb374352e35dc1c7be830c3b5ad66f5436520274733df9421"
+        ]
+      ]
+    },
+    {
+      "id": "shrub_03",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "files": [
+        [
+          "shrub_03.bin",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_03/shrub_03.bin",
+          238684,
+          "bf4df21e6d2a2bc5f00b4c9142f776171fe7da00cf960001825748067af542b6"
+        ],
+        [
+          "shrub_03_2k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/shrub_03/shrub_03_2k.gltf",
+          7296,
+          "68c6c0d1f0866a08ade5cdcd0e7db4c70416415c95e719d4ae38d119402d1fd4"
+        ],
+        [
+          "textures/shrub_03_alpha_2k.png",
+          "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_03/shrub_03_alpha_2k.png",
+          183836,
+          "250606877093a81e791cc52e434f271a843838e6bed460a1c88a1955f52af50c"
+        ],
+        [
+          "textures/shrub_03_arm_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_03/shrub_03_arm_2k.jpg",
+          1205240,
+          "008b06b8dc1f49a4b38aa7c5b3fdd70754a66009645283fed921ddc178dab067"
+        ],
+        [
+          "textures/shrub_03_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_03/shrub_03_diff_2k.jpg",
+          1520137,
+          "66290b6c5366dd0259f5a2a7d84deaac1dfe35f6be661c97752d98dbcdb427ed"
+        ],
+        [
+          "textures/shrub_03_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_03/shrub_03_nor_gl_2k.jpg",
+          1526365,
+          "d6ca015d7a283c772be266925fa4a4de6b133791c1f54a7606f6349f2fd9d451"
+        ]
+      ]
+    },
+    {
+      "id": "worn_planks",
+      "authors": {
+        "Dimitrios Savva": "All"
+      },
+      "files": [
+        [
+          "textures/worn_planks_arm_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_planks/worn_planks_arm_2k.jpg",
+          3970737,
+          "7183e6f1b4ce478331482b1d7b9213e3f92bf94c87ae2e3ab2eecebd8aba4f5d"
+        ],
+        [
+          "textures/worn_planks_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_planks/worn_planks_diff_2k.jpg",
+          3653098,
+          "68c330c041860c7d6fdf1d20f5f7101afe32d04b452d8d23d3d72efb77447245"
+        ],
+        [
+          "textures/worn_planks_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_planks/worn_planks_nor_gl_2k.jpg",
+          2109303,
+          "7b5a44a3dc85ff2bd7ad1081be301be80f28eb4fabae7503b869650656665e38"
+        ]
+      ]
+    },
+    {
+      "id": "rough_wood",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "files": [
+        [
+          "textures/rough_wood_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_wood/rough_wood_diff_2k.jpg",
+          2223327,
+          "0bd2b3195db9b54d55aa0f842801220ec5e1d389f5fc1e670b378bdaca3f8e7b"
+        ],
+        [
+          "textures/rough_wood_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_wood/rough_wood_nor_gl_2k.jpg",
+          2520021,
+          "b75cb1e989407e442c3255f3e05ea8c40162c0e5dc2efc9ef2515fce61319194"
+        ],
+        [
+          "textures/rough_wood_rough_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_wood/rough_wood_rough_2k.jpg",
+          810338,
+          "38343cb062e7fadcda513ded0b17271c9d7f1da56765d03508dc84c8ff1bd475"
+        ]
+      ]
+    },
+    {
+      "id": "modular_chainlink_fence",
+      "authors": {
+        "James Ray Cock": "All",
+        "Amal Kumar": "Fence Wire Material"
+      },
+      "files": [
+        [
+          "modular_chainlink_fence.bin",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_chainlink_fence/modular_chainlink_fence.bin",
+          3168016,
+          "be9ea1817089fd35b0927a8271358f6abd2ec80b306a085de435613d936fcb9a"
+        ],
+        [
+          "modular_chainlink_fence_2k.gltf",
+          "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_chainlink_fence/modular_chainlink_fence_2k.gltf",
+          41838,
+          "9c9c3e7301beff0a0ec8d8f16ba386d7c7aecf3c0c0e75131e4f6077bb064444"
+        ],
+        [
+          "textures/modular_chainlink_fence_posts_arm_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_chainlink_fence/modular_chainlink_fence_posts_arm_2k.jpg",
+          3004035,
+          "54da8887d80d86057e1b94818e374515ae8ee585cfe2a0f5351ed45826a14891"
+        ],
+        [
+          "textures/modular_chainlink_fence_posts_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_chainlink_fence/modular_chainlink_fence_posts_diff_2k.jpg",
+          2425889,
+          "f710dbfd637feb60e69a1c24e04fd6cd03e67684e31511fa5c907929d230c122"
+        ],
+        [
+          "textures/modular_chainlink_fence_posts_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_chainlink_fence/modular_chainlink_fence_posts_nor_gl_2k.jpg",
+          1869713,
+          "36e6f6c16e13dad18224b1c97a8dd388fd7519b3ee29cff901bd3bdfc206d5d8"
+        ],
+        [
+          "textures/modular_chainlink_fence_wire_alpha_2k.png",
+          "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/modular_chainlink_fence/modular_chainlink_fence_wire_alpha_2k.png",
+          285570,
+          "0363aa5168a45aaa5c02c1b6224d6a535d32ca60809890470e44bca8770ce3dd"
+        ],
+        [
+          "textures/modular_chainlink_fence_wire_arm_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_chainlink_fence/modular_chainlink_fence_wire_arm_2k.jpg",
+          2082073,
+          "d3e8f0ac72d9177f442d6e2906537f5b4166e50a2dbf74cae9349e7724da2a54"
+        ],
+        [
+          "textures/modular_chainlink_fence_wire_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_chainlink_fence/modular_chainlink_fence_wire_diff_2k.jpg",
+          1746959,
+          "6d4906f5676f32f53a5089915d5272340d9a33c52659bbdcf7104ab80e830307"
+        ],
+        [
+          "textures/modular_chainlink_fence_wire_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_chainlink_fence/modular_chainlink_fence_wire_nor_gl_2k.jpg",
+          1882329,
+          "a1b853c5639319d10493aba0e04b67e39186ea5fd98ffde49df6093d29ce4cc0"
+        ]
+      ]
+    },
+    {
+      "id": "weathered_brown_planks",
+      "authors": {
+        "Dimitrios Savva": "Photography",
+        "Rico Cilliers": "Processing"
+      },
+      "files": [
+        [
+          "textures/weathered_brown_planks_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_diff_2k.jpg",
+          911358,
+          "070ebc4c56a6729ca73a791f7cd3bab7670eb03bfa9ac0218864a554228bcc30"
+        ],
+        [
+          "textures/weathered_brown_planks_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_nor_gl_2k.jpg",
+          1029733,
+          "1c4882afd62de8da66b6e0730894e1a08db1e0cdd2370bd8bce77a6935d8812b"
+        ],
+        [
+          "textures/weathered_brown_planks_rough_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_rough_2k.jpg",
+          944154,
+          "6897855d0e2758b612fd8cf478aed01b4992d856987a8b4951e5758a48003df2"
+        ]
+      ]
+    },
+    {
+      "id": "weathered_peeling_timber",
+      "authors": {
+        "Dimitrios Savva": "All"
+      },
+      "files": [
+        [
+          "textures/weathered_peeling_timber_arm_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_peeling_timber/weathered_peeling_timber_arm_2k.jpg",
+          2617119,
+          "cf4b85a9d051e10b6c3f29a0d366b418fd7b9b5d52b3f8082a3e16f76d127bc9"
+        ],
+        [
+          "textures/weathered_peeling_timber_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_peeling_timber/weathered_peeling_timber_diff_2k.jpg",
+          3336923,
+          "8791ac1ac9c960ba130aa0a64443fa2a62525889ab4e2b1bff0cf150664e9715"
+        ],
+        [
+          "textures/weathered_peeling_timber_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_peeling_timber/weathered_peeling_timber_nor_gl_2k.jpg",
+          3080522,
+          "7b725665b0c7700409bc01d6221deea0d47c44c504d89aeb3abf91dd124b0ae3"
+        ]
+      ]
+    },
+    {
+      "id": "rock_boulder_cracked",
+      "authors": {
+        "Dario Barresi": "Processing",
+        "Dimitrios Savva": "Photography"
+      },
+      "files": [
+        [
+          "textures/rock_boulder_cracked_diff_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_boulder_cracked/rock_boulder_cracked_diff_2k.jpg",
+          3962095,
+          "d7010ebf5157dc707f4bb555c74f589e1b794a308c186f6de2271f3ad0ff0da4"
+        ],
+        [
+          "textures/rock_boulder_cracked_nor_gl_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_boulder_cracked/rock_boulder_cracked_nor_gl_2k.jpg",
+          4144084,
+          "03a9815ebb58cc9ab5a59ab333f1bc50fa2539571aa6868bfb30d76b21601b30"
+        ],
+        [
+          "textures/rock_boulder_cracked_rough_2k.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_boulder_cracked/rock_boulder_cracked_rough_2k.jpg",
+          1680734,
+          "511e9df71b8285149303278e1eed2bc70fdc6d7171ed7b3cbf4eefc171673b12"
+        ]
+      ]
+    }
+  ]
+}

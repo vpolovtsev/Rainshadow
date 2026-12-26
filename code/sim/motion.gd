@@ -11,6 +11,7 @@ static func bearing(dir: Vector2) -> float:
 static func assign(e, cmd: String, point: Vector2, target: int, tick: int):
 	if e.circles and e.delay <= tick:
 		e.previous_center = e.dest
+	if e.has("screen"): e.screen=-1
 	e.order = cmd
 	e.dest = point
 	e.target = target

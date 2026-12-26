@@ -4,6 +4,7 @@ extends SceneTree
 var failures=0
 var count=0
 const NEEDED={
+	"code/field/finish.gdshader":["base_map","grain_map","falls","distance_crown","snowfall"],
 	"code/hamlet/aggregate.gdshader":["rubble_color","rubble_detail","landing","extent","snow","wood"],
 	"code/terrain/uplands.gdshader":["groves","lime","alder","fir","spruce","height_gain","region","snow"],
 	"art/foothills.gdshader":["valley","height_gain","mosaic","bank","north"],

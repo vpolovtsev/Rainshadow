@@ -138,6 +138,15 @@ func pose(node: Node3D, e: Dictionary, terrain, dt: float, clock: float, distanc
 		actor.visible = group.featured<0 or group.featured==i
 		var goal = origin + actor.offset.rotated(-group.alignment)
 		var facing=yaw
+		var line=e.get("line",Vector2.ZERO)
+		if not line.is_zero_approx() and not group.crossing:
+			# Walk the last steps into two staggered files. Keep the same
+			# side of the section through a turn to avoid crossing paths.
+			var side=-line.orthogonal()
+			if side.dot(Vector2.from_angle(-group.alignment))<.0: side=-side
+			var slot=([0,-2,2,-1,1] if group.members.size()>3 else [0,-2,2])[i]
+			goal=origin+side*(slot*.517)+line*(.266 if slot%2==0 else -.61)
+			facing=atan2(-line.x,-line.y)
 		var local_pace=pace
 		var filing=false
 		if group.crossing:
@@ -155,8 +164,9 @@ func pose(node: Node3D, e: Dictionary, terrain, dt: float, clock: float, distanc
 				var gap=Vector2(cue.point.x,cue.point.z)-goal
 				if gap.length_squared()>2.25: facing=atan2(-gap.x,-gap.y)-(actor.scan if pace<.05 else .0)
 			var reacting=actor.posture.signal_cover(clock)
-			actor.posture.bank=dug and not filing
-			actor.posture.low=watching or e.get("cover",1.)<.999 or reacting
+			actor.posture.rim=e.get("rim",.0) if not line.is_zero_approx() and not filing else .0
+			actor.posture.bank=(dug or actor.posture.rim>.0) and not filing
+			actor.posture.low=watching or actor.posture.rim>.0 or e.get("cover",1.)<.999 or reacting
 			actor.posture.alert=raised if watching else (e.get("hold",false) or (reacting and clock-actor.posture.react_at>1.15))
 		actor.advance(goal, facing, local_pace, terrain, dt, clock, distance)
 	if cue.pending.is_valid(): cue.present(group,dt)

@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','POSTURE','FLEET','ARTILLERY','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS','REVETMENTS'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','POSTURE','FLEET','ARTILLERY','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS','REVETMENTS','FIELD'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -360,10 +360,29 @@ def main():
                  for stage in ('release','flight','plume'))
     views.append('rifle0-keys')
     stereo_reel('reports','light',754,views)
-    for review in ('reports','falls','fleet','guns','loss','links','posture','carriers','porters','patrols','rotors','arrivals','jets'):
+    for key,clip,count,total in [('spaceport','delivery',789,28),('revetments','bank',824,31),
+                                 ('boundaries','through',982,67)]:
+        # The import list, offline review buttons, film and exports must agree.
+        proof=(pipeline/'atmos'/(key+'_proofs.py')).read_text(encoding='utf8')
+        page=(atlas_dir/(key+'.html')).read_text(encoding='utf8')
+        pairs=re.findall(r"^    \('([^']+)', '([^']+)'\),$",proof,re.M)
+        details=json.loads(re.search(r'^const details=(.*)$',page,re.M)[1])
+        linked=[(name,group+'-'+name) for group,shots in details.items() for name in shots]
+        assert linked==pairs and len(linked)==total and len(set(linked))==total,key
+        assert key+'/'+clip+'.mp4' in page and 'total='+str(count) in page,key
+        stereo_reel(key,clip,count,[frame for source,frame in pairs])
+    for review in ('boundaries','spaceport','revetments','reports','falls','fleet','guns','loss','links','posture','carriers','porters','patrols','rotors','arrivals','jets'):
         study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
         for part in ('vehicle.css','vehicle.js'):
             assert part in study and (atlas_dir/part).is_file(),(review,part)
+    screening=(atlas_dir/'fieldwork.html').read_text(encoding='utf8')
+    playlist=re.findall(r"^ \['(\w+)','(\w+)','(\w+)','([\w-]+)',(\d+),",screening,re.M)
+    assert [pair[0] for pair in playlist]==['boundaries','revetments','falls','reports','spaceport']
+    for key,clip,credit,poster,duration in playlist:
+        assert (ROOT/'reference'/credit/'SOURCES.txt').is_file()
+        assert (atlas_dir/key/(poster+'.webp')).is_file()
+        study=(atlas_dir/(key+'.html')).read_text(encoding='utf8')
+        assert key+'/'+clip+'.mp4' in study and 'total='+duration in study,key
     # [FICTIONAL] Verify all frame links and monotonically retained
     # compression, independently of the audio-video synchronization pass.
     import base64
@@ -506,9 +525,33 @@ def main():
     # and the two edited clips must travel together in a clean checkout.
     road=(ROOT/'reference/carriers/SOURCES.txt').read_text(encoding='utf8')
     credits=re.search(r'(?im)^for %%D in \(([^)]+)\) do', (ROOT/'Build.cmd').read_text(encoding='utf8'))
-    assert credits and {'carriers','patrol','rotary','airloss','jets','groundfall','reports'} <= set(credits[1].split())
+    assert credits and {'carriers','patrol','rotary','airloss','jets','groundfall','reports','spaceport','revetments','field'} <= set(credits[1].split())
     for group in credits[1].split():
         assert (ROOT/'reference'/group/'SOURCES.txt').is_file(), group
+    record=(ROOT/'reference/field/SOURCES.txt').read_text(encoding='utf8')
+    field=ROOT/'assets/field'
+    manifest=json.loads((pipeline/'field/inputs.json').read_text(encoding='utf8'))
+    items=manifest['items']
+    assert len(items)==17 and manifest['license']=='CC0 1.0' and manifest['source'] in record
+    files=[f for item in items for f in item['files']]
+    assert len(files)==84 and all(item['id'] in record for item in items)
+    for filename,url,size,digest in files:
+        assert filename and url.startswith('https://dl.polyhaven.org/') and size>0 and re.fullmatch('[0-9a-f]{64}',digest)
+    shapes=[field/f'z{zone}k{kind}v{v}.res' for zone in range(5) for kind in range(3) for v in range(5)]
+    assert len(set(hashlib.sha256(f.read_bytes()).digest() for f in shapes))==75
+    for name,side in [('paint',2048),('detail',1024)]:
+        path=field/(name+'.dds')
+        with path.open('rb') as stream:
+            header=stream.read(148)
+        assert header[:4]==b'DDS ' and header[84:88]==b'DX10' and header[128]==98
+        assert int.from_bytes(header[140:144],'little')==18
+        n=side.bit_length()
+        assert int.from_bytes(header[28:32],'little')==n
+        size=sum(max(4,side>>i)**2 for i in range(n))
+        assert path.stat().st_size==148+18*size
+    cards=(field/'cards.bin').read_bytes()
+    assert cards[1:4]==b'PNG' and int.from_bytes(cards[16:20],'big')==600 and int.from_bytes(cards[20:24],'big')==640
+    print('PASS 75 field models, 15 palette images, 18 material layers and 84 source records')
     sources=(ROOT/'reference/groundfall/SOURCES.txt').read_text(encoding='utf8')
     assert all(item in sources for item in ('Push-Recovery','Bristol','mocap.cs.cmu.edu','Creative Commons Zero'))
     for faction in range(4):

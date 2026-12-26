@@ -33,6 +33,7 @@ var _origin: Vector2
 var _surface: ShaderMaterial
 var ruts
 var rain
+signal grade_changed(bounds:Rect2)
 signal contact_erased(at:Vector2,radius:float,span:Vector2,yaw:float)
 var _stones: MultiMeshInstance3D
 var _contour: Image
@@ -490,6 +491,7 @@ func _add_change(p:Vector2,reach:Vector2,change:Vector4):
 			_index_change(cell,change)
 			if _contacts and not _contacts.append_cut(cell,change): _contacts=null
 	_work_dirty = true
+	grade_changed.emit(Rect2(p-reach,reach*2.))
 
 
 # [FICTIONAL] Only crowded 32 m cells need a second level. Keep the

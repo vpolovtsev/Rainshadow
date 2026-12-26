@@ -66,6 +66,7 @@ func gather(game, include_ground:bool) -> void:
 		_bind(game.hamlet)
 		_soil = Color(.47,.51,.54) if Book.weather(game.sim.cfg) == 3 else SOIL[game.sim.cfg.region]
 	if include_ground: _ground(_terrain, game.camera)
+	if game.hamlet.outdoors: game.hamlet.outdoors.gather(self,_eye)
 	_streets(game.hamlet)
 	instances.append_array(_street)
 	_frontages()

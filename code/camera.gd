@@ -255,6 +255,9 @@ func blocks(village,port:Array):
 		if not item.id or not item.key in ["store","shelter","rounds","bales","silage"]: continue
 		var bounds:AABB=item.node.global_transform*item.node.mesh.get_aabb()
 		_roofs.append(bounds.grow(.124))
+	if village.outdoors:
+		for feature in village.outdoors.hard:
+			_roofs.append((feature.global_transform*feature.mesh.get_aabb()).grow(.137))
 	for area in port:
 		var bottom=terrain.height(area.get_center())
 		_roofs.append(AABB(Vector3(area.position.x,bottom,area.position.y),Vector3(area.size.x,9.,area.size.y)))

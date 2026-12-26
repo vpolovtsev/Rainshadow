@@ -2,6 +2,10 @@
 
 Rainshadow is an offline Windows RTS built with Godot 4.8 and Vulkan. Choose a force, a landscape and a starting light at deployment. The match simulates connected territory, construction, garrisons and damage to the field. F1 opens the controls and F4 opens the interactive model and terrain studies.
 
+[Review all five recordings](design/atlas/fieldwork.html) locally, with frame controls and links to the 4K stills. Choose **Play all** for the complete sequence.
+
+Select one foot section and **right-click a rock, hedge or fence**. The arrow shows where the section will line up. Drive a tank through the hedge and the opening stops protecting troops. Try **F8 → Cover** for all [15 regional choices](design/FIELD.md) or [watch the five crossings](design/atlas/boundaries.html).
+
 Press **T** to dig a [field trench](design/REVETMENTS.md) in a match. Select a foot section and right-click the finished trench. **U** fortifies it and **G** leaves. [Watch the section file in](design/atlas/revetments.html).
 
 Use **Roll** to move the bases on the same map. Share both seeds to repeat a layout. **0** in Start seed restores the original positions. For a [spaceport delivery and launch](design/atlas/spaceport.html), press **F8** then **Y**. Press **Shift + Y** to skip to launch, **K** to pause and **.** to step a frame. Pan to leave the tracking camera.

@@ -35,7 +35,6 @@ static func _support(game,e,neighbors):
 static func _terrain(game, e, neighbors):
 	e.surface = game.ground.surface(e.pos)
 	e.cover = 0.85 if e.kind < 2 and e.surface < 1.0 else 1.0
-	if e.kind < 2: e.cover = minf(e.cover,game.ground.protection(e.pos))
 	var drift = Vector2.ZERO
 	for other in neighbors:
 		if other.id == e.id or other.hp <= 0.0 or other.air:
@@ -64,6 +63,11 @@ static func _terrain(game, e, neighbors):
 			7:
 				if other.box.grow(1.5).has_point(e.pos):
 					e.surface *= 0.36
+	if e.kind<2:
+		# Lower the pose near a feature. Decide actual protection at
+		# impact, from the incident direction and the bays still present.
+		e.base_cover=e.cover
+		e.cover=minf(e.cover,game.ground.protection(e.pos))
 	e.flow = drift.limit_length(0.55)
 
 static func _nearest(e, neighbors, reach: float):
@@ -83,6 +87,12 @@ static func _nearest(e, neighbors, reach: float):
 			best = other
 	return best
 
+static func screened(game,recipient,from:Vector2):
+	if recipient.building or recipient.kind>=2 or recipient.room: return recipient.cover
+	var base=recipient.get("base_cover",recipient.cover)
+	return minf(base,game.ground.protection(recipient.pos,from))
+
+
 static func _pressure(game, e, at: Vector2, target):
 	var kind = e.kind
 	var points = e.spec.damage if e.building else e.spec.damage * e.count / e.spec.count
@@ -100,12 +110,12 @@ static func _pressure(game, e, at: Vector2, target):
 	if target != null:
 		var bonus = 1.65 if not e.building and kind == 1 and not target.building and target.spec.tracked else 1.0
 		var incoming=e.pos.direction_to(target.pos)
-		game.damage(target,resolve(e,target,points*bonus*target.cover,game.tick),Vector3.INF,Vector3(incoming.x,.0,incoming.y))
+		game.damage(target,resolve(e,target,points*bonus*screened(game,target,e.pos),game.tick),Vector3.INF,Vector3(incoming.x,.0,incoming.y))
 	if target == null or not e.building and e.design in [3,14]:
 		for other in game.intel.nearby(at, 12.0):
 			if other.team != e.team and (target == null or other.id != target.id) and other.pos.distance_squared_to(at) <= 100.0:
 				var outward=at.direction_to(other.pos)
-				game.damage(other,resolve(e,other,points*other.cover*(.62 if target!=null else 1.),game.tick),Vector3.INF,Vector3(outward.x,.0,outward.y))
+				game.damage(other,resolve(e,other,points*screened(game,other,at)*(.62 if target!=null else 1.),game.tick),Vector3.INF,Vector3(outward.x,.0,outward.y))
 		contact=game.blast(at, 4.0)
 	elif target.visible:
 		contact={type="hit", pos=at, id=target.id}
