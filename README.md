@@ -8,7 +8,9 @@ Use **Tab** to expand the tactical map. **V** toggles clickable unit labels. Cli
 
 Select a tank or foot section and press **Z** to lay smoke. **Shift + Z** also sends the unit back. A move away under fire can trigger a ready charge. [See the commands and six settings](design/SMOKE.md) or [watch the withdrawal](design/atlas/screens.html) with the ground blast, engine exhaust and cold-weather trails.
 
-[Review all six recordings](design/atlas/fieldwork.html) locally, with frame controls and links to the 4K stills. Choose **Play all** for the complete sequence.
+Watch the [tracks, tires, boots and rotor wash](design/atlas/wakes.html) or [compare two 4K views](design/atlas/wakes.html#comparison) from the player. Try **F8** on dry ground, in snow and on pavement. See [Ground disturbance](design/WAKES.md) for the settings.
+
+[Review all seven recordings](design/atlas/fieldwork.html) locally, with frame controls and links to the 4K stills. Choose **Play all** for the complete sequence.
 
 Select one foot section and **right-click a rock, hedge or fence**. The arrow shows where the section will line up. Drive a tank through the hedge and the opening stops protecting troops. Try **F8 → Cover** for all [15 regional choices](design/FIELD.md) or [watch the five crossings](design/atlas/boundaries.html).
 

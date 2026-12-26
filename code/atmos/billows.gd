@@ -33,6 +33,7 @@ class Cloud:
 	var distance:float
 	var key:int
 	var released=false
+	var pulse   # Only assigned to dislodged material.
 	var trail=false
 	var source
 
@@ -494,6 +495,11 @@ static func _place(c:Cloud,t:float):
 	var gain=smoothstep(0.,.042 if fire or exhaust else .097,t)*(1.-smoothstep(base,1.,age))
 	var degree=c.turn*(.34+age)
 	var phase=float(c.bank*STEPS)+minf(22.999,age*23.)
+	if c.pulse:
+		var growth=c.pulse.expansion(c.start+t)
+		c.position+=c.pulse.offset(c.start+t)
+		c.size*=growth
+		gain/=growth*growth
 	c.packet=Color(phase,gain*c.alpha,degree,c.color)
 
 static func _order(a:Cloud,b:Cloud):

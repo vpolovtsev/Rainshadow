@@ -1,5 +1,6 @@
 """[FICTIONAL] Check developer-only labels, editable data and linked project notes."""
 import argparse
+import ast
 import hashlib
 import json
 from pathlib import Path
@@ -362,23 +363,30 @@ def main():
     views.append('rifle0-keys')
     stereo_reel('reports','light',754,views)
     for key,clip,count,total in [('spaceport','delivery',789,28),('revetments','bank',824,31),
-                                 ('boundaries','through',982,67),('screens','withdraw',1353,105)]:
+                                 ('boundaries','through',982,67),('screens','withdraw',1353,105),
+                                 ('wakes','ground',1357,79)]:
         # The import list, offline review buttons, film and exports must agree.
         proof=(pipeline/'atmos'/(key+'_proofs.py')).read_text(encoding='utf8')
         page=(atlas_dir/(key+'.html')).read_text(encoding='utf8')
-        pairs=re.findall(r"^    \('([^']+)', '([^']+)'\),$",proof,re.M)
+        # [FICTIONAL] Read the actual list of recordings. New reviews
+        # group frames by preset and older reviews have one flat list.
+        [assignment]=[x for x in ast.parse(proof).body if isinstance(x,ast.Assign)
+                      and isinstance(x.targets[0],ast.Name) and x.targets[0].id in ('PAIRS','VIEWS')]
+        source_frames=ast.literal_eval(assignment.value)
+        pairs=([pair for frames in source_frames.values() for pair in frames]
+               if isinstance(source_frames,dict) else source_frames)
         details=json.loads(re.search(r'^const details=(.*)$',page,re.M)[1])
         linked=[(name,group+'-'+name) for group,shots in details.items() for name in shots]
         assert linked==pairs and len(linked)==total and len(set(linked))==total,key
         assert key+'/'+clip+'.mp4' in page and 'total='+str(count) in page,key
         stereo_reel(key,clip,count,[frame for source,frame in pairs])
-    for review in ('screens','boundaries','spaceport','revetments','reports','falls','fleet','guns','loss','links','posture','carriers','porters','patrols','rotors','arrivals','jets'):
+    for review in ('wakes','screens','boundaries','spaceport','revetments','reports','falls','fleet','guns','loss','links','posture','carriers','porters','patrols','rotors','arrivals','jets'):
         study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
         for part in ('vehicle.css','vehicle.js'):
             assert part in study and (atlas_dir/part).is_file(),(review,part)
     screening=(atlas_dir/'fieldwork.html').read_text(encoding='utf8')
     playlist=re.findall(r"^ \['(\w+)','(\w+)','(\w+)','([\w-]+)',(\d+),",screening,re.M)
-    assert [pair[0] for pair in playlist]==['screens','boundaries','revetments','falls','reports','spaceport']
+    assert [pair[0] for pair in playlist]==['wakes','screens','boundaries','revetments','falls','reports','spaceport']
     for key,clip,credit,poster,duration in playlist:
         assert (ROOT/'reference'/credit/'SOURCES.txt').is_file()
         assert (atlas_dir/key/(poster+'.webp')).is_file()
@@ -533,7 +541,7 @@ def main():
     # and the two edited clips must travel together in a clean checkout.
     road=(ROOT/'reference/carriers/SOURCES.txt').read_text(encoding='utf8')
     credits=re.search(r'(?im)^for %%D in \(([^)]+)\) do', (ROOT/'Build.cmd').read_text(encoding='utf8'))
-    assert credits and {'carriers','patrol','rotary','airloss','jets','groundfall','reports','spaceport','revetments','field','screens','command'} <= set(credits[1].split())
+    assert credits and {'carriers','patrol','rotary','airloss','jets','groundfall','reports','spaceport','revetments','field','screens','command','wakes'} <= set(credits[1].split())
     for group in credits[1].split():
         assert (ROOT/'reference'/group/'SOURCES.txt').is_file(), group
     record=(ROOT/'reference/field/SOURCES.txt').read_text(encoding='utf8')

@@ -2,6 +2,8 @@
 
 **[FICTIONAL]** All timings, extents, sight tests, attachment points, sounds and rendering models are game values. [Play the 45-second recording and compare the native stills](atlas/screens.html) or [open the film](atlas/screens/withdraw.mp4). Camera, movement, events and sound are from the Windows player. [Photographs and exterior studies](../reference/screens/SOURCES.txt) informed the artwork.
 
+For the movement pass after this recording see [Ground disturbance](WAKES.md). [Compare the dust layers](atlas/wakes.html#comparison) under the same tank at the same instant.
+
 ## Try it
 
 - In a match, select one or more tanks or foot sections and press **Z** to put up smoke. Units keep their orders. The nearest visible threat influences the throw. In an empty field the unit uses its facing.

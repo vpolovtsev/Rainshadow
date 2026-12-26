@@ -13,6 +13,7 @@ const CINDER = 2
 const SPRAY = 3
 const FLAME = 4
 const FLASH = 5
+var wake=preload("res://code/atmos/ground_wake.gd").new()
 var soil=preload("res://code/atmos/soil.gd").new()
 const Styles=preload("res://code/atmos/signatures.gd")
 var motors=preload("res://code/atmos/motors.gd").new()
@@ -103,6 +104,7 @@ func setup(game, field, weather):
 	screens.bind(self)
 	motors.bind(self)
 	soil.bind(self)
+	wake.bind(self)
 	burst.bind(self)
 	var quad = QuadMesh.new()
 	var cloud = ShaderMaterial.new()
@@ -151,6 +153,7 @@ func level(tier):
 	billows.level(tier)
 	motors.level(tier)
 	soil.level(tier)
+	wake.level(tier)
 	if not tier: burst.clear()
 	if drops:
 		drops.multimesh.visible_instance_count = N_DROP[tier]
@@ -188,6 +191,7 @@ func _wake(e, origin, state, pose):
 		press.wheel(b-width,a-width,not tracked)
 		state.next=now+.42
 	var distance=eye.distance_to(origin)
+	wake.wheel(pose,state,now,distance)
 	var nearby=quality>0 and distance<94.
 	# Short strokes appear as the wheel rolls away. Keep temporary decals,
 	# airborne dust and grass swaths spaced at their own regular interval.
@@ -222,12 +226,17 @@ func _wake(e, origin, state, pose):
 		if quality==0 and sign_value<0.: continue
 		var speed=minf(e.vel.length()/5.2,1.)
 		var ground=p+Vector3.UP*.18
-		var roll=pose.global_basis.z*.62+side*(.17*sign_value)
+		var reverse=pose.global_basis.z.dot(Vector3(e.vel.x,.0,e.vel.y))>.0
+		var roll=pose.global_basis.z*(-.62 if reverse else .62)+side*(.17*sign_value)
 		roll.y=rng.randf_range(.28,.82)
 		var dust=lerpf(.09,.028,road)*(1.77 if sim.cfg.region==3 else 1.)
-		if climate==2: dust=.043
+		if climate==2:
+			roll.y+=.761*speed
+			dust=.09 if tracked else .068
+		elif quality: dust*=lerpf(.34,1.,smoothstep(51.,119.,distance))
 		if not tracked: dust*=.71
-		_puff(DUST,ground,roll,rng.randf_range(1.06,2.05),.62 if climate==2 else 2.91,dust*speed)
+		var age=.464 if climate==2 else (1.19 if climate==3 else 2.91)
+		_puff(SPRAY if climate==2 else DUST,ground,roll,rng.randf_range(1.06,2.05),age,dust*speed)
 		if nearby and speed>.26 and climate!=2 and road<=.81 and distance<69.:
 			# [FICTIONAL] Space larger rolls by distance on each shoulder.
 			# Slow on-road movement retains only the low, fine trail above.
@@ -236,14 +245,27 @@ func _wake(e, origin, state, pose):
 			if b.distance_squared_to(previous_roll)>4.9 or not state.has(lane):
 				state[lane]=b
 				var lift=speed*(1.-road)*[.65,.52,.41,1.,.63][sim.cfg.region]
-				soil.running(ground,roll,now,speed,tracked,distance)
-				if tracked: billows.tracks(ground,roll,now,lift*(1.-smoothstep(34.,69.,distance)))
+				# The long veil and tight rolls use their own draw budget.
+				# Keep the coarser road grit in the middle distance.
+				if distance>34.:
+					soil.running(ground,roll,now,speed,tracked,distance)
+					if tracked: billows.tracks(ground,roll,now,lift*.37*(1.-smoothstep(43.,69.,distance)))
 
-# [FICTIONAL] Camera-local light and dust only. The visual neither queries
-# a victim nor determines where the command applies its result.
+# [FICTIONAL] Shift loose clouds, without creating another effect or a
+# second shock event. Each cloud keeps its own displaced position.
+func _push(at:Vector3,radius:float,strength:float,axis=Vector3.ZERO):
+	if not quality: return
+	var Pulse=preload("res://code/atmos/pulse.gd")
+	Pulse.push(wake.active,now,at,radius,strength,axis)
+	Pulse.push(motors.released,now,at,radius,strength*1.31,axis)
+	Pulse.push(soil.active,now,at,radius,strength*.783,axis)
+
+
+# [FICTIONAL] Camera-local light and dust have no effect on game outcomes.
 func discharge(at:Vector3,bearing:Vector3,long_gun=false):
 	var d2=eye.distance_squared_to(at)
 	if d2>270.*270.: return
+	_push(at,10.42 if long_gun else 8.796,2.81 if long_gun else 2.39,bearing)
 	soil.report(at,bearing,Styles.HOWITZER if long_gun else Styles.MAIN,now,eye,ejecta)
 	if quality==0 or d2>127.*127. or not burst.ignite(at,bearing,quality>1 and d2<53.*53.,long_gun):
 		if long_gun:
@@ -278,7 +300,7 @@ func liftoff(at:Vector3,bearing:Vector3,tail:Vector3,end:Vector3):
 	if quality: billows.liftoff(at,bearing,tail,now,sim.cfg.region,close,end)
 
 func _wash(origin,state,craft):
-	if state.next>now and not press.active: return
+	if state.next>now and not press.active and not quality: return
 	var power=smoothstep(.384,.93,craft.spool)
 	if power<.003: return
 	var over=origin.y-terrain.height(Vector2(origin.x,origin.z))
@@ -287,6 +309,7 @@ func _wash(origin,state,craft):
 	var hub=craft.body.to_global(craft.crown.position)
 	var force=power*(.13+.85*spread)*(.53+.578*craft.lift)
 	press.rotor(hub,craft.main.tip,force,eye.distance_squared_to(hub))
+	wake.rotor(hub,craft.main.tip,power,craft.lift,over,state,now,eye.distance_to(hub))
 	if state.next>now: return
 	state.next=now+[.17,.098,.072][quality]/maxf(.213,wash*(1.+1.83*spread))
 	# Thin and close to the ground at hover height. Overlap intermittent
@@ -301,7 +324,12 @@ func _wash(origin,state,craft):
 	var dry = sim.cfg.region == 3 and climate == 1
 	var amount = .165 if dry else (.057 if climate == 2 else .098)
 	amount*=wash*(1.+.464*spread)*(1.-terrain.road(source)*.57)
-	_puff(DUST, ground, flow, rng.randf_range(3., 5.), rng.randf_range(1.25, 2.8), amount)
+	if quality and climate!=2:
+		amount*=lerpf(.34,1.,smoothstep(77.,146.,eye.distance_to(hub)))*(.19+.81*terrain.soft_ground(source))
+	if climate==2:
+		flow.y+=.535*power
+		_puff(SPRAY,ground,flow,rng.randf_range(1.1,2.2),.446,amount)
+	else: _puff(DUST,ground,flow,rng.randf_range(3.,5.),rng.randf_range(1.25,2.8),amount)
 
 func _boots(node, state, audio):
 	for k in node.get_child_count():
@@ -334,6 +362,7 @@ func _step(leg,slot:int,state,audio,size:float):
 	# A submerged slab can shed water even when it cannot take a print.
 	if eye.distance_squared_to(p)<22.*22.:
 		ejecta.cast_step(terrain,mark,now)
+		wake.tread(point,now,eye.distance_to(p),size)
 
 # [FICTIONAL] Use the actual part touching the ground. The first shift
 # of the pack is still airborne and must not kick up soil.
@@ -482,6 +511,7 @@ func disturb(ev, p):
 		if struck: surface.y=terrain.height(ev.pos)
 		_stamp(scars, surface, rng.randf() * TAU, Vector3(street * 2., street * .55, street * 1.76), 3, 245., .83)
 	if eye.distance_squared_to(p) > 530. * 530.: return
+	if big and not ev.get("quiet",false): _push(p,clampf(radius*2.64,1.,18.),minf(radius*.863,4.8))
 	var raised=soil.strike(ev,p,sim.entities.get(ev.get("id",0)),now,eye,ejecta)
 	if burning: p.y += .264 if ev.get("airfall",false) else 1.18
 	if big and not breach or struck:
@@ -551,7 +581,7 @@ func _smoke():
 func covers_surfaces() -> bool:
 	return not (billows.columns.is_empty() and billows.visible.is_empty() and
 		screens.playing.is_empty() and soil.active.is_empty() and
-		motors.count==0 and motors.ordered.is_empty())
+		motors.count==0 and motors.ordered.is_empty() and wake.active.is_empty())
 
 
 func update(camera, dt, roots, audio):
@@ -561,6 +591,7 @@ func update(camera, dt, roots, audio):
 	screens.draw(self,roots,audio,eye)
 	motors.draw(self,roots,camera)
 	soil.draw(now,camera)
+	wake.draw(now,camera)
 	if drops: drops.global_position = eye
 	if dt <= 0.:
 		billows.draw(now,camera)

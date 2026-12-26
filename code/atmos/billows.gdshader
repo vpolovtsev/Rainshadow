@@ -6,6 +6,10 @@ render_mode skip_vertex_transform, depth_draw_never, cull_disabled, diffuse_lamb
 uniform sampler2DArray rolls : filter_linear_mipmap, repeat_disable;
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
 global uniform float wetness;
+global uniform vec4 ridge_sun;
+global uniform vec4 ridge_key;
+#include "res://code/atmos/dust_light.gdshaderinc"
+varying flat vec3 scatter;
 
 varying flat vec2 turn;
 varying flat vec3 phase;
@@ -61,6 +65,12 @@ void vertex(){
         pigment=mix(vec3(.64,.508,.395),vec3(.799,.754,.679),variation);
         pigment*=1.-.19*wetness;
     }
+    scatter=vec3(.0);
+    if(wall>.5 && first<48.){
+        vec3 from_eye=MODEL_MATRIX[3].xyz-CAMERA_POSITION_WORLD;
+        float facing=dot(from_eye,ridge_sun.xyz)/max(.001,length(from_eye));
+        scatter=pigment*ridge_key.rgb*ridge_sun.w*dust_forward(facing);
+    }
     VERTEX=eye;
 }
 
@@ -96,5 +106,6 @@ void fragment(){
     ALBEDO=pigment*light;
     float hot=s.r*(.35+.91*s.a);
     EMISSION=mix(vec3(1.,.083,.008),vec3(1.,.69,.237),smoothstep(.31,1.16,hot))*glow*hot;
+    EMISSION+=scatter*(.58+.637*s.a)*(1.-.473*s.r);
     ALPHA=min(.984,strength*contact*s.r*(1.27-.27*s.r));
 }

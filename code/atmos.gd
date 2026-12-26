@@ -70,6 +70,7 @@ func present(state, roots):
 	effects.screens.clear()
 	effects.motors.clear()
 	effects.soil.clear()
+	effects.wake.clear()
 	effects.billows.clear()
 	effects.burst.clear()
 	streaks.clear()
@@ -160,6 +161,7 @@ func wreck_preview(model,moving:bool):
 	effects.particles.retire(INF)
 	effects.motors.clear()
 	effects.soil.clear()
+	effects.wake.clear()
 	effects.billows.clear()
 	effects.burst.clear()
 	if moving:

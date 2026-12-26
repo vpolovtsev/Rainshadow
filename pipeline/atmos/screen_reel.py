@@ -28,10 +28,10 @@ CUT = [
 ]
 
 
-def assemble(tag, output, preview=False):
+def assemble(tag, output, preview=False, *, sessions=TAKES, cut=CUT, group='screens'):
     ff=[get_ffmpeg_exe(), '-v', 'error', '-nostdin', '-threads', '2']
     raw={}
-    for scene, shots in TAKES.items():
+    for scene, shots in sessions.items():
         folder=ROOT/'captures'/f'{tag}-{scene}'
         log=(folder/'run.txt').read_text(encoding='utf8')
         if not preview and 'Packaged player' not in log:
@@ -43,13 +43,13 @@ def assemble(tag, output, preview=False):
             raw[scene,name]=(frames[start:start+count], part)
             start+=count
     files, parts, takes=[], [], []
-    for source in CUT:
+    for source in cut:
         sequence, part=raw[source]
         takes.append(('/'.join(source), len(sequence)))
         print(f'{len(files):04d}  {takes[-1]}')
         files.extend(sequence)
         parts.append(part)
-    work=ROOT/'captures'/f'{tag}-screens'
+    work=ROOT/'captures'/f'{tag}-{group}'
     work.mkdir(exist_ok=True)
     pcm=save_mix(work, parts)
     render(ff, files, pcm, output, takes, 16.5, 14600)

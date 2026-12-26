@@ -47,7 +47,7 @@ aside .label{color:var(--gold);margin-top:1.53em}
 kbd{display:inline-block;background:#202c30;color:#fcf8e9;text-transform:none;border:1px solid #506063;border-bottom-width:2px;min-width:1.78em;text-align:center;padding:.105em .31em;border-radius:3px;vertical-align:.07em}
 #guide{margin-top:1.26em;border-top:1px solid var(--haze);padding-top:1em;justify-content:space-between}
 #guide span{font-family:Plex,monospace}
-.tabs{margin:clamp(24px,2.5vw,52px) 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(11px,1.15vw,24px)}
+.tabs{margin:clamp(24px,2.5vw,52px) 0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(11px,1.15vw,24px)}
 .tabs button{display:block;min-width:0;align-self:stretch;border-top:2px solid var(--haze);padding-top:10px;color:var(--salt)}
 .tabs button[aria-pressed=true],.tabs button:hover{border-color:var(--green);color:var(--green)}
 .thumb{display:block;position:relative;aspect-ratio:16/8.7;overflow:hidden;background:#081010}
@@ -59,6 +59,7 @@ kbd{display:inline-block;background:#202c30;color:#fcf8e9;text-transform:none;bo
 .tabs button[aria-pressed=true] b{color:var(--green)}
 footer{padding:14px 0 25px;border-top:1px solid var(--haze);line-height:1.8;color:var(--salt);flex-wrap:wrap}
 #failure{font-size:15px;color:var(--gold)}
+@media(max-width:1360px){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:990px){main{display:block}aside{display:grid;grid-template-columns:1fr 1fr;gap:0 23px;margin-top:18px}.numbers,h2,#guide{grid-column:1/-1}aside .label{margin-top:.9em}.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}nav a{display:none}}
 @media(max-width:610px){.lockup{gap:7px;letter-spacing:.09em;font-size:15px}header{gap:6px}#cycle{padding:9px 7px;gap:5px}.row .label,.controls a{display:none}.controls{justify-content:center}.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}aside{display:block}.step{gap:23px}.step button{padding:11px}.sample{gap:6px}.sample b{font-size:15.5px}}
 </style>
@@ -85,10 +86,13 @@ footer{padding:14px 0 25px;border-top:1px solid var(--haze);line-height:1.8;colo
  </aside>
 </main>
 <div class="tabs" id="chapters" role="group" aria-label="Choose a recording"></div>
-<footer><span>1–6 Select &nbsp; · &nbsp; ← → Step &nbsp; · &nbsp; Space Play</span><a id="sources">Sources and credits ↗</a></footer>
+<footer><span>1–7 Select &nbsp; · &nbsp; ← → Step &nbsp; · &nbsp; Space Play</span><a id="sources">Sources and credits ↗</a></footer>
 <noscript>Turn on JavaScript to play these local recordings.</noscript>
 <script>
 const studies=[
+ ['wakes','ground','wakes','sand-skirt',1357,'Ground motion','In their wake',
+  'Watch the track edges roll up a dark skirt. As the tank pulls away, a lighter tail lingers. Compare tire marks and footfalls with the broad sweep below a lifting helicopter.',
+  'In <kbd>F8</kbd>, use <kbd>V</kbd> to select and right-click to move. <kbd>K</kbd> stops the action. Change the camera and step one tick with the period key.'],
  ['screens','withdraw','screens','armor-break',1353,'Smoke & dust','Breaking contact',
   'Watch the ground below the barrel, then find the exhaust on each hull. A soldier throws a canister and a tank backs away behind three growing clouds.',
   'Select a foot section or a tank and press <kbd>Z</kbd> to lay smoke. Use <kbd>Shift</kbd> + <kbd>Z</kbd> to fall back as well.'],
@@ -188,7 +192,7 @@ $('cycle').onclick=()=>{
 }
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey||e.target===player)return
- if(/^[1-6]$/.test(e.key))select(+e.key-1)
+ if(/^[1-7]$/.test(e.key))select(+e.key-1)
  else if(e.key==='ArrowLeft'||e.key==='ArrowRight')step(e.key==='ArrowRight'?1:-1)
  else if(e.code==='Space'&&!e.target.closest('button,a')){if(player.paused)play();else player.pause()}
  else return

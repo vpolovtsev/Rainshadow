@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · In their wake</title>
+<!-- [FICTIONAL] In their wake. -->
+<link href="vehicle.css" rel="stylesheet">
+<style>
+.guns .stills{grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr))}
+#models{flex:1 1 60%;justify-content:flex-end}
+#models button{font-size:14px;padding:7px 10px}
+.guns{--green:#f0cf97;--mute:#bdc9c5;--edge:#40514c;background:#14191b}
+.guns button,.guns select{background:#1b2622}
+.guns button[aria-pressed=true],.guns #steps [aria-pressed=true]{background:#453625}
+.guns #steps button{padding-block:6px}
+.viewbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0}
+.viewbar a,.jump{font-size:14px}
+.viewbar .row{gap:5px}
+#note{min-height:5.3em}
+#title{color:#ecfcfa}
+#compare-note{font-size:14px;max-width:55ch}
+#details{padding-top:16px;border-top:1px solid var(--edge)}
+#details button{padding:8px 10px}
+.guns .stills img{border:1px solid var(--edge)}
+.guns .stills a:hover img{border-color:var(--green)}
+#frame-links{gap:13px}
+#caption{max-width:65ch}
+@media(max-width:550px){.viewbar .row:not(#frame-links),#models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.viewbar .row button{font-size:13px}}
+.guns #steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.guns #steps button{font-size:13px;align-items:center;overflow-wrap:anywhere}
+.guns #steps button span{font-size:11px;margin-right:6px}
+.guns .layout{grid-template-columns:minmax(0,2.76fr) minmax(358px,1fr)}
+@media(max-width:1000px){.guns .layout{grid-template-columns:minmax(0,1fr)}.guns #steps{grid-template-columns:repeat(auto-fit,minmax(166px,1fr))}}
+@media(max-width:550px){.guns #models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.guns #steps{grid-template-columns:repeat(2,minmax(0,1fr))}.guns #steps button span{display:none}.guns #steps button{justify-content:center}}
+.selectors{display:grid;grid-template-columns:1fr auto 1fr;gap:13px;margin:12px 0 8px}
+.selectors label{display:flex;gap:10px;align-items:center;color:var(--green)}
+.selectors label,.selectors select{min-width:0}
+.selectors select{width:100%;font:inherit;color:#f7f4ef}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0 20px}
+.quick button{padding:6px 9px;font-size:14px}
+.split .stamp{font-size:clamp(9px,.95vw,14px);padding:6px 9px;max-width:44%;overflow-wrap:anywhere}
+@media(max-width:640px){.selectors{grid-template-columns:minmax(0,1fr) auto}.selectors #swap{grid-row:1 / 3;grid-column:2}.quick button{font-size:12px}.selectors select{font-size:14px}}
+</style>
+</head>
+<body class="guns">
+<main>
+<header>
+ <div><small>Rainshadow &nbsp; / &nbsp; Dust &amp; motion &nbsp; · &nbsp; 103</small>
+ <h1>In their wake</h1></div>
+ <nav class="row" aria-label="Review"><a href="#comparison">Compare frames ↓</a> &nbsp; <a href="../../reference/wakes/SOURCES.txt">Source record ↗</a></nav>
+</header>
+<div class="layout">
+<section class="panel" aria-label="Motion player">
+ <video id="film" controls playsinline preload="metadata" poster="wakes/sand-skirt.webp" src="wakes/ground.mp4" aria-label="Watch a tank on dirt, snow and wet ground, a reversal behind smoke, a convoy and a helicopter landing."></video>
+ <input type="range" min="0" max="1356" value="0" id="seek" aria-label="Frame number">
+ <div class="bar">
+ <button id="play">Play</button>
+ <button id="prev" title="Previous frame" aria-label="Previous frame">−1</button>
+ <button id="next" title="Next frame" aria-label="Next frame">+1</button>
+ <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+ <button id="loop" aria-pressed="false" title="Repeat this camera angle">Loop shot</button>
+ <output id="read" for="seek">0001 / 1357</output>
+ </div>
+ <div class="event-jump">
+ <button id="event" title="Pause on this event">Front lifts</button>
+ <output id="delta" for="seek"></output>
+ </div>
+ <div id="status" role="status"></div>
+</section>
+<aside>
+ <div class="meta" id="number">01 &nbsp; / &nbsp; 13</div>
+ <h2 id="name">Tracks</h2>
+ <p id="note"></p>
+ <div id="steps" aria-label="Camera angles"></div>
+ <button id="subject" class="jump">View the stills ↓</button>
+ <p style="margin-top:12px">Space plays or pauses. Use the arrow keys to step and 1–9 to jump to the first nine shots. Each shot has a marked frame. Use Loop shot to repeat the current view.</p>
+ <a href="wakes/ground.mp4">Open the stereo film ↗</a>
+</aside>
+</div>
+<section class="details" id="comparison">
+ <div class="model">
+ <div><small>Ground and air &nbsp; / &nbsp; 3840 × 2160</small>
+ <h2 id="title">Tracks</h2></div>
+ <nav class="row" id="models" aria-label="Action"></nav>
+ </div>
+ <div class="viewbar">
+  <div class="row"><span>Drag the divider to compare</span></div>
+  <nav class="row" id="frame-links" aria-label="Open full frames"><a id="first-link">First view ↗</a><a id="second-link">Second view ↗</a></nav>
+ </div>
+ <div class="selectors">
+  <label>A <select id="picker-a" aria-label="Left capture"></select></label>
+  <button id="swap" aria-label="Swap the two views">⇄</button>
+  <label>B <select id="picker-b" aria-label="Right capture"></select></label>
+ </div>
+ <div class="quick" aria-label="Compare the same view">
+  <button data-pair="layers-cost-off layers-cost-full">Dust off / on</button>
+  <button data-pair="layers-command-off layers-command-full">High view</button>
+  <button data-pair="formation-wide-off formation-wide-full">Six vehicles</button>
+  <button data-pair="ruts-open ruts-used">First / Second</button>
+  <button data-pair="packed-open packed-used">Packed snow</button>
+  <button data-pair="sand-nose wet-nose">Dry / Rain</button>
+  <button data-pair="city-chain cold-chain">Road / Snow</button>
+  <button data-pair="group-sunward group-dusk">Afternoon / dusk</button>
+  <button data-pair="lift-pad lift-lift">Rotor lift</button>
+ </div>
+ <div class="split" id="split" style="--edgeX:43%">
+  <img id="latest" alt="Second view">
+  <img id="old" alt="First view">
+  <div id="divider"></div>
+  <div class="stamp" id="early">BEFORE</div>
+  <div class="stamp" id="late">AFTER</div>
+  <input type="range" min="0" max="100" value="43" step=".1" id="slide" aria-label="Share of the first view visible on the left">
+ </div>
+ <div class="remark">
+ <div class="row"><button id="left">First view</button><button id="middle">Split</button><button id="right">Second view</button></div>
+ <p id="caption"></p>
+ </div>
+ <div class="viewbar" id="details">
+  <h3>Full frames &nbsp; / &nbsp; 3840 × 2160</h3>
+  <a href="#film">Back to the footage ↑</a>
+ </div>
+ <div class="stills" id="stills"></div>
+</section>
+<div class="foot">Windows player · 1080p at 30 fps · Stereo · 79 stills at native 4K<br>
+Open F8, press V and select a friendly infantry section or tank. Order a move across the shoulder of a road. Press Shift + Z to fall back under smoke. K holds the Sandbox. Press the period key to step a tick. Use the wheel to zoom.<br>
+<a href="fieldwork.html">All field recordings ↗</a></div>
+</main>
+<script>
+// [FICTIONAL] Smoke and dust. The timeline uses the captured display clock.
+const $=id=>document.getElementById(id)
+const folder='wakes',total=1357
+const shots=[[0,0,"Track edge","The shoulder of the leading track lifts soil into a low roll. Follow the fold down the side of the hull.",55,"Skirt"],[97,0,"Twin trails","The view moves around to the rear. Watch the two denser paths open into a broader wake.",173,"Rear view"],[185,1,"Impact","A Heavy Sandbox strike hits beside the stopped tank. Watch it move the loose material left by the tracks.",200,"Rising dirt"],[238,1,"Break contact","A withdrawal order launches three smoke charges. The tracks run backwards and lift fresh dust under the white cloud.",297,"Behind smoke"],[357,2,"Tires","The contact patches are narrow. Track the darker rolls beside the wheels and the lighter tail hanging behind.",424,"Rear axle"],[475,3,"Footfalls","Watch the heels as the section runs. Each landing can disturb its own patch of dry ground.",505,"Foot contact"],[568,6,"Rain","Watch the area below the skirt. A wet crossing cuts off the dry trail while the engine is still running.",620,"Wet track"],[665,5,"Snow","Watch for powder close to the ground under the rear corners. A faint cold plume leaves the rear grille.",726,"Snow wake"],[753,5,"Wheels on snow","Follow the powder kicked back from the wheel openings.",821,"Tracks"],[871,5,"Boot prints","The foot section crosses a second surface. Look for the small contacts and the prints left behind.",912,"Snow underfoot"],[964,9,"Convoy","The lead tank, its neighbors and the vehicles behind it leave different layers of suspended material.",1033,"Formation"],[1088,8,"Lift","Loose folds move out beneath the main rotor. Watch the space around the wheels clear as the helicopter lifts.",1199,"Off the ground"],[1219,8,"Landing","The camera rises above the near edge of the rotor wash. Follow the wheels and shadow as a second aircraft comes down through the dust.",1334,"Wheels down"]]
+const models=[["Tracks","Follow the edge of each track and the dust left hanging after braking. Lower, darker folds roll away first.","sand"],["Withdrawal","A Heavy impact hits the ground beside the tank. The player then orders it back under smoke. Look for the two dusty tracks below the white screen.","retreat"],["Patrol car","The wheels raise small, individual rolls. A longer tail stretches behind the driven axles.","car"],["Footsteps","Each planted foot leaves a small puff. Watch the separate contacts instead of following the center of the group.","section"],["Hover","The helicopter in the Sandbox hangs higher than a helicopter lifting off in the viewer. The disturbance below it is lighter.","hover"],["Snow","The track and the thinner powder above it stay distinct. Look for the colder engine plume against the hull on the rear view.","cold"],["Rain","Look near the contact patch for spray. Wet ground shuts off the dry rolls and hanging powder.","wet"],["Pavement","The hard surface leaves more of the vehicle visible under the skirts. Follow track marks and exhaust down the road.","city"],["Lift and landing","Compare the rotor at rest, lifting and settling. The loose columns move outward, leaving the middle clearer. The final landing uses a second airframe.","lift"],["Convoy","Follow six vehicles from a low angle and from the command camera. Look at the separate trails where they converge. Afternoon and Low sun hold a single tick and change only the light.","group"],["Layers","Two captures of the same held tick. The change isolates the added dust and its shadow. Exhaust, tracks, lighting and older particles remain in both frames.","layers"],["Convoy layers","The six drivers are held at one instant. Compare the trails at field height and from the command camera. Both views keep the exhaust, grit and track marks.","formation"],["Repeated tracks","Another driver follows the same route after the first cloud has dispersed. The camera and speed are held constant. Watch the shoulder where the belt reaches the pressed ground.","ruts"],["Packed snow","Fresh snow flies up at the skirt on the first pass. The second driver follows the impressions of the first. There is less loose powder to lift.","packed"]]
+const details={"sand":{"nose":"Leading edge","shoe":"Contact","skirt":"Track shoulder","overview":"From above","pass":"Side pass","chain":"Twin trails","drift":"After braking"},"retreat":{"flank":"Before the strike","hit":"Ground strike","rush":"Ejected dust","reverse":"Reverse","screen":"Smoke cover"},"car":{"tyres":"Front wheels","wheel-line":"Wheel tracks","wheel-trail":"Past the camera"},"section":{"stride":"Boot level","heels":"From behind","patrol":"The section"},"hover":{"hover":"Field height","fan":"Beneath the rotor"},"cold":{"nose":"Leading edge","shoe":"Contact","skirt":"Track shoulder","overview":"From above","pass":"Side pass","chain":"Twin trails","drift":"After braking","tyres":"Front wheels","wheel-line":"Wheel tracks","wheel-trail":"Past the camera","stride":"Boot level","heels":"From behind","patrol":"The section"},"wet":{"nose":"Leading edge","shoe":"Contact","skirt":"Track shoulder","overview":"From above","pass":"Side pass","chain":"Twin trails","drift":"After braking"},"city":{"nose":"Leading edge","shoe":"Contact","skirt":"Track shoulder","overview":"From above","pass":"Side pass","chain":"Twin trails","drift":"After braking"},"lift":{"pad":"Cold start","clutch":"Rotor turning","lift":"Lift","basin":"Open center","backlight":"Across the pad","clear":"Leaving","landing":"Landing","touchdown":"Touchdown","still":"After shutdown"},"group":{"point":"Approach","ridge":"High view","convoy":"Column","escort":"Closer","district":"Command view","sunward":"Afternoon","dusk":"Low sun"},"layers":{"cost-off":"Base","cost-full":"Dust","command-off":"High base","command-full":"High dust"},"formation":{"field-off":"Field base","field-full":"Field dust","wide-off":"Overhead base","wide-full":"Overhead dust"},"ruts":{"open":"First pass","used":"Following","open-high":"First from above","used-high":"Following from above"},"packed":{"open":"First pass","used":"Following","open-high":"First from above","used-high":"Following from above"}}
+const catalogue=new Map()
+for(const [title,,key] of models){
+ const group=document.createElement('optgroup')
+ group.label=title
+ for(const [frame,label] of Object.entries(details[key])){
+  let id=key+'-'+frame
+  catalogue.set(id,[title,label])
+  group.append(new Option(title+' · '+label,id))
+ }
+ $('picker-a').append(group)
+ $('picker-b').append(group.cloneNode(true))
+}
+const pairs={
+ sand:['sand-shoe','sand-skirt'], retreat:['retreat-flank','retreat-hit'],
+ car:['car-tyres','car-wheel-line'], section:['section-heels','cold-heels'],
+ hover:['hover-hover','hover-fan'],cold:['sand-chain','cold-chain'],
+ wet:['sand-nose','wet-nose'],city:['city-pass','sand-pass'],lift:['lift-pad','lift-lift'],
+ ruts:['ruts-open','ruts-used'],packed:['packed-open','packed-used'],
+ formation:['formation-field-off','formation-field-full'],group:['group-point','group-ridge'],layers:['layers-cost-off','layers-cost-full']
+}
+const rows=[['picker-a','old','early','first-link'],['picker-b','latest','late','second-link']]
+function pair(left,right,custom=true){
+ let captions=[]
+ for(const [i,[picker,image,label,link]] of rows.entries()){
+  const key=i?right:left
+  const [group,view]=catalogue.get(key)
+  const name=group+' · '+view
+  captions.push(name)
+  $(picker).value=key
+  $(image).dataset.label=name
+  $(image).alt=name
+  $(link).href=$(image).src=folder+'/'+key+'.webp'
+  $(link).textContent=(i?'B':'A')+' · 4K ↗'
+  $(label).textContent=((i?'B':'A')+'  /  '+view).toUpperCase()
+ }
+ if(custom){
+  $('caption').textContent=captions.join('   /   ')
+ }
+ divide(50)
+}
+function comparisonViews(key){
+ pair(...pairs[key],false)
+}
+for(let id of ['picker-a','picker-b'])$(id).onchange=()=>pair($('picker-a').value,$('picker-b').value)
+$('swap').onclick=()=>pair($('picker-b').value,$('picker-a').value)
+for(let button of document.querySelectorAll('[data-pair]'))button.onclick=()=>pair(...button.dataset.pair.split(' '))
+$('subject').onclick=()=>{
+ v.pause()
+ select(shots[part][1])
+ $('comparison').scrollIntoView()
+}
+</script>
+<script src="vehicle.js"></script>
+</body>
+</html>

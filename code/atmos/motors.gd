@@ -146,10 +146,12 @@ func drive(e,pose,now:float,cold:bool,range_m:float):
 	var heat=(.73 if turbine else .29)*distance_fade*(.55+.39*pace+.24*surge)
 	var pale=(.761 if turbine else .407)-(.207 if turbine else .286)*surge
 	var opacity=.076+.155*pace+.541*surge
-	if turbine: opacity*=.428
+	# On the open ice, rear-view shots show the two track contacts
+	# clearly through the hot wash. Preserve the refracting air.
+	if turbine: opacity*=.203
 	if cold:
 		pale=lerpf(pale,.933,.61-.223*surge)
-		opacity+=.13+.087*pace
+		opacity+=(.056+.031*pace) if turbine else (.13+.087*pace)
 	var influence=distance_fade*pulse*(1. if heavy else .775)
 	var alpha=opacity*influence
 	var loose=dt>.0 and now>=motor.next and alpha>.034

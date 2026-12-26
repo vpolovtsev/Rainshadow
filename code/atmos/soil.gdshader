@@ -8,6 +8,7 @@ global uniform vec4 ridge_sun;
 global uniform vec4 ridge_key;
 global uniform vec4 ridge_fill;
 global uniform vec4 ridge_air;
+#include "res://code/atmos/dust_light.gdshaderinc"
 uniform sampler3D turbulence : filter_linear, repeat_enable;
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec3 ochre : source_color;
@@ -61,8 +62,8 @@ void fragment(){
     float angle=cue.x*.781;
     mat2 roll=mat2(vec2(cos(angle),-sin(angle)),vec2(sin(angle),cos(angle)));
     float sunlight=ridge_sun.w;
-    float forward=pow(max(.0,dot(normalize(ray*pitch),toward)),4.);
-    vec3 sun=ridge_key.rgb*sunlight*(.237+.127*forward);
+    float forward=dust_forward(dot(normalize(ray*pitch),toward));
+    vec3 sun=ridge_key.rgb*sunlight*(.237+.716*forward);
     vec3 sky=ridge_fill.rgb;
     vec3 light=vec3(.0);
     float remain=1.;

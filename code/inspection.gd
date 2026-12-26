@@ -1781,6 +1781,9 @@ func _earth_study(s):
 # [FICTIONAL] Exercise the actual pace and orbit controls. These images show
 # the same formation that the player can inspect from deployment.
 func _stride():
+	if "--wakes" in args:
+		await preload("res://code/inspection/wakes.gd").new().run(self)
+		return
 	if "--shot-dust" in args:
 		await preload("res://code/inspection/soil.gd").new().run(self)
 		return

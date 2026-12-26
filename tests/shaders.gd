@@ -10,6 +10,8 @@ const NEEDED={
 	"art/foothills.gdshader":["valley","height_gain","mosaic","bank","north"],
 	"art/weather.gdshader":["air","luna","stars","shelves","wisps","cloud","pattern","weather_layer","exposure_key"],
 	"code/atmos/fragments.gdshader":["soil","stone","turf","bed","born","powder","heights","deposits","surface_map"],
+	"code/atmos/wake.gdshader":["pigment","samples","turbulence"],
+	"code/atmos/wake_shadow.gdshader":["turbulence"],
 	"code/atmos/soil.gdshader":["ochre","samples","turbulence"],
 	"code/atmos/fumes.gdshader":["turbulence","quality"],
 	"code/atmos/screen_bank.gdshader":["bank","feed","grade","turbulence"],

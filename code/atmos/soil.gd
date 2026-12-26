@@ -275,6 +275,12 @@ func _place(c:Roll,t:float):
 	var size=.111+.627*sqrt(growing)+.553*sqrt(u)
 	var rise=c.lift*(.186+.72*push+.37*u)
 	c.position=base+Vector3.UP*(c.shape*(.6*push+.4*u))
+	var gust=1.
+	if c.pulse:
+		c.position+=c.pulse.offset(c.start+t)
+		gust=c.pulse.expansion(c.start+t)
+		size*=gust
+		rise*=gust
 	c.transform=Transform3D(c.advance.scaled_local(Vector3(c.width*size,rise,c.breadth*size)),c.position)
 	c.phase=push*1.817+u*3.58
 	c.settle=u
@@ -282,7 +288,7 @@ func _place(c:Roll,t:float):
 	c.size=Vector2(c.width*size,rise)*2.474
 	var layer=float(c.bank*Billows.STEPS)+minf(u*23.,22.99)
 	var tone=[2.236,2.019,3.144,3.77][c.type]+c.seed*.296
-	c.packet=Color(layer,alpha,c.turn*(.482+u),tone*(-1. if c.key%2 else 1.))
+	c.packet=Color(layer,alpha/(gust*gust),c.turn*(.482+u),tone*(-1. if c.key%2 else 1.))
 
 
 func draw(now:float,camera):
