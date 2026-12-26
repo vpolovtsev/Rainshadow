@@ -862,7 +862,7 @@ def main():
     assert scene_sheet[:8]==b'\x89PNG\r\n\x1a\n'
     assert tuple(int.from_bytes(scene_sheet[i:i+4],'big') for i in (16,20))==(1200,1024)
     desk=ROOT/'assets/desk'
-    for name,shape in [('panels',(2624,1104)),('subjects',(3200,2560)),('badges',(1024,256))]:
+    for name,shape in [('panels',(2624,1104)),('subjects',(3200,2560)),('badges',(1024,256)),('fields',(1680,192))]:
         raw=(desk/(name+'.bin')).read_bytes()
         assert raw[:8]==b'\x89PNG\r\n\x1a\n' and raw[24:26]==bytes([8,6]),name
         assert tuple(int.from_bytes(raw[i:i+4],'big') for i in (16,20))==shape,name
@@ -872,14 +872,15 @@ def main():
     assert hashlib.sha256((ROOT/'ui/BarlowCondensed-Bold.ttf').read_bytes()).hexdigest() in record
     guide=(atlas_dir/'command.html').read_text(encoding='utf8')
     frames=json.loads(re.search(r'^const views=(.*)$',guide,re.M)[1])
-    assert len(frames)==22 and len(set(e[0] for e in frames))==22
+    assert len(frames)==37 and len(set(e[0] for e in frames))==37
     sizes={'boreal':(1280,720),'directory':(1280,720),'city':(1920,1080),'cedar':(2560,1440),'wide':(3440,1440)}
+    sizes.update({'result':(1280,720),'compare-hd':(1280,720),'clock-hd':(1280,720),'setup-wide':(3440,1440)})
     for tag,tab,key,headline,note,focus in frames:
         raw=(atlas_dir/'command'/(tag+'.webp')).read_bytes()[:30]
         assert raw[:4]==b'RIFF' and raw[8:16]==b'WEBPVP8 ' and tab and key and headline and note,tag
         assert tuple(int.from_bytes(raw[i:i+2],'little') for i in (26,28))==sizes.get(tag,(3840,2160)),tag
         assert len(focus)==2 and all(0.<=v<=1. for v in focus),tag
-    print('PASS 22 native command views, insignia, portrait sheets and font credit')
+    print('PASS 37 native command views, insignia, portrait sheets and font credit')
     if source_only:
         assert (ROOT/'assets/terrain/rut_grain.bin').stat().st_size==1024*1024*4
         atlas=(ROOT/'assets/cards.bin').read_bytes()

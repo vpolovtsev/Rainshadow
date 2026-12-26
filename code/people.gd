@@ -5,6 +5,8 @@ const Weave=preload("res://code/people/weave.gd")
 const Walker = preload("res://code/people/walker.gd")
 const DIRECTORY = "res://assets/units/people/"
 const FIVE = [Vector2(.01,-.94), Vector2(-1.11,-.52), Vector2(1.16,.05), Vector2(-.81,.71), Vector2(.39,1.06)]
+# [FICTIONAL] Ease out of a loose two-row muster over the first few steps.
+const MUSTER = [Vector2(.35,.03), Vector2(-.17,-.13), Vector2(.21,-.13), Vector2(-.32,-.13), Vector2(-.21,.02)]
 const THREE = [Vector2(.0,-.7), Vector2(-.89,.39), Vector2(.85,.56)]
 
 # [FICTIONAL] Four rows of five. Use linear eye colors here so studio
@@ -22,6 +24,7 @@ static func identity(unit_id:int,member:int):
 
 class Section extends Node3D:
 	var alignment: float
+	var muster=Vector2.INF
 	var members: Array = []
 	var featured=-1
 	var crossing
@@ -127,6 +130,12 @@ func pose(node: Node3D, e: Dictionary, terrain, dt: float, clock: float, distanc
 	# turn into the nearest equivalent stance so paths never cross at the centre.
 	var error = wrapf(yaw-group.alignment, -PI*.5, PI*.5)
 	var pace: float = e.vel.length()
+	# Measure the real approach even when the camera skipped the walk.
+	var spread=.0
+	if group.muster.is_finite():
+		var gone=maxf(group.muster.distance_to(origin),e.get("travel",.0))
+		spread=1.-smoothstep(.0,2.8,gone)
+		if spread<=.0: group.muster=Vector2.INF
 	var cue=group.observation
 	if cue.remaining>.0: cue.update(dt)
 	var slew = dt*1.3*smoothstep(.26, 1.94, pace)
@@ -152,7 +161,9 @@ func pose(node: Node3D, e: Dictionary, terrain, dt: float, clock: float, distanc
 			actor.hide()
 			continue
 		actor.visible = group.featured<0 or group.featured==i
-		var goal = origin + actor.offset.rotated(-group.alignment)
+		var offset=actor.offset
+		if spread>.0: offset+=MUSTER[i]*spread
+		var goal = origin + offset.rotated(-group.alignment)
 		var facing=yaw
 		var line=e.get("line",Vector2.ZERO)
 		if not line.is_zero_approx() and not group.crossing:

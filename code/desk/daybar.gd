@@ -47,6 +47,7 @@ func _ready():
 	_control("−1 min",Rect2(12,106,87,36),adjust.bind(-1))
 	for i in HOURS.size():
 		options.append(_control(LABELS[i],Rect2(103+i*91,106,87,36),seek.bind(roundi(HOURS[i]*60.))))
+		options[i].symbol=["dawn","sun","dusk","moon"][i]
 	_control("+1 min",Rect2(467,106,89,36),adjust.bind(1))
 
 func _resize(screen:Vector2,top:float):
@@ -167,8 +168,7 @@ func _write(label:String,x:float,y:float,point:int,ink:Color,center=false):
 func _draw():
 	if moment<0: return
 	var rule=maxf(1.,roundf(zoom))
-	draw_rect(Rect2(Vector2.ZERO,size),Color(Plate.INK,.956))
-	draw_rect(Rect2(Vector2.ZERO,size).grow(-rule*.5),Plate.RAIL,false,rule)
+	Plate.Art.frame_piece(self,Rect2(Vector2.ZERO,size),Plate.Art.SHELL,zoom)
 	_write(Clock.stamp(moment/60.),16.,32.,22,Plate.MINT)
 	_write("[ ]  1 MIN    SHIFT  15 MIN",106.,30.,13,Plate.SECONDARY)
 	for i in 262:

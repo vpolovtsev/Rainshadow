@@ -36,6 +36,10 @@ func setup(game, buildings, field, artists):
 	add_child(garrisons)
 	add_child(fallen)
 	snapshot()
+	# [FICTIONAL] Starting sections assemble at the command post.
+	for f in frames.values():
+		if not f.sample.building and f.sample.design==0 and f.node.members.size()==5:
+			f.node.muster=f.pos
 
 func _exit_tree(): damage.close()
 
@@ -196,6 +200,7 @@ func _cross(frame,e):
 	# Indoor poses use their own reach targets. Leave the outside
 	# reaction behind even when the room has lost its door.
 	frame.node.observation.clear()
+	frame.node.muster=Vector2.INF
 	for person in frame.node.members:
 		person.clear_startle()
 		person.toss_age=-1.

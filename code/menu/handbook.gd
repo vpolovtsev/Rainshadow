@@ -5,7 +5,7 @@ extends RefCounted
 const TITLES = ["Start", "Orders", "Command", "Camera", "Base", "Spaceport", "Lighting", "Studies", "Sandbox"]
 const PAGES = [
 	[
-		["01   Objective", "Keep a command house standing for your team. The last team with a command house wins."],
+		["01   Objective", "Your team needs a command house to survive. The last team standing wins. Press C at deployment to compare forces."],
 		["02   Select", "Find the people outside your base. Left-click a section, or drag a box around several formations."],
 		["03   Move", "Right-click the ground inside the nearest neutral sector. Stay inside the boundary while the capture indicator fills."],
 		["04   Hold ground", "Ground units extend the green front from headquarters. Aircraft cannot claim land. Sectors extend sight and command links."],
@@ -80,7 +80,7 @@ const PAGES = [
 		["F8   /   Sandbox", "I sets up a drive test. K starts it. Y follows a delivery. Shift+Y goes straight to launch. F8 folds the tools. F3 hides the display."],
 		["Place models", "Pick a card, then click open ground. R turns it. Hold Shift to repeat. Use Watch build to see the crew."],
 		["Scenery", "Choose Cover for all five landscapes. Right-click a barrier with one section. Tanks crush hedge and fence sections."],
-		["V   /   Select", "Click to select. Right-click to move. Space follows. Select a vehicle before firing to see a streak from that model."],
+		["V   /   Select", "Click to select. Right-click to move. Space follows. Tanks and infantry have Smoke and Fall back on the selection card."],
 		["F   /   Fire", "Choose Light, Heavy or Ruin. Ctrl-click reaches the ground. C frames the last hit, widens, then restores the view."],
 		["K   /   Period", "K freezes or plays. Period steps one frame. Shift-click in Fire freezes at impact. J and L change speed."],
 		["Light   /   Reset", "F9 opens daylight. Drag to set the sun or step a minute with [ ]. P pauses to reset or leave. Right-click cancels a tool."],

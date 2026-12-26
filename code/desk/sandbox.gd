@@ -6,6 +6,8 @@ const Book = preload("res://code/book.gd")
 const SkyClock = preload("res://code/sky_clock.gd")
 const Plate = preload("res://code/menu/plate.gd")
 const Lab = preload("res://code/sim/sandbox.gd")
+var inspection=preload("res://code/desk/inspection_card.gd").new()
+var layout=-1
 var playback=preload("res://code/desk/playback.gd").new()
 var panel = Plate.new("SANDBOX  /  FIELD TESTS",692)
 var show_tools = Plate.DeckButton.new()
@@ -44,6 +46,7 @@ func _ready():
 		xpos+=width+2
 	street_guide=panel.label(Rect2(18,127,332,32),"STREET DETAILS     /     R ROTATES",13,Plate.SECONDARY,true,HORIZONTAL_ALIGNMENT_CENTER)
 	forces = panel.strip(Rect2(18,127,332,32),Book.FACTIONS,_force)
+	for i in forces.size(): forces[i].emblem=i
 	regions=panel.strip(Rect2(18,127,332,32),Book.REGIONS,_region)
 	for b in regions: b.tone=Plate.BASE
 	detail.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -55,8 +58,8 @@ func _ready():
 		var slot = Rect2(18+(i%2)*168,165+(i/2)*34,164,32)
 		cards.append(panel.key(slot,"",_place.bind(i),Plate.CHOICE))
 		if Book.CHASSIS[i] in [7,8]: cards.back().mouse_entered.connect(_prepare_card.bind(i))
-	step_title = panel.label(Rect2(18,346,332,22),"CONSTRUCTION",13,Plate.SECONDARY,true)
-	steps = panel.strip(Rect2(18,372,332,39),["Place complete","Watch build"],_build)
+	step_title = panel.label(Rect2(18,378,332,20),"CONSTRUCTION",13,Plate.SECONDARY,true)
+	steps = panel.strip(Rect2(18,398,332,36),["Place complete","Watch build"],_build)
 	panel.rules.append(441)
 	summary = panel.label(Rect2(18,445,332,25),"",16,Plate.MINT)
 	guide = panel.label(Rect2(18,471,332,22),"",13,Plate.PAPER,true)
@@ -75,6 +78,8 @@ func _ready():
 	panel.key(Rect2(164,640,186,36),"Pause / Reset",_send.bind("pause"),Plate.BUTTON,"P")
 	for button in panel.get_children():
 		if button is BaseButton: button.focus_mode=FOCUS_NONE
+	add_child(inspection)
+	inspection.action.connect(action.emit)
 	add_child(playback)
 	playback.action.connect(action.emit)
 	add_child(show_tools)
@@ -89,6 +94,7 @@ func _ready():
 
 func _size():
 	panel.reflow(get_viewport().get_visible_rect().size)
+	inspection.reflow(get_viewport().get_visible_rect().size,panel.unit)
 	playback.reflow(get_viewport().get_visible_rect().size,panel.unit)
 	show_tools.unit=panel.unit
 	show_tools.size=(Vector2(132,38)*panel.unit).round()
@@ -113,15 +119,24 @@ func _place(n:int): _send("lab_place",n)
 func _build(n:int): _send("lab_step",n)
 func _power(n:int): _send("lab_impact",n)
 
-func _card_layout(is_field:bool):
-	if is_field==big_cards: return
-	big_cards=is_field
-	for i in 3:
+func _card_layout(lab):
+	if layout==lab.category: return
+	layout=lab.category
+	big_cards=lab.props.field
+	for i in cards.size():
 		var key=cards[i]
-		var regular=Rect2(18+(i%2)*168,165+(i/2)*34,164,32)
-		key.set_meta(&"bounds",Rect2(18,165+i*91,332,87) if is_field else regular)
-		key.cover_hint=("BLOCKS VEHICLES" if i==0 else "CRUSHABLE") if is_field else ""
-		key.cover_rating="" if not is_field else "%d%% damage reduction"%roundi(100.*(1.-Book.rules[preload("res://code/sim/field_cover.gd").FIELDS[i]]))
+		key.tile=not lab.scenery
+		var bounds=Rect2(18+(i%2)*168,165+(i/2)*34,164,32)
+		if big_cards and i<3: bounds=Rect2(18,165+i*91,332,87)
+		elif lab.structures: bounds=Rect2(18+(i%3)*111.5,165+(i/3)*70,109,68)
+		elif not lab.scenery: bounds=Rect2(18+(i%4)*83.5,165+(i/4)*68.5,81.5,66.5)
+		key.set_meta(&"bounds",bounds)
+		key.cover_hint=""
+		key.cover_rating=""
+		if big_cards and i<3:
+			key.cover_hint="BLOCKS VEHICLES" if i==0 else "CRUSHABLE"
+			var field=preload("res://code/sim/field_cover.gd").FIELDS[i]
+			key.cover_rating="%d%% damage reduction"%roundi(100.*(1.-Book.rules[field]))
 		key.queue_redraw()
 	panel.reflow(get_viewport().get_visible_rect().size)
 
@@ -132,7 +147,9 @@ func refresh(state:Dictionary):
 	show_tools.visible=lab.folded
 	show_tools.caption="Frozen" if lab.frozen else "Sandbox"
 	playback.visible=not lab.folded
-	if lab.folded: return
+	if lab.folded:
+		inspection.hide()
+		return
 	playback.refresh(state)
 	var placing = state.tool=="place"
 	var firing = state.tool=="fire"
@@ -145,7 +162,8 @@ func refresh(state:Dictionary):
 	for i in regions.size():
 		regions[i].visible=lab.scenery and not street_guide.visible
 		regions[i].set_choice(lab.props.page==i)
-	_card_layout(lab.props.field)
+	_card_layout(lab)
+	var hovered=-1
 	var preview=lab.props.choice
 	for i in cards.size():
 		var key=cards[i]
@@ -165,6 +183,8 @@ func refresh(state:Dictionary):
 		key.set_card(i,lab.force,lab.structures)
 		key.set_choice(placing and i==(lab.site if lab.structures else lab.role))
 		key.accessibility_name=key.caption if lab.structures else Book.title(i,lab.force)
+		if key.is_hovered(): hovered=i
+	inspection.refresh(state,hovered)
 	for item in [detail,detail_title,detail_note]: item.visible=lab.scenery and not big_cards
 	if lab.scenery and not big_cards:
 		var subject=lab.props.slots[preview]

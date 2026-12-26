@@ -4,6 +4,8 @@
 
 **[FICTIONAL]** The cards, status, values, units of distance and timing belong to this game. Edit them through [the balance tools](BALANCE.md). The display reads the current roster through `Book.unit`, including sparse overrides. The Windows capture sequence uses the stock roster.
 
+The first 22 views show match controls. The [next 15](atlas/command.html#01-deployment) show deployment, comparison, Sandbox, income plots and compact layouts. [Deployment and field reports](DEPLOYMENT.md) covers the new controls and how to reproduce those captures.
+
 ## First minute
 
 Click the barracks portrait at the bottom. Hover over a new section to see its model, role, cost, health, sight, reach and production time. Select a card to add it to the queue. Right-click the field or map to set a rally point. Five slots show the order. A full bar with **Blocked** means the formation needs space at the exit.

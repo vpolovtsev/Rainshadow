@@ -365,8 +365,9 @@ func view(dt:float, brief:bool, motion:bool, enable_keys:bool, quality:int,hold_
 	var backward = Vector3(sin(_actual_bearing)*cos(_actual_pitch),sin(_actual_pitch),cos(_actual_bearing)*cos(_actual_pitch))
 	optical_axis = _aim
 	if brief:
-		# Leave the deployment desk outside the principal subject.
-		optical_axis -= Vector3(cos(_actual_bearing),0,-sin(_actual_bearing))*2.74
+		var stage=preload("res://code/menu/geometry.gd").framing(get_viewport().get_visible_rect().size,_actual_range)
+		fov=stage.x
+		optical_axis -= Vector3(cos(_actual_bearing),0,-sin(_actual_bearing))*stage.y
 	# Damped support head. Small angular corrections scale with the lens,
 	# never with frame count; the command view and reduced-motion lens are fixed.
 	var drift = follows and motion and not brief and not _overview

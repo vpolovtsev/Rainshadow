@@ -2,7 +2,7 @@
 
 Run python -B pipeline/cards/command_frames.py release101 after the desk
 captures. Preserve each display's pixel dimensions. Never bake review text
-or a highlight into the frame.
+or a highlight into the frame. Use release102 --deployment for the 14 new views.
 """
 from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor
@@ -23,8 +23,18 @@ VIEWS.update({
 })
 
 
-def capture(label,tag):
-    scene,name,width,height=VIEWS[tag]
+SETUP={key:('station-2160',key,3840,2160) for key in
+       '01-deployment compare rockets rifle palette structures barriers sandbox-clock sandbox-smoke report history'.split()}
+SETUP.update({
+    'result':('final-match','04-result',1280,720),
+    'compare-hd':('station-hd','compare',1280,720),
+    'setup-wide':('station-wide','01-deployment',3440,1440),
+    'clock-hd':('station-hd','sandbox-clock',1280,720),
+})
+
+
+def capture(label,tag,table):
+    scene,name,width,height=table[tag]
     folder=ROOT/'captures'/(label+'-'+scene)
     log=(folder/'run.txt').read_text(encoding='utf8')
     assert 'Packaged player' in log and log.rstrip().endswith('END failures=0'),folder
@@ -39,11 +49,13 @@ def capture(label,tag):
 def main():
     parser=ArgumentParser(description=__doc__)
     parser.add_argument('run')
+    parser.add_argument('--deployment', action='store_true')
     args=parser.parse_args()
+    table=SETUP if args.deployment else VIEWS
     assert re.fullmatch(r'[a-zA-Z0-9_-]+',args.run)
     TARGET.mkdir(parents=True,exist_ok=True)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        data=list(pool.map(lambda key:capture(args.run,key),VIEWS))
+        data=list(pool.map(lambda key:capture(args.run,key,table),table))
     print(len(data),'verified command views',sum(data),'bytes')
 
 

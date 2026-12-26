@@ -3,6 +3,7 @@ extends RefCounted
 # shared chassis. The model poses are studio renders of the game assets.
 
 enum { SHELL, HEADER, WELL, CHART, KEY, DULL, OVER, ACTIVE, PORTRAIT, SELECTED, COMMIT, DOWN }
+static var fields:ImageTexture
 static var panels:ImageTexture
 static var subjects:ImageTexture
 static var badges:ImageTexture
@@ -22,6 +23,18 @@ static func prepare():
 	if not badges: badges=_stock("res://assets/desk/badges.bin",Vector2i(1024,256))
 	if not panels: panels=_stock("res://assets/desk/panels.bin",Vector2i(2624,1104))
 	if not subjects: subjects=_stock("res://assets/desk/subjects.bin",Vector2i(3200,2560))
+
+
+static func landscape(panel:CanvasItem,bounds:Rect2,region:int):
+	if not fields: fields=_stock("res://assets/desk/fields.bin",Vector2i(1680,192))
+	if fields:
+		var src=Rect2(region*336+8,8,320,176)
+		var cut=src.size
+		if bounds.size.aspect()>cut.aspect(): cut.y=cut.x/bounds.size.aspect()
+		else: cut.x=cut.y*bounds.size.aspect()
+		src.position+=(src.size-cut)*.5
+		src.size=cut
+		panel.draw_texture_rect_region(fields,bounds,src,Color.WHITE,false,true)
 
 
 static func badge(panel:CanvasItem,bounds:Rect2,faction:int):

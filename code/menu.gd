@@ -6,6 +6,8 @@ signal action(key: String, value: Variant)
 const Book = preload("res://code/book.gd")
 const Plate = preload("res://code/menu/plate.gd")
 const Handbook = preload("res://code/menu/handbook.gd")
+const Compare=preload("res://code/menu/compare.gd")
+const FIELD=Plate.Geometry.SETUP-2*Plate.PAD
 const LEFT = Plate.PAD
 const RIGHT = Plate.WIDTH + LEFT
 const W = Plate.INNER
@@ -28,6 +30,8 @@ var screen = ""
 var question = ""
 var chapter = 0
 var plate: Plate
+var comparison:Compare
+var overview
 var strips = {}
 var prior = {}
 var prior_ray_capable = false
@@ -53,6 +57,16 @@ func refresh(state: Dictionary):
 		_sync()
 
 func _unhandled_key_input(event: InputEvent):
+	if comparison and event.pressed and not event.echo and not event.ctrl_pressed and not event.alt_pressed:
+		if get_viewport().gui_get_focus_owner() is LineEdit: return
+		if event.keycode==KEY_C or (comparison.expanded and event.keycode==KEY_ESCAPE):
+			comparison.toggle()
+			get_viewport().set_input_as_handled()
+			return
+		if comparison.expanded and event.keycode in [KEY_PAGEUP,KEY_PAGEDOWN]:
+			comparison.shift(1 if event.keycode==KEY_PAGEDOWN else -1)
+			get_viewport().set_input_as_handled()
+			return
 	if not question.is_empty() and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		_ask("")
 		get_viewport().set_input_as_handled()
@@ -61,10 +75,20 @@ func _resize():
 	if plate:
 		var pixels = get_viewport().get_visible_rect().size
 		plate.reflow(pixels)
+		if comparison: comparison.reflow(pixels,plate.unit)
+		if overview: overview.reflow(pixels,plate.unit)
 		if labels.has("output"):
 			labels.output.text = "NATIVE   /   %d × %d" % [pixels.x, pixels.y]
 
 func _rebuild():
+	if overview:
+		overview.hide()
+		overview.queue_free()
+		overview=null
+	if comparison:
+		comparison.hide()
+		comparison.queue_free()
+		comparison=null
 	if plate:
 		plate.hide()
 		plate.queue_free()
@@ -126,8 +150,8 @@ func _choose(index: int, field: String, choices: Array):
 		patch[field] = value
 		_send(channel, patch)
 
-func _choice(field: String, y: int, captions: Array, values: Array = [], x: int = LEFT, width: int = W):
-	var buttons = plate.strip(Rect2(x, y, width, 35), captions, _choose.bind(field, values))
+func _choice(field: String, y: int, captions: Array, values: Array = [], x: int = LEFT, width: int = W, height: int = 35):
+	var buttons = plate.strip(Rect2(x, y, width, height), captions, _choose.bind(field, values))
 	strips[field] = {buttons = buttons, values = values}
 
 func _footer(y: int):
@@ -136,34 +160,49 @@ func _footer(y: int):
 	plate.key(Rect2(268, y, 82, 39), "Quit", _ask.bind("quit"))
 
 func _deployment():
-	plate = Plate.new("SKIRMISH  /  DEPLOYMENT", 692)
-	plate.heading(96, "Your force")
-	_choice("faction", 118, Book.FACTIONS)
-	labels.format = plate.heading(160, "Match format")
-	_choice("ffa", 182, ["Teams", "Free-for-all"], [false, true])
-	_choice("players", 219, FREE if model.cfg.ffa else TEAMS, PLAYERS)
-	labels.region = plate.heading(261, "Landscape")
-	_choice("region", 283, Book.REGIONS)
-	labels.weather = plate.heading(325, "Weather")
-	_choice("weather", 347, Book.WEATHER)
-	labels.light = plate.heading(389, "Start time")
-	_choice("light", 411, Book.TIMES)
-	labels.cycle = plate.heading(453, "Day length")
-	_choice("day_minutes", 475, ["24 min", "48 min", "96 min", "Fixed"], SkyClock.LENGTHS)
-	plate.label(Rect2(LEFT,513,158,22),"MAP SEED",13,Plate.SECONDARY,true)
-	plate.label(Rect2(190,513,160,22),"START SEED",13,Plate.SECONDARY,true)
+	plate=Plate.new("SKIRMISH  /  DEPLOYMENT",692,FIELD+2*LEFT)
+	plate.column=plate.extent.x
+	plate.heading(89,"Your force")
+	_choice("faction",110,Book.FACTIONS,[],LEFT,FIELD,44)
+	for i in Book.FACTIONS.size(): strips.faction.buttons[i].emblem=i
+	labels.format=plate.heading(158,"Match format")
+	_choice("ffa",179,["Teams","Free-for-all"],[false,true],LEFT,FIELD,31)
+	_choice("players",212,FREE if model.cfg.ffa else TEAMS,PLAYERS,LEFT,FIELD,31)
+	labels.region=plate.heading(247,"Landscape")
+	_choice("region",268,Book.REGIONS,[],LEFT,FIELD,65)
+	for i in Book.REGIONS.size(): strips.region.buttons[i].landscape=i
+	labels.weather=plate.heading(337,"Weather")
+	_choice("weather",358,Book.WEATHER,[],LEFT,FIELD,32)
+	labels.light=plate.heading(394,"Start time")
+	_choice("light",415,Book.TIMES,[],LEFT,FIELD,32)
+	for i in 4:
+		strips.weather.buttons[i].symbol=["land","sun","rain","snow"][i]
+		strips.light.buttons[i].symbol=["dawn","sun","dusk","moon"][i]
+	labels.cycle=plate.heading(451,"Day length")
+	_choice("day_minutes",472,["24 min","48 min","96 min","Fixed"],SkyClock.LENGTHS,LEFT,FIELD,32)
+	plate.label(Rect2(LEFT,511,186,20),"MAP SEED",13,Plate.SECONDARY,true)
+	plate.label(Rect2(224,511,186,20),"START SEED",13,Plate.SECONDARY,true)
 	seed_box=_number(LEFT,"seed","Map seed","Same map seed and region keep the main roads and ground.")
-	start_box=_number(190,"start_seed","Start seed","Roll a new layout for the bases. Use 0 for the original formation.")
-	plate.key(Rect2(112,535,69,32),"Shuffle",_shuffle).tooltip_text="Change the map. Keep your starting positions."
-	plate.key(Rect2(282,535,68,32),"Roll",_reroll).tooltip_text="Move every base. Restart keeps both seeds."
-	plate.rules.append(573)
-	plate.key(Rect2(LEFT, 580, 110, 46), "Deploy", _send.bind("deploy"), Plate.PRIMARY)
-	plate.key(Rect2(133, 580, 103, 46), "Sandbox", _send.bind("sandbox"), Plate.BUTTON, "F8")
-	plate.key(Rect2(241, 580, 109, 46), "Unit viewer", _send.bind("studies"), Plate.BUTTON, "F4")
-	_footer(635)
+	start_box=_number(224,"start_seed","Start seed","Roll a new layout for the bases. Use 0 for the original formation.")
+	plate.key(Rect2(135,534,77,34),"Shuffle",_shuffle).tooltip_text="Change the map. Keep your starting positions."
+	plate.key(Rect2(341,534,77,34),"Roll",_reroll).tooltip_text="Move every base. Restart keeps both seeds."
+	plate.rules.append(576)
+	plate.key(Rect2(LEFT, 584, 146, 46), "Deploy", _send.bind("deploy"), Plate.PRIMARY)
+	plate.key(Rect2(169, 584, 116, 46), "Sandbox", _send.bind("sandbox"), Plate.BUTTON, "F8")
+	plate.key(Rect2(290, 584, 128, 46), "Unit viewer", _send.bind("studies"), Plate.BUTTON, "F4")
+	plate.key(Rect2(LEFT,636,146,39),"Manual",_send.bind("manual"),Plate.BUTTON,"F1")
+	plate.key(Rect2(169,636,116,39),"Options",_send.bind("options"),Plate.BUTTON,"F5")
+	plate.key(Rect2(290,636,128,39),"Quit",_ask.bind("quit"))
+	comparison=Compare.new()
+	add_child(comparison)
+	comparison.pick.connect(_choose.bind("faction",[]))
+	var compare=plate.key(Rect2(298,86,120,22),"Compare",comparison.toggle,Plate.BASE,"C")
+	compare.tooltip_text="Compare the active formation ratings"
+	comparison.toggled.connect(func(on): compare.caption="Close" if on else "Compare")
+
 
 func _number(x:int,field:String,caption:String,hint:String):
-	var edit=plate.number(Rect2(x,535,88,32))
+	var edit=plate.number(Rect2(x,534,112,34))
 	edit.accessibility_name=caption
 	edit.tooltip_text=hint
 	edit.text_changed.connect(_digits.bind(edit))
@@ -325,6 +364,7 @@ func _sync():
 			volume.set_value_no_signal(settings.volume * 100.0)
 			labels.gain.text = "%d%%" % volume.value
 	elif screen == "brief":
+		comparison.sync(settings.faction)
 		var count = int(settings.players)
 		var team = count / 2
 		labels.format.text = "%d opponents" % (count - 1) if settings.ffa else "%d per team" % team
@@ -348,6 +388,10 @@ func _report():
 	var sim = model.sim
 	var lab = sim.sandbox
 	var victory = sim.winner == 0
+	if not lab:
+		overview=preload("res://code/menu/summary.gd").new()
+		add_child(overview)
+		overview.collect(sim)
 	plate = Plate.new("SANDBOX  /  PAUSED" if lab else ("MATCH  /  PAUSED" if paused else "MATCH  /  RESULT"), 568 if paused else 471)
 	var title = "Paused" if paused else ("Victory" if victory else "Defeat")
 	var title_color = Plate.PAPER if paused else (Plate.MINT if victory else Plate.AMBER)

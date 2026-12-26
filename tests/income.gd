@@ -22,7 +22,18 @@ func scalar():
 	sample.income=6.
 	for i in 307: receipts.deposit(sample,.2)
 	expect(absf(receipts.received-210.7)<.00001 and receipts.history.size()==61 and receipts.history[0].x==10. and receipts.history[-1].z==6.,"partial seconds turn over one payment at a time")
+	expect(absf(receipts.total-241.4)<.00001 and receipts.high_income==6. and receipts.high_area==4.,"result keeps all receipts and peaks, including the partial second")
 	receipts.reset(sample)
+	for i in range(30*1920):
+		sample.hectares=99. if i==121 else floori(i/30.)*.01
+		receipts.deposit(sample,.2)
+	var trail=receipts.timeline
+	expect(trail.size()==241 and receipts.interval==240 and trail[0].x==.0 and trail[-1].x==1920. and
+		trail[114].x==912. and is_equal_approx(trail[114].y,9.11),"bound the full match plot while retaining real samples and both ends")
+	expect(absf(receipts.total-11520.)<.001 and receipts.high_area==99. and
+		absf(receipts.received-360.)<.00001,"decimating a long match preserves its peak, total and one minute ledger")
+	receipts.reset(sample)
+	expect(receipts.timeline.size()==1 and receipts.total==.0 and receipts.interval==30 and receipts.high_area==sample.hectares,"clear prior summary on rematch")
 	expect(receipts.received==0. and receipts.ticks==0 and receipts.history.size()==1,"clear prior receipts on rematch")
 
 func accounts():
@@ -37,7 +48,7 @@ func accounts():
 	expect(absf(g.earnings.received-(p.credits-start))<.00001 and g.earnings.history.size()==14,"actual deposits agree with wallet change before spending")
 	var paid=g.earnings.received
 	var bought=g.upgrade(3,"kit")
-	expect(bought=="" and p.credits<start+paid and g.earnings.received==paid,"a purchase leaves receipts unchanged")
+	expect(bought=="" and p.credits<start+paid and g.earnings.received==paid and g.earnings.total==paid,"a purchase leaves receipts unchanged")
 	allied[1].alive=false
 	g.front.update(g)
 	expect(g.front.sharing==1 and absf(p.income-p.hectares*Book.rate)<.00001 and allied[1].income==0.,"recompute share when a teammate leaves")

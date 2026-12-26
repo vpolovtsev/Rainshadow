@@ -115,6 +115,8 @@ const SYMBOLS = {
 	"fortify":[[2,21,4,6,4,3,8,3,8,7,11,7,11,3,14,3,14,7,17,7,17,3,20,3,20,8,22,21,2,21],[10,20,10,15,12,13,14,15,14,20]],
 	"check":[[3,12,9,18,21,5]],
 	"reload":[[5,13,6,17,10,20,15,20,20,16,20,10,17,5,11,4,5,8],[5,2,5,8,11,8],[13,9,13,13,16,15]],
+	"dawn":[[2,16,22,16],[6,20,18,20],[6,16,7,13,10,11,14,11,17,13,18,16],[9,6,12,3,15,6],[12,3,12,9],[4,9,6,11],[18,11,20,9]],
+	"dusk":[[2,16,22,16],[6,20,18,20],[6,16,7,13,10,11,14,11,17,13,18,16],[9,6,12,9,15,6],[12,3,12,9],[4,9,6,11],[18,11,20,9]],
 	"sun":[[8,9,12,7,16,9,17,13,14,17,10,17,7,13,8,9],[12,1,12,4],[12,20,12,23],[1,12,4,12],[20,12,23,12],[4,4,6,6],[18,18,20,20],[4,20,6,18],[18,6,20,4]],
 	"moon":[[12,3,7,4,4,7,3,12,5,17,9,20,14,21,19,18,21,14,16,15,12,12,10,8,10,5,12,3]],
 	"rain":[[4,16,2,13,3,9,6,8,8,4,13,3,16,4,18,8,21,9,22,13,20,15],[10,13,7,18],[15,13,10,22],[18,16,15,21]],
@@ -150,10 +152,13 @@ const SYMBOLS = {
 }
 
 func icon(symbol:String, cx:float, cy:float, box:float, color:Color) -> void:
-	var origin = point(cx,cy)
-	var scale_px = box*density/24.0
+	mark(self,symbol,point(cx,cy),box,density,color)
+
+
+static func mark(view:CanvasItem,symbol:String,origin:Vector2,box:float,unit:float,color:Color):
+	var scale_px = box*unit/24.0
 	for stroke in SYMBOLS[symbol]:
 		var path = PackedVector2Array()
 		for i in range(0,stroke.size(),2):
 			path.append(origin + Vector2(stroke[i]-12,stroke[i+1]-12)*scale_px)
-		draw_polyline(path,color,maxf(1.25,box*0.072)*density,true)
+		view.draw_polyline(path,color,maxf(1.25,box*0.072)*unit,true)

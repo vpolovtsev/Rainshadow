@@ -79,10 +79,8 @@ func _draw():
 	if not game or not game.sandbox: return
 	var lab=game.sandbox
 	last_tick=game.tick
-	var edge=maxf(1.,roundf(unit))
 	var ink=Plate.AMBER if lab.frozen else Plate.MINT
-	draw_rect(Rect2(Vector2.ZERO,size),Color(Plate.INK,.944))
-	draw_rect(Rect2(Vector2.ZERO,size).grow(-.5*edge),Plate.RAIL,false,edge)
+	Plate.Art.frame_piece(self,Rect2(Vector2.ZERO,size),Plate.Art.HEADER,unit)
 	draw_circle(Vector2(18.,21.)*unit,3.75*unit,ink)
 	_write("FROZEN" if lab.frozen else "LIVE",31,67,ink)
 	_write(Lab.stopwatch(last_tick),104,117,Plate.PAPER,17)

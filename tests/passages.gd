@@ -125,6 +125,7 @@ func real_match():
 	company.snapshot()
 	company.place(1.)
 	company.pose_subject(unit.id,1./30.,.1,4.)
+	expect(not actor.node.muster.is_finite(),"arrival releases the initial spread even on a first camera visit")
 	var people_before=actor.node.members.duplicate()
 	sim.quarters.advance(sim,unit)
 	company.snapshot()
@@ -390,6 +391,7 @@ func exercise():
 	var column=Column.new()
 	_artists=[people,people,column,column,null,null,null,null,null,column]
 	company.setup(sim,hamlet,self,_artists)
+	expect(company.roots[3].muster==sim.entities[3].pos,"assemble around the current starting point")
 	camera=Camera3D.new()
 	root.add_child(camera)
 	camera.position=Vector3(17.,4.,-17.)

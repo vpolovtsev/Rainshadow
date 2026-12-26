@@ -181,6 +181,7 @@ func run(app):
 	await draw(22)
 	await shot("01-deployment")
 	record("Ray queries %s / scene instances %d / frames %d"%[game.lighting.rays.capable,game.lighting.rays.active_count,game.lighting.rays.dispatched])
+	if "--station" in args: await preload("res://code/inspection/deployment.gd").new().run(self)
 	if "--parked" in args: await _parked()
 	if "--bankfall" in args: await _bankfall()
 	if "--stride" in args: await _stride()
@@ -260,6 +261,8 @@ func run(app):
 			pass
 		elif "--landscapes" in args:
 			await _works()
+		elif "--station" in args:
+			await preload("res://code/inspection/deployment.gd").new().report(self)
 		elif "--desk" in args:
 			await preload("res://code/inspection/command.gd").new().run(self)
 		elif "--operations" in args:

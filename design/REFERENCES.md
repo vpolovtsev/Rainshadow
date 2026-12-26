@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Deployment.** The [setup and comparison screens](atlas/command.html#01-deployment) reuse the game’s own force badges and [model portraits](COMMAND.md). The map strip uses five existing overhead views from this project. `pipeline/cards/campaign.py` lists the sources and encodes each miniature. The [field report](atlas/command.html#report) plots real deposits from the captured match under the game rules.
+
 **[FICTIONAL] Command deck.** The [interface record](../reference/command/SOURCES.txt) lists the Age of Empires II, Company of Heroes 3, Dawn of War and Dota 2 studies. The control groups, four embossed enamel designs, lighting, illustrated poses and chart are Rainshadow work. [Walk through 22 packaged frames](atlas/command.html). [Asset preparation](COMMAND.md) covers the 73 live-model renders, seven views of the spaceport, the 12-piece metal sheet and the Barlow Condensed display face.
 
 **[FICTIONAL] Breaking contact.** [The source list](../reference/screens/SOURCES.txt) connects field photographs to the hand pose, low burst, darker ground contact and snow wake. Family walkarounds and the existing vehicle studies guided rear grilles, paired hoods, elbows and stacks. Outlet locations fit these game sculptures. [Compare the 24 moving designs, three surfaces and two forms of smoke](atlas/screens.html). The three small sound effects are original synthesis.
