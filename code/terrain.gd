@@ -275,6 +275,21 @@ func _prepare_contacts():
 			if not local.append_cut(cell,change): return
 	_contacts=local
 
+# [FICTIONAL] The chart shows the original survey. Exclude edits and
+# runtime contacts even when the same parcel is visible in the 3D world.
+func bind_chart(material:ShaderMaterial):
+	material.set_shader_parameter("rs_network",_network)
+	material.set_shader_parameter("rs_elevation",_elevation)
+	material.set_shader_parameter("rs_cover",_cover)
+	material.set_shader_parameter("rs_origin",_origin)
+	material.set_shader_parameter("rs_grade",_grade)
+	material.set_shader_parameter("rs_region",_region)
+	material.set_shader_parameter("survey",_surface.get_shader_parameter("survey"))
+	# Original canopy print. This texture is immutable even after tree cuts.
+	material.set_shader_parameter("groves",_surface.get_shader_parameter("shelter"))
+	material.set_shader_parameter("canopy_width",_surface.get_shader_parameter("field_span"))
+
+
 func bind_relief(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("rs_network", _network)
 	material.set_shader_parameter("rs_earthworks", _work_map)

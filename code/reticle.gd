@@ -25,9 +25,14 @@ var pen:float
 var _centres = {}
 var _bounds = {}
 var _observed = {}
+var labels=false
+var callouts=preload("res://code/desk/callouts.gd").new()
 
 func setup(app):
 	scene = app
+	if not callouts.get_parent(): add_child(callouts)
+	labels=false
+	callouts.clear()
 	preview=null
 	camera = app.camera
 	terrain = app.terrain
@@ -92,6 +97,8 @@ func _measure():
 
 func pick(at:Vector2) -> int:
 	_measure()
+	var tag=callouts.pick(at) if labels else 0
+	if tag and _bounds.has(tag) and scene.sim.entities[tag].visible: return tag
 	var nearest = INF
 	var best = 0
 	for id in _bounds:
@@ -124,6 +131,10 @@ func cover_at(at:Vector2):
 
 
 func room_at(at:Vector2,ground_point:Vector2) -> int:
+	if labels:
+		var tag=callouts.pick(at)
+		var e=scene.sim.entities.get(tag)
+		if e and e.building and e.team==0 and scene.sim.quarters.rooms.has(tag): return tag
 	# Test the pitched pick ray against each oriented above-ground shell.
 	# The terrain intersection caps the ray so a ridge cannot be clicked through.
 	var origin = camera.project_ray_origin(at)
@@ -175,12 +186,16 @@ func show_order(pos):
 func tick(dt):
 	visible = scene.mode == "play" and not scene.hidden
 	if not visible:
+		if callouts.visible: callouts.clear()
 		if preview: preview.hide()
 		return
 	order_life = maxf(0.,order_life-dt*1.38)
 	scale_px = clampf(size.x/1620.,.9,2.4)
 	pen = maxf(1.34,scale_px*1.28)
 	_measure()
+	if labels and not scene.sim.sandbox:
+		callouts.collect(self,scene.desk._panel)
+	elif callouts.visible: callouts.clear()
 	if scene.tool != "select": point = camera.ground_at(pointer)
 	_over_ui=scene.tool in ["place","build"] and get_viewport().gui_get_hovered_control()!=null
 	if scene.tool in ["place","build"] and point.is_finite() and not _over_ui:
@@ -301,7 +316,10 @@ func _draw():
 		var r = _bounds[id]
 		var c = MINT if e.owner==0 else FRIEND if e.team==0 else HOSTILE
 		var selected = id in scene.ids
-		var hovering = r.has_point(pointer)
+		var hovering = r.has_point(pointer) and get_viewport().gui_get_hovered_control()==null
+		if labels and callouts.marks.has(id):
+			if selected or hovering or callouts.marks[id].hover: _brackets(r.grow(3.*scale_px),c)
+			continue
 		if e.dug_in:
 			if selected or hovering or wide:
 				_tag(Vector2(r.get_center().x,r.position.y-26.*scale_px),"FORTIFIED" if e.fortified else "DUG IN",c)
@@ -343,7 +361,7 @@ func _draw():
 	elif scene.tool == "garrison":
 		var key = room_at(pointer,point)
 		var room = scene.sim.quarters.rooms.get(key)
-		var caption = "CHOOSE A HOUSE"
+		var caption = "CHOOSE A BUILDING OR TRENCH"
 		if room:
 			var ready = key<0 or scene.sim.entities[key].progress>=1.
 			caption = ("ASSIGNED" if room.occupant or room.reserved else "GARRISON") if ready else "UNDER CONSTRUCTION"

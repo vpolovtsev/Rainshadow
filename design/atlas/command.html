@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- [FICTIONAL] Recorded interface walkthrough for Rainshadow. -->
+<title>Rainshadow · Command deck</title>
+<style>
+@font-face{font-family:Body;src:url("../../ui/sans.ttf")}
+@font-face{font-family:Heavy;src:url("../../ui/BarlowCondensed-Bold.ttf")}
+@font-face{font-family:Code;src:url("../../ui/mono.ttf")}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#f4ba73;--jade:#8be3ba;--ink:#0b1418;--edge:#3e5455;--muted:#b0c0b9;--lit:#f5f3e3}
+body{margin:0;background:radial-gradient(100% 65% at 30% 0,#1f3234,transparent),#091417;color:var(--lit);font:16px/1.5 Body,sans-serif}
+main{max-width:2080px;margin:auto;padding:clamp(12px,2vw,40px)}
+a{color:var(--jade);text-decoration-color:var(--edge);text-underline-offset:.25em}
+a:hover{text-decoration-color:currentColor}
+a:focus-visible,button:focus-visible,#field:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+header,footer,nav,.row,.caption,.toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{padding:0 0 22px;border-bottom:1px solid var(--edge);margin-bottom:18px}
+header .row{gap:18px}
+header img{width:56px}
+small,.number,kbd,#resolution,.toolbar button,footer{font:13px/1.42 Code,monospace;letter-spacing:.04em}
+small,.number,kbd{color:var(--gold)}
+h1,h2{font:clamp(32px,3.1vw,62px)/1.04 Heavy,sans-serif;margin:0;text-transform:uppercase}
+h2{font-size:clamp(24px,2.1vw,36px);text-transform:none}
+button{cursor:pointer;background:linear-gradient(160deg,#213436,#16272c);border:1px solid var(--edge);color:inherit;font:inherit;text-align:left;padding:8px 14px}
+button:hover{border-color:var(--jade);color:var(--jade)}
+button[aria-pressed=true]{background:linear-gradient(165deg,#58452d,#352d20);border-color:#cc9b59;color:var(--gold)}
+#chapters{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+#chapters button{min-width:144px;font:18px/1.25 Heavy,sans-serif;text-transform:uppercase;padding:10px 17px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,20%);gap:16px;align-items:start}
+article,aside{min-width:0;background:#111e21;border:1px solid var(--edge)}
+#field{overflow:hidden;position:relative;aspect-ratio:16/9;background:#03090d;cursor:zoom-in;touch-action:pan-y}
+#picture{width:100%;height:100%;display:block;object-fit:contain;transform-origin:0 0;user-select:none;pointer-events:none}
+#field.zoom{cursor:grab;touch-action:none}
+#field.zoom:active{cursor:grabbing}
+#field[data-busy=true] img{opacity:.52}
+#field::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(var(--gold),var(--gold)) left top/30px 2px no-repeat,linear-gradient(var(--gold),var(--gold)) left top/2px 30px no-repeat,linear-gradient(var(--gold),var(--gold)) right bottom/30px 2px no-repeat,linear-gradient(var(--gold),var(--gold)) right bottom/2px 30px no-repeat}
+.toolbar{padding:10px 15px;background:#0c171b;border-block:1px solid var(--edge)}
+.toolbar .row{gap:6px}
+.toolbar button{padding:7px 10px}
+#resolution{color:var(--muted)}
+.caption{padding:18px 22px 0;justify-content:flex-start}
+p{max-width:84ch;margin:10px 22px 20px;color:#d7e5e1;font-size:clamp(16px,1.28vw,20px);line-height:1.42}
+kbd{display:inline-block;background:#081317;border:1px solid #775d36;border-bottom-width:3px;min-width:34px;text-align:center;padding:4px 9px}
+aside{padding:14px}
+aside .row{margin:0 5px 12px}
+#stops{display:grid;gap:7px;grid-template-columns:1fr}
+#stops button{display:flex;align-items:center;gap:12px;padding:12px;font-size:17px}
+#stops button span{font-size:12px}
+#hint{font-size:14px;color:var(--muted);margin:16px 4px 3px}
+footer{margin-top:18px;color:var(--muted);border-top:1px solid var(--edge);padding-top:18px}
+@media(max-width:1050px){
+ .layout{grid-template-columns:1fr}
+ #stops{grid-template-columns:repeat(auto-fit,minmax(176px,1fr))}
+ #chapters button{flex:1 1 auto;min-width:0;text-align:center}
+}
+@media(max-width:620px){
+ header img{width:40px}
+ header .row{gap:10px}
+ nav{font-size:14px}
+ #chapters{display:grid;grid-template-columns:1fr 1fr}
+ #chapters button{font-size:16px;padding:9px 4px}
+ #resolution{width:100%;order:3}
+ .toolbar{gap:6px;padding:8px}
+ .toolbar .row{width:100%}
+ .toolbar button{flex:auto;text-align:center;padding:9px 5px}
+ .caption{padding:13px 13px 0}
+ p{margin:10px 13px 15px}
+ aside{padding:10px}
+ #stops{grid-template-columns:1fr 1fr}
+ #stops button{padding:8px 5px;font-size:14px;gap:5px;overflow-wrap:anywhere}
+ footer{font-size:12px}
+}
+</style>
+</head>
+<body>
+<main>
+ <header>
+  <div class="row"><img alt="" src="../../ui/desk/crest.svg"><div><small>RAINSHADOW &nbsp; / &nbsp; 101</small><h1>Command deck</h1></div></div>
+  <nav aria-label="More field studies"><a href="screens.html">Smoke &amp; dust</a><a href="fieldwork.html">Field recordings</a><a href="../../reference/command/SOURCES.txt">Art sources</a></nav>
+ </header>
+ <nav id="chapters" aria-label="Chapters"></nav>
+ <div class="layout">
+  <article>
+   <div id="field" tabindex="0" aria-label="Game capture. Enter to magnify. Drag or use the arrow keys to pan when magnified.">
+     <img id="picture" src="command/02-command.webp" alt="Opening force on the village field" draggable="false">
+   </div>
+   <div class="toolbar">
+    <div class="row"><button id="prev" aria-label="Previous capture">←</button><button id="zoom" aria-pressed="false">Detail</button><button id="next" aria-label="Next capture">→</button></div>
+    <span id="resolution"></span><a id="source" target="_blank" rel="noopener" href="command/02-command.webp">Full size ↗</a>
+   </div>
+   <div aria-live="polite" aria-atomic="true">
+    <div class="caption"><kbd id="key"></kbd><h2 id="heading"></h2></div>
+    <p id="note"></p>
+   </div>
+  </article>
+  <aside>
+   <div class="row"><small id="topic"></small><small id="count"></small></div>
+   <div id="stops"></div>
+   <p id="hint">Choose Detail for a closer look, or click anywhere in the frame. Drag to pan. Use ← and → to step through the guide.</p>
+  </aside>
+ </div>
+ <footer><span>22 native captures &nbsp; / &nbsp; Windows player &nbsp; · &nbsp; 720p to 4K</span><span>F1 &nbsp; / &nbsp; Command in the field manual</span></footer>
+</main>
+<script>
+const views=[["02-command","Home","H","Return to base","Both roofs fit above the controls. The gold credit figure is your balance. The green rate comes from connected land. Open the income report with I.",[0.15,0.04]],["labels","Identification","V","Pick a formation by name","Use V or the eye above the map. Names follow the units you can see. Click one to select it. If several units crowd together, the spare labels give way to the battlefield.",[0.52,0.33]],["pair","Groups","Shift","Keep a mixed group together","Select a portrait. Shift-click a second one, then use Ctrl and a number from 1 to 9 to save the group. Tap that number to recall it or twice to follow.",[0.38,0.85]],["armor","Armor","×2","Find the tank","Double-click a portrait to center the camera. Read the three facing values in front, side, rear order. After a hit, the last damage result briefly takes their place.",[0.32,0.91]],["train","Production","Queue","Compare before committing","Hover over a training choice for its portrait, sight, reach, price and time. A producer can have five jobs. Right-click the field or map to set its rally point.",[0.84,0.68]],["build","Construction","T","Choose fieldworks","Open Construct and point at a blueprint to see the larger model and its purpose. T goes straight to the trench. B selects a sector bunker.",[0.8,0.89]],["trench","Placement","R","Rotate the footprint","Use R or the rotate button to turn the trench. Click on clear ground to place it. Hold Shift to place another. Esc clears the blueprint.",[0.51,0.92]],["orbital","Spaceport","L","Follow the project","The left view changes with fabrication, dispatch and launch. Select Locate works to see the assembly yard, or Locate port to frame the pad.",[0.46,0.9]],["map","Tactical map","Tab","Read the front","The outline surrounds connected land. Trees, streets and neutral roofs come from the original field. A filled diamond marks a sector with current information.",[0.215,0.54]],["sectors","Sectors","Tab","Find a junction","Point at a sector entry to light its ring on the map. Click the entry to return there. A remembered owner stays marked as last seen until the next observation.",[0.721,0.39]],["advance","Orders","A","Issue a point order","Right-click to move. Press A and choose a point to advance. F orders fire at a location. A point on this map can never identify an unseen target.",[0.205,0.499]],["one-ready","Readiness","Z","Check the remaining charge","The section has used its canister. The mixed selection shows one of two ready. A smoke order spends only ready charges.",[0.755,0.905]],["screen","Withdraw","Shift Z","Break contact","The tank releases a screen and pulls back. Discs on the map show observed smoke. The countdown on the smoke key tracks the next available charge.",[0.58,0.352]],["map-smoke","Occlusion","Tab","Find a smoke bank","The chart represents known banks without identifying who released them. Direct tracking is interrupted across dense smoke. Fire at a location can still land there.",[0.102,0.52]],["hit","Alerts","!","Jump to damage","Click the warning below the wallet to select and locate the last unit or building hit. This stress scene adds extra sections and a damaged barracks.",[0.106,0.118]],["platoon","Large roster","Ctrl","Select matching forces","Ctrl-click a portrait to select all your formations of that design. Page with the arrows or the mouse wheel over the roster. This view uses the extra sections in the stress scene.",[0.55,0.274]],["manual","Field manual","F1","Find the controls","Choose the Command chapter during a match. Escape returns to play.",[0.285,0.43]],["boreal","Snow","720p","Russia in the tundra","A close look at the training layout and the regional palette on a 1280 × 720 display.",[0.847,0.66]],["city","City","1080p","The street grid","The expanded map reads the road network and original building footprints directly from this match.",[0.202,0.577]],["cedar","Forest","1440p","China in the forest","The forest uses the original tree canopy survey for its map. A cut made out of sight cannot reveal an opponent.",[0.209,0.506]],["wide","Desert","21:9","Iran on an ultrawide display","The roster and command controls stay grouped on the right. Extra space opens up between the map and the formation panel.",[0.843,0.878]],["directory","Ten players","720p","Page through 21 sectors","The sector list paginates on a small screen. The map remains open and orders remain available while browsing.",[0.764,0.33]]]
+const groups=[['Forces',0],['Base',4],['Map & orders',8],['Field reports',14],['Displays',17]]
+const id=s=>document.getElementById(s)
+const picture=id('picture'),field=id('field')
+const active=(b,a)=>b.setAttribute('aria-pressed',String(a))
+const two=v=>String(v).padStart(2,'0')
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
+let at=0,chapter=-1,z=1,tx=0,ty=0,drag=null,nonce=0
+function repaint(){
+ const w=field.clientWidth,h=field.clientHeight
+ tx=clamp(tx,w*(1-z),0);ty=clamp(ty,h*(1-z),0)
+ picture.style.transform='translate('+tx+'px,'+ty+'px) scale('+z+')'
+ field.classList.toggle('zoom',z>1);active(id('zoom'),z>1)
+ id('zoom').textContent=z>1?'Fit':'Detail'
+}
+function focusOn(p,force=false){
+ const w=field.clientWidth,h=field.clientHeight
+ if(z>1&&!force){z=1;tx=ty=0}
+ else{
+  z=clamp(picture.naturalWidth/w,2.35,4.25)
+  tx=w*(.5-z*p[0]);ty=h*(.5-z*p[1])
+ }
+ repaint()
+}
+function button(text,action){
+ const b=document.createElement('button');b.textContent=text;b.onclick=action;return b
+}
+for(const [name,i] of groups)id('chapters').append(button(name,()=>show(i)))
+function show(index){
+ at=(index+views.length)%views.length
+ const [tag,name,key,title,caption]=views[at],ticket=++nonce
+ const next=groups.reduce((j,g,i)=>at>=g[1]?i:j,0)
+ if(chapter!==next){
+  chapter=next;id('topic').textContent=groups[chapter][0].toUpperCase()
+  Array.from(id('chapters').children).forEach((b,i)=>active(b,i===chapter))
+  id('stops').replaceChildren()
+  const last=groups[chapter+1]?.[1]||views.length
+  for(let i=groups[chapter][1];i<last;i++){
+   const b=button(views[i][1],()=>show(i)),n=document.createElement('span')
+   n.className='number';n.textContent=two(i+1);b.prepend(n);id('stops').append(b)
+  }
+ }
+ Array.from(id('stops').children).forEach((b,i)=>active(b,i+groups[chapter][1]===at))
+ id('count').textContent=two(at+1)+' / '+views.length
+ id('heading').textContent=title;id('key').textContent=key;id('note').textContent=caption
+ z=1;drag=null;repaint();field.dataset.busy='true'
+ const src='command/'+tag+'.webp'
+ id('source').href=src
+ picture.alt=name+' in Rainshadow. '+caption
+ picture.onload=()=>{
+  if(ticket!==nonce)return
+  field.style.aspectRatio=picture.naturalWidth+' / '+picture.naturalHeight
+  id('resolution').textContent=picture.naturalWidth+' × '+picture.naturalHeight
+  field.dataset.busy='false'
+ }
+ picture.onerror=()=>{id('resolution').textContent='Frame missing'}
+ picture.src=src
+ if(location.hash!=='#'+tag)history.replaceState(null,'','#'+tag)
+}
+id('prev').onclick=()=>show(at-1)
+id('next').onclick=()=>show(at+1)
+id('zoom').onclick=()=>focusOn(views[at][5])
+field.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return
+ field.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,tx,ty,moved:false}
+}
+field.onpointermove=e=>{
+ if(!drag||!e.isPrimary)return
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+ if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true
+ if(z>1&&drag.moved){tx=drag.tx+dx;ty=drag.ty+dy;repaint()}
+}
+field.onpointerup=e=>{
+ if(!drag||!e.isPrimary)return
+ if(!drag.moved){
+  const b=field.getBoundingClientRect();focusOn([(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height])
+ }
+ drag=null
+}
+field.onpointercancel=()=>{drag=null}
+addEventListener('resize',()=>{if(z>1)focusOn(views[at][5],true)})
+addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.key==='Escape'&&z>1)focusOn(views[at][5])
+ else if(e.key==='Enter'&&e.target===field)focusOn(views[at][5])
+ else if(z>1&&e.key.startsWith('Arrow')){
+  tx+=({'ArrowRight':-64,'ArrowLeft':64})[e.key]||0
+  ty+=({'ArrowDown':-64,'ArrowUp':64})[e.key]||0;repaint()
+ }else if(e.key==='ArrowRight')show(at+1)
+ else if(e.key==='ArrowLeft')show(at-1)
+ else return
+ e.preventDefault()
+})
+function fromHash(){show(Math.max(0,views.findIndex(v=>v[0]===location.hash.slice(1))))}
+addEventListener('hashchange',fromHash)
+fromHash()
+</script>
+</body>
+</html>

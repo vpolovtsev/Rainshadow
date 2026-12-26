@@ -73,11 +73,15 @@ func setup(field, sim, brief:bool):
 	else:
 		home(start, sim.home_yaw)
 
-func home(start, yaw):
-	jump(start * (1.0 - 12.0/maxf(12.,start.length())))
+func home(start, yaw, command_view=false):
 	bearing = yaw + .42
+	# [FICTIONAL] Aim over the near edge of the headquarters complex.
+	# Keep both full roofs above the command deck, including at 720p.
+	var at=start*(1.0-12.0/maxf(12.,start.length()))
+	if command_view: at+=Vector2(sin(bearing),cos(bearing))*8.3
+	jump(at)
 	elevation = .74
-	range_m = 82.0
+	range_m = 86.0 if command_view else 82.0
 	_boot = true
 
 # [FICTIONAL] A detail view may switch to the far side of the same body.

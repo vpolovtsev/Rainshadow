@@ -184,13 +184,20 @@ func _field_cut(region:int,key:String,p:Vector2,aim:Vector3,dist:float,turn:floa
 	await rig.draw(6)
 	lab=game.sim.sandbox
 	lab.hold(true)
+	# Keep the original landmark as a framing preference. A new road
+	# layout can move that parking lot to the next block. Require a live
+	# object of the right design before testing picking and breakage.
 	var subject
+	var best=INF
 	for obj in game.hamlet.yards.items:
-		if obj.key==key and obj.spot.distance_to(p)<.117:
+		if obj.key!=key or not obj.standing or not is_instance_valid(obj.node): continue
+		var score=obj.spot.distance_squared_to(p)
+		if score<best:
+			best=score
 			subject=obj
-			break
-	rig.check(subject!=null,tag+" found in a live generated neighbourhood")
+	rig.check(subject!=null and subject.key==key and subject.box.has_point(subject.spot),tag+" found in a live generated neighbourhood")
 	if not subject: return
+	rig.record("Inspect "+key+" at "+str(subject.spot)+" with yaw "+str(subject.yaw))
 	await rig._lab_key("Heavy")
 	await rig.key(KEY_F3)
 	var where=subject.spot

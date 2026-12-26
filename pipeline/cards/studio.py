@@ -13,6 +13,12 @@ WORK=ROOT/'.work/cards'
 DEST=WORK/'stills'
 DEST.mkdir(exist_ok=True)
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+command='--command' in args
+if command:
+    args.remove('--command')
+    WORK=WORK/'command'
+    DEST=WORK/'stills'
+    DEST.mkdir(exist_ok=True)
 detail='--detail' in args
 if detail: args.remove('--detail')
 scene=bpy.context.scene
@@ -31,10 +37,17 @@ if args and args[0].startswith(('jobs/2-f','walk/reader-','decay/1-f')):
     scene.cycles.samples=12
 scene.render.image_settings.file_format='PNG'
 scene.render.image_settings.color_mode='RGB'
-scene.render.film_transparent=False
+scene.render.film_transparent=command
+if command:
+    # An unassociated silhouette can sit in a small group tab and in
+    # a large identity plate with different lights behind each subject.
+    scene.render.image_settings.color_mode='RGBA'
+    scene.render.resolution_percentage=160
+    scene.cycles.samples=25
+    scene.cycles.adaptive_threshold=.048
 scene.view_settings.view_transform='AgX'
 scene.view_settings.look='AgX - Medium High Contrast'
-scene.view_settings.exposure=.33
+scene.view_settings.exposure=.23 if command else .33
 scene.world.use_nodes=True
 scene.world.node_tree.nodes['Background'].inputs['Color'].default_value=(.36,.428,.517,1.)
 scene.world.node_tree.nodes['Background'].inputs['Strength'].default_value=.47
@@ -82,7 +95,7 @@ def prop(tag):
     uv=mesh.uv_layers.new()
     uv.data.foreach_set('uv',model['uv'][face].astype('f').ravel())
     for texture,roughness in json.loads(str(model['materials'])):
-        mesh.materials.append(surface(texture,roughness))
+        mesh.materials.append(surface(texture,roughness,textile=command))
     mesh.polygons.foreach_set('material_index',model['mat'])
     if 'normal' in model:
         # Keep authored hard edges and deformation normals where present.
@@ -107,6 +120,9 @@ def render(tag):
     u=.865
     if infantry: u=.291; elevation=.101
     if infantry and k==10: u=.622; elevation=.21
+    if command and infantry:
+        u={0:.446,1:.713,10:-.615,11:.59,12:-.562}[k]
+        elevation=.055 if k!=10 else .148
     if site: u=.556; elevation=.47 if k<=4 else .82
     if wing: u=.774; elevation=.58 if k!=8 else .284
     if k==7 and site: elevation=.389
@@ -159,6 +175,16 @@ def render(tag):
     size=max(dim[0]*1.096,dim[1]*(1.756 if not infantry else (1.05 if k==10 else 1.29)))
     center=(high+low)*.5
     if infantry: center[1]=high[1]-size*.286
+    if command and infantry:
+        # A chest-up pose for the small roster strip. The role icon shares
+        # the same frame. Keep the tool in the crop for the three specialists.
+        size=1.581 if k==0 else (1.822 if k==1 else (1.427 if k==10 else 1.764))
+        center[0]=np.median(frame[pts[:,2]>top-.344,0])
+        center[0]=center[0]*.451+.549*np.mean([low[0],high[0]])
+        center[1]=high[1]-size*.282
+    elif command and site and k<5:
+        size*=1.083
+        center[1]-=.023*size
     center=basis@center
     if job:
         size=(21.6 if k==3 else (10.8 if k==4 else 18.9))
@@ -221,11 +247,18 @@ camera=link('Catalogue',bpy.data.cameras.new('Catalogue'))
 camera.data.type='ORTHO'
 camera.data.ortho_scale=4.
 scene.camera=camera
-lamp('Window',(-3.2,-4.55,5.62),780,(1.,.88,.691),3.36)
-lamp('Bounce',(4.25,-2.1,2.79),314,(.673,.835,1.),4.7)
-lamp('Edge',(1.28,3.18,4.06),740,(1.,.879,.726),2.01)
+if command:
+    lamp('Key',(-3.67,-4.6,4.98),890,(1.,.839,.616),2.53)
+    lamp('Softbox',(4.35,-3.04,1.26),278,(.584,.807,1.),4.1)
+    lamp('Rim',(1.36,3.87,3.19),1183,(1.,.743,.425),1.55)
+    lamp('Reflection',(-3.77,1.91,2.44),324,(.497,.866,1.),2.81)
+else:
+    lamp('Window',(-3.2,-4.55,5.62),780,(1.,.88,.691),3.36)
+    lamp('Bounce',(4.25,-2.1,2.79),314,(.673,.835,1.),4.7)
+    lamp('Edge',(1.28,3.18,4.06),740,(1.,.879,.726),2.01)
 bpy.ops.mesh.primitive_plane_add(size=200)
 floor=bpy.context.object
+if command: floor.visible_camera=False
 mat=bpy.data.materials.new('Floor')
 mat.use_nodes=True
 bsdf=mat.node_tree.nodes['Principled BSDF']

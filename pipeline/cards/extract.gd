@@ -10,9 +10,15 @@ var parts
 var cache = {}
 var blobs = []
 var filter_ids
+var command=false
+var folder=OUT
 
 func _initialize():
-	filter_ids = OS.get_cmdline_user_args()
+	filter_ids = Array(OS.get_cmdline_user_args())
+	command=filter_ids.has("--command")
+	if command:
+		filter_ids.erase("--command")
+		folder=OUT+"command/"
 	call_deferred("make")
 
 func height(_p): return 0.
@@ -78,12 +84,12 @@ func _bind(mesh,node,idx,pose,category,texture="",tone=Color.WHITE,face=0):
 
 func _save(name):
 	var manifest = []
-	var file = FileAccess.open(OUT+name+".raw",FileAccess.WRITE)
+	var file = FileAccess.open(folder+name+".raw",FileAccess.WRITE)
 	for blob in blobs:
 		manifest.append([file.get_position(),blob.size()])
 		file.store_buffer(blob)
 	file.close()
-	file=FileAccess.open(OUT+name+".json",FileAccess.WRITE)
+	file=FileAccess.open(folder+name+".json",FileAccess.WRITE)
 	file.store_string(JSON.stringify({arrays=manifest,parts=parts}))
 	file.close()
 	print(name,"   ",parts.size()," instances")
@@ -181,7 +187,7 @@ func _sample_bank():
 
 
 func make():
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	Book.configure()
 	var match_state=Match.new()
 	match_state.setup({faction=0,region=0,weather=1,light=1,seed=17091,players=2,ffa=false})
@@ -213,12 +219,17 @@ func make():
 			if e.kind<2:
 				for j in model.members.size():
 					var actor=model.members[j]
-					if j>=(1 if k==10 else 2):
+					# The close command portrait follows a single member.
+					if j>=(1 if k==10 or command else 2):
 						actor.visible=false
 						continue
 					actor.cycle=fposmod(.186+j*.35+k*.045,1.)
 					var pose_time=14.33+.22*f-actor.offset_time if k==10 else 3.01
-					actor.advance(Vector2(-.421+j*.853,-.186+j*.144),.195-j*.32,1.05 if k==10 else 1.71,self,.032,pose_time,5.)
+					if command:
+						var heading=[-.22,.049,.18,-.087][f]
+						actor.advance(Vector2.ZERO,heading,1.26 if k in [10,12] else 1.58,self,.032,pose_time,3.)
+					else:
+						actor.advance(Vector2(-.421+j*.853,-.186+j*.144),.195-j*.32,1.05 if k==10 else 1.71,self,.032,pose_time,5.)
 			else:
 				artist.pose(model,e,self,.032,3.,4.)
 				# Show the rack above the cab at the small training size.

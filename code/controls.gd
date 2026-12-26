@@ -17,6 +17,8 @@ func setup(game):
 	cam = app.camera
 	chart = app.reticle
 	groups.clear()
+	_last_recall=0
+	_last_group=-1
 	member = -1
 	release()
 
@@ -106,11 +108,48 @@ func _issue(cmd:String,pos:Vector2,target:int=0):
 		if cmd!="stop": chart.show_order(pos)
 		app.reset_tool()
 
+func chart_order(point:Vector2):
+	if not point.is_finite() or app.mode!="play" or app.sim.sandbox: return
+	if app.tool not in ["select","advance","ground"]:
+		app.reset_tool()
+		return
+	if app.ids.is_empty():
+		app.accept("Select a formation or production site","")
+		return
+	var e=app.sim.entities.get(app.ids[0])
+	if not e or e.owner!=0: return
+	# The map gives point orders only. Never probe a hidden position for
+	# targets, shelter or structures. Production sites set a rally point.
+	_issue(app.tool if app.tool!="select" else ("rally" if e.building else "move"),point)
+
+
+func roster(value:Dictionary):
+	if app.mode!="play" or app.sim.sandbox: return
+	var e=app.sim.entities.get(value.id)
+	if not e or e.owner!=0 or e.hp<=.0: return
+	release()
+	app.reset_tool()
+	app.orbit=false
+	var ids=[e.id]
+	var add=value.add and not e.building
+	if value.like and not e.building:
+		for unit in app.sim.entities.values():
+			if unit.id==e.id or unit.owner!=0 or unit.building or unit.hp<=.0: continue
+			if unit.design==e.design: ids.append(unit.id)
+	if add and ids.all(func(id): return id in app.ids):
+		var kept=app.ids.filter(func(id): return not id in ids and app.sim.entities.has(id))
+		_select(kept,false)
+	else:
+		_select(ids,add)
+	if value.focus: cam.jump(e.pos)
+
+
 func _select(ids:Array, additive:bool):
 	cam.follows = false
 	member = -1
 	var buildings = not ids.is_empty() and app.sim.entities[ids[0]].building
-	if not additive or buildings or (not app.ids.is_empty() and app.sim.entities[app.ids[0]].building): app.ids.clear()
+	var prior=null if app.ids.is_empty() else app.sim.entities.get(app.ids[0])
+	if not additive or buildings or not prior or prior.building: app.ids.clear()
 	for id in ids:
 		if not app.ids.has(id): app.ids.push_back(id)
 	if not app.ids.is_empty(): app.cue("ui")
@@ -205,6 +244,7 @@ func _key(event:InputEventKey) -> bool:
 					KEY_F: app.action("lab_fire"); return true
 					KEY_T,KEY_B,KEY_A: return true
 			match code:
+				KEY_V: app.action("labels")
 				KEY_Z: app.action("smoke",event.shift_pressed)
 				KEY_H: app.action("hq")
 				KEY_T: app.action("build",5)

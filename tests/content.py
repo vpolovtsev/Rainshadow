@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','POSTURE','FLEET','ARTILLERY','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS','REVETMENTS','FIELD','DISCOVERY','SMOKE'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','POSTURE','FLEET','ARTILLERY','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS','REVETMENTS','FIELD','DISCOVERY','SMOKE','COMMAND'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -533,7 +533,7 @@ def main():
     # and the two edited clips must travel together in a clean checkout.
     road=(ROOT/'reference/carriers/SOURCES.txt').read_text(encoding='utf8')
     credits=re.search(r'(?im)^for %%D in \(([^)]+)\) do', (ROOT/'Build.cmd').read_text(encoding='utf8'))
-    assert credits and {'carriers','patrol','rotary','airloss','jets','groundfall','reports','spaceport','revetments','field','screens'} <= set(credits[1].split())
+    assert credits and {'carriers','patrol','rotary','airloss','jets','groundfall','reports','spaceport','revetments','field','screens','command'} <= set(credits[1].split())
     for group in credits[1].split():
         assert (ROOT/'reference'/group/'SOURCES.txt').is_file(), group
     record=(ROOT/'reference/field/SOURCES.txt').read_text(encoding='utf8')
@@ -861,6 +861,25 @@ def main():
     scene_sheet=(ROOT/'assets/scenery.bin').read_bytes()
     assert scene_sheet[:8]==b'\x89PNG\r\n\x1a\n'
     assert tuple(int.from_bytes(scene_sheet[i:i+4],'big') for i in (16,20))==(1200,1024)
+    desk=ROOT/'assets/desk'
+    for name,shape in [('panels',(2624,1104)),('subjects',(3200,2560)),('badges',(1024,256))]:
+        raw=(desk/(name+'.bin')).read_bytes()
+        assert raw[:8]==b'\x89PNG\r\n\x1a\n' and raw[24:26]==bytes([8,6]),name
+        assert tuple(int.from_bytes(raw[i:i+4],'big') for i in (16,20))==shape,name
+    record=(ROOT/'reference/command/SOURCES.txt').read_text(encoding='utf8')
+    assert all(n in record for n in ['World\'s Edge','Company of Heroes 3','Dawn of War','Dota 2','Barlow-OFL.txt'])
+    assert (ROOT/'ui/Barlow-OFL.txt').read_text(encoding='utf8').startswith('Copyright 2017 The Barlow Project Authors')
+    assert hashlib.sha256((ROOT/'ui/BarlowCondensed-Bold.ttf').read_bytes()).hexdigest() in record
+    guide=(atlas_dir/'command.html').read_text(encoding='utf8')
+    frames=json.loads(re.search(r'^const views=(.*)$',guide,re.M)[1])
+    assert len(frames)==22 and len(set(e[0] for e in frames))==22
+    sizes={'boreal':(1280,720),'directory':(1280,720),'city':(1920,1080),'cedar':(2560,1440),'wide':(3440,1440)}
+    for tag,tab,key,headline,note,focus in frames:
+        raw=(atlas_dir/'command'/(tag+'.webp')).read_bytes()[:30]
+        assert raw[:4]==b'RIFF' and raw[8:16]==b'WEBPVP8 ' and tab and key and headline and note,tag
+        assert tuple(int.from_bytes(raw[i:i+2],'little') for i in (26,28))==sizes.get(tag,(3840,2160)),tag
+        assert len(focus)==2 and all(0.<=v<=1. for v in focus),tag
+    print('PASS 22 native command views, insignia, portrait sheets and font credit')
     if source_only:
         assert (ROOT/'assets/terrain/rut_grain.bin').stat().st_size==1024*1024*4
         atlas=(ROOT/'assets/cards.bin').read_bytes()
@@ -1267,6 +1286,26 @@ def main():
         assert tile.tobytes()==art.resize(tile.size,Image.Resampling.LANCZOS).tobytes(),card
         assert min(ImageStat.Stat(tile).stddev)>7,card
     print('PASS',len(cards),'production tiles match their full-sized studio images')
+    from PIL import ImageOps
+    subjects=Image.open(desk/'subjects.bin')
+    frames=set()
+    port=['trail-tower','yard-works','yard-dispatch','way-convoy','dock-slide','pad-rise','pad-ascent']
+    for i,card in enumerate(cards+port):
+        x,y=(i%8)*400+8,(i//8)*256+8
+        thumb=subjects.crop((x,y,x+384,y+240))
+        data=thumb.tobytes()
+        assert data not in frames and min(ImageStat.Stat(thumb).stddev[:3])>7,card
+        frames.add(data)
+        if i<len(cards):
+            alpha=thumb.getchannel('A')
+            assert alpha.getextrema()==(0,255) and .021<sum(alpha.histogram()[120:])/(384*240)<.89,card
+        else:
+            study=Image.open(atlas_dir/'spaceport'/(card+'.webp')).convert('RGBA')
+            assert data==ImageOps.fit(study,(384,240),method=Image.Resampling.LANCZOS).tobytes(),card
+        for dy in [-8,247]:
+            assert subjects.crop((x,y+dy,x+384,y+dy+1)).tobytes()==thumb.crop((0,0 if dy<0 else 239,384,1 if dy<0 else 240)).tobytes(),card
+    assert len(frames)==80
+    print('PASS 73 command portraits and seven native orbital phases with padding')
     art=Image.open(ROOT/'assets/scenery.bin')
     tiles=set()
     for i in range(47):

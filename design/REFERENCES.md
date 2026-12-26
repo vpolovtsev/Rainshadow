@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Command deck.** The [interface record](../reference/command/SOURCES.txt) lists the Age of Empires II, Company of Heroes 3, Dawn of War and Dota 2 studies. The control groups, four embossed enamel designs, lighting, illustrated poses and chart are Rainshadow work. [Walk through 22 packaged frames](atlas/command.html). [Asset preparation](COMMAND.md) covers the 73 live-model renders, seven views of the spaceport, the 12-piece metal sheet and the Barlow Condensed display face.
+
 **[FICTIONAL] Breaking contact.** [The source list](../reference/screens/SOURCES.txt) connects field photographs to the hand pose, low burst, darker ground contact and snow wake. Family walkarounds and the existing vehicle studies guided rear grilles, paired hoods, elbows and stacks. Outlet locations fit these game sculptures. [Compare the 24 moving designs, three surfaces and two forms of smoke](atlas/screens.html). The three small sound effects are original synthesis.
 
 **[FICTIONAL] Field margins.** [Compare the five regional sets](atlas/boundaries.html). [Photographs and CC0 models](../reference/field/SOURCES.txt) cover field hedges, moss, split posts, construction fencing, concrete blocks, windbreaks and snow fencing. [Asset notes](FIELD.md) explain how the artists fit scanned rocks, project a sandstone face, build crushed spans and preserve a small silhouette at a distance.

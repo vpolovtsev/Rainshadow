@@ -3,6 +3,7 @@ extends SceneTree
 const Book = preload("res://code/book.gd")
 const Cards = preload("res://code/desk/cards.gd")
 const PanelScript = preload("res://code/desk/panel.gd")
+const Art=preload("res://code/desk/illustration.gd")
 const Match = preload("res://code/match.gd")
 var failures = 0
 
@@ -39,6 +40,18 @@ func exercise():
 			var thumb=source.get_region(area)
 			fingerprints[hash(thumb.get_data())]=true
 	expect(fingerprints.size()==73,"all portraits are distinct")
+	var actors=Image.new()
+	expect(actors.load_png_from_buffer(FileAccess.get_file_as_bytes("res://assets/desk/subjects.bin"))==OK and actors.get_size()==Vector2i(3200,2560),"command portrait and spaceport atlas")
+	var details={}
+	var alpha=true
+	for i in 80:
+		var area=Art.frame(i-64 if i>=64 else i%16,i/16,i>=64)
+		var tile=actors.get_region(Rect2i(area))
+		details[hash(tile.get_data())]=true
+		if i<73 and not tile.detect_alpha(): alpha=false
+	expect(details.size()==80 and alpha,"every command subject distinct with transparent unit art")
+	Art.prepare()
+	expect(Art.subjects and Art.panels and Art.badges and Art.subjects.get_image().has_mipmaps(),"native chrome, insignia and portrait mips")
 	var sim=Match.new()
 	sim.setup({faction=0,region=0,weather=1,light=1,seed=17091,players=2,ffa=false})
 	var state={cfg=sim.cfg,gfx={fps=false},sim=sim,terrain=self,ids=[],speed=2,message="",tool="select",blueprint=-1,yaw=0.,center=sim.starts[0],span=73.,hour=11.,fps=60.,orbit=false}
@@ -70,5 +83,22 @@ func exercise():
 			await process_frame
 			expect(check_entries(panel,"smoke")==2*int(e.kind in [0,1,2]),"smoke controls match role "+str(k))
 			expect(check_entries(panel,"garrison")==int(e.kind<2),"garrison control matches role "+str(k))
+	# The directory reads only current or last observed sector reports.
+	var unknown=panel._map._sectors[1]
+	unknown.live=false
+	unknown.team=panel._map.UNKNOWN
+	var blank=panel._map.sector_brief(1)
+	sim.sectors[1].team=1
+	sim.sectors[1].contested=true
+	expect(blank==panel._map.sector_brief(1) and blank[0]=="Unobserved","hidden game state cannot update a directory card")
+	unknown.team=0
+	var stale=panel._map.sector_brief(1)
+	expect("Last seen" in stale[0] and not "Contested" in stale[0],"stale owner separated from live contest")
+	var other=sim.entities[5]
+	panel.watch.collect(state)
+	var n=panel.watch.lists[0].size()
+	sim.damage(other,other.hp*.9)
+	panel.watch.collect(state)
+	expect(panel.watch.lists[0].size()==n and not panel.watch.hurt and not other in panel.watch.lists[0],"no rival roster or loss alert")
 	panel.free()
 	quit(failures)

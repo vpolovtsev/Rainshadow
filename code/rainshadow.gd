@@ -369,7 +369,7 @@ func _enter(brief:bool):
 	busy = false
 	_splash.visible = false
 	if not brief:
-		camera.home(sim.starts[0],sim.home_yaw)
+		camera.home(sim.starts[0],sim.home_yaw,not sim.sandbox)
 		cue("confirm")
 		if not sim.sandbox:
 			_message(Book.balance_notice if not Book.balance_notice.is_empty() else "Push the green front outward to increase income   /   F1   Field notes",6.2)
@@ -378,7 +378,7 @@ func _enter(brief:bool):
 func _update_ui():
 	_state = {mode=mode,cfg=cfg,gfx=gfx,ray_capable=lighting.rays.capable,sim=sim,terrain=terrain,ids=ids,speed=speed,message=message,tool=tool,
 		blueprint=blueprint,yaw=camera.rotation.y,center=camera.focus,span=camera.span,hour=lighting.hour,
-		fps=float(Engine.get_frames_per_second()),hidden=hidden,orbit=orbit}
+		fps=float(Engine.get_frames_per_second()),hidden=hidden,orbit=orbit,labels=reticle.labels,groups=controls.groups if controls else {}}
 	menu.refresh(_state)
 	desk.refresh(_state)
 	refresh_due = .083
@@ -514,7 +514,7 @@ func sandbox_click(at:Vector2,repeat:bool,ground:bool):
 func action(key:String,value=null):
 	if busy: return
 	refresh_due = 0.
-	if key not in ["center","gfx","cfg","order","train","upgrade","orbital"]: cue("ui")
+	if key not in ["center","roster","chart_order","gfx","cfg","order","train","upgrade","orbital"]: cue("ui")
 	match key:
 		"lab_port","lab_lane","lab_tab","lab_force","lab_region","lab_place","lab_select","lab_step","lab_fire","lab_impact","lab_fold","lab_hour","lab_hold","lab_freeze","lab_frame","lab_rate","lab_lens":
 			_sandbox_tool(key,value)
@@ -580,7 +580,14 @@ func action(key:String,value=null):
 		"reset_gfx": _settings(DEFAULTS)
 		"speed": speed = value
 		"center": camera.jump(value)
-		"hq": camera.home(sim.starts[0],sim.home_yaw)
+		"bearing": camera.bearing=0.
+		"labels":
+			if mode=="play" and not sim.sandbox: reticle.labels=not reticle.labels
+		"rotate":
+			if tool=="build": reticle.preview_yaw=wrapf(reticle.preview_yaw+PI*.5,-PI,PI)
+		"roster": controls.roster(value)
+		"chart_order": controls.chart_order(value)
+		"hq": camera.home(sim.starts[0],sim.home_yaw,not sim.sandbox)
 		"smoke":
 			var withdraw=value==true
 			if accept(sim.smoke.order(sim,ids,withdraw),"Smoke   /   Falling back" if withdraw else "Smoke deployed"):

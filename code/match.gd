@@ -246,6 +246,8 @@ func damage(e, points: float,contact=Vector3.INF,direction=Vector3.ZERO):
 	if e.hp <= 0.0:
 		return
 	e.hp = maxf(0.0, e.hp - points)
+	# [FICTIONAL] Local HUD warning includes blast and building damage.
+	if e.owner==0 and points>.0: e.alert_tick=tick
 	# [FICTIONAL] Outdoor art can choose the visible member nearest a
 	# Sandbox click. These fields never enter damage or target scoring.
 	if not e.building and e.kind<2 and points>.0:

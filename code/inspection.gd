@@ -225,6 +225,17 @@ func run(app):
 		await _workshops()
 	if "--roster" in args:
 		await _roster()
+	if "--caspian" in args:
+		await choose("Iran")
+		await choose("Desert")
+	if "--cedar" in args:
+		await choose("China")
+		await choose("Forest")
+		await choose("Rain")
+	if "--boreal" in args:
+		await choose("Russia")
+		await choose("Tundra")
+		await choose("Snow")
 	if "--city" in args:
 		await choose("City")
 		await choose("Rain")
@@ -249,6 +260,8 @@ func run(app):
 			pass
 		elif "--landscapes" in args:
 			await _works()
+		elif "--desk" in args:
+			await preload("res://code/inspection/command.gd").new().run(self)
 		elif "--operations" in args:
 			await _operations()
 		elif "--soil" in args:

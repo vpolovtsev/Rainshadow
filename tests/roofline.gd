@@ -24,7 +24,7 @@ func test():
 	root.add_child(node)
 	var lot={node=node,breached=false}
 	var plan=Rect2(0.,8.,9.,10.)
-	var buildings={_lots=[lot],obstacles=[plan],yards={items=[]}}
+	var buildings={_lots=[lot],obstacles=[plan],yards={items=[]},outdoors=null}
 	camera.blocks(buildings,[])
 	var height_at_lens=camera._clearance(Vector3(.17,4.,.0),Vector3(.17,7.,16.))
 	expect(height_at_lens+7.>14.2 and camera.obstacles==[plan],"Keep the eye above a tall corner without widening the walkable plan")
@@ -39,7 +39,19 @@ func test():
 	var open=camera._clearance(Vector3(.78,1.,.0),Vector3(.78,4.,22.))
 	var blocked=camera._clearance(Vector3(8.,1.,.0),Vector3(8.,4.,22.))
 	expect(open==0. and blocked>10.,"A cut room leaves a clear half and keeps the surviving half")
-	camera.blocks({_lots=[],obstacles=[],yards={items=[]}},[])
+	# A field boulder lifts the eye even in a yard without a house.
+	var rock=MeshInstance3D.new()
+	rock.mesh=BoxMesh.new()
+	rock.mesh.size=Vector3(3.,5.,3.)
+	rock.position=Vector3(.78,2.5,22.)
+	root.add_child(rock)
+	var yard={_lots=[],obstacles=[],yards={items=[]},outdoors={hard=[rock]}}
+	camera.blocks(yard,[])
+	var lift=camera._clearance(Vector3(.78,1.,.0),Vector3(.78,4.,22.))
+	expect(lift>1. and camera.obstacles.is_empty(),"Clear a large rock without adding a building to the plan")
+	yard.outdoors.hard.clear()
+	camera.blocks(yard,[])
+	expect(camera._clearance(Vector3(.78,1.,.0),Vector3(.78,4.,22.))==.0,"Refresh an empty field without stale boulders")
 	var plants=Stands.new()
 	var batch=Stands.Batch.new()
 	batch.kind=Stands.FIR
@@ -55,6 +67,7 @@ func test():
 	plants.revision+=1
 	var cleared=camera._clearance(Vector3(0.,3.,.0),Vector3(0.,5.,16.))
 	expect(cleared==.0 and camera.treetops.crowns.is_empty(),"Refresh a cut stand without camera travel")
+	rock.free()
 	node.free()
 	camera.free()
 	print("END failures=",failures)

@@ -5,16 +5,18 @@ extends Control
 # at output resolution, rather than stretching a low resolution overlay.
 const SANS = preload("res://ui/sans.ttf")
 const MONO = preload("res://ui/mono.ttf")
-const GRAPHITE = Color("0c171bf2")
+const DISPLAY=preload("res://ui/BarlowCondensed-Bold.ttf")
+const Art=preload("res://code/desk/illustration.gd")
+const GRAPHITE = Color("0e1a1df8")
 const INSET = Color("19282d")
 const KEY = Color("1b2b30")
 const EDGE = Color("536665")
 const RULE = Color("364b4e")
-const MUTED = Color("98aaa7")
-const WHITE = Color("e1e4da")
-const MINT = Color("86cabe")
-const AMBER = Color("efac56")
-const ALERT = Color("ff9075")
+const MUTED = Color("afbfba")
+const WHITE = Color("f5f1df")
+const MINT = Color("8ae0c3")
+const AMBER = Color("f6bd70")
+const ALERT = Color("ff8263")
 const SHADOW = Color("02090c77")
 
 var density = 1.0
@@ -45,25 +47,86 @@ func label(text:String, x:float, cy:float, w:float, pt:int=15, color:Color=WHITE
 func data(text:String, x:float, cy:float, w:float, pt:int=12, color:Color=MUTED, align:int=HORIZONTAL_ALIGNMENT_LEFT) -> void:
 	label(text,x,cy,w,pt,color,true,align)
 
-func plate(x:float, y:float, w:float, h:float) -> void:
-	fill(x-1,y+2,w+2,h+1,SHADOW)
-	fill(x,y,w,h,GRAPHITE)
-	rule(x,y,w,EDGE)
-	stem(x,y,h)
-	stem(x+w-1,y,h)
-	rule(x,y+h-1,w)
-	rule(x,y,9,MUTED)
-	rule(x+w-9,y,9,MUTED)
+func title(text:String,x:float,cy:float,w:float,pt:int=20,color:Color=WHITE,align:int=HORIZONTAL_ALIGNMENT_LEFT):
+	var font:Font=DISPLAY
+	var sz=maxi(1,roundi(pt*density))
+	var origin=point(x,cy)
+	origin.y+=roundf(.5*(font.get_ascent(sz)-font.get_descent(sz)))
+	draw_string(font,origin,text,align,roundf(w*density),sz,color)
+
+
+# Use the active font's actual pixel advance, including fractional desktop
+# scale. A large custom price or extended watch clock must fit its cell.
+func fit(font:Font,text:String,w:float,pt:int) -> int:
+	var room=roundf(w*density)
+	while pt>10 and font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(pt*density)).x>room:
+		pt-=1
+	return pt
+
+
+func heading(text:String,x:float,cy:float,w:float,pt:int=20,color:Color=WHITE,align:int=HORIZONTAL_ALIGNMENT_LEFT):
+	title(text,x,cy,w,fit(DISPLAY,text,w,pt),color,align)
+
+
+func piece(style:int,x:float,y:float,w:float,h:float,tint=Color.WHITE):
+	Art.frame_piece(self,pixels(Rect2(x,y,w,h)),style,density,tint)
+
+
+func plate(x:float, y:float, w:float, h:float,style=Art.SHELL) -> void:
+	fill(x+3,y+3,w-5,h+1,Color("03090d6a"))
+	fill(x+2,y+2,w-3,h,SHADOW)
+	piece(style,x,y,w,h)
+
+
+func picture(x:float,y:float,w:float,h:float,k:int,faction:int,site=false,enabled=true,active=false):
+	piece(Art.SELECTED if active else Art.PORTRAIT,x,y,w,h)
+	var tone=Color.WHITE if enabled else Color(.793,.809,.812,.828)
+	Art.portrait(self,pixels(Rect2(x+1,y+.5,w-2,h-2.)),k,faction,site,tone)
+
 
 func meter(x:float, y:float, w:float, ratio:float, color:Color, h:float=4.0) -> void:
-	fill(x,y,w,h,RULE)
-	if ratio > 0:
-		fill(x,y,w*minf(1,ratio),h,color)
-	for i in range(1,10):
-		stem(x+w*i*0.1,y,h,GRAPHITE)
+	var filled=w*clampf(ratio,.0,1.)
+	fill(x,y,w,h,Color("060e12"))
+	if filled>.0:
+		fill(x,y,filled,h,color)
+		if h>=4:
+			rule(x,y,filled,Color(WHITE,.391))
+			rule(x,y+h-1,filled,Color(GRAPHITE,.247))
+	var count=10 if w>105 else 5
+	if h>=4:
+		for i in range(1,count):
+			stem(x+w*i/count,y,h,Color(GRAPHITE,.831))
+
+
+func health(value:float):
+	return MINT if value>.61 else (AMBER if value>.306 else ALERT)
+
 
 # Stroke masters on a 24-unit grid. Symbols describe game roles, not equipment.
 const SYMBOLS = {
+	"wallet":[[4,6,8,4,16,4,20,6,20,9,16,11,8,11,4,9,4,6,8,8,16,8,20,6],[4,11,4,13,8,15,16,15,20,13,20,11],[4,15,4,18,8,20,16,20,20,18,20,15]],
+	"land":[[2,6,9,3,15,6,22,3,22,18,15,21,9,18,2,21,2,6],[9,3,9,18],[15,6,15,21]],
+	"trend":[[3,17,10,10,14,14,21,5],[14,5,21,5,21,12],[4,21,8,21,8,18],[13,21,16,21,16,17],[20,21,20,15]],
+	"back":[[13,4,5,12,13,20],[6,12,21,12]],
+	"next":[[8,5,16,12,8,19]],
+	"prev":[[16,5,8,12,16,19]],
+	"focus":[[3,9,3,3,9,3],[15,3,21,3,21,9],[3,15,3,21,9,21],[15,21,21,21,21,15],[12,9,15,12,12,15,9,12,12,9]],
+	"retreat":[[13,4,5,11,13,18],[6,11,17,11,20,14,20,20],[13,8,17,4]],
+	"fortify":[[2,21,4,6,4,3,8,3,8,7,11,7,11,3,14,3,14,7,17,7,17,3,20,3,20,8,22,21,2,21],[10,20,10,15,12,13,14,15,14,20]],
+	"check":[[3,12,9,18,21,5]],
+	"reload":[[5,13,6,17,10,20,15,20,20,16,20,10,17,5,11,4,5,8],[5,2,5,8,11,8],[13,9,13,13,16,15]],
+	"sun":[[8,9,12,7,16,9,17,13,14,17,10,17,7,13,8,9],[12,1,12,4],[12,20,12,23],[1,12,4,12],[20,12,23,12],[4,4,6,6],[18,18,20,20],[4,20,6,18],[18,6,20,4]],
+	"moon":[[12,3,7,4,4,7,3,12,5,17,9,20,14,21,19,18,21,14,16,15,12,12,10,8,10,5,12,3]],
+	"rain":[[4,16,2,13,3,9,6,8,8,4,13,3,16,4,18,8,21,9,22,13,20,15],[10,13,7,18],[15,13,10,22],[18,16,15,21]],
+	"snow":[[12,2,12,22],[3,7,21,17],[3,17,21,7],[8,4,12,7,16,4],[8,20,12,17,16,20],[3,12,7,9,7,5],[17,19,17,15,21,12]],
+	"radio":[[12,7,12,20],[9,20,15,20],[8,6,6,9,8,12],[16,6,18,9,16,12],[5,3,2,7,2,11,5,15],[19,3,22,7,22,11,19,15]],
+	"shield":[[12,2,21,6,20,13,16,19,12,22,8,19,4,13,3,6,12,2],[12,6,12,17]],
+	"exit":[[12,3,4,3,4,21,12,21],[9,12,22,12,16,6],[22,12,16,18]],
+	"clock":[[12,3,17,4,21,9,21,15,17,20,12,21,7,20,3,15,3,9,7,4,12,3],[12,6,12,12,16,15]],
+	"medic":[[9,3,15,3,15,9,21,9,21,15,15,15,15,21,9,21,9,15,3,15,3,9,9,9,9,3]],
+	"repair":[[7,13,3,17,3,21,7,21,14,14,19,14,22,10,22,6,18,10,14,10,14,6,18,2,14,2,10,5,10,10,7,13]],
+	"eyes":[[2,12,7,7,12,5,17,7,22,12,17,17,12,19,7,17,2,12],[9,10,12,8,15,10,15,14,12,16,9,14,9,10]],
+	"night":[[2,16,6,5,10,5,10,13],[14,13,14,5,18,5,22,16],[2,13,10,13,10,19,2,19,2,13],[14,13,22,13,22,19,14,19,14,13],[10,10,14,10]],
 	"home":[[2,11,12,3,22,11],[5,10,5,21,19,21,19,10],[10,21,10,14,14,14,14,21]],
 	"build":[[2,8,12,3,22,8,12,13,2,8],[2,12,12,17,22,12],[2,16,12,21,22,16]],
 	"orbit":[[8,10,9,7,12,6,15,7,17,10,17,13],[16,16,14,18,11,18,8,16],[15,5,19,4,22,5,21,8,18,12,12,16,5,19,2,18,3,14,6,11]],

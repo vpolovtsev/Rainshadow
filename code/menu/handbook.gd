@@ -2,7 +2,7 @@ extends RefCounted
 # [FICTIONAL] Game instructions. Price tokens resolve against the active roster.
 
 # Each spread fits the short edge of a 720p display without a scroll area.
-const TITLES = ["First moves", "Orders", "View & time", "Base", "Spaceport", "Lighting", "Studies", "Sandbox"]
+const TITLES = ["Start", "Orders", "Command", "Camera", "Base", "Spaceport", "Lighting", "Studies", "Sandbox"]
 const PAGES = [
 	[
 		["01   Objective", "Keep a command house standing for your team. The last team with a command house wins."],
@@ -14,17 +14,26 @@ const PAGES = [
 		["07   Expand", "Place another production site near held ground. The central spaceport offers a survey or a relay for your whole team."],
 	],
 	[
-		["Left click / drag", "Select a unit or building. Drag for a group. Hold Shift to add to a selection; double-click for the same class."],
+		["Left click / drag", "Select a unit or building. Drag for a group. Hold Shift to add to a selection. Double-click for the same class."],
 		["Right click", "Move, engage or set a rally point. With one foot section, click a rock, hedge or fence for cover from the other side."],
 		["A   /   F", "Choose Advance with A or a ground order with F. Left-click the destination or right-click to cancel."],
-		["X   /   Z   /   Shift Z", "X stops. Z deploys smoke with tanks or infantry. Shift + Z adds a withdrawal. A move away under fire can trigger smoke."],
-		["Ctrl + 1–9", "Store the selection as a numbered group. Press its number to recall the group; press twice to follow it."],
+		["X / Z / Shift Z", "X stops. Z deploys smoke with tanks or infantry. Shift + Z adds a withdrawal. A move away under fire can trigger smoke."],
+		["Ctrl + 1–9", "Store the selection as a numbered group. Press its number to recall the group. Press twice to follow it."],
 		["G   /   Shelter", "Right-click a vacant house or finished trench with infantry. U fortifies. Press G to leave by the door or ramp."],
 		["Command links", "A disconnected formation still takes orders, with a short delay. A signal carrier, radio or relay can extend coverage. Amber rings mark new contacts."],
 	],
 	[
+		["Roster", "Click a portrait to select it. Double-click to find it on the field. Shift adds or removes units. Ctrl selects matching designs."],
+		["Forces / Sites", "Filter the roster or press the same filter to see everyone. Scroll over portraits to turn the page."],
+		["Under fire", "Click the red warning to find the last formation or building hit. A shield identifies occupied cover."],
+		["Compass", "The numbers show friendly and rival command houses left. Click the compass to face north."],
+		["Tab   /   Map", "Open the tactical map. Click or drag to pan. Select a sector in the list to jump there. Tab or Esc returns to the field."],
+		["Map orders", "Right-click to move or set a rally. Use A or F and click a point to advance or fire. Right-click to cancel."],
+		["V   /   Labels", "V toggles clickable field labels. On the map, squares mark buildings and dots mark units. Red triangles show rivals. Smoke is white."],
+	],
+	[
 		["Arrows / middle drag", "Pan across the field. Click the north-up chart to move directly to another part of the map."],
-		["Wheel   /   Q · E", "Roll the wheel to change distance. Use Q and E to turn the camera; Page Up and Page Down change its tilt."],
+		["Wheel   /   Q · E", "Roll the wheel to change distance. Use Q and E to turn the camera. Page Up and Page Down change its tilt."],
 		["Ctrl + middle drag", "Orbit the view. Camera controls work independently of the simulation rate."],
 		["Space   /   H", "Click a person and press Space to follow them up close. Press Space again to release the view. H returns to the command house."],
 		["P   /   Esc", "P pauses. Escape backs out. A day takes 48 minutes by default. Choose Fixed at deployment to hold the start time."],
@@ -33,7 +42,7 @@ const PAGES = [
 	],
 	[
 		["Construction", "Choose a structure and move its footprint over open ground near your headquarters, a held sector or friendly ground formations."],
-		["R   /   Shift", "R rotates the footprint. Click to place it when valid; hold Shift for repeat placement. Escape cancels the blueprint."],
+		["R   /   Shift", "R rotates the footprint. Click to place it when valid. Hold Shift for repeat placement. Escape cancels the blueprint."],
 		["T   /   B", "T digs a trench. G assigns infantry, U fortifies the banks and G leaves by a ramp. B builds a bunker for extra sector presence."],
 		["Production", "Select a completed producer to spend credits on new formations. Up to five orders fit in the queue, including the one in progress."],
 		["Blocked exit", "A finished order waits if there is no room to leave. Move formations clear and set a rally point away from the exit."],
