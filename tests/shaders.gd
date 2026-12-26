@@ -10,6 +10,10 @@ const NEEDED={
 	"art/foothills.gdshader":["valley","height_gain","mosaic","bank","north"],
 	"art/weather.gdshader":["air","luna","stars","shelves","wisps","cloud","pattern","weather_layer","exposure_key"],
 	"code/atmos/fragments.gdshader":["soil","stone","turf","bed","born","powder","heights","deposits","surface_map"],
+	"code/atmos/soil.gdshader":["ochre","samples","turbulence"],
+	"code/atmos/fumes.gdshader":["turbulence","quality"],
+	"code/atmos/screen_bank.gdshader":["bank","feed","grade","turbulence"],
+	"code/atmos/screen_shadow.gdshader":["bank","feed","grade","turbulence"],
 	"code/atmos/cinders.gdshader":["plume","draft","fuel","turbulence"],
 	"code/hamlet/snowcap.gdshader":["movement","release_clock","photos","detail","fall"],
 	"code/atmos/ash.gdshader":["origin_age","opacity"],
@@ -112,6 +116,10 @@ func examine(path:String):
 func _initialize():
 	# Screen and depth are engine inputs and intentionally absent from
 	# material parameter enumeration in both headless and editor builds.
+	var screen=FileAccess.get_file_as_string("res://code/atmos/screen_bank.gdshaderinc")
+	if not "scene_depth : hint_depth_texture" in screen:
+		print("FAIL smoke depth input")
+		failures+=1
 	var water=FileAccess.get_file_as_string("res://code/terrain/shallow.gdshaderinc")
 	for tag in ["water_depth : hint_depth_texture","water_scene : hint_screen_texture","RADIANCE=local_light"]:
 		if not tag in water:

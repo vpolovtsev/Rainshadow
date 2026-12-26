@@ -78,24 +78,30 @@ func bind(parent,field,weather):
 	volume.bind(parent)
 	ground=field
 	climate=weather
+	mesh=sheet(parent,"DriftingDust",2,LIMIT)
+
+# Share the original flipbook and sorting convention. Keep separate
+# vertex buffers so a convoy cannot displace smoke from a fire.
+static func sheet(parent,label:String,priority:int,capacity:int) -> MultiMesh:
 	load_atlas()
 	var mat=ShaderMaterial.new()
 	mat.shader=Film
 	mat.set_shader_parameter(&"rolls",atlas)
-	mat.render_priority=2
-	mesh=MultiMesh.new()
-	mesh.transform_format=MultiMesh.TRANSFORM_3D
-	mesh.use_custom_data=true
-	mesh.mesh=QuadMesh.new()
-	mesh.instance_count=LIMIT
-	mesh.visible_instance_count=0
-	mesh.custom_aabb=AABB(Vector3(-760.,-65.,-760.),Vector3(1520.,210.,1520.))
+	mat.render_priority=priority
+	var batch=MultiMesh.new()
+	batch.transform_format=MultiMesh.TRANSFORM_3D
+	batch.use_custom_data=true
+	batch.mesh=QuadMesh.new()
+	batch.instance_count=capacity
+	batch.visible_instance_count=0
+	batch.custom_aabb=AABB(Vector3(-760.,-65.,-760.),Vector3(1520.,210.,1520.))
 	var layer=MultiMeshInstance3D.new()
-	layer.multimesh=mesh
+	layer.multimesh=batch
 	layer.material_override=mat
 	layer.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	layer.name="DriftingDust"
+	layer.name=label
 	parent.add_child(layer)
+	return batch
 
 func clear():
 	sift.clear()
@@ -466,7 +472,7 @@ func _burn(s,now:float):
 		s.tick+=1
 		s.next=s.started+each*s.tick
 
-func _place(c:Cloud,t:float):
+static func _place(c:Cloud,t:float):
 	c.released=true
 	var age=clampf(t/c.span,0.,1.)
 	var fire=c.bank==FIRE
@@ -490,7 +496,7 @@ func _place(c:Cloud,t:float):
 	var phase=float(c.bank*STEPS)+minf(22.999,age*23.)
 	c.packet=Color(phase,gain*c.alpha,degree,c.color)
 
-func _order(a:Cloud,b:Cloud):
+static func _order(a:Cloud,b:Cloud):
 	return a.distance>b.distance if a.distance!=b.distance else a.key<b.key
 
 func draw(now:float,camera):
@@ -527,17 +533,21 @@ func draw(now:float,camera):
 	# without advancing time, scheduling new sources or aging the clouds.
 	# [FICTIONAL] Only the fire and soot from the same wreck trade
 	# opacity with its volume. Ground dust keeps a separate timeline.
+	submit(mesh,visible)
+
+
+static func submit(batch:MultiMesh,sorted:Array):
 	var index=0
-	for c in visible:
+	for c in sorted:
 		var packet=c.packet
 		if c.source!=null:
 			packet.g*=1.-c.source.blend
 			if packet.g<.003: continue
 		var basis=Basis.from_scale(Vector3(c.size.x,c.size.y,1.))
-		mesh.set_instance_transform(index,Transform3D(basis,c.position))
-		mesh.set_instance_custom_data(index,packet)
+		batch.set_instance_transform(index,Transform3D(basis,c.position))
+		batch.set_instance_custom_data(index,packet)
 		index+=1
-	if mesh.visible_instance_count!=index: mesh.visible_instance_count=index
+	if batch.visible_instance_count!=index: batch.visible_instance_count=index
 
 
 # [FICTIONAL] The parent mesh supplies the original release delay and
@@ -588,7 +598,7 @@ func loft(field,point:Vector2,radius:float,start:float):
 		var flow=Vector3(out.x,rng.randf_range(.14,.97),out.y)*rng.randf_range(.33,.91)*radius
 		_cloud(0,center,start+rng.randf_range(.081,.24),rng.randf_range(1.33,2.71),
 				radius*rng.randf_range(.89,1.57),.71*dry,flow)
-		plumes.back().color=clampf(absf(plumes.back().color),1.,1.22) if climate!=3 else 1.997
+		plumes.back().color=rng.randf_range(2.129,2.56) if climate!=3 else 3.745
 
 # [FICTIONAL] A low local scuff starts at the point that supports the
 # first landing. Quiet reveals never replay the trip or raise this dust.

@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','POSTURE','FLEET','ARTILLERY','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS','REVETMENTS','FIELD','DISCOVERY'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','POSTURE','FLEET','ARTILLERY','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS','REVETMENTS','FIELD','DISCOVERY','SMOKE'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -362,7 +362,7 @@ def main():
     views.append('rifle0-keys')
     stereo_reel('reports','light',754,views)
     for key,clip,count,total in [('spaceport','delivery',789,28),('revetments','bank',824,31),
-                                 ('boundaries','through',982,67)]:
+                                 ('boundaries','through',982,67),('screens','withdraw',1353,105)]:
         # The import list, offline review buttons, film and exports must agree.
         proof=(pipeline/'atmos'/(key+'_proofs.py')).read_text(encoding='utf8')
         page=(atlas_dir/(key+'.html')).read_text(encoding='utf8')
@@ -372,13 +372,13 @@ def main():
         assert linked==pairs and len(linked)==total and len(set(linked))==total,key
         assert key+'/'+clip+'.mp4' in page and 'total='+str(count) in page,key
         stereo_reel(key,clip,count,[frame for source,frame in pairs])
-    for review in ('boundaries','spaceport','revetments','reports','falls','fleet','guns','loss','links','posture','carriers','porters','patrols','rotors','arrivals','jets'):
+    for review in ('screens','boundaries','spaceport','revetments','reports','falls','fleet','guns','loss','links','posture','carriers','porters','patrols','rotors','arrivals','jets'):
         study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
         for part in ('vehicle.css','vehicle.js'):
             assert part in study and (atlas_dir/part).is_file(),(review,part)
     screening=(atlas_dir/'fieldwork.html').read_text(encoding='utf8')
     playlist=re.findall(r"^ \['(\w+)','(\w+)','(\w+)','([\w-]+)',(\d+),",screening,re.M)
-    assert [pair[0] for pair in playlist]==['boundaries','revetments','falls','reports','spaceport']
+    assert [pair[0] for pair in playlist]==['screens','boundaries','revetments','falls','reports','spaceport']
     for key,clip,credit,poster,duration in playlist:
         assert (ROOT/'reference'/credit/'SOURCES.txt').is_file()
         assert (atlas_dir/key/(poster+'.webp')).is_file()
@@ -522,11 +522,18 @@ def main():
             reports.add(hashlib.sha256(data).digest())
             assert 19000<max(map(abs,struct.unpack('<%dh'%n,data)))<30200
     assert len(reports)==7
+    for sound, count in [('cast',51840), ('fizz',336000), ('tumble',38112)]:
+        with wave.open(str(ROOT/'assets/sound'/f'smoke_{sound}.wav'),'rb') as clip:
+            assert (clip.getframerate(),clip.getnchannels(),clip.getsampwidth(),clip.getnframes())==(48000,1,2,count)
+            pcm=clip.readframes(count)
+            reports.add(hashlib.sha256(pcm).digest())
+            assert max(map(abs,struct.unpack('<%dh'%count,pcm)))==25200
+    assert len(reports)==10
     # [FICTIONAL] Road bodies, separate hydraulic pivots, hit surfaces
     # and the two edited clips must travel together in a clean checkout.
     road=(ROOT/'reference/carriers/SOURCES.txt').read_text(encoding='utf8')
     credits=re.search(r'(?im)^for %%D in \(([^)]+)\) do', (ROOT/'Build.cmd').read_text(encoding='utf8'))
-    assert credits and {'carriers','patrol','rotary','airloss','jets','groundfall','reports','spaceport','revetments','field'} <= set(credits[1].split())
+    assert credits and {'carriers','patrol','rotary','airloss','jets','groundfall','reports','spaceport','revetments','field','screens'} <= set(credits[1].split())
     for group in credits[1].split():
         assert (ROOT/'reference'/group/'SOURCES.txt').is_file(), group
     record=(ROOT/'reference/field/SOURCES.txt').read_text(encoding='utf8')
@@ -572,7 +579,7 @@ def main():
             samples=struct.unpack('<%dh'%n,data)
             assert 21500<max(map(abs,samples))<30200
             reports.add(hashlib.sha256(data).digest())
-    assert len(reports)==9
+    assert len(reports)==12
     rotary=(ROOT/'reference/rotary/SOURCES.txt').read_text(encoding='utf8')
     assert all(name in rotary for name in ('manilov.ap','Attribution 4.0','Attribution 3.0',
         'Carnegie Mellon','LEJ.approach/dvldi','AlfvanBeem','Frank Spatt','Cory Reese','Chad Kiehl'))
@@ -730,7 +737,7 @@ def main():
         data=(ROOT/'assets/sound'/f'patrol_{rpm}.ogg').read_bytes()
         assert data.startswith(b'OggS') and len(data)>24000
         reports.add(hashlib.sha256(data).digest())
-    assert len(reports)==14
+    assert len(reports)==17
     geometry=set()
     for key in [*range(140,144),*range(130,134)]:
         for kind,threshold in (('body',90000),('tyre',12000)):

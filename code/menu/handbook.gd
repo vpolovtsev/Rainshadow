@@ -17,7 +17,7 @@ const PAGES = [
 		["Left click / drag", "Select a unit or building. Drag for a group. Hold Shift to add to a selection; double-click for the same class."],
 		["Right click", "Move, engage or set a rally point. With one foot section, click a rock, hedge or fence for cover from the other side."],
 		["A   /   F", "Choose Advance with A or a ground order with F. Left-click the destination or right-click to cancel."],
-		["X   /   Esc", "X stops selected formations. Escape backs out of an active order or selection before opening the pause menu."],
+		["X   /   Z   /   Shift Z", "X stops. Z deploys smoke with tanks or infantry. Shift + Z adds a withdrawal. A move away under fire can trigger smoke."],
 		["Ctrl + 1–9", "Store the selection as a numbered group. Press its number to recall the group; press twice to follow it."],
 		["G   /   Shelter", "Right-click a vacant house or finished trench with infantry. U fortifies. Press G to leave by the door or ramp."],
 		["Command links", "A disconnected formation still takes orders, with a short delay. A signal carrier, radio or relay can extend coverage. Amber rings mark new contacts."],

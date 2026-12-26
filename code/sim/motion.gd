@@ -12,6 +12,7 @@ static func assign(e, cmd: String, point: Vector2, target: int, tick: int):
 	if e.circles and e.delay <= tick:
 		e.previous_center = e.dest
 	if e.has("screen"): e.screen=-1
+	e.erase("backing")
 	e.order = cmd
 	e.dest = point
 	e.target = target
@@ -98,6 +99,9 @@ static func step(game, e, dt: float):
 		return
 	var old_angle:float=e.yaw
 	var course = forward(e.yaw)
+	# A tank may be braking in reverse after a new order. Preserve its
+	# current travel direction until the tracks actually stop.
+	var reverse=e.kind==2 and course.dot(e.vel)<-.001
 	var wish = 0.0
 	var decel = e.accel * 1.5
 	if active:
@@ -111,10 +115,18 @@ static func step(game, e, dt: float):
 			if distance > 4.0 and not e.flow.is_zero_approx():
 				heading = (heading + e.flow).normalized()
 			var turn = e.steer * (1.0 - 0.38 * speed / e.pace)
-			e.yaw = rotate_toward(e.yaw, bearing(heading), dt * turn)
-			course = forward(e.yaw)
-			var alignment = maxf(0.0, course.dot(heading))
-			wish = minf(e.pace * e.surface, sqrt(2.0 * decel * distance)) * alignment * alignment
+			if e.get("backing",false) and (e.cursor<e.path.size()-1 or course.dot(heading)>-.14):
+				e.erase("backing")
+			var back=e.get("backing",false)
+			if speed<.001 or reverse==back:
+				reverse=back
+				var facing=-heading if reverse else heading
+				e.yaw=rotate_toward(e.yaw,bearing(facing),dt*turn)
+				course=forward(e.yaw)
+				var alignment=maxf(.0,course.dot(facing))
+				var pace=e.pace*e.surface*(.682 if reverse else 1.)
+				wish=minf(pace,sqrt(2.*decel*distance))*alignment*alignment
+	if reverse: course=-course
 	speed = move_toward(speed, wish, dt * (e.accel if wish > speed else decel))
 	var next = e.pos + course * (speed * dt)
 	var tracks=e.kind==2 or e.kind==3

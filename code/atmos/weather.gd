@@ -13,6 +13,10 @@ const CINDER = 2
 const SPRAY = 3
 const FLAME = 4
 const FLASH = 5
+var soil=preload("res://code/atmos/soil.gd").new()
+const Styles=preload("res://code/atmos/signatures.gd")
+var motors=preload("res://code/atmos/motors.gd").new()
+var screens=preload("res://code/atmos/screen.gd").new()
 var glows = []
 const SOIL = ["b19a7d", "968472", "aaa29a", "c9a078", "b1afa7"]
 var sim
@@ -96,6 +100,9 @@ func setup(game, field, weather):
 	rng.seed = sim.cfg.seed + 6257
 	add_child(ejecta)
 	billows.bind(self,field,weather)
+	screens.bind(self)
+	motors.bind(self)
+	soil.bind(self)
 	burst.bind(self)
 	var quad = QuadMesh.new()
 	var cloud = ShaderMaterial.new()
@@ -142,6 +149,8 @@ func setup(game, field, weather):
 func level(tier):
 	quality = tier
 	billows.level(tier)
+	motors.level(tier)
+	soil.level(tier)
 	if not tier: burst.clear()
 	if drops:
 		drops.multimesh.visible_instance_count = N_DROP[tier]
@@ -219,7 +228,7 @@ func _wake(e, origin, state, pose):
 		if climate==2: dust=.043
 		if not tracked: dust*=.71
 		_puff(DUST,ground,roll,rng.randf_range(1.06,2.05),.62 if climate==2 else 2.91,dust*speed)
-		if tracked and nearby and speed>.26 and climate!=2 and road<=.81 and distance<69.:
+		if nearby and speed>.26 and climate!=2 and road<=.81 and distance<69.:
 			# [FICTIONAL] Space larger rolls by distance on each shoulder.
 			# Slow on-road movement retains only the low, fine trail above.
 			var lane=sign_value*5
@@ -227,13 +236,15 @@ func _wake(e, origin, state, pose):
 			if b.distance_squared_to(previous_roll)>4.9 or not state.has(lane):
 				state[lane]=b
 				var lift=speed*(1.-road)*[.65,.52,.41,1.,.63][sim.cfg.region]
-				billows.tracks(ground,roll,now,lift*(1.-smoothstep(34.,69.,distance)))
+				soil.running(ground,roll,now,speed,tracked,distance)
+				if tracked: billows.tracks(ground,roll,now,lift*(1.-smoothstep(34.,69.,distance)))
 
 # [FICTIONAL] Camera-local light and dust only. The visual neither queries
 # a victim nor determines where the command applies its result.
 func discharge(at:Vector3,bearing:Vector3,long_gun=false):
 	var d2=eye.distance_squared_to(at)
 	if d2>270.*270.: return
+	soil.report(at,bearing,Styles.HOWITZER if long_gun else Styles.MAIN,now,eye,ejecta)
 	if quality==0 or d2>127.*127. or not burst.ignite(at,bearing,quality>1 and d2<53.*53.,long_gun):
 		if long_gun:
 			var side=bearing.cross(Vector3.UP).normalized()
@@ -471,9 +482,8 @@ func disturb(ev, p):
 		if struck: surface.y=terrain.height(ev.pos)
 		_stamp(scars, surface, rng.randf() * TAU, Vector3(street * 2., street * .55, street * 1.76), 3, 245., .83)
 	if eye.distance_squared_to(p) > 530. * 530.: return
+	var raised=soil.strike(ev,p,sim.entities.get(ev.get("id",0)),now,eye,ejecta)
 	if burning: p.y += .264 if ev.get("airfall",false) else 1.18
-	if big and not breach and ev.get("source","ground")=="ground":
-		if street>.0: billows.loft(terrain,ev.pos,street,now)
 	if big and not breach or struck:
 		var power = radius if big else .4
 		var burst = p+Vector3.UP*(.13 if struck else .66)
@@ -489,7 +499,8 @@ func disturb(ev, p):
 			for j in 5+quality*3:
 				var speed = Vector3(rng.randf_range(-3.7,3.7),rng.randf_range(.44,4.21),rng.randf_range(-3.7,3.7))
 				_puff(CINDER,p,speed,rng.randf_range(.032,.089),rng.randf_range(.18,.63),.94)
-	var n = (10 + quality * 4) if big or departure else 2
+	var n = (10 + quality * 4) if big or departure else (0 if raised else 2)
+	var low=raised and big and ev.get("source","ground")=="ground"
 	for i in n:
 		var direction = Vector2.from_angle(rng.randf() * TAU)
 		var v = Vector3(direction.x, rng.randf_range(.25, .98), direction.y) * radius * rng.randf_range(.41, 1.14)
@@ -497,7 +508,8 @@ func disturb(ev, p):
 		if breach: from.y += rng.randf_range(.18,2.7)
 		if burning and i%2==0:
 			_puff(FLAME,from,v*.57,radius*rng.randf_range(.49,1.08),rng.randf_range(.31,.76),.91)
-		_puff(DUST, from, v, radius * rng.randf_range(.46, .98), rng.randf_range(.79, 1.51) * (1.95 if big else 1.), .63 if big else .28)
+		if not low:
+			_puff(DUST, from, v, radius * rng.randf_range(.46, .98), rng.randf_range(.79, 1.51) * (1.95 if big else 1.), .63 if big else .28)
 		if big and quality > 0:
 			_puff(CINDER, from, v * 1.2, rng.randf_range(.052, .14), rng.randf_range(.14, .6), .92)
 	if ev.get("airfall",false): return
@@ -534,13 +546,25 @@ func _smoke():
 			continue
 		_puff(DUST if s.departure else SMOKE, p, rise, rng.randf_range(2.5, 4.6), rng.randf_range(4., 8.), .59 * (1. - fraction))
 
+# [FICTIONAL] The ray and cloud resolves shade opaque surfaces after
+# transparency. Protect the current draw, including the first puff.
+func covers_surfaces() -> bool:
+	return not (billows.columns.is_empty() and billows.visible.is_empty() and
+		screens.playing.is_empty() and soil.active.is_empty() and
+		motors.count==0 and motors.ordered.is_empty())
+
+
 func update(camera, dt, roots, audio):
 	eye = camera.global_position
+	if dt>.0: now+=dt
+	motors.begin()
+	screens.draw(self,roots,audio,eye)
+	motors.draw(self,roots,camera)
+	soil.draw(now,camera)
 	if drops: drops.global_position = eye
 	if dt <= 0.:
 		billows.draw(now,camera)
 		return
-	now += dt
 	burst.draw(now,dt)
 	for i in range(glows.size()-1,-1,-1):
 		var g = glows[i]

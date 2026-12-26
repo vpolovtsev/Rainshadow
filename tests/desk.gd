@@ -68,6 +68,7 @@ func exercise():
 			panel.refresh(state)
 			await process_frame
 			await process_frame
+			expect(check_entries(panel,"smoke")==2*int(e.kind in [0,1,2]),"smoke controls match role "+str(k))
 			expect(check_entries(panel,"garrison")==int(e.kind<2),"garrison control matches role "+str(k))
 	panel.free()
 	quit(failures)

@@ -5,6 +5,8 @@ A single-player real-time strategy game for Windows. Look into a living landscap
 
 This is the design target, not a list of tests passed. The acceptance condition is actual play in a moving camera, not a cinematic or a compressed still. A credible camera must survive a player reversing a move in mid-stride, following a vehicle around a bend, zooming into a face and then pulling back to read the whole field. Where the reference does not support a particular variant, distinguish a family resemblance from a verified match. Don't turn a utility van into a tracked vehicle by painting it green.
 
+**[FICTIONAL] Smoke and dust.** [Breaking contact](atlas/screens.html) follows the path from muzzle to ground, then from motor to trail. Compare a small puff near a boot with a cloud rolling across both tracks. **Z** keeps the order in place. **Shift + Z** adds a withdrawal. Smoke breaks observation and direct target tracking until a clear line opens. A point on the ground remains a valid target. Exhaust, kicked soil and powder have no sight rule. [Controls, six editable defaults and rendering notes](SMOKE.md).
+
 **[FICTIONAL] Field cover.** [Compare five landscapes](atlas/boundaries.html). Select one section and right-click visible cover to line up on its near side. Incoming damage depends on which part still stands between the section and the source. Tanks leave an open trail through a hedge or a fence and route around boulders and concrete blocks. Try the 15 models under **F8 → Cover**. [Field guide, art pipeline and test notes](FIELD.md).
 
 **[FICTIONAL] Field trenches.** [Follow a section down the ramp](atlas/revetments.html). Press **T** to build, **R** to turn, then right-click the finished earthwork with a foot section selected. **U** adds sandbags. The default reduction to incoming damage grows from 60% to 76%. **G** orders everyone out. Losing the timber leaves the ground cut in place. See [open field trenches](REVETMENTS.md) for the artwork, movement, partial progress and tests.
@@ -197,7 +199,7 @@ The design uses asymmetric game values. NATO spends more on its tank and gains b
 |14|Rocket battery|Rocket company|Rocket artillery|Rocket group|
 |15|Recovery team|Field workshop|Recovery truck|Supply convoy|
 
-The balance editor provides 904 numeric fields in 79 entries. Match settings include the area rate, expansion rules, field support, upgrade prices, bonuses and spaceport project timing. F4 shows the resolved cost, time, HP, view, three armor scores, penetration, damage, movement, reach, cooldown and contact gain. Damage can remove individual members. In the field, hover over a new amber contact for its progress. A confirmed contact becomes visible to all teammates. Selected vehicles report their last damage result and health change.
+The balance editor provides 910 numeric fields in 80 entries. Match settings include the area rate, expansion rules, field support, upgrade prices, bonuses and spaceport project timing. F4 shows the resolved cost, time, HP, view, three armor scores, penetration, damage, movement, reach, cooldown and contact gain. Damage can remove individual members. In the field, hover over a new amber contact for its progress. A confirmed contact becomes visible to all teammates. Selected vehicles report their last damage result and health change.
 
 ### Structures and territory
 

@@ -37,6 +37,11 @@ void vertex(){
         pigment=vec3(.33,.099,.012);
     } else if(first>=48.){
         pigment=mix(vec3(.034,.031,.029),vec3(.205,.204,.209),smoothstep(.0,.9,life))*(.81+.41*variation);
+    } else if(variation>=5.){
+        // Low smoke from the motor, or light vapour at a valve.
+        float pale=clamp(variation-5.+.084*life,.0,1.);
+        wall=.0;
+        pigment=mix(vec3(.044,.043,.04),vec3(.77,.788,.804),pale*pale);
     } else if(variation>3.){
         // [FICTIONAL] Cooler at the centre, warming as dust gets drawn in.
         wall=.0;

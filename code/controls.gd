@@ -205,6 +205,7 @@ func _key(event:InputEventKey) -> bool:
 					KEY_F: app.action("lab_fire"); return true
 					KEY_T,KEY_B,KEY_A: return true
 			match code:
+				KEY_Z: app.action("smoke",event.shift_pressed)
 				KEY_H: app.action("hq")
 				KEY_T: app.action("build",5)
 				KEY_B: app.action("build",4)

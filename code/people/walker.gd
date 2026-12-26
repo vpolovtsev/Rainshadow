@@ -64,6 +64,7 @@ var gait = 0.0
 var gait_mix = 0.0
 var sway = 0.0
 var startle
+var toss_age=-1.
 var posture
 var turn_rate = 0.0
 var look_ahead = 0.0
@@ -470,6 +471,17 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	var head = q(5) * Quaternion(Vector3.UP, look_ahead*.32 - tug*.055) * Quaternion.IDENTITY.slerp(gaze, .61)
 	head *= Quaternion(Vector3.RIGHT, burden*.059 + drive*.77 + extra*.74 - breath*.023 - gear.lean*.19)
 	head *= Quaternion(Vector3.BACK, -sway*.51 - cant*.54)
+	# [FICTIONAL] Transfer weight over the planted hip. The sternum
+	# unwinds through release. Counter-rotate the neck to keep the sight
+	# line steady and leave the recorded lower body on its actual step.
+	if toss_age>=.0 and toss_age<.857:
+		var wind=smoothstep(.045,.29,toss_age)*(1.-smoothstep(.31,.461,toss_age))
+		var follow=smoothstep(.306,.512,toss_age)*(1.-smoothstep(.542,.847,toss_age))
+		var sweep=.272*follow-.236*wind
+		spine*=Quaternion.from_euler(Vector3(.061*wind-.108*follow,sweep*.382,-sweep*.143))
+		chest*=Quaternion.from_euler(Vector3(.047*wind-.039*follow,sweep*.618,-wind*.083))
+		neck*=Quaternion(Vector3.UP,-.582*sweep)
+		head*=Quaternion(Vector3.RIGHT,.072*follow)
 	if posture and (posture.down>.0 or posture.caution>.0):
 		var angles=posture.body(self,pelvis,spine,chest,neck,head)
 		pelvis=angles[0]
@@ -538,6 +550,7 @@ func act(terrain, clock: float, close: bool, dt: float, first: bool):
 	rig.set_bone_pose_position(bones[0], root)
 	_inertia(root,load_pose,first,dt)
 	gear.move(self,clock,rest,breath,carry_lag,close)
+	if toss_age>=.0: gear.toss(self,toss_age)
 	expression(dt,close,first)
 	var open_knee=posture.curves.x*.174+posture.settle_depth*.374 if posture else .0
 	if gear.variant==gear.PORTER: open_knee=gear.job.bend*.235

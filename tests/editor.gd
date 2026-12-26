@@ -1,5 +1,5 @@
 extends SceneTree
-# [FICTIONAL] Edit the same six tabs and 79 rows as the companion editor.
+# [FICTIONAL] Edit the same six tabs and 80 rows as the companion editor.
 const Book=preload("res://code/book.gd")
 const Editor=preload("res://code/balance_editor.gd")
 var failures=0
@@ -122,7 +122,7 @@ func exercise():
 			for size in [Vector2(1280,720),Vector2(1600,900),Vector2(1920,1080),Vector2(3840,2160)]:
 				ed.panel.reflow(size)
 				fits=fits and footprint(ed)
-	expect(n==79 and m==904,"browse all 79 records and 904 fields")
+	expect(n==80 and m==910,"browse all 80 records and 910 fields")
 	expect(fits,"editable and default values fit every tab at four resolutions")
 	ed._switch(0)
 	ed._choose(10)

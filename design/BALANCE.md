@@ -47,7 +47,7 @@ Use UTF-8, a decimal point, quoted keys and numeric values without quotes. Keys 
 
 ## [FICTIONAL] Unit fields
 
-Choose **NATO**, **China**, **Russia** or **Iran**, then an entry from the roster. Each unit has 13 values. The editor exposes 904 fields across 79 entries. Human players, all computer commanders, F4 studies, production and combat share one resolved roster.
+Choose **NATO**, **China**, **Russia** or **Iran**, then an entry from the roster. Each unit has 13 values. The editor exposes 910 fields across 80 entries. Human players, all computer commanders, F4 studies, production and combat share one resolved roster.
 
 | Key | Valid values | Meaning in the game |
 | --- | --- | --- |
@@ -90,6 +90,10 @@ After editing the rate and restarting, press **I** or click credits during a mat
 | `fortification_time` | 1–1800, whole | Occupied seconds to complete the job. Engineers progress twice as fast by default |
 | `occupied_multiplier`, `fortified_multiplier` | 0.01–1 each | Fraction of incoming game damage retained by an indoor garrison, blended by work progress |
 | `rock_multiplier`, `hedge_multiplier`, `fence_multiplier` | 0.01–1 each | Fraction of incoming damage kept by a nearby foot section when the shot or blast crosses the feature |
+| `foot_smoke_cooldown`, `tank_smoke_cooldown` | 2–3600 each, whole | Seconds from release order to the next ready canister or volley |
+| `foot_smoke_radius`, `tank_smoke_radius` | 2–15 each | Maximum game radius per bank. Infantry throw one, tanks project three |
+| `smoke_time` | 4–60, whole | Seconds of expansion, drift and clearing from ground contact |
+| `fallback_distance` | 8–70, whole | Preferred retreat length on Shift+Z or computer withdrawal. A blocked path may shorten it |
 | `support_gain` | 0–100 | Restoration per support update. Lost personnel stay lost |
 | `support_distance` | 0–80 | Reach of nearby medical, recovery and engineer assistance in board units. Zero disables proximity support |
 | `engineer_bonus`, `fortify_speed_bonus` | 0–200 each, whole | Percent speed added to construction near engineers and fortification by resident engineers, respectively |
@@ -98,6 +102,8 @@ After editing the rate and restarting, press **I** or click credits during a mat
 | `radio_view_bonus`, `survey_view_bonus` | 0–100 each, whole | Extra view percentage from a section radio or active team survey |
 | `survey_price`, `relay_price`, `repair_price` | 0–10000 each, whole | Prices for the spaceport projects and freight lane repair |
 | `fabrication_time`, `transit_time`, `launch_time` | 1–1800 each, whole | Seconds spent on each phase of an uninterrupted project |
+
+Under **Smoke**, edit the six fields together. The defaults give infantry one bank with radius 5.4 and a 45-second reload. A tank releases three with radius 6.8 and a shared 58-second reload. Each cloud lasts 14 game seconds. The preferred retreat is 24 board units. Ordinary engine exhaust, dust and fire have no sight rule. In the project, `design/SMOKE.md` maps the visual curves and the contact rules to their source files.
 
 Under **Garrisons**, the new defaults are 0.52 for a boulder or road block, 0.81 for hedge cover and 0.92 for a field fence. For example, a value of 0.52 leaves 52 points of a 100-point hit before the normal unit calculation. The HUD shows the complementary 48% reduction. A shooter on the same side gets a clear shot. The best eligible feature wins when several overlap. A broken span contributes nothing. Existing sidecars inherit missing keys on load.
 

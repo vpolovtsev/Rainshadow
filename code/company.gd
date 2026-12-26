@@ -198,6 +198,7 @@ func _cross(frame,e):
 	frame.node.observation.clear()
 	for person in frame.node.members:
 		person.clear_startle()
+		person.toss_age=-1.
 		if person.posture: person.posture.reset(person)
 	var id:int=next if next else prev
 	var room=sim.quarters.rooms.get(id)
@@ -337,6 +338,7 @@ func _pose(frame, dt:float, clock:float, distance:float):
 		frame.delta = 0.
 		return
 	if e.kind<2:
+		e.toss_age=(sim.tick-e.canister_started)/30. if e.has("canister_started") else -1.
 		e.line=Vector2.ZERO
 		e.rim=.0
 		var index=e.get("screen",-1)

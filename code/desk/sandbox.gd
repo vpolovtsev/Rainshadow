@@ -200,6 +200,10 @@ func refresh(state:Dictionary):
 			if state.tool=="select" and not actor.building and actor.kind<2:
 				room=state.sim.quarters.rooms.get(actor.room)
 				cue="RIGHT Move or cover   G Garrison" if not room else "G Leave   U Fortify   SPACE Follow"
+			if not room and state.sim.smoke.available(actor):
+				var wait=state.sim.smoke.remaining(actor,state.sim.tick)
+				var note="Z Smoke" if wait==0 else "Smoke  %d s"%ceili(wait/30.)
+				cue="RIGHT Move   "+("G Shelter" if actor.kind<2 else "SPACE Follow")+"   "+note
 			var title=Book.BUILDINGS[actor.kind].name if actor.building else Book.title(actor.design,actor.faction)
 			line="%s   /   %d%%"%[title,ceili(actor.hp*100./actor.max_hp)]
 			if not actor.building and actor.kind<2 and not room:

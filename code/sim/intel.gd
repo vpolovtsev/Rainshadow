@@ -9,6 +9,7 @@ const BIN = 64.0
 var cells = {}
 var lenses = {}
 var hints = {}
+var smoke
 var sample = -1
 
 func reset():
@@ -35,7 +36,22 @@ func observes(p: Vector2, team: int) -> bool:
 	if bucket != null:
 		for source in bucket:
 			if source.team == team and source.pos.distance_squared_to(p) <= source.view2:
-				return true
+				if not smoke or not smoke.obscures(source.pos,p): return true
+	return false
+
+
+# [FICTIONAL] Discover the front of a bank even if the far side and
+# the canister's owner remain hidden. Use the same observation cells.
+func sees_bank(p:Vector2,radius:float):
+	var span=Vector2.ONE*radius
+	var lo=Vector2i(((p-span)/BIN).floor())
+	var hi=Vector2i(((p+span)/BIN).floor())
+	for x in range(lo.x,hi.x+1):
+		for y in range(lo.y,hi.y+1):
+			for source in lenses.get(Vector2i(x,y),[]):
+				if source.team!=0: continue
+				var edge=p.move_toward(source.pos,radius+.08)
+				if source.pos.distance_squared_to(edge)<=source.view2 and (not smoke or not smoke.obscures(source.pos,edge)): return true
 	return false
 
 func _observe(source, range_m: float):
@@ -56,6 +72,7 @@ func _observe(source, range_m: float):
 			if bucket != null:
 				for e in bucket:
 					if e.team != source.team and p.distance_squared_to(e.pos) <= reach:
+						if smoke and smoke.obscures(p,e.pos): continue
 						e.incoming[source.team] = maxi(gain,e.incoming.get(source.team,0))
 
 func refresh(game):

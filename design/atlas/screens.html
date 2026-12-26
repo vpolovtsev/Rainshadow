@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Breaking contact</title>
+<!-- [FICTIONAL] Breaking contact. -->
+<link href="vehicle.css" rel="stylesheet">
+<style>
+.guns .stills{grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr))}
+#models{flex:1 1 60%;justify-content:flex-end}
+#models button{font-size:14px;padding:7px 10px}
+.guns{--green:#f0cf97;--mute:#bdc9c5;--edge:#40514c;background:#14191b}
+.guns button,.guns select{background:#1b2622}
+.guns button[aria-pressed=true],.guns #steps [aria-pressed=true]{background:#453625}
+.guns #steps button{padding-block:6px}
+.viewbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0}
+.viewbar a,.jump{font-size:14px}
+.viewbar .row{gap:5px}
+#note{min-height:5.3em}
+#title{color:#ecfcfa}
+#compare-note{font-size:14px;max-width:55ch}
+#details{padding-top:16px;border-top:1px solid var(--edge)}
+#details button{padding:8px 10px}
+.guns .stills img{border:1px solid var(--edge)}
+.guns .stills a:hover img{border-color:var(--green)}
+#frame-links{gap:13px}
+#caption{max-width:65ch}
+@media(max-width:550px){.viewbar .row:not(#frame-links),#models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.viewbar .row button{font-size:13px}}
+.guns #steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.guns #steps button{font-size:13px;align-items:center;overflow-wrap:anywhere}
+.guns #steps button span{font-size:11px;margin-right:6px}
+.guns .layout{grid-template-columns:minmax(0,2.76fr) minmax(358px,1fr)}
+@media(max-width:1000px){.guns .layout{grid-template-columns:minmax(0,1fr)}.guns #steps{grid-template-columns:repeat(auto-fit,minmax(166px,1fr))}}
+@media(max-width:550px){.guns #models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.guns #steps{grid-template-columns:repeat(2,minmax(0,1fr))}.guns #steps button span{display:none}.guns #steps button{justify-content:center}}
+</style>
+</head>
+<body class="guns">
+<main>
+<header>
+ <div><small>Rainshadow &nbsp; / &nbsp; Smoke &amp; dust &nbsp; · &nbsp; 100</small>
+ <h1>Breaking contact</h1></div>
+ <nav class="row" aria-label="Review"><a href="#comparison">Compare frames ↓</a> &nbsp; <a href="../../reference/screens/SOURCES.txt">Source record ↗</a></nav>
+</header>
+<div class="layout">
+<section class="panel" aria-label="Motion player">
+ <video id="film" controls playsinline preload="metadata" poster="screens/armor-break.webp" src="screens/withdraw.mp4" aria-label="Follow the ground blast from a tank gun, engine smoke in warm and cold weather and two units screening their movement."></video>
+ <input type="range" min="0" max="1352" value="0" id="seek" aria-label="Frame number">
+ <div class="bar">
+ <button id="play">Play</button>
+ <button id="prev" title="Previous frame" aria-label="Previous frame">−1</button>
+ <button id="next" title="Next frame" aria-label="Next frame">+1</button>
+ <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+ <button id="loop" aria-pressed="false" title="Repeat this camera angle">Loop shot</button>
+ <output id="read" for="seek">0001 / 1353</output>
+ </div>
+ <div class="event-jump">
+ <button id="event" title="Pause on this event">Front lifts</button>
+ <output id="delta" for="seek"></output>
+ </div>
+ <div id="status" role="status"></div>
+</section>
+<aside>
+ <div class="meta" id="number">01 &nbsp; / &nbsp; 15</div>
+ <h2 id="name">Tank gun</h2>
+ <p id="note"></p>
+ <div id="steps" aria-label="Camera angles"></div>
+ <button id="subject" class="jump">View the stills ↓</button>
+ <p style="margin-top:12px">Space plays or pauses. Use the arrow keys to step and 1–9 to jump to the first nine shots. Each shot has a marked frame. Use Loop shot to repeat the current view.</p>
+ <a href="screens/withdraw.mp4">Open the stereo film ↗</a>
+</aside>
+</div>
+<section class="details" id="comparison">
+ <div class="model">
+ <div><small>Surface, exhaust and smoke &nbsp; / &nbsp; 3840 × 2160</small>
+ <h2 id="title">Tank gun</h2></div>
+ <nav class="row" id="models" aria-label="Action"></nav>
+ </div>
+ <div class="viewbar">
+  <div class="row"><span>Drag the divider to compare</span></div>
+  <nav class="row" id="frame-links" aria-label="Open full frames"><a id="first-link">First view ↗</a><a id="second-link">Second view ↗</a></nav>
+ </div>
+ <p hidden id="compare-note" aria-live="polite"></p>
+ <div class="split" id="split" style="--edgeX:43%">
+  <img id="latest" alt="Second view">
+  <img id="old" alt="First view">
+  <div id="divider"></div>
+  <div class="stamp" id="early">BEFORE</div>
+  <div class="stamp" id="late">AFTER</div>
+  <input type="range" min="0" max="100" value="43" step=".1" id="slide" aria-label="Share of the first view visible on the left">
+ </div>
+ <div class="remark">
+ <div class="row"><button id="left">First view</button><button id="middle">Split</button><button id="right">Second view</button></div>
+ <p id="caption"></p>
+ </div>
+ <div class="viewbar" id="details">
+  <h3>Full frames &nbsp; / &nbsp; 3840 × 2160</h3>
+  <a href="#film">Back to the footage ↑</a>
+ </div>
+ <div class="stills" id="stills"></div>
+</section>
+<div class="foot">Windows player · 1080p at 30 fps · Stereo · 105 stills at native 4K<br>
+Open F8, press V and select a friendly infantry section or tank. Press Z for smoke or Shift + Z to fall back. K holds the Sandbox. Press the period key to step a tick. Use the wheel to zoom.<br>
+<a href="fieldwork.html">All field recordings ↗</a></div>
+</main>
+<script>
+// [FICTIONAL] Smoke and dust. The timeline uses the captured display clock.
+const $=id=>document.getElementById(id)
+const folder='screens',total=1353
+const shots=[[0,0,"Tank gun","The muzzle flashes above the ground. Below it, two broad shoulders of dust gather height after the flash dies.",9,"Ground front"],
+ [115,0,"At impact","The camera moves to the point of impact. Follow the dark grains through the rising cloud, then the lighter dust moving over the surface.",122,"Strike"],
+ [230,1,"Rifle hit","A much smaller cone of dirt springs up between two pairs of boots. Step back to see the first flecks.",272,"First dirt"],
+ [304,2,"Artillery","With the higher barrel, you can follow the separate streams of smoke and dust for longer.",331,"Barrel flash"],
+ [419,5,"Behind the grille","A short shimmer and a wide, faint breath come out below the back of the turret. The tracks raise dust closer to the ground.",464,"Rear grille"],
+ [515,5,"Side outlet","The puff at the rear corner hangs in place after the hull moves. Watch how much of the track remains visible through it.",565,"Pulling away"],
+ [607,7,"Riser","A higher outlet puts the jet above the truck bed. Its first curve follows the cab before the lighter wisps turn in the wind.",668,"Above the cab"],
+ [694,9,"Condensation","The T-90A starts again in snow. Look for the difference between the mist leaving the engine and powder spilling off the tracks.",752,"Vapour"],
+ [786,10,"In hand","One soldier takes a hand off the rifle. The canister leaves the hand as the shoulder rolls forward.",813,"Release"],
+ [842,10,"On the ground","The first jet rolls over itself close to the ground before a taller, softer head forms over the source.",865,"First folds"],
+ [913,10,"From the side","The moving camera eases around the bank. The section is still standing at the original position.",966,"Full height"],
+ [994,10,"Dissipation","As the supply cuts off, gaps open at the edges and the remaining wisps separate from the ground.",1064,"Sight returns"],
+ [1083,11,"Three canisters","Three launches, each from the turret. Watch the three separate ground sources grow into one uneven wall.",1149,"Three sources"],
+ [1157,11,"In reverse","The hull turns under the turret. Follow the new line of the tracks and the old bearing of the barrel.",1231,"Turret bearing"],
+ [1266,11,"From above","The track marks lead away from the original position. The final wisps lift and break up while the tank stays in view.",1329,"Last folds"]]
+const models=[["Tank gun","Compare the flash with the dust rising after it. The camera holds on the first three frames. The second group follows the shell to the ground.","gun"],
+ ["Small arms","Look near the boots of the other section. Grains spring up first. The cloud is thinner and shorter than the one below a tank gun.","small"],
+ ["Artillery","The higher barrel leaves a gap between the gun smoke and the first sweep of dust.","howitzer"],
+ ["Rain","Damp surfaces release less dust. The damped spray has a shorter tail. Look for the separate plume of propellant above it.","wet"],
+ ["Snow","Pale powder lifts from the snow. Check the dark lower edge and the clumps leaving the surface.","cold"],
+ ["Tanks","Watch the rear grille, the side hoods and the wakes behind the hulls. The outlets move with the suspension.","grille"],
+ ["Gun carriers","The front grille on the Paladin moves with the hull. The 2S19 carries its opening farther back.","tracked"],
+ ["Rocket carriers","Check the height and angle of each opening. Exhaust first follows its fitting, then separates into the wind.","stack"],
+ ["Road fleet","The patrols have small outlets near the rear wheels. The recovery vehicles share the fittings of their donor trucks.","road"],
+ ["Cold starts","The same motor effects in the tundra. Condensation gives the exhaust a paler trail above the powder at wheel level.","frost"],
+ ["Infantry smoke","Compare the same view near the end of the burn and after the air clears. Look at the hand and canister in the earlier frames.","section"],
+ ["Tank smoke","Three separate sources grow together. Turn the camera to the far side to follow the tank as it backs out.","armor"]]
+const details={"gun":{"main-flash":"Flash","main-roll":"Rolling dust","main-push":"First spray","main-contact":"Ground contact","main-strike":"Thrown soil","main-wash":"Back to the gun","main-carry":"Drift","main-command":"Command view","main-fast":"Fast settings"},"small":{"snap-contact":"Rifle hit","snap-strike":"Rifle drift","snap-flash":"Rifle flash","snap-roll":"Rifle smoke","patrol-flash":"Roof gun","patrol-roll":"Roof smoke","patrol-contact":"First flecks","patrol-strike":"Dust settling"},"howitzer":{"battery-flash":"Flash","battery-roll":"Low sweep","battery-push":"Expanding gas","battery-contact":"Ground contact","battery-strike":"Loose dirt","battery-wash":"Near the tracks","battery-carry":"Wake","battery-command":"Command view"},"wet":{"main-flash":"Tank gun","main-roll":"Ground layer","main-strike":"Blast","main-carry":"Drift","snap-contact":"Rifle hit","battery-roll":"Artillery","battery-strike":"Shell strike"},"cold":{"main-flash":"Tank gun","main-roll":"Ground layer","main-strike":"Blast","main-carry":"Drift","snap-contact":"Rifle hit","battery-roll":"Artillery","battery-strike":"Shell strike"},"grille":{"20-idle":"M1A2 at rest","20-load":"Rear grille","20-moving":"M1A2 underway","21-load":"Type 99A","21-moving":"Type 99A underway","22-idle":"T-90A at rest","22-load":"Side outlet","22-moving":"T-90A underway","23-load":"Karrar","23-moving":"Karrar underway"},"tracked":{"30-idle":"Paladin at rest","30-load":"Side grille","30-moving":"Paladin underway","31-load":"PLZ-05","31-moving":"PLZ-05 underway","32-load":"2S19 Msta","33-load":"Raad-2","33-moving":"Raad-2 underway"},"stack":{"143-idle":"Fajr-5 at rest","143-load":"Upper stack","143-moving":"Fajr-5 underway","140-load":"M142 riser","140-moving":"M142 underway","141-load":"PHL-03","141-moving":"PHL-03 underway","142-load":"BM-21 Grad","142-moving":"BM-21 underway"},"road":{"130-load":"M-ATV","130-moving":"M-ATV underway","131-load":"Mengshi","132-load":"Tigr","133-load":"Toofan","90-load":"NATO signals","91-load":"China signals","92-load":"Zhitel","93-load":"Iran signals","150-load":"Recovery team","151-load":"Workshop","152-load":"Recovery truck","153-load":"Convoy"},"frost":{"22-idle":"T-90A at rest","22-load":"On the throttle","22-moving":"Wake","20-load":"Grille","30-load":"Side recess","130-load":"Tail pipe","140-moving":"Stack and snow","143-load":"Upper stack"},"section":{"drift":"Drift","clear":"Clear","cast":"In hand","air":"Release","fuse":"Ground contact","vent":"First folds","bank":"Near side","across":"Far side","thin":"Clearing"},"armor":{"arcs":"In flight","burst":"Three sources","triple":"First launch","wall":"Near side","leaving":"Far side","overview":"From above","break":"Backing away","trailing":"Lingering cloud","fast":"Fast settings"}}
+function comparisonViews(key,name){
+ const pair=Object.entries(details[key])
+ for(const [i,[image,label,link]] of [['old','early','first-link'],['latest','late','second-link']].entries()){
+   const [suffix,caption]=pair[i]
+   $(label).textContent=caption.toUpperCase()
+   $(image).dataset.label=caption
+   $(image).alt=name+' · '+caption
+   $(link).href=$(image).src=folder+'/'+key+'-'+suffix+'.webp'
+   $(link).textContent=caption+' ↗'
+ }
+ divide(50)
+}
+$('subject').onclick=()=>{
+ v.pause()
+ select(shots[part][1])
+ $('comparison').scrollIntoView()
+}
+</script>
+<script src="vehicle.js"></script>
+</body>
+</html>

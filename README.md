@@ -2,7 +2,9 @@
 
 Rainshadow is an offline Windows RTS built with Godot 4.8 and Vulkan. Choose a force, a landscape and a starting light at deployment. The match simulates connected territory, construction, garrisons and damage to the field. F1 opens the controls and F4 opens the interactive model and terrain studies.
 
-[Review all five recordings](design/atlas/fieldwork.html) locally, with frame controls and links to the 4K stills. Choose **Play all** for the complete sequence.
+Select a tank or foot section and press **Z** to lay smoke. **Shift + Z** also sends the unit back. A move away under fire can trigger a ready charge. [See the commands and six settings](design/SMOKE.md) or [watch the withdrawal](design/atlas/screens.html) with the ground blast, engine exhaust and cold-weather trails.
+
+[Review all six recordings](design/atlas/fieldwork.html) locally, with frame controls and links to the 4K stills. Choose **Play all** for the complete sequence.
 
 Select one foot section and **right-click a rock, hedge or fence**. The arrow shows where the section will line up. Drive a tank through the hedge and the opening stops protecting troops. Try **F8 → Cover** for all [15 regional choices](design/FIELD.md) or [watch the five crossings](design/atlas/boundaries.html).
 

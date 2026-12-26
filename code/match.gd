@@ -31,6 +31,7 @@ var quarters = preload("res://code/sim/quarters.gd").new()
 var front = preload("res://code/sim/front.gd").new()
 var earnings = preload("res://code/sim/earnings.gd").new()
 var intel = Intel.new()
+var smoke = preload("res://code/sim/smoke.gd").new()
 var _next_id = 1
 var _sites = []
 var unseen_cuts = []
@@ -51,7 +52,9 @@ func setup(config: Dictionary, free_play:bool=false):
 	_dead.clear()
 	flights.clear()
 	unseen_cuts.clear()
+	smoke.reset()
 	intel.reset()
+	intel.smoke=smoke
 	quarters.rooms.clear()
 	quarters.projects.clear()
 	quarters.version+=1
@@ -231,7 +234,9 @@ func order(ids: Array, cmd: String, p: Vector2, target_id: int = 0) -> String:
 			at += axis.orthogonal() * (i % across - 0.5 * (width - 1)) * 7.0
 			at -= axis * (row - 0.5 * (rows - 1)) * 7.0
 			at = at.clamp(-edge, edge)
+		if cmd=="move": smoke.disengage(self,e,at)
 		Motion.assign(e, cmd, at, target_id, tick)
+		if cmd=="move" and e.kind==2: smoke.pulling_back(self,e,at)
 		delayed = delayed or e.delay > tick
 	events.append({type="move" if cmd in ["advance", "move"] else "order",
 		pos=center if cmd == "stop" else p, delayed=delayed, cmd=cmd})
@@ -435,6 +440,7 @@ func step(dt: float):
 		return
 	tick += 1
 	time = tick / 30.0
+	if not smoke.charges.is_empty(): smoke.advance(self)
 	for i in range(flights.size()-1,-1,-1):
 		var arc=flights[i]
 		if arc.step():

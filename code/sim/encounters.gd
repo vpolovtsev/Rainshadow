@@ -70,7 +70,7 @@ static func _terrain(game, e, neighbors):
 		e.cover=minf(e.cover,game.ground.protection(e.pos))
 	e.flow = drift.limit_length(0.55)
 
-static func _nearest(e, neighbors, reach: float):
+static func _nearest(e, neighbors, reach: float,cloud=null):
 	var best = null
 	var score = INF
 	var mask = 1 << e.team
@@ -80,6 +80,7 @@ static func _nearest(e, neighbors, reach: float):
 		var d = e.pos.distance_squared_to(other.pos)
 		if d > reach * reach:
 			continue
+		if cloud and cloud.obscures(e.pos,other.pos): continue
 		if other.building:
 			d += -400.0 if other.kind == 0 else 450.0
 		if d < score:
@@ -152,10 +153,15 @@ static func consider(game, e):
 			e.order = "advance"
 			e.target = 0
 			return
+		# Another observer may still see the target across smoke.
+		# Hold an explicit aim without tracking through the bank.
+		if game.smoke.obscures(e.pos,target.pos):
+			e.hold=true
+			return
 		e.dest = target.pos
 		aim = e.dest
 	elif e.order != "ground":
-		target = _nearest(e, neighbors, reach)
+		target = _nearest(e, neighbors, reach,game.smoke)
 		if target == null:
 			return
 		aim = target.pos

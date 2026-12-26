@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, fog_disabled;
 
 global uniform float field_time;
+global uniform float wetness;
 uniform sampler2D sheet : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
 varying vec4 film;
@@ -27,7 +28,9 @@ void vertex() {
     float reach = tile == 3.0 ? 335.0 : (tile == 2.0 ? 54.0 : 164.0);
     float fade = (1.0 - smoothstep(0.53, 1.0, age));
     fade *= 1.0 - smoothstep(reach * 0.68, reach, distance(CAMERA_POSITION_WORLD, MODEL_MATRIX[3].xyz));
-    float heat = tile == 3.0 ? max(0.0, 2.75 - elapsed * 1.6) : 0.0;
+    // A momentary hot fleck on the fresh cut. Wet ground quenches it
+    // quickly. Sustained fires have their own separate moving source.
+    float heat = tile == 3.0 ? 1.94 * (1.0 - 0.833 * wetness) * exp(-elapsed * (5.82 + 12.17 * wetness)) : 0.0;
     film = vec4(mod(tile, 2.0), floor(tile * 0.5), INSTANCE_CUSTOM.w * fade, heat);
     if (abs(film.z) < 0.005) { VERTEX = vec3(0.0); }
 }

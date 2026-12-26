@@ -6,6 +6,9 @@ const FOOTPRINT = preload("res://code/column/footprint.gdshader")
 # Everything below this root is presentation. Never feed a visual displacement back to movement.
 var carriage = Node3D.new()
 var body = MeshInstance3D.new()
+var outlet:MeshInstance3D
+var cups:MeshInstance3D
+const Vents=preload("res://code/column/vents.gd")
 var mount
 var lamps
 var seat={}
@@ -261,10 +264,12 @@ func fit(profile, id: int):
 	body.set_instance_shader_parameter("patina",fposmod(id*.61803399,1.0))
 	add_child(carriage)
 	carriage.add_child(body)
+	if profile.get("outlet"): outlet=Vents.attach(body,profile.outlet,"Exhaust")
 	if profile.get("mount"):
 		mount=(preload("res://code/column/traverse.gd").new() if not profile.mount.hydraulic
 			else preload("res://code/column/launcher.gd").new())
 		mount.bind(profile.mount,body)
+		if profile.get("cups"): cups=Vents.attach(mount.upper,profile.cups,"Smoke launchers")
 	if profile.get("lights"):
 		lamps=preload("res://code/column/lamps.gd").new()
 		lamps.fit(profile.lights,id)
@@ -619,6 +624,8 @@ func retire(prior=null):
 		lookout=null
 	if wipers: wipers.hide()
 	if lamps: lamps.retire()
+	if outlet: outlet.hide()
+	if cups: cups.hide()
 	# A wheeled shell is about to pass all surfaces to separate parts.
 	# Keep only the light original under the stripped slots. Tracked bodies
 	# keep their moving sheet because it remains visible after retirement.

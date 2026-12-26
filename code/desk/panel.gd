@@ -361,7 +361,8 @@ func _identity(x:float, y:float, e, symbol:String, title:String, detail:String, 
 
 func _formation(x:float, bottom:float, e) -> void:
 	var refits = e.kind < 2
-	var height = 205 if refits else 153
+	var charges=_s.sim.smoke.choice(_s.sim,_s.ids)
+	var height = (205 if refits else 153)+(38 if charges.total else 0)
 	var y = bottom-height
 	_card_top = y
 	plate(x,y,WIDTH,height)
@@ -414,6 +415,20 @@ func _formation(x:float, bottom:float, e) -> void:
 			info = "%s    /    %s    /    −%.1f HP"%[e.last_hit.zone.to_upper(),e.last_hit.outcome.to_upper(),e.last_hit.amount]
 		data(info,x+14,y+90,346,12,MUTED)
 	var by = bottom-45
+	if charges.total:
+		var status="Ready" if charges.total==1 else "%d/%d"%[charges.ready,charges.total]
+		if not charges.ready: status=("%d s"%charges.wait) if charges.eligible else "Inside"
+		var can=charges.ready>0
+		var hint="Deploy from all ready tanks and sections. Blocks sight for both sides."
+		_key(x+12,by-38,172,33,"smoke",false,hint,false,can)
+		icon("smoke",x+28,by-22,18,_ink)
+		label("Smoke",x+43,by-22,61,15,_ink)
+		data(status,x+100,by-22,49,12,MINT if can else _ink,RIGHT)
+		_keycap("Z",x+160,by-22)
+		_key(x+190,by-38,172,33,"smoke",true,"Deploy smoke and pull back the ready formations",false,can)
+		label("Fall back",x+202,by-22,84,15,_ink)
+		_keycap("Shift Z",x+290,by-22,65)
+		if not can and charges.eligible: meter(x+13,by-8,170,charges.progress,AMBER,3.)
 	_button(x+12,by,124,34,"order","advance","Advance","advance","A","Advance to a destination",_s.tool == "advance")
 	_button(x+141,by,124,34,"order","ground","Location","ground","F","Issue a location order",_s.tool == "ground")
 	_button(x+270,by,92,34,"order","stop","Stop","stop","X","Stop selected formations")

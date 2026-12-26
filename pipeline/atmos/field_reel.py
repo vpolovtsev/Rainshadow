@@ -145,14 +145,16 @@ def match_audio(pcm, sound, takes):
     print(f'Lowest channel correlation after AAC across all takes {worst:.5f}')
 
 
-def render(ff, files, pcm, out, takes, quality):
+def render(ff, files, pcm, out, takes, quality, bitrate=None):
     cmd = [*ff, '-y', '-f', 'mjpeg', '-framerate', str(FPS), '-i', '-',
            '-i', str(pcm), '-map', '0:v:0', '-map', '1:a:0',
            '-vf', 'scale=in_range=full:out_range=limited:out_color_matrix=bt709,format=yuv420p',
            '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
            '-c:v', 'libx264', '-preset', 'slow', '-crf', str(quality), '-threads', '6',
            '-c:a', 'aac', '-b:a', '224k', '-movflags', '+faststart', str(out)]
-    if takes in (REELS['jets'][1], REELS['rotors'][1], REELS['arrivals'][1], REELS['falls'][1]):
+    if bitrate is not None:
+        cmd[-1:-1] = ['-maxrate', f'{bitrate}k', '-bufsize', f'{bitrate * 2}k']
+    elif takes in (REELS['jets'][1], REELS['rotors'][1], REELS['arrivals'][1], REELS['falls'][1]):
         cmd[-1:-1] = ['-maxrate', '16100k', '-bufsize', '28400k']
     elif takes in (REELS['patrols'][1], REELS['boundaries'][1]):
         # Dense foliage, sparks and rain exceed the offline gallery budget at
@@ -197,29 +199,7 @@ def sync_grid(folder, out, takes):
     print('Synchronized strain records',sum(len(t['cells']) for t in tracks),target)
 
 
-def main(study=None):
-    parser = ArgumentParser(description=__doc__)
-    if study is None:
-        parser.add_argument('study', choices=REELS)
-    parser.add_argument('folder', type=Path)
-    parser.add_argument('--out', type=Path)
-    parser.add_argument('--quality', type=float)
-    parser.add_argument('--encoder', type=Path)
-    parser.add_argument('--audio-only', action='store_true')
-    args = parser.parse_args()
-    if study is None:
-        study = args.study
-    name, takes = REELS[study]
-    out = args.out or ROOT/'design/atlas'/study/(name+'.mp4')
-    quality = args.quality if args.quality is not None else {'cinders':15,'patrols':17.5,'rotors':17,'jets':17,'arrivals':17}.get(study,16)
-    if not 0<=quality<=51: parser.error('CRF must be between 0 and 51')
-    folder = args.folder
-    if args.encoder:
-        encoder = str(args.encoder)
-    else:
-        import imageio_ffmpeg
-        encoder = imageio_ffmpeg.get_ffmpeg_exe()
-    ff = [encoder, '-v', 'error', '-nostdin', '-threads', '2']
+def collect(ff, folder, takes):
     trace = (folder/'run.txt').read_text(encoding='utf-8')
     if not trace.rstrip().endswith('END failures=0'):
         raise ValueError('Only complete packaged or source runs can be assembled')
@@ -244,12 +224,44 @@ def main(study=None):
         cursor = index+count
         parts.append(excerpt(audio, index, count))
         files.extend(names)
+    return files, parts
+
+
+def save_mix(folder, parts):
     pcm = folder/'player.wav'
     with wave.open(str(pcm), 'wb') as wavefile:
         wavefile.setnchannels(2)
         wavefile.setsampwidth(2)
         wavefile.setframerate(RATE)
         wavefile.writeframes(np.rint(np.concatenate(parts)*32767).astype('<i2').tobytes())
+    return pcm
+
+
+def main(study=None):
+    parser = ArgumentParser(description=__doc__)
+    if study is None:
+        parser.add_argument('study', choices=REELS)
+    parser.add_argument('folder', type=Path)
+    parser.add_argument('--out', type=Path)
+    parser.add_argument('--quality', type=float)
+    parser.add_argument('--encoder', type=Path)
+    parser.add_argument('--audio-only', action='store_true')
+    args = parser.parse_args()
+    if study is None:
+        study = args.study
+    name, takes = REELS[study]
+    out = args.out or ROOT/'design/atlas'/study/(name+'.mp4')
+    quality = args.quality if args.quality is not None else {'cinders':15,'patrols':17.5,'rotors':17,'jets':17,'arrivals':17}.get(study,16)
+    if not 0<=quality<=51: parser.error('CRF must be between 0 and 51')
+    folder = args.folder
+    if args.encoder:
+        encoder = str(args.encoder)
+    else:
+        import imageio_ffmpeg
+        encoder = imageio_ffmpeg.get_ffmpeg_exe()
+    ff = [encoder, '-v', 'error', '-nostdin', '-threads', '2']
+    files, parts = collect(ff, folder, takes)
+    pcm = save_mix(folder, parts)
     if not args.audio_only:
         render(ff, files, pcm, out, takes, quality)
         if study=='roll': sync_grid(folder,out,takes)

@@ -5,7 +5,7 @@ const Book = preload("res://code/book.gd")
 const Cards = preload("res://code/desk/cards.gd")
 const Plate = preload("res://code/menu/plate.gd")
 const Roster = preload("res://code/menu/roster.gd")
-const GROUPS = ["Income","Ground control","Garrisons","Field support","Section upgrades","Spaceport"]
+const GROUPS = ["Income","Ground control","Garrisons","Field support","Section upgrades","Spaceport","Smoke"]
 const FIELDS = [
 	["credits_per_hectare","opening_credits"],
 	["base_claim","bunker_claim","foot_claim","vehicle_claim","corridor_claim","fortification_bonus","scout_bonus"],
@@ -14,6 +14,7 @@ const FIELDS = [
 	["support_gain","support_distance","engineer_bonus","fortify_speed_bonus"],
 	["kit_price","radio_price","kit_health_bonus","kit_strength_bonus","radio_view_bonus"],
 	["survey_price","relay_price","repair_price","survey_view_bonus","fabrication_time","transit_time","launch_time"],
+	["foot_smoke_cooldown","tank_smoke_cooldown","foot_smoke_radius","tank_smoke_radius","smoke_time","fallback_distance"],
 ]
 const HELP = {
 	"cost":"credits", "time":"seconds", "hp":"health points", "speed":"pace rating",
@@ -23,6 +24,8 @@ const HELP = {
 	"credits_per_hectare":"credits per second", "opening_credits":"credits",
 	"fortification_price":"credits", "fortification_time":"seconds", "support_gain":"HP per update",
 	"support_distance":"board distance",
+	"foot_smoke_cooldown":"seconds","tank_smoke_cooldown":"seconds","smoke_time":"seconds",
+	"foot_smoke_radius":"board distance","tank_smoke_radius":"board distance","fallback_distance":"board distance",
 	"rock_multiplier":"damage factor","hedge_multiplier":"damage factor","fence_multiplier":"damage factor",
 	"occupied_multiplier":"damage factor", "fortified_multiplier":"damage factor",
 }

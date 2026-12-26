@@ -67,6 +67,9 @@ func present(state, roots):
 	mix.burning.stop()
 	effects.sim = state
 	effects.previous.clear()
+	effects.screens.clear()
+	effects.motors.clear()
+	effects.soil.clear()
 	effects.billows.clear()
 	effects.burst.clear()
 	streaks.clear()
@@ -155,6 +158,8 @@ func wreck_preview(model,moving:bool):
 	streaks.clear()
 	mix.burning.stop()
 	effects.particles.retire(INF)
+	effects.motors.clear()
+	effects.soil.clear()
 	effects.billows.clear()
 	effects.burst.clear()
 	if moving:
@@ -235,6 +240,7 @@ func _release(mount,end:Vector3,ticket=null):
 func _small(at:Vector3,axis:Vector3,end:Vector3,style:int,ticket):
 	var d2=effects.eye.distance_squared_to(at)
 	var shot=Styles.SMALL[style]
+	effects.soil.report(at,axis,style,effects.now,effects.eye,effects.ejecta)
 	var close=effects.quality>0 and d2<81.*81.
 	var detail=effects.quality>1 and d2<32.*32.
 	if not close or not effects.burst.ignite(at,axis,detail,false,true,style):

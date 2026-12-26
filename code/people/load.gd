@@ -245,6 +245,28 @@ func _pose_load(actor,carry:Transform3D,lag:Vector3,close:bool):
 		model.set_instance_shader_parameter(&"webbing",cloth_delta)
 		wears_tape=true
 
+# [FICTIONAL] The left arm takes the load as the right wrist travels
+# over the shoulder. Solve in current chest space through a turn or jog.
+func toss(actor,t:float):
+	var engagement=smoothstep(.0,.174,t)*(1.-smoothstep(.581,.857,t))
+	if engagement<=.0: return
+	var saved:Array[Quaternion]=[]
+	var rig=actor.rig
+	for i in [9,10,11]: saved.append(rig.get_bone_pose_rotation(actor.bones[i]))
+	var load=Vector3(.298,.022,-.268)
+	var raised=load.lerp(Vector3(.446,.284,.029),smoothstep(.036,.294,t))
+	var over=raised.lerp(Vector3(.374,.519,-.046),smoothstep(.247,.395,t))
+	var toss=over.lerp(Vector3(.227,.29,-.531),smoothstep(.353,.485,t))
+	var forward=toss.lerp(Vector3(.163,.013,-.523),smoothstep(.438,.605,t))
+	var twist=smoothstep(.251,.461,t)
+	var pose=_reach(actor,1,forward,1.12,.0)
+	var palm_pose=Quaternion.from_euler(Vector3(1.295-1.083*twist,1.571,-.465+.718*twist))
+	rig.set_bone_pose_rotation(actor.bones[11],pose.inverse()*palm_pose)
+	for j in 3:
+		var joint=actor.bones[9+j]
+		rig.set_bone_pose_rotation(joint,saved[j].slerp(rig.get_bone_pose_rotation(joint),engagement))
+
+
 func move(actor,clock:float,rest:float,breath:float,lag=Vector3.ZERO,close=true):
 	var rhythm = actor.cycle*TAU
 	var rise = sin(2.*rhythm+.74)*actor.gait

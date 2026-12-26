@@ -110,13 +110,27 @@ func backwash(field,tail:Vector3,bearing:Vector3,weather:int,now:float):
 			var basis=Basis(Vector3(side.x,.0,side.y),Vector3.UP,Vector3(back.x,.0,back.y))
 			_emit(basis,Vector3(p.x,y+.033,p.y),shape,now+.108)
 
+# A short fan around a displayed ground contact. The advancing wave
+# supplies the direction. Keep the same draw and material as tread spray.
+func shards(field,p:Vector2,dir:Vector2,type:int,start:float,force:float):
+	if type==0 and field.soft_ground(p)<.16: return
+	var floor_y=field.height(p)
+	if type==2: floor_y+=field.rain.depth_at(p)
+	var angle=dir.angle()-.71
+	var x=Vector3(cos(angle),.0,sin(angle))
+	var z=x.cross(Vector3.UP)
+	var grade=field.height(p+dir*2.17*force)-floor_y
+	var shape=Color(start,force,4.+type+rng.randf()*.98,clampf(grade,-.571,.571))
+	_emit(Basis(x,Vector3.UP,z),Vector3(p.x,floor_y+.02,p.y),shape,start)
+
+
 func _emit(basis:Basis,origin:Vector3,shape:Color,now:float):
 	multimesh.set_instance_transform(cursor,Transform3D(basis,origin))
 	multimesh.set_instance_custom_data(cursor,shape)
 	multimesh.visible_instance_count=mini(LIMIT,maxi(multimesh.visible_instance_count,cursor+1))
 	cursor=(cursor+1)%LIMIT
 	serial+=1
-	expires=now+.91
+	expires=maxf(expires,now+.91)
 
 # [FICTIONAL] A few grains or drops from the outer heel. The sign of the
 # size distinguishes the short step arc from the original wheel throws.
@@ -169,4 +183,3 @@ func cast_step(field,mark,now:float):
 	var basis=Basis(Vector3(across.x,0.,across.y),Vector3.UP,Vector3(back.x,0.,back.y))
 	var params=Color(now,-cue.z,cue.y+rng.randf()*.98,cue.w)
 	_emit(basis,origin,params,now)
-

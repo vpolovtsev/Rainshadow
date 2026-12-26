@@ -352,6 +352,11 @@ func simulate(dt:float,actor):
 			if to.length_squared()>4.:
 				horizontal=angle_difference(actor.yaw,atan2(-to.x,-to.y))
 				if long_gun: vertical=.383+.251*smoothstep(19.,91.,to.length())
+		elif actor.get("backing",false) and actor.get("order","")=="move" and actor.has("cast_yaw"):
+			# [FICTIONAL] Preserve the bearing at release as the hull swings
+			# underneath. No target identity or hidden movement is consulted.
+			target=Vector3.INF
+			horizontal=angle_difference(actor.yaw,actor.cast_yaw)
 		elif not demo:
 			target=Vector3.INF
 			vertical+=.227*smoothstep(.0,2.63,actor.get("haul",.0))

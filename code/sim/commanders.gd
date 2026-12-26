@@ -44,7 +44,7 @@ static func _shelter(game,p,site,troops,reach:float):
 		return
 	var choices=[]
 	for unit in troops:
-		if unit.kind>1 or unit.room or unit.entering or unit.pos.distance_to(site.pos)>reach: continue
+		if unit.kind>1 or unit.room or unit.entering or game.tick<unit.get("falling_back",0) or unit.pos.distance_to(site.pos)>reach: continue
 		choices.append(unit)
 	choices.sort_custom(func(a,b): return a.pos.distance_squared_to(site.pos)<b.pos.distance_squared_to(site.pos))
 	for squad in choices:
@@ -176,7 +176,8 @@ static func _direct(game, p, troops, threat):
 	var taking_home = yard.team != p.team or yard.contested
 	var taking_far = outpost.team != p.team or outpost.contested
 	for e in troops:
-		if e.room or e.entering: continue
+		if e.room or e.entering or game.tick<e.get("falling_back",0): continue
+		if game.smoke.disengage(game,e,Vector2.ZERO,true): continue
 		if _field_position(game,e,troops): continue
 		var aim = enemy
 		if threat != null and (e.pos.distance_to(game.starts[p.id]) < 155.0 or vanguard < 2):

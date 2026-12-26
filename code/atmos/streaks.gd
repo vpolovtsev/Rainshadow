@@ -34,6 +34,9 @@ func _impact(dt:float):
 		ticket.age+=dt
 		var tr=ticket.ray
 		if tr and (tr.retired or tr.head.is_equal_approx(tr.finish)):
+			if ticket.event.get("type","") in ["hit","blast"]:
+				var axis=tr.start.direction_to(tr.finish)
+				ticket.event.grit=Vector3(axis.x,tr.style,axis.z)
 			ready.append(ticket.event)
 		elif ticket.age<TIMEOUT: continue
 		# If the rig never got to show this shot, there is no delayed
@@ -101,6 +104,9 @@ func launch(parent:Node,start:Vector3,axis:Vector3,end:Vector3,style:int,ticket=
 
 
 func _place(item,f:float):
+	# The final interpolation can lose the last bit on a short shot
+	# across the origin. Keep the exact sampled point on contact.
+	if f>=1.: return item.finish
 	return item.start.lerp(item.finish,f)+item.bend*(f*(1.-f))
 
 

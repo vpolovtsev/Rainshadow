@@ -1,0 +1,68 @@
+RAINSHADOW / Smoke, motor wash and disturbed soil
+
+[FICTIONAL] These are art references. No photo, clip, texture or sound from
+these pages ships in the effects. The geometry, outlet registration, curves,
+colours, timelines and game rules were made for the game. All timings,
+coverage and visibility are editable game abstractions.
+
+Smoke
+
+Elizabeth Bryson, Pop smoke, and Avery Cunningham, Soldier throws smoke
+grenade. Shape and grip, one raised arm, equipment staying with the torso.
+https://www.dvidshub.net/image/7419542/pop-smoke
+https://www.dvidshub.net/image/3300819/soldier-throws-smoke-grenade
+
+Julian Padua, Smoke Sighting. Dense source at ground level, lower contrast
+around the far edges of the cloud. A separate folded structure above it.
+https://www.dvidshub.net/image/6566110/smoke-sighting
+
+US National Archives via GetArchive, Blue Forces M-1. Height of a screen
+relative to a vehicle and how its outline disappears behind the foreground.
+https://nara.getarchive.net/media/a-blue-forces-m-1-abrams-main-battle-tank-lays-down-a-smoke-screen-during-an-db720b
+
+Dust, powder and motion
+
+Sharron Grey, Abrams at the Korea Training Center. A much wider, lower
+region of disturbed soil below the brighter and shorter flash.
+https://www.dvidshub.net/image/9208740/dust-flies-m-1a1-abrams-main-battle-tank-fires-round-korea-training-center
+
+John Portela, M1A2s on patchy snow. Use the tonal range of the patches to
+separate snow dust, shadow and track marks.
+https://www.dvidshub.net/image/1678665/m1a2-abrams-manuever-across-snow
+
+Ryan Smith, M1A2 firing downrange, and the timed small-arm and turret
+studies in ../reports/SOURCES.txt. Keep the outward spread of earth
+independent of muzzle gas, light and the slower settling material.
+https://www.dvidshub.net/video/921072/m1a2-firing-downrange
+
+Motor fittings
+
+The AFV Database rear hull and grille photographs and M109 walkaround.
+A broad discoloured opening and a separate louvred side recess. These
+pictures include earlier vehicles than the game's catalogue names.
+https://www.afvdatabase.com/usa/pics/m1abrams/m1abrams.html
+https://www.afvdatabase.com/usa/pics/155mmsphm109/155mmsphm109.html
+
+Canadian Tank Museum and Battle Machines, exterior views of the T-90
+family. A dark left rear outlet above the track.
+https://tankmuseum.ca/blog-post/modern-russian-tank-recognition/
+https://battlemachines.org/2023/04/17/visually-differentiating-between-t-72-and-t-90/
+
+Type 99A photo comparison, including the smaller aft side outlets.
+https://blindbatnews.com/2023/02/ww3-vehicle-i-d-chinas-type-99a-and-type-99/105158
+
+Raad family side cowls, Army Guide.
+https://www.army-guide.com/eng/product.php?printmode=1&prodID=2366
+
+Use the photo groups 20 to 33 in ../fleet/photos with ../fleet/SOURCES.txt,
+the carrier views in ../carriers/SOURCES.txt, and the source hulls credited
+in ../column/SOURCES.txt and ../patrol/SOURCES.txt. Redraw attachments for
+the actual suspended body. Smoke launchers rotate with the independent
+upper mesh. A missing outlet receives an original short tail, cowl or riser.
+Where the outlet is obscured, the family differs, or an original vehicle
+has no counterpart, use a plausible fit on the game mesh. The recovery
+variants retain their donor truck's fittings. This record describes only
+the visual choices.
+
+All three extra effects in assets/sound/smoke_*.wav are original synthetic
+foley. Rebuild with pipeline/atmos/smoke_foley.py. No external samples.

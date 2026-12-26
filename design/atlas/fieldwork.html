@@ -47,7 +47,7 @@ aside .label{color:var(--gold);margin-top:1.53em}
 kbd{display:inline-block;background:#202c30;color:#fcf8e9;text-transform:none;border:1px solid #506063;border-bottom-width:2px;min-width:1.78em;text-align:center;padding:.105em .31em;border-radius:3px;vertical-align:.07em}
 #guide{margin-top:1.26em;border-top:1px solid var(--haze);padding-top:1em;justify-content:space-between}
 #guide span{font-family:Plex,monospace}
-.tabs{margin:clamp(24px,2.5vw,52px) 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(11px,1.15vw,24px)}
+.tabs{margin:clamp(24px,2.5vw,52px) 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(11px,1.15vw,24px)}
 .tabs button{display:block;min-width:0;align-self:stretch;border-top:2px solid var(--haze);padding-top:10px;color:var(--salt)}
 .tabs button[aria-pressed=true],.tabs button:hover{border-color:var(--green);color:var(--green)}
 .thumb{display:block;position:relative;aspect-ratio:16/8.7;overflow:hidden;background:#081010}
@@ -85,10 +85,13 @@ footer{padding:14px 0 25px;border-top:1px solid var(--haze);line-height:1.8;colo
  </aside>
 </main>
 <div class="tabs" id="chapters" role="group" aria-label="Choose a recording"></div>
-<footer><span>1–5 Select &nbsp; · &nbsp; ← → Step &nbsp; · &nbsp; Space Play</span><a id="sources">Sources and credits ↗</a></footer>
+<footer><span>1–6 Select &nbsp; · &nbsp; ← → Step &nbsp; · &nbsp; Space Play</span><a id="sources">Sources and credits ↗</a></footer>
 <noscript>Turn on JavaScript to play these local recordings.</noscript>
 <script>
 const studies=[
+ ['screens','withdraw','screens','armor-break',1353,'Smoke & dust','Breaking contact',
+  'Watch the ground below the barrel, then find the exhaust on each hull. A soldier throws a canister and a tank backs away behind three growing clouds.',
+  'Select a foot section or a tank and press <kbd>Z</kbd> to lay smoke. Use <kbd>Shift</kbd> + <kbd>Z</kbd> to fall back as well.'],
  ['boundaries','through','field','village-village-fold',982,'Field cover','Through the hedge',
   'Watch the section crouch and rise to fire. Five tanks cross regional fences and shrubs. The pieces that stay upright still offer protection from that side.',
   'Right-click cover with one foot section selected. In <kbd>F8</kbd>, choose Cover to place your own. <kbd>R</kbd> rotates the row.'],
@@ -185,7 +188,7 @@ $('cycle').onclick=()=>{
 }
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey||e.target===player)return
- if(/^[1-5]$/.test(e.key))select(+e.key-1)
+ if(/^[1-6]$/.test(e.key))select(+e.key-1)
  else if(e.key==='ArrowLeft'||e.key==='ArrowRight')step(e.key==='ArrowRight'?1:-1)
  else if(e.code==='Space'&&!e.target.closest('button,a')){if(player.paused)play();else player.pause()}
  else return

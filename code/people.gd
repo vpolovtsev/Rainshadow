@@ -25,6 +25,7 @@ class Section extends Node3D:
 	var members: Array = []
 	var featured=-1
 	var crossing
+	var tosser
 	var observation=preload("res://code/people/observation.gd").new()
 	func isolate(index:int):
 		featured=index
@@ -135,6 +136,16 @@ func pose(node: Node3D, e: Dictionary, terrain, dt: float, clock: float, distanc
 		group.crossing=preload("res://code/people/trench_walk.gd").new()
 		group.crossing.start(group,e.pos,e.yaw,e.door,true,e.count)
 	if group.crossing and group.crossing.update(group): group.crossing=null
+	var age=e.get("toss_age",-1.)
+	if age<.0 or age>.875: group.tosser=null
+	elif not is_instance_valid(group.tosser) or not group.tosser in group.members:
+		group.tosser=null
+		for i in mini(e.count,group.members.size()):
+			var member=group.members[i]
+			if not group.tosser: group.tosser=member
+			if member.gear.kit.begins_with("carry"):
+				group.tosser=member
+				break
 	for i in group.members.size():
 		var actor = group.members[i]
 		if i >= e.count:
@@ -173,5 +184,12 @@ func pose(node: Node3D, e: Dictionary, terrain, dt: float, clock: float, distanc
 			actor.posture.bank=(dug or actor.posture.rim>.0) and not filing
 			actor.posture.low=watching or actor.posture.rim>.0 or e.get("cover",1.)<.999 or reacting
 			actor.posture.alert=raised if watching else (e.get("hold",false) or (reacting and clock-actor.posture.react_at>1.15))
+		actor.toss_age=age if actor==group.tosser else -1.
+		if actor.toss_age>=.0 and age<.529 and not filing and e.has("cast_yaw"):
+			# Let this one person plant the lead foot until release. Keep
+			# the rest of the section moving, including on a reversal.
+			facing=e.cast_yaw-actor.scan
+			local_pace=.0
+			if not actor.waiting: goal=actor.location
 		actor.advance(goal, facing, local_pace, terrain, dt, clock, distance)
 	if cue.pending.is_valid(): cue.present(group,dt)

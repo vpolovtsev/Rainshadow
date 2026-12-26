@@ -127,8 +127,8 @@ func present(game):
 	road_light.present(game,power,clampi(level,0,2))
 	rays.present(game,sun,diffuse_sky)
 	irradiance.enabled = rays.enabled
-	# [FICTIONAL] Only pay for the extra resolves during a smoke event.
-	var obscure=level>0 and (rays.enabled or shade.enabled) and game.atmos and game.atmos.effects and not game.atmos.effects.billows.columns.is_empty()
+	# [FICTIONAL] Shield the surfaces behind visible smoke, motor plumes and dust.
+	var obscure=level>0 and (rays.enabled or shade.enabled) and game.atmos and game.atmos.effects and game.atmos.effects.covers_surfaces()
 	if veil.enabled!=obscure:
 		reveal.enabled=obscure
 		if obscure: veil.enabled=true

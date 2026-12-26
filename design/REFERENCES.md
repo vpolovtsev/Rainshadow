@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Breaking contact.** [The source list](../reference/screens/SOURCES.txt) connects field photographs to the hand pose, low burst, darker ground contact and snow wake. Family walkarounds and the existing vehicle studies guided rear grilles, paired hoods, elbows and stacks. Outlet locations fit these game sculptures. [Compare the 24 moving designs, three surfaces and two forms of smoke](atlas/screens.html). The three small sound effects are original synthesis.
+
 **[FICTIONAL] Field margins.** [Compare the five regional sets](atlas/boundaries.html). [Photographs and CC0 models](../reference/field/SOURCES.txt) cover field hedges, moss, split posts, construction fencing, concrete blocks, windbreaks and snow fencing. [Asset notes](FIELD.md) explain how the artists fit scanned rocks, project a sandstone face, build crushed spans and preserve a small silhouette at a distance.
 
 **[FICTIONAL] Field trenches.** [Trench operations and excavation photographs](../reference/revetments/SOURCES.txt) informed the changing grade, mixed timber, profiles above the bank and spacing on the ramps. The two courses use Ziggy Van Onacker's [scanned hessian sandbag](https://sketchfab.com/3d-models/sandbag-photogrammetry-9b7d708af7cc46fd854eae700780f7e9). [Compare the in-game views](atlas/revetments.html).

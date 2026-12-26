@@ -581,6 +581,10 @@ func action(key:String,value=null):
 		"speed": speed = value
 		"center": camera.jump(value)
 		"hq": camera.home(sim.starts[0],sim.home_yaw)
+		"smoke":
+			var withdraw=value==true
+			if accept(sim.smoke.order(sim,ids,withdraw),"Smoke   /   Falling back" if withdraw else "Smoke deployed"):
+				if not sim.sandbox: reset_tool()
 		"order":
 			if value == "stop":
 				accept(sim.order(ids,"stop",Vector2.ZERO),"Holding position")
@@ -795,8 +799,8 @@ func _process(raw_delta:float):
 	hamlet.outdoors.update(_elapsed)
 	growth.update_view(camera,delta,_elapsed)
 	port.update_view(delta)
-	lighting.present(self)
 	atmos.update_view(camera,delta,held)
+	lighting.present(self)
 	survey.lens.set_shader_parameter(&"restore_detail",get_viewport().use_taa)
 	survey.expose(sim,camera,dt,_brief or hidden or sim.sandbox!=null,lighting,gfx.night_vision)
 	reticle.tick(dt)

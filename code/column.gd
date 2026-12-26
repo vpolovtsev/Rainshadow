@@ -17,6 +17,7 @@ const BLOCKS = preload("res://assets/units/column/blocks.png")
 const CANVAS = preload("res://assets/units/column/canvas.png")
 const TREELINE = preload("res://assets/units/column/treeline.png")
 const DEPOT = preload("res://assets/units/column/depot.png")
+const Vents=preload("res://code/column/vents.gd")
 const ART = "res://assets/units/column/"
 
 # Paint, interrupted second coat, new paint fraction, pattern coverage, exposure.
@@ -70,7 +71,7 @@ const GEAR = {
 
 # [FICTIONAL] Variant codes select the baked fitout. Wheel spacing stays
 # tied to the donor vehicle used by pipeline/column/specialists.py.
-const DONORS = {15:[93,92,92,93]}
+const DONORS = {15:Vents.DONORS}
 var _fleet = {}
 var _meshes = {}
 
@@ -202,6 +203,8 @@ func _profile(key: int) -> Dictionary:
 	var running=_running(gear) if PITCH.has(gear) else {}
 	var profile = {"shell":shell, "finishes":_treat(shell, finish_key, donor), "spec":spec, "tracked":tracked,
 		"wheel":running.road if running else _mesh("roller" if tracked else "tyre"+wheel_key), "rim":_rolling(coat)}
+	profile.outlet=Vents.new().form(key,Color(coat[0]))
+	if key==20: profile.cups=Vents.new().form(key,Color(coat[0]),true)
 	profile.lights=preload("res://code/column/lenses.gd").catalogue(key,donor)
 	profile.front_glass=preload("res://code/column/windscreen.gd").CENTERS.get(donor,Vector3.ZERO)
 	profile.wipers=preload("res://code/column/blades.gd").for_cab(donor)
