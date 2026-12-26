@@ -354,7 +354,13 @@ def main():
     angles += ['fall0-panel','brace0-panel']
     assert len(angles)==89
     stereo_reel('falls','ground',816,angles)
-    for review in ('falls','fleet','guns','loss','links','posture','carriers','porters','patrols','rotors','arrivals','jets'):
+    views=[f'{key}-{stage}' for key in 'rifle0 rifle1 rifle2 rifle3 roof tank battery'.split()
+           for stage in ('flash','trail','smoke')]
+    views.extend(f'{key}-{stage}' for key in 'section car main high rack'.split()
+                 for stage in ('release','flight','plume'))
+    views.append('rifle0-keys')
+    stereo_reel('reports','light',754,views)
+    for review in ('reports','falls','fleet','guns','loss','links','posture','carriers','porters','patrols','rotors','arrivals','jets'):
         study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
         for part in ('vehicle.css','vehicle.js'):
             assert part in study and (atlas_dir/part).is_file(),(review,part)
@@ -500,7 +506,7 @@ def main():
     # and the two edited clips must travel together in a clean checkout.
     road=(ROOT/'reference/carriers/SOURCES.txt').read_text(encoding='utf8')
     credits=re.search(r'(?im)^for %%D in \(([^)]+)\) do', (ROOT/'Build.cmd').read_text(encoding='utf8'))
-    assert credits and {'carriers','patrol','rotary','airloss','jets','groundfall'} <= set(credits[1].split())
+    assert credits and {'carriers','patrol','rotary','airloss','jets','groundfall','reports'} <= set(credits[1].split())
     for group in credits[1].split():
         assert (ROOT/'reference'/group/'SOURCES.txt').is_file(), group
     sources=(ROOT/'reference/groundfall/SOURCES.txt').read_text(encoding='utf8')

@@ -87,8 +87,11 @@ static func _pressure(game, e, at: Vector2, target):
 		points *= 1.08
 	# [FICTIONAL] The renderer can turn toward a visible incident. Never
 	# publish the destination of a contact that the observer cannot see.
+	var release=null
+	var contact=null
 	if e.visible and not e.building and (e.design in [2,3,13,14] or (e.kind<2 and not e.room)) and (target.visible if target else e.owner==0):
-		game.events.append({type="discharge",id=e.id,pos=at,raised=target!=null})
+		release={type="discharge",id=e.id,pos=at,raised=target!=null}
+		game.events.append(release)
 	if target != null:
 		var bonus = 1.65 if not e.building and kind == 1 and not target.building and target.spec.tracked else 1.0
 		var incoming=e.pos.direction_to(target.pos)
@@ -98,9 +101,16 @@ static func _pressure(game, e, at: Vector2, target):
 			if other.team != e.team and (target == null or other.id != target.id) and other.pos.distance_squared_to(at) <= 100.0:
 				var outward=at.direction_to(other.pos)
 				game.damage(other,resolve(e,other,points*other.cover*(.62 if target!=null else 1.),game.tick),Vector3.INF,Vector3(outward.x,.0,outward.y))
-		game.blast(at, 4.0)
+		contact=game.blast(at, 4.0)
 	elif target.visible:
-		game.events.append({type="hit", pos=at, id=target.id})
+		contact={type="hit", pos=at, id=target.id}
+		game.events.append(contact)
+	# [FICTIONAL] Pair only effects that both reached the observer.
+	# The impact owns the cue, never a hidden contact or a copy of
+	# the formation. A fatal hit is immediately followed by a loss.
+	if release and contact and (not target or target.hp>.0):
+		release.paired=true
+		contact.shot=release
 	if not e.building and (kind == 5 or kind == 6):
 		game.damage(e, e.hp)
 	e.ready = game.tick + e.spec.cooldown

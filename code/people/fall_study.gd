@@ -47,6 +47,7 @@ func _labels(view):
 	view.fall_key.caption="Exit" if state.take==7 else "Next"
 	view.fall_key.set_choice(true)
 	view.brace_key.disabled=true
+	view.shot_key.disabled=true
 	view.member_key.caption="Play"
 	view.stride_key.caption="Exit"
 	view.stride_key.tooltip_text="Return to the section on its route."

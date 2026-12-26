@@ -591,7 +591,7 @@ func _events():
 		following+=1
 		match event.type:
 			"discharge":
-				atmos.report(event)
+				if not event.get("paired",false): atmos.report(event)
 				continue
 			"test_trace":
 				atmos.test_trace(event)
@@ -619,7 +619,7 @@ func _events():
 				if radius>.0: atmos.chips.resettle(event.pos,radius)
 				if radius>.0: atmos.effects.billows.drift.resettle(event.pos,radius,_elapsed)
 				var family = {"ground":"earth","structure":"stone","vehicle":"metal","cover":"timber"}[source]
-				if radius>.0: atmos.chips.scatter(event.pos,radius,family,_elapsed,gfx.quality,quiet)
+				if radius>.0 and (quiet or not event.has("shot")): atmos.chips.scatter(event.pos,radius,family,_elapsed,gfx.quality,quiet)
 				for debris in hamlet.rubble:
 					atmos.chips.scatter_deposit(debris,_elapsed,gfx.quality,quiet)
 				hamlet.rubble.clear()
@@ -654,6 +654,15 @@ func _events():
 				if event.get("team",-1)==0: _message("Sector secured   /   Link online")
 			"spawn":
 				if not sim.sandbox and event.get("owner",-1)==0: _message("Formation deployed")
+		if event.has("shot"):
+			# The simulator already applied any terrain, damage and
+			# casualty edits. Wait for the visible flight only.
+			var release=event.shot
+			event.erase("shot")
+			if atmos.report(release,event): continue
+			if event.type=="blast":
+				var width=event.get("street",event.radius)
+				if width>.0: atmos.chips.scatter(event.pos,width,"earth",_elapsed,gfx.quality)
 		atmos.cue(event)
 	sim.events.clear()
 

@@ -310,6 +310,7 @@ func blast(p: Vector2, radius: float, source="ground", remains=null, surface_onl
 	if remains!=null: event.remains=remains
 	if visible_at(p):
 		events.append(event)
+		return event
 	else:
 		event.quiet=true
 		unseen_cuts.append(event)

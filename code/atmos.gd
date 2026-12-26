@@ -5,7 +5,10 @@ const Book = preload("res://code/book.gd")
 const Mixer = preload("res://code/atmos/mixer.gd")
 const Weather = preload("res://code/atmos/weather.gd")
 var entities_by_id: Dictionary = {}
-var traces=[]
+const Styles=preload("res://code/atmos/signatures.gd")
+var streaks=preload("res://code/atmos/streaks.gd").new()
+var traces: Array:
+	get: return streaks.active
 var report_take=0
 var gun_take=0
 var lift_take=0
@@ -66,8 +69,7 @@ func present(state, roots):
 	effects.previous.clear()
 	effects.billows.clear()
 	effects.burst.clear()
-	for trace in traces: trace.node.queue_free()
-	traces.clear()
+	streaks.clear()
 	effects.squalls.clear()
 	for light in effects.glows: light.node.queue_free()
 	effects.glows.clear()
@@ -150,6 +152,7 @@ func _landing(at:Vector2,slide:Vector2,radius:float,soft:bool,offset:float):
 
 # [FICTIONAL] A shorter, private version of the wreck column for the viewer.
 func wreck_preview(model,moving:bool):
+	streaks.clear()
 	mix.burning.stop()
 	effects.particles.retire(INF)
 	effects.billows.clear()
@@ -162,8 +165,13 @@ func wreck_preview(model,moving:bool):
 		effects.billows.ignition(at,effects.now,5.2,true)
 
 func update_view(camera: Camera3D, dt: float, held=false):
-	while not traces.is_empty() and traces[0].end<=effects.now:
-		traces.pop_front().node.queue_free()
+	for impact in streaks.draw(dt):
+		if impact.type=="blast":
+			# The scar and the edited surface already belong to the
+			# simulation. Only the loose spray, sound and light wait.
+			var radius=impact.get("street",impact.radius)
+			if radius>.0: chips.scatter(impact.pos,radius,"earth",effects.now,effects.quality)
+		cue(impact)
 	mix.pause_world(dt<=0. or held)
 	effects.update(camera, dt, entities_by_id, mix)
 	mix.burning.update(mix,effects.billows.columns,effects.squalls,effects.now,camera.global_position)
@@ -199,44 +207,71 @@ func sight(id:int,point:Vector2):
 		var watch=_section(id)
 		if watch: watch.look(Vector3(point.x,terrain.height(point)+.76,point.y))
 
-func report(event):
+func report(event,contact=null) -> bool:
 	var mount=_mount(event.id)
-	if mount:
-		var point=event.pos
-		var end=Vector3(point.x,terrain.height(point)+(1.17 if event.raised else .14),point.y)
-		mount.cue_shot(end,liftoff if mount.design.hydraulic else (patrol_report if mount.patrol else discharge.bind(mount.long_gun)))
-		return
-	var watch=_section(event.id)
-	if watch:
-		var point=event.pos
-		var end=Vector3(point.x,terrain.height(point)+(1.16 if event.raised else .12),point.y)
-		watch.cue(end,_step_report.bind(false))
+	var watch=null if mount else _section(event.id)
+	if not mount and not watch: return false
+	var point=event.pos
+	var offset=(1.17 if event.raised else .14) if mount else (1.16 if event.raised else .12)
+	var end=Vector3(point.x,terrain.height(point)+offset,point.y)
+	if contact and contact.has("contact"): end=contact.contact
+	var ticket=null
+	var node=entities_by_id[event.id]
+	var range_m=270. if mount else 219.
+	if contact and effects.eye.distance_squared_to(node.global_position)<pow(range_m-9.,2.):
+		ticket=streaks.reserve(event.id,contact)
+	if mount: _release(mount,end,ticket)
+	else: watch.cue(end,rifle_report.bind(sim.entities[event.id].faction,ticket))
+	return ticket!=null
 
-func _step_report(at:Vector3,axis:Vector3,end:Vector3,drawing:bool):
-	if effects.eye.distance_squared_to(at)>163.*163.: return
-	effects._puff(effects.FLASH,at+axis*.065,axis*1.09,.193,.051,.74)
-	effects._puff(effects.SMOKE,at+axis*.04,axis*.72+Vector3.UP*.29,.246,.487,.337)
-	if drawing and at.distance_squared_to(end)>2.25: _trace(at,end,.015)
+# Both play and Sandbox wait for the actual displayed socket. The
+# viewer uses the same effects with a mark beyond the camera frame.
+func _release(mount,end:Vector3,ticket=null):
+	if mount.design.hydraulic: mount.cue_shot(end,_rack.bind(end,ticket))
+	elif mount.patrol: mount.cue_shot(end,patrol_report.bind(end,ticket))
+	else: mount.cue_shot(end,_cannon.bind(end,mount.long_gun,ticket))
+
+
+func _small(at:Vector3,axis:Vector3,end:Vector3,style:int,ticket):
+	var d2=effects.eye.distance_squared_to(at)
+	var shot=Styles.SMALL[style]
+	var close=effects.quality>0 and d2<81.*81.
+	var detail=effects.quality>1 and d2<32.*32.
+	if not close or not effects.burst.ignite(at,axis,detail,false,true,style):
+		var size=shot[0]*(2.92+effects.rng.randf_range(-.38,.49))
+		effects._puff(effects.FLASH,at+axis*(.31*size),axis*(size*4.8),size,shot[3],.82)
+	if not close or d2>46.*46. or not effects.burst.gas.emit(at,axis,style,detail,effects.climate):
+		var side=axis.cross(Vector3.UP)
+		var volume=shot[5]
+		for i in (2 if close else 1):
+			var root=at+axis*effects.rng.randf_range(.03,.124)*volume
+			var velocity=axis*(.91-i*.46)+Vector3.UP*effects.rng.randf_range(.213,.417)
+			velocity+=side*effects.rng.randf_range(-.25,.25)
+			effects._puff(effects.SMOKE,root,velocity*volume,.337*volume,.786+i*.244,.379-i*.169)
+	if end.is_finite(): streaks.launch(self,at,axis,end,style,ticket)
+
+
+func rifle_report(at:Vector3,axis:Vector3,end:Vector3,faction:int,ticket=null):
+	if effects.eye.distance_squared_to(at)>219.*219.: return
+	_small(at,axis,end,faction,ticket)
 	mix._impact("foot_report",52,"snap%d"%foot_take,at,39.,-3.94)
 	foot_take=(foot_take+1)%3
 
-# [FICTIONAL] A short-lived light, vapour and sound from the actual
-# moving tip. Leave the independent hit event on the simulation clock.
-func patrol_report(at:Vector3,bearing:Vector3,end:Vector3=Vector3.INF):
-	var d2=effects.eye.distance_squared_to(at)
-	if d2>201.*201.: return
-	if effects.quality==0 or d2>71.*71. or not effects.burst.ignite(at,bearing,d2<31.*31.,false,true):
-		effects._puff(effects.FLASH,at+bearing*.091,bearing*1.91,.289,.051,.841)
-	var tip=bearing.cross(Vector3.UP)
-	var drift=tip*sin(patrol_take*2.627+1.31)
-	effects._puff(effects.SMOKE,at+bearing*.047,bearing*1.717+Vector3.UP*.367+drift*.162,.435,.741,.396)
-	if d2<43.*43. and effects.quality>0:
-		effects._puff(effects.SMOKE,at+bearing*.195,bearing*.735+Vector3.UP*.141-drift*.23,.237,.516,.33)
-	if end.is_finite() and bearing.dot(end-at)>1.5: _trace(at,end,.021)
+
+func patrol_report(at:Vector3,bearing:Vector3,end:Vector3=Vector3.INF,ticket=null):
+	if effects.eye.distance_squared_to(at)>246.*246.: return
+	_small(at,bearing,end if end.is_finite() else at+bearing*44.,Styles.ROOF,ticket)
 	mix._impact("patrol",70,"roof%d"%patrol_take,at,51.,-2.16)
 	patrol_take=(patrol_take+1)%3
 
+
 func discharge(at:Vector3,bearing:Vector3,long_gun=false):
+	_cannon(at,bearing,at+bearing*61.,long_gun)
+
+
+func _cannon(at:Vector3,bearing:Vector3,end:Vector3,long_gun:bool,ticket=null):
+	if effects.eye.distance_squared_to(at)<270.*270.:
+		streaks.launch(self,at,bearing,end,Styles.HOWITZER if long_gun else Styles.MAIN,ticket)
 	effects.discharge(at,bearing,long_gun)
 	if long_gun:
 		mix._impact("report",76,"gun%d"%gun_take,at,67.,-1.3)
@@ -249,20 +284,16 @@ func discharge(at:Vector3,bearing:Vector3,long_gun=false):
 # travelling jet and a plume mark the release. The simulation has already
 # resolved the event, even if the bed is still catching up with the cue.
 func liftoff(at:Vector3,bearing:Vector3,tail:Vector3):
-	effects.liftoff(at,bearing,tail)
+	_rack(at,bearing,tail,at+bearing*54.)
+
+func _rack(at:Vector3,bearing:Vector3,tail:Vector3,end:Vector3,ticket=null):
+	effects.liftoff(at,bearing,tail,end)
 	mix._impact("liftoff",78,"liftoff%d"%lift_take,tail,76.,-1.42)
 	lift_take=1-lift_take
+	if effects.eye.distance_squared_to(at)<270.*270.:
+		streaks.launch(self,at,bearing,end,Styles.EXHAUST,ticket)
 
-func _test_lift(at:Vector3,bearing:Vector3,tail:Vector3,end:Vector3):
-	liftoff(at,bearing,tail)
-	if bearing.dot(end-at)>1.5: _trace(at,end,.026)
 
-func _test_discharge(at:Vector3,bearing:Vector3,end:Vector3,long_gun:bool):
-	discharge(at,bearing,long_gun)
-	if bearing.dot(end-at)>1.5: _trace(at,end)
-
-# [FICTIONAL] A short exposure streak documents the selected source in
-# Sandbox. Lifetime and length are art choices, independent of placement.
 func test_trace(event):
 	var root=entities_by_id.get(event.id)
 	if not root or not root.visible: return
@@ -273,15 +304,13 @@ func test_trace(event):
 	if not actor: return
 	var mount=_mount(event.id)
 	if mount:
-		if mount.design.hydraulic: mount.cue_shot(end,_test_lift.bind(end))
-		elif mount.patrol: mount.cue_shot(end,patrol_report.bind(end))
-		else: mount.cue_shot(end,_test_discharge.bind(end,mount.long_gun))
+		_release(mount,end)
 		return
 	var watch=_section(event.id)
 	if actor.kind<2:
 		# An unarmed member has no source socket. Keep the ground edit
 		# without adding a generic burst in the centre of the section.
-		if watch and start.distance_squared_to(end)>3.: watch.cue(end,_step_report.bind(true))
+		if watch and start.distance_squared_to(end)>3.: watch.cue(end,rifle_report.bind(actor.faction))
 		return
 	if not actor.air: start+=Vector3.UP*2.29
 	var axis=start.direction_to(end)
@@ -289,35 +318,7 @@ func test_trace(event):
 	var launch=start+axis*2.4
 	effects._puff(effects.FLASH,launch,axis*2.,.95,.092,.84)
 	effects._puff(effects.SMOKE,launch,axis+Vector3.UP*.76,1.17,.63,.48)
-	_trace(start,end)
-
-func _trace(start:Vector3,end:Vector3,width=.047):
-	var axis=start.direction_to(end)
-	var tip=start.lerp(end,.72)
-	var head=tip-axis*minf(5.,start.distance_to(end)*.22)
-	var side=axis.cross(effects.eye-tip).normalized()*width
-	var strip=ImmediateMesh.new()
-	var glow=StandardMaterial3D.new()
-	glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.cull_mode=BaseMaterial3D.CULL_DISABLED
-	glow.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	glow.vertex_color_use_as_albedo=true
-	glow.emission_enabled=true
-	glow.emission=Color("ffaf62")
-	glow.emission_energy_multiplier=2.4
-	strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP,glow)
-	strip.surface_set_color(Color(1.,.45,.14,.0))
-	strip.surface_add_vertex(head+side*.42)
-	strip.surface_add_vertex(head-side*.42)
-	strip.surface_set_color(Color(1.,.83,.56,.9))
-	strip.surface_add_vertex(tip+side)
-	strip.surface_add_vertex(tip-side)
-	strip.surface_end()
-	var node=MeshInstance3D.new()
-	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.mesh=strip
-	add_child(node)
-	traces.append({node=node,end=effects.now+.064})
+	streaks.launch(self,launch,axis,end,Styles.AIR)
 
 # [FICTIONAL] Brief local contact, no blast disc or crater. Repeated
 # sliding metal can creak without shedding a fresh pile each tick.

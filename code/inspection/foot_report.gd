@@ -10,6 +10,11 @@ func _shoot(k:int):
 	var dir=point.yaw+[-.42,.56,-.28,.78][k]
 	var line=Vector2(-sin(dir),-cos(dir))
 	var at=point.at+line*26.
+	var fx=game.atmos
+	subject.visible=false
+	fx.report({id=subject.id,pos=at,raised=false})
+	subject.visible=true
+	rig.check(not cue.pending.is_valid() and fx.traces.is_empty(),"Hidden rifle section stays quiet %d"%k)
 	rig._district_view(at,.0,26.,dir,1.18)
 	await rig.draw(9)
 	var saved=rig._frame_clock()
@@ -51,13 +56,16 @@ func _shoot(k:int):
 			"Effect begins at the moving exterior tip "+tag)
 		var age=rig._frame_clock()
 		var report=game.atmos.foot_take
+		var tr=fx.traces.back() if not fx.traces.is_empty() else null
+		rig.check(tr and tr.style==k and tr.start.distance_to(end)<.001 and
+				Vector2(tr.finish.x,tr.finish.z).distance_to(at)<.21,"Held tracer at the loaded tip "+tag)
 		await _still(tag+"-report")
 		rig.check(age==rig._frame_clock() and p.jolt==.0 and report==(k+1)%3,"Freeze holds report "+tag)
 		await rig.key(KEY_PERIOD)
 		rig.check(p.jolt>.23 and p.jolt<=1. and cue.flashes==1,"One step into the rebound "+tag)
 		await _still(tag+"-rise")
 		await _hold_pose("fall"+tag,15)
-		rig.check(p.jolt==.0 and cue.flashes==1,"Settled hands "+tag)
+		rig.check(p.jolt==.0 and cue.flashes==1 and fx.traces.is_empty(),"Settled hands "+tag)
 		await _still(tag+"-steady")
 		await _hold_pose("out"+tag,137)
 		rig.check(p.caution==.0 and not cue.pending.is_valid(),"Hands return after the visible cue "+tag)

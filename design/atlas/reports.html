@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Light and smoke</title>
+<!-- [FICTIONAL] Light and smoke. -->
+<link href="vehicle.css" rel="stylesheet">
+<style>
+.guns .stills{grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr))}
+#wide{min-width:132px}
+#models{flex:1 1 60%;justify-content:flex-end}
+#models button{font-size:14px;padding:7px 10px}
+.guns{--green:#9ddcde;--mute:#bdc9c5;--edge:#40514c;background:#111816}
+.guns button,.guns select{background:#1b2622}
+.guns button[aria-pressed=true],.guns #steps [aria-pressed=true]{background:#234346}
+.guns #steps button{padding-block:6px}
+.viewbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0}
+.viewbar a,.jump{font-size:14px}
+.viewbar .row{gap:5px}
+#note{min-height:5.3em}
+#title{color:#ecfcfa}
+#compare-note{font-size:14px;max-width:55ch}
+#details{padding-top:16px;border-top:1px solid var(--edge)}
+#details button{padding:8px 10px}
+.guns .stills img{border:1px solid var(--edge)}
+.guns .stills a:hover img{border-color:var(--green)}
+#frame-links{gap:13px}
+#caption{max-width:65ch}
+@media(max-width:550px){.viewbar .row:not(#frame-links),#models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.viewbar .row button{font-size:13px}}
+</style>
+</head>
+<body class="guns">
+<main>
+<header>
+ <div><small>Rainshadow &nbsp; / &nbsp; Field studies &nbsp; · &nbsp; 95</small>
+ <h1>Light and smoke</h1></div>
+ <nav class="row" aria-label="Review"><a href="#comparison">Compare frames ↓</a> &nbsp; <a href="../../reference/reports/SOURCES.txt">Source record ↗</a></nav>
+</header>
+<div class="layout">
+<section class="panel" aria-label="Motion player">
+ <video id="film" controls playsinline preload="metadata" poster="reports/tank-flash.webp" src="reports/light.mp4" aria-label="Eight firing passes in half-speed playback"></video>
+ <input type="range" min="0" max="753" value="0" id="seek" aria-label="Frame number">
+ <div class="bar">
+ <button id="play">Play</button>
+ <button id="prev" title="Previous frame" aria-label="Previous frame">−1</button>
+ <button id="next" title="Next frame" aria-label="Next frame">+1</button>
+ <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+ <button id="loop" aria-pressed="false" title="Repeat this camera angle">Loop shot</button>
+ <output id="read" for="seek">0001 / 754</output>
+ </div>
+ <div class="event-jump">
+ <button id="event" title="Pause on this event">On release</button>
+ <output id="delta" for="seek"></output>
+ </div>
+ <div id="status" role="status"></div>
+</section>
+<aside>
+ <div class="meta" id="number">01 &nbsp; / &nbsp; 08</div>
+ <h2 id="name">NATO</h2>
+ <p id="note"></p>
+ <div id="steps" aria-label="Camera angles"></div>
+ <button id="subject" class="jump">View the stills ↓</button>
+ <p style="margin-top:12px">Space plays or pauses. Use the arrow keys to step and 1–8 for the listed shots. Each shot has a marked frame. Use Loop shot to repeat the current view.</p>
+ <a href="reports/light.mp4">Open the stereo film ↗</a>
+</aside>
+</div>
+<section class="details" id="comparison">
+ <div class="model">
+ <div><small>Release and wake &nbsp; / &nbsp; 3840 × 2160</small>
+ <h2 id="title">NATO</h2></div>
+ <nav class="row" id="models" aria-label="Action"></nav>
+ </div>
+ <div class="viewbar">
+  <div class="row"><button id="wide" aria-pressed="false">Field view</button><span>Drag the divider to compare</span></div>
+  <nav class="row" id="frame-links" aria-label="Open full frames"><a id="first-link">First view ↗</a><a id="second-link">Second view ↗</a></nav>
+ </div>
+ <p hidden id="compare-note" aria-live="polite"></p>
+ <div class="split" id="split" style="--edgeX:43%">
+  <img id="latest" alt="Second view">
+  <img id="old" alt="First view">
+  <div id="divider"></div>
+  <div class="stamp" id="early">BEFORE</div>
+  <div class="stamp" id="late">AFTER</div>
+  <input type="range" min="0" max="100" value="43" step=".1" id="slide" aria-label="Share of the first view visible on the left">
+ </div>
+ <div class="remark">
+ <div class="row"><button id="left">First view</button><button id="middle">Split</button><button id="right">Second view</button></div>
+ <p id="caption"></p>
+ </div>
+ <div class="viewbar" id="details">
+  <h3>Full frames &nbsp; / &nbsp; 3840 × 2160</h3>
+  <a href="#film">Back to the footage ↑</a>
+ </div>
+ <div class="stills" id="stills"></div>
+</section>
+<div class="foot">Windows player · 1080p at 30 fps · Stereo · 37 stills at native 4K<br>
+F4 opens the viewer. Press K on a rifle section or V on an armed ground vehicle. Space holds the shot. The film uses the half-speed button and the original game audio. Choose Field view below the player to see the tracer travel through one stretch of village road.</div>
+</main>
+<script>
+// [FICTIONAL] Field studies. The timeline uses the captured display clock.
+const $=id=>document.getElementById(id)
+const folder='reports',total=754
+const shots=[[0,0,"Meadow","Watch the shoulder take the weight, then step forward through the flash. The camera moves with the soldier.",38,"On release"],
+ [75,1,"Across the road","The streak crosses a shadowed section of road. Its tail is dimmer than the leading point.",137,"On release"],
+ [169,4,"Roof mount","A three-shot burst. The turret stops before the first release. Follow the light on the roof and glass.",212,"On release"],
+ [260,2,"After sunset","The flash lasts only a few frames. The arm and the underside of the visor catch its light.",293,"On release"],
+ [332,5,"Roadside","Step through the first frames after release. The core advances while fine dust rolls outward along the ground.",385,"On release"],
+ [446,3,"Nightfall","A bright pocket, a dark interval, then the head of the streak. The shooter’s face drops back into shadow.",489,"On release"],
+ [520,6,"High angle","The mount lifts free of the saddle. Gas escapes to both sides as the streak leaves on a high arc.",566,"On release"],
+ [630,5,"Late light","The first light reaches the ground beneath the gun. Compare the slower dust near the tracks to the cloud above it.",687,"On release"]]
+const models=[["NATO","A compact flash in the afternoon. The outer point of light is brighter than the lip on some shots.","rifle0"],
+ ["China","Three short tongues of light separate from a small forward pocket. The next frame catches a pale wisp.","rifle1"],
+ ["Russia","Watch the light on the hands and the narrow interval between the flash and the first streak.","rifle2"],
+ ["Iran","At night, watch the cheek and the forward grip brighten. The smoke remains after the source goes dark.","rifle3"],
+ ["Patrol","The recoil, small cloud and streak come from the mounted gun. Watch the second and third shots through the first puff.","roof"],
+ ["Tank","White light opens over the verge. A warm edge lifts away from the muzzle as the pressure stirs the ground.","tank"],
+ ["Artillery","Two pale jets open on either side of the tube. At field distance the streak rises above the road before it drops.","battery"],
+ ["Rockets","The exhaust lights the rear of the truck. A bright point curves over the road, leaving a white trail that ends at the mark.","rack"]]
+const lanes={rifle0:'section',rifle1:'section',rifle2:'section',rifle3:'section',roof:'car',tank:'main',battery:'high',rack:'rack'}
+const details={}
+function stillSubject(key){return wide?lanes[key]:key}
+let chosen=0,wide=false
+const view=$('wide')
+function comparisonViews(key,name){
+ chosen=models.findIndex(x=>x[2]===key)
+ const far=key==='rack'||wide
+ view.disabled=key==='rack'
+ view.setAttribute('aria-pressed',String(far))
+ view.textContent=key==='rack'?'Field view':(far?'Close view':'Field view')
+ const series=stillSubject(key)
+ const pair=far?[['release','At release'],['flight','In flight']]:[['flash','At release'],['smoke','After the flash']]
+ const extra=far?['plume','Wake']:['trail','Recoil']
+ const fields=far?[...pair,extra]:[pair[0],extra,pair[1]]
+ if(key==='rifle0'&&!far)fields.push(['keys','F4 controls'])
+ details[key]=Object.fromEntries(fields.map(([k,label])=>[k,label]))
+ if(far){
+   $('caption').textContent='The field camera follows five weapons on the same village road. All four rifle tabs share the same section at this distance.'
+ }
+ for(const [i,[image,label,link]] of [['old','early','first-link'],['latest','late','second-link']].entries()){
+   const [suffix,caption]=pair[i]
+   $(label).textContent=caption.toUpperCase()
+   $(image).dataset.label=caption
+   $(image).alt=name+' · '+caption
+   $(link).href=$(image).src=folder+'/'+series+'-'+suffix+'.webp'
+   $(link).textContent=caption+' ↗'
+ }
+ divide(50)
+}
+
+view.onclick=()=>{wide=!wide;select(chosen)}
+$('subject').onclick=()=>{
+ v.pause()
+ select(shots[part][1])
+ $('comparison').scrollIntoView()
+}
+</script>
+<script src="vehicle.js"></script>
+</body>
+</html>

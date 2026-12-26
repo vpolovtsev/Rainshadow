@@ -238,24 +238,28 @@ func discharge(at:Vector3,bearing:Vector3,long_gun=false):
 		if long_gun:
 			var side=bearing.cross(Vector3.UP).normalized()
 			for offset in [side,-side,bearing]:
-				_puff(SMOKE,at+offset*1.07,offset*3.48+Vector3.UP*.71,5.2,2.43,.63)
+				var launch=at+offset*rng.randf_range(.48,1.02)
+				_puff(FLASH,launch,offset*2.97,1.62,.067,.827)
+				_puff(SMOKE,launch,offset*rng.randf_range(2.87,4.53)+Vector3.UP*.71,5.2,2.43,.63)
 			return
-		_puff(FLASH,at+bearing*1.31,bearing*3.1,3.9,.123,.94)
-		_puff(SMOKE,at+bearing,bearing*2.4+Vector3.UP*.81,4.2,1.76,.53)
+		_puff(FLASH,at+bearing*1.31,bearing*3.1,rng.randf_range(4.27,5.13),.123,.94)
+		for i in 2:
+			var side=bearing.cross(Vector3.UP)*rng.randf_range(-.66,.66)
+			_puff(SMOKE,at+bearing*(1.+i*.53)+side,bearing*(2.4+i*1.19)+Vector3.UP*.81,4.2,1.76+i*.74,.53-i*.22)
 		return
 	var near=d2<48.*48. and burst.residue.emit(at,bearing,terrain,climate,sim.cfg.region,quality>1 and d2<36.*36.,burst.serial,long_gun)
 	billows.report(at,bearing,now,sim.cfg.region,near,long_gun)
 
 # [FICTIONAL] Close views use the two world volumes. The long lens
 # falls back to the shared flipbooks, and Fast keeps simple particles.
-func liftoff(at:Vector3,bearing:Vector3,tail:Vector3):
+func liftoff(at:Vector3,bearing:Vector3,tail:Vector3,end:Vector3):
 	var d2=eye.distance_squared_to(tail)
 	if d2>270.*270.: return
 	var close=d2<84.*84. and quality>0 and burst.lifts.emit(
-		at,bearing,tail,terrain,sim.cfg.region,climate,quality>1 and d2<48.*48.)
+		at,bearing,tail,terrain,sim.cfg.region,climate,quality>1 and d2<48.*48.,end)
 	if not close:
 		_puff(FLASH,tail-bearing*1.4,-bearing*5.,4.72,.184,.96)
-		_puff(FLASH,at+bearing,bearing*29.,2.71,.713,1.)
+		_puff(FLASH,at+bearing*.32,bearing*2.71,1.36,.113,.76)
 		if not quality:
 			_puff(SMOKE,tail-bearing,-bearing*2.6+Vector3.UP*2.,9.84,3.18,.91)
 			for i in 5: _puff(SMOKE,at+bearing*i*1.68,bearing*(2.+i)+Vector3.UP*.98,5.,2.91,.63)

@@ -7,7 +7,7 @@ const Ribbon=preload("res://code/atmos/ribbon.gdshader")
 const CAP=4
 const SPAN=5.37
 const SMOKE=4.92
-const TAKEOFF=.119
+const Styles=preload("res://code/atmos/signatures.gd")
 var jobs=[]
 var active=0
 var serial=0
@@ -43,20 +43,31 @@ func bind(parent,proxy,noise):
 		var wake=_volume(parent,proxy,rear,"LiftWake%d"%i,
 			AABB(Vector3(-19.,-5.,-13.),Vector3(38.,29.,40.)))
 		var sheet=_volume(parent,proxy,line,"LiftTrail%d"%i,
-			AABB(Vector3(-14.,-8.,-58.),Vector3(28.,26.,72.)))
+			AABB(Vector3(-103.,-103.,-67.),Vector3(206.,206.,86.)))
 		var lamp=sheet.get_child(0)
 		lamp.light_color=Color("ffd789")
 		lamp.omni_range=27.
-		jobs.append({wake=wake,sheet=sheet,back=wake.get_child(0),lamp=lamp,age=.0,height=.0,steps=26.,take=.0})
+		jobs.append({wake=wake,sheet=sheet,back=wake.get_child(0),lamp=lamp,age=.0,height=.0,steps=26.,take=.0,bend=Vector2.ZERO,span=.0})
 
-func emit(at:Vector3,bearing:Vector3,tail:Vector3,field,region:int,climate:int,detail:bool):
+func emit(at:Vector3,bearing:Vector3,tail:Vector3,field,region:int,climate:int,detail:bool,end:Vector3):
 	if active==jobs.size(): return false
 	var flat=Vector3(bearing.x,.0,bearing.z)
 	if flat.length_squared()<.16: return false
 	var item=jobs[active]
 	active+=1
 	serial+=1
-	var aim=Basis.looking_at(bearing,Vector3.UP)
+	var chord=end-at
+	if not chord.is_finite() or chord.length()<1.5 or chord.dot(bearing)<.0: chord=bearing*54.
+	var aim=Styles.frame(chord.normalized())
+	var bend=aim.transposed()*Styles.arc(bearing,chord)
+	item.span=chord.length()
+	item.bend=Vector2(bend.x,bend.y)
+	item.sheet.set_instance_shader_parameter(&"arc",Vector3(bend.x,bend.y,item.span))
+	var reach=minf(item.span,54.)
+	var edge=clampf(reach/item.span,.0,.5)
+	var wide=item.bend*edge*(1.-edge)
+	item.sheet.custom_aabb=AABB(Vector3(minf(.0,wide.x)-14.,minf(.0,wide.y)-9.,-reach-12.),
+			Vector3(absf(wide.x)+28.,absf(wide.y)+28.,reach+28.))
 	var axis=Basis.looking_at(flat.normalized(),Vector3.UP)
 	var p=Vector2(tail.x,tail.z)
 	var ground=field.height(p)
@@ -89,9 +100,9 @@ func emit(at:Vector3,bearing:Vector3,tail:Vector3,field,region:int,climate:int,d
 
 func _show(item,t:float):
 	var rear=1.-smoothstep(.043,.307,t)
-	var s=maxf(.0,t-TAKEOFF)
-	var travel=21.*s+65.*s*s
-	var fire=smoothstep(.0,.041,s)*(1.-smoothstep(24.,47.,travel))
+	var s=maxf(.0,t-Styles.TAKEOFF)
+	var travel=minf(item.span,Styles.advance(t))
+	var fire=smoothstep(.0,.041,s)*(1.-smoothstep(24.,47.,travel))*smoothstep(.0,1.2,item.span-travel)
 	item.back.visible=rear>.0001
 	if item.back.visible:
 		var h=item.height
@@ -102,7 +113,9 @@ func _show(item,t:float):
 	if not item.sheet.visible: return
 	item.lamp.visible=fire>.0001
 	if item.lamp.visible:
-		item.lamp.position=Vector3(.0,.0,-travel)
+		var u=travel/item.span
+		var at=item.bend*u*(1.-u)
+		item.lamp.position=Vector3(at.x,at.y,-travel)
 		item.lamp.light_energy=148.*fire
 	item.sheet.set_instance_shader_parameter(&"cue",Vector4(s,item.take,item.steps,minf(54.,travel)))
 

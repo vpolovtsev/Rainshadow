@@ -5,13 +5,18 @@ render_mode unshaded, cull_front, depth_draw_never, depth_test_disabled, fog_dis
 #include "res://code/atmos/lift.gdshaderinc"
 instance uniform vec3 sky : instance_index(2);
 
+// Same curve as the point source. No second, diverging jet.
+instance uniform vec3 arc : instance_index(3);
 void vertex(){
     float t=cue.x;
     float v=1.-exp(-.85*t);
     float span=cue.w;
     vec3 flow=drift*.763*t+sky*(.58*t+.73*v);
     half_box=vec3(2.28+6.17*v,2.42+6.66*v,3.41+span*.5+4.32*v);
-    center=flow+vec3(.0,.0,-span*.5);
+    float u=min(.5,span/max(arc.z,.001));
+    vec2 width=arc.xy*(.5*u*(1.-u));
+    half_box.xy+=abs(width);
+    center=flow+vec3(width,-span*.5);
     VERTEX=center+2.*half_box*VERTEX;
     place=VERTEX;
     mat3 inv=transpose(mat3(MODEL_MATRIX));
@@ -27,7 +32,7 @@ void fragment(){
     float t=cue.x;
     float span=cue.w;
     float v=1.-exp(-.85*t);
-    float fire=(1.-smoothstep(33.,49.,span))*smoothstep(.0,.036,t);
+    float fire=(1.-smoothstep(33.,49.,span))*smoothstep(.0,.036,t)*smoothstep(.0,1.2,arc.z-span);
     float dissipate=1.-smoothstep(.793,4.801,t);
     float forward=pow(max(.0,dot(ray,sun)),5.);
     vec3 offset=cue.y*vec3(.336,.74,.521);
@@ -39,6 +44,8 @@ void fragment(){
         if(d>=clip.y || room<.008) break;
         vec3 local=eye+(d+.5*step_size)*ray;
         float along=-local.z;
+        float fraction=clamp(along/max(.001,arc.z),.0,1.);
+        local.xy-=arc.xy*(fraction*(1.-fraction));
         float tail=span-along;
         // A fresh thread at the tip, a thick, slower boiling column
         // further down. Wind catches the oldest part first.

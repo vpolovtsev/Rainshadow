@@ -1,0 +1,46 @@
+RAINSHADOW / Light, smoke and motion
+
+[FICTIONAL] These pictures and videos informed the look of the game. Flash
+shape, exposure, colour, arc and screen time are artistic choices. Only the
+player's render uses the new code. No source recording or photo is in the
+new shaders. Existing model and sound credits are in costume, fleet, patrol
+and carriers.
+
+MOVING REFERENCE / DVIDS
+
+Jason Daniel Johnston, M4 indoors. At 00:44.067 a small separate highlight
+appears in front of the barrel against the dark wall.
+https://www.dvidshub.net/video/715116/us-special-operations-soldier-fires-m4-rifle
+
+Nathaniel Delgado, M2A1 range. A translucent puff moves across the
+background hillside near 04:49.5, well clear of the vehicle and crew.
+https://www.dvidshub.net/video/926492/m2a1-range-b-roll
+
+Ryan Smith, M1A2. Around 00:01.43 the light expands over the road.
+The first white frames give way to orange fragments, then a much slower
+grey cloud. The air at ground level and the upper edge move differently.
+https://www.dvidshub.net/video/921072/m1a2-firing-downrange
+
+PHOTOGRAPHS / DVIDS
+
+Ryan Crane and Brian Buckwalter, two dim rifle silhouettes and separated
+points of light. Reference for warm edges, compact lips and ambient light.
+https://www.dvidshub.net/image/436087/night-ops-with-m-4
+https://www.dvidshub.net/image/591170/marines-shoot-rifles-night-range
+
+Steven Roussel, Clinton Wood and John Russell. Flash against dark
+equipment, a small turret flash in daylight and a trail across dusk.
+https://www.dvidshub.net/image/9862847/charlie-company-1st-battalion-111th-infantry-regiment-m249-night-live-fire-jb-mdl
+https://www.dvidshub.net/image/3269941/muzzle-fire
+https://www.dvidshub.net/image/2733109/hmmwv-night-live-fire-warex-86-16-03
+
+Mason Cutrer, Oana Copaceanu and Jason Klaer. White centre, broken orange
+edge, reflected light on the ground, dust in the wake of the flash.
+https://www.dvidshub.net/image/5932335/abrams-night-fire
+https://www.dvidshub.net/image/9884884/us-army-m1a2-abrams-tank-fires-main-gun-during-live-fire-exercise
+https://www.dvidshub.net/image/7803402/abrams-fire-rounds-during-night-fire
+
+Jon Cupp, lateral exhaust. Charles Leitner, monochrome photo illustration,
+used for cloud shape only.
+https://www.dvidshub.net/image/55244/dragons-fire-more-than-4700-rounds-support-combat-operations
+https://www.dvidshub.net/image/7943925/pinning-rose

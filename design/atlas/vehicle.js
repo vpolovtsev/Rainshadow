@@ -93,7 +93,8 @@ function select(k){
  }
  $('stills').replaceChildren(...Object.entries(details[key]).map(([suffix,label])=>{
   const a=document.createElement('a'),im=document.createElement('img')
-  a.href=im.src=folder+'/'+key+'-'+suffix+'.webp'
+  const stem=typeof stillSubject==='function'?stillSubject(key):key
+  a.href=im.src=folder+'/'+stem+'-'+suffix+'.webp'
   im.alt=subject+' · '+label
   a.append(im,label+' ↗')
   return a

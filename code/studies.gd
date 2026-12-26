@@ -27,6 +27,7 @@ var help
 # [FICTIONAL] Pace changes the private acting circuit only.
 const FOOT_MODES=["Auto","Walk","Run","Rest"]
 var fall_study
+var shot_key
 var brace_key
 var brace_index=0
 var playback_note
@@ -163,6 +164,9 @@ func _controls():
 	add_child(earth)
 	earth.controls(self)
 	playback_note=panel.heading(545,"Playback","F9 DAYLIGHT   SPACE")
+	shot_key=panel.key(Rect2(261,539,89,25),"Fire",_fire_rifle,Plate.BUTTON,"K")
+	shot_key.accessibility_name="Rifle fire"
+	shot_key.tooltip_text="Stop, shoulder the rifle and fire once. Space releases a held shot. M resumes the walk."
 	brace_key=panel.key(Rect2(175,539,82,25),"Brace",_brace,Plate.BUTTON,"B")
 	brace_key.accessibility_name="Show balance recovery"
 	brace_key.tooltip_text="Watch the selected member regain balance. B cycles recorded takes. Try it standing or walking."
@@ -248,7 +252,9 @@ func _choices():
 	pack_key.visible=faces
 	gear_key.visible=faces
 	member_key.visible=faces
-	playback_note.text="F9   SPACE" if faces else "F9 DAYLIGHT   SPACE"
+	shot_key.visible=faces and role!=12
+	shot_key.disabled=false
+	playback_note.text="" if shot_key.visible else ("F9   SPACE" if faces else "F9 DAYLIGHT   SPACE")
 	brace_key.visible=faces
 	brace_key.disabled=false
 	fall_key.visible=faces
@@ -958,6 +964,38 @@ func _wreck_keys():
 	if model.salvage.has_meta(&"interior"): hint+="   C  OUT" if cabin else "   C  CAB"
 	panel.fit_line(pace_line,hint+"   D  RESET")
 
+# [FICTIONAL] One release with the field pose, recoil, lighting and
+# smoke. K never creates a simulation target or changes a real order.
+func _fire_rifle():
+	if not shot_key.visible or fall_study: return
+	if drill or low_walk:
+		drill=false
+		low_walk=false
+		_change()
+	if not did_pose: update_view(.0)
+	var chosen=-1
+	for j in model.members.size():
+		var i=posmod(maxi(0,member_index)+j,model.members.size())
+		if model.members[i].posture.carry:
+			chosen=i
+			break
+	if chosen<0: return
+	stride_mode=3
+	stride_key.caption=FOOT_MODES[stride_mode]
+	stride_key.set_choice(true)
+	if member_index!=chosen or not gear_mode:
+		_member(chosen,false,true)
+		theta=-.698
+		zoom=1.668
+		game.camera.elevation=.093
+	var mark=actor.pos-Vector2(sin(actor.yaw),cos(actor.yaw))*39.
+	var end=Vector3(mark.x,model.global_position.y+1.23,mark.y)
+	model.observation.next=chosen
+	model.observation.cue(end,game.atmos.rifle_report.bind(faction))
+	panel.fit_line(pace_line,"K  FIRE    M  WALK    SPACE  HOLD    F3  CLEAN")
+	_reframe=true
+
+
 func _brace():
 	if not brace_key.visible or fall_study: return
 	if not did_pose: update_view(.0)
@@ -1111,6 +1149,9 @@ func _stride():
 	if site_mode or earth_mode or shell>=2: return
 	if drill: _drill()
 	if low_walk: _crouch()
+	if model.observation.pointing or model.observation.pending.is_valid():
+		model.observation.clear()
+		_unit_title(actor.spec)
 	stride_mode=(stride_mode+1)%FOOT_MODES.size()
 	stride_key.caption=FOOT_MODES[stride_mode]
 	stride_key.accessibility_name="Walking pace "+FOOT_MODES[stride_mode]
@@ -1582,7 +1623,9 @@ func _unhandled_input(event):
 				if not site_mode or steps[2].disabled: return
 				_phase(2)
 				_focus()
-			KEY_K: _phase(8)
+			KEY_K:
+				if site_mode: _phase(8)
+				elif shot_key.visible: _fire_rifle()
 			KEY_H: _hands()
 			KEY_J: _phase(SiteStudy.BENCH)
 			KEY_B:
