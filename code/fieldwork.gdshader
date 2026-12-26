@@ -51,6 +51,17 @@ void vertex(){
 		VERTEX+=vec3(.39,-.19,1.)*webbing.w*centre*sin(weight*6.2831853);
 	}
 	if(kind>=10.5 && kind<14.5) VERTEX.y+=seating[int(round(kind))-11];
+	if(sacking>1.5){
+		// [FICTIONAL] Packed individually along a deformed bank. Ease down
+		// into the previous course as the next bag arrives.
+		float t=work-INSTANCE_CUSTOM.x;
+		if(t<=0.) VERTEX=vec3(0.);
+		else {
+			float lift=1.-smoothstep(0.,.034,t);
+			VERTEX.y+=lift*(.13+.16*INSTANCE_CUSTOM.y);
+			VERTEX.z*=1.-.074*lift;
+		}
+	}
 	if(UV2.y < 1.99){
 		float t=work-UV2.x;
 		float away=UV2.y-work;

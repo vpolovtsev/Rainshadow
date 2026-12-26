@@ -78,6 +78,16 @@ func _region(region:int):
 				points.append(center+Vector2(step,eps))
 				points.append(center+Vector2(eps,step))
 	_check(field,points,"Overlapping edits %s"%region)
+	var sample=PackedVector2Array()
+	for i in anchors.size():
+		var origin=anchors[i]
+		var angle=rng.randf_range(-13.,13.)
+		for part in 5: field.dig(origin,angle,.2)
+		for n in 503: sample.append(_near(origin,5.43))
+		for n in 253:
+			sample.append(origin+Vector2(rng.randf_range(-5.,5.),rng.randf_range(-2.,2.)).rotated(-angle))
+	_check(field,sample,"Trench beside shell holes %d"%region)
+	expect((field._contacts!=null)==wanted,"Sampler retained after trench excavation %s"%region)
 	var study=Field.new()
 	study.study_from(field)
 	var saved=field.height(anchors[1])

@@ -44,6 +44,32 @@ func _wait_for_panels(ride,wheeled:bool):
 		Vector3(hit.x,hit.y,hit.z)==Vector3(state.marks[0].x,state.marks[0].y,state.marks[0].z),
 		"streamed close body and retained the first mark on %s"%("wheels" if wheeled else "tracks"))
 
+# [FICTIONAL] Record an uninterrupted take on the Sandbox clock. A
+# slow renderer can take longer than real time without dropping frames.
+func take(label:String,count:int,rate:int,turn=.0):
+	var folder=base.path_join(label)
+	if not logic_only: DirAccess.make_dir_recursive_absolute(folder)
+	var start=Engine.get_frames_drawn()
+	var sim=game.sim
+	var lab=sim.sandbox
+	var t=sim.time
+	var ok=true
+	var eye=game.camera
+	var yaw=eye.bearing
+	game.action("lab_rate",rate)
+	for i in count:
+		eye.bearing=yaw+turn*float(i)/(count-1)
+		await draw()
+		if not logic_only:
+			var frame=viewport.get_texture().get_image()
+			ok=ok and frame.save_jpg(folder.path_join("%04d.jpg"%i),.973)==OK
+	lab.hold(true)
+	var span=sim.time-t
+	record("TAKE %s engine frames %d..%d / clock %.4f"%[label,start,Engine.get_frames_drawn(),span])
+	check(ok and absf(span-count*lab.RATES[rate]/30.)<.034,"Unbroken take "+label)
+	await draw(2)
+
+
 func shot(label:String):
 	await draw(2)
 	if logic_only:
@@ -1737,6 +1763,9 @@ func _earth_study(s):
 # [FICTIONAL] Exercise the actual pace and orbit controls. These images show
 # the same formation that the player can inspect from deployment.
 func _stride():
+	if "--trenches" in args:
+		await preload("res://code/inspection/revetments.gd").new().run(self)
+		return
 	if "--deployments" in args or "--spaceport" in args:
 		await preload("res://code/inspection/spaceport.gd").new().run(self)
 		return

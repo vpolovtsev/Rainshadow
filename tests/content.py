@@ -65,7 +65,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','POSTURE','FLEET','ARTILLERY','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','POSTURE','FLEET','ARTILLERY','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS','REVETMENTS'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path

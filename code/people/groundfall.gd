@@ -42,6 +42,8 @@ var fired=0
 var next_cue=.0
 var final_pose=false
 var regrade=false
+var channel
+var turn=.0
 
 
 static func choose(actor,direction:Vector3,salt:int):
@@ -59,7 +61,7 @@ static func choose(actor,direction:Vector3,salt:int):
 	return [6,0,5,1,3,2,4][style]
 
 
-func begin(person,field,travel:Vector2,incoming:Vector3,salt:int,entry=-1,reflect=-1):
+func begin(person,field,travel:Vector2,incoming:Vector3,salt:int,entry=-1,reflect=-1,passage=null):
 	actor=person
 	support.bind(person,field)
 	pack_size=person.rig.get_bone_pose_scale(support.index[Support.PACK])
@@ -74,6 +76,21 @@ func begin(person,field,travel:Vector2,incoming:Vector3,salt:int,entry=-1,reflec
 	var axis=basis.transposed()*direction
 	take=choose(actor,direction,salt) if entry<0 else entry
 	flipped=axis.x>.0 if absf(axis.x)>.46 and take==6 else posmod(salt,2)==1
+	# [FICTIONAL] In an open revetment, the crosswise fall meets a
+	# wall almost immediately. Pick the nearest of a side fall or a
+	# seated one, then let the shoulders rotate along the channel.
+	if passage and passage.inside:
+		var station=(person.location-passage.center).rotated(passage.yaw)
+		if absf(station.x)<4.17 and absf(station.y)<.632:
+			channel={at=passage.center,yaw=passage.yaw}
+			turn=wrapf(passage.yaw-atan2(-basis.x.z,basis.x.x),-PI*.5,PI*.5)
+			take=6 if absf(turn)<.86 else 0
+			if take==0: turn-=signf(turn)*PI*.5
+			else:
+				# Bias each side of the channel outwards to give adjacent
+				# losses space. A very narrow cut still permits overlap.
+				var towards=Vector3.RIGHT.rotated(Vector3.UP,passage.yaw)
+				flipped=basis.x.dot(towards)*station.x>.0
 	if reflect>=0: flipped=reflect!=0
 	data=DATA.get_meta(TAKES[take]+str(maxi(0,person.load_size)))
 	last=data.size()/CHANNELS-1
@@ -134,7 +151,9 @@ func _motion(dt:float,force=false):
 	var offset:Vector4=data[a].lerp(data[b],f)
 	var base=Vector3(offset.x,offset.y,offset.z)
 	if flipped: base.x=-base.x
-	var swivel=Quaternion(Vector3.UP,(twist+bearing*arc)*arc)
+	var spin=(twist+bearing*arc)*arc
+	if channel: spin=spin*.55+turn*smoothstep(.0,.472,ratio)
+	var swivel=Quaternion(Vector3.UP,spin)
 	base=swivel*base
 	base=start[0].origin.lerp(base,blend)
 	if time<duration:
@@ -144,6 +163,14 @@ func _motion(dt:float,force=false):
 		motion*=retain
 	base+=support.origin.basis.inverse()*drift
 	var foot=support.origin*base
+	if channel:
+		var q=(Vector2(foot.x,foot.z)-channel.at).rotated(channel.yaw)
+		var center=preload("res://code/terrain/trench.gd").bend(q.x)
+		var floor_z=center+clampf(q.y-center,-.037,.165)
+		q.y=lerpf(q.y,floor_z,smoothstep(.012,.39,ratio))
+		var seat=channel.at+q.rotated(-channel.yaw)
+		foot=Vector3(seat.x,foot.y,seat.y)
+		base=support.origin.affine_inverse()*foot
 	support.grade(foot,dt,force)
 	var low=smoothstep(.16,.74,ratio)
 	var incline=Quaternion.IDENTITY.slerp(support.pitch,low)

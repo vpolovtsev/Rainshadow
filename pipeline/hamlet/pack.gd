@@ -7,6 +7,11 @@ const OUT = "res://assets/structures/"
 func _init():
 	var args = OS.get_cmdline_user_args()
 	DirAccess.make_dir_recursive_absolute(OUT)
+	if "trench" in args:
+		var count=_pack_mesh("station5.meshdata","res://.work/revetments/objects/")
+		print("Field trench ",count," triangles")
+		quit(0 if count>0 else 1)
+		return
 	if "regions" in args:
 		for atlas in ["district","district_detail"]:
 			_pack_dds(atlas,7,1024,"res://.work/regional/")
@@ -197,7 +202,7 @@ func _pack_mesh(file: String,folder="res://objects/",subdir="") -> int:
 	if plot.x > 0:
 		mesh.set_meta("plot", plot)
 	var hinge = Vector2(input.get_float(), input.get_float())
-	if folder!="res://objects/" and subdir.is_empty():
+	if folder not in ["res://objects/","res://.work/revetments/objects/"] and subdir.is_empty():
 		if hinge==Vector2.ZERO: return -1
 		var previous=load(OUT+file.get_basename()+".res")
 		if previous.get_meta(&"plot")!=plot or previous.surface_get_array_index_len(0)!=ni: return -1

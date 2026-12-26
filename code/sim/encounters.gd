@@ -49,9 +49,14 @@ static func _terrain(game, e, neighbors):
 		if d > 121.0 or other.progress < 1.0:
 			continue
 		match other.kind:
-			4, 5:
-				if other.team == e.team and e.kind < 2 and (other.kind == 4 or d < 36.0):
-					e.cover = 0.58
+			4:
+				if other.team==e.team and e.kind<2: e.cover=minf(e.cover,.58)
+			5:
+				# Passing through the cut gives brief shelter. Reserve the
+				# deeper benefit and fortification for the assigned section.
+				if e.kind<2 and d<28.:
+					var q=(e.pos-other.pos).rotated(other.yaw)
+					if absf(q.x)<4.44 and absf(q.y)<1.33: e.cover=minf(e.cover,.677)
 			6:
 				if other.team != e.team and d < 16.0:
 					game.damage(e, 52.0)
@@ -89,7 +94,7 @@ static func _pressure(game, e, at: Vector2, target):
 	# publish the destination of a contact that the observer cannot see.
 	var release=null
 	var contact=null
-	if e.visible and not e.building and (e.design in [2,3,13,14] or (e.kind<2 and not e.room)) and (target.visible if target else e.owner==0):
+	if e.visible and not e.building and (e.design in [2,3,13,14] or (e.kind<2 and (not e.room or e.get("dug_in",false)))) and (target.visible if target else e.owner==0):
 		release={type="discharge",id=e.id,pos=at,raised=target!=null}
 		game.events.append(release)
 	if target != null:

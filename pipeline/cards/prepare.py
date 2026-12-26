@@ -129,7 +129,7 @@ def object_data(name,pose=None):
             stage=part.get('stage',1.)
             install=arr('c',4)[:,3]
             keep=(install[faces[:,0]]<=stage+.002)&((group!=7)|(.126<=stage<.947))
-            if 'centers' not in part: keep&=single_sheet(p,faces)
+            if 'centers' not in part and not part.get('soil'): keep&=single_sheet(p,faces)
             shutter=(np.rint(uv2[:,1])==3)&(p[:,1]<.44)
             entry=part.get('entry',0.)
             roll=3.35*(.16+.77*entry)

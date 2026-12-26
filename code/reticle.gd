@@ -60,13 +60,13 @@ func _measure():
 		var root = scene.nodes[id]
 		if not root.visible or not scene.sim.entities.has(id): continue
 		var e = scene.sim.entities[id]
-		var man = not e.building and e.kind <= 1 and not e.room
+		var man = not e.building and e.kind <= 1 and (not e.room or e.dug_in)
 		var loc = root.global_position
 		if not man and camera.is_position_behind(loc): continue
 		var dist = maxf(.1,loc.distance_to(camera.global_position))
 		var eye = 1.65 if e.building else [1.,1.,1.45,1.85,.14,.1,.1,.8,1.,1.45][e.kind]
 		var p = _project(loc+Vector3.UP*eye)
-		if e.room:
+		if e.room and not e.dug_in:
 			var roof = scene.sim.quarters.rooms[e.room].height
 			p = _project(loc+Vector3.UP*roof)-Vector2(0,21.*scale_px)
 			_bounds[id] = Rect2(p-Vector2(39,11)*scale_px,Vector2(78,22)*scale_px)
@@ -82,7 +82,7 @@ func _measure():
 			for child in root.get_children():
 				if not child is Node3D or not child.visible or not child.has_meta("member"): continue
 				if camera.is_position_behind(child.global_position): continue
-				var body = _project(child.global_position+Vector3.UP*.95)
+				var body = _project(child.global_position+Vector3.UP*(1.35 if e.dug_in else .95))
 				members.append(body)
 				var part = Rect2(body-Vector2(half*.69,half*1.29),Vector2(half*1.38,half*2.58))
 				rect = part if members.size()==1 else rect.merge(part)
@@ -99,6 +99,8 @@ func pick(at:Vector2) -> int:
 		if not r.grow(4.*scale_px).has_point(at): continue
 		for center in _centres[id]:
 			var dist = center.distance_to(at)
+			# Allow selecting the actual section at the lip, above its foundation.
+			if scene.sim.entities[id].dug_in: dist*=.53
 			if dist < nearest:
 				nearest = dist
 				best = id
@@ -283,7 +285,10 @@ func _draw():
 		var c = MINT if e.owner==0 else FRIEND if e.team==0 else HOSTILE
 		var selected = id in scene.ids
 		var hovering = r.has_point(pointer)
-		if e.room:
+		if e.dug_in:
+			if selected or hovering or wide:
+				_tag(Vector2(r.get_center().x,r.position.y-26.*scale_px),"FORTIFIED" if e.fortified else "DUG IN",c)
+		elif e.room:
 			_tag(r.get_center()+Vector2.DOWN*4.*scale_px,"FORTIFIED" if e.fortified else "GARRISON",c)
 			if selected: _brackets(r.grow(3.*scale_px),c)
 			continue

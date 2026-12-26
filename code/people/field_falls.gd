@@ -79,7 +79,7 @@ func _nearest(group,live:int,at:Vector3,salt:int):
 func struck(frame,record,clock:float):
 	var drop=frame.wear_health-record.hp
 	frame.wear_health=record.hp
-	if drop<=.0 or not frame.active or frame.room or frame.passage: return
+	if drop<=.0 or not frame.active or (frame.room and not frame.sample.get("dug_in",false)) or frame.passage: return
 	var group=frame.node
 	if not group.is_visible_in_tree(): return
 	var at=record.get("foot_contact",Vector3.INF)
@@ -97,7 +97,7 @@ func struck(frame,record,clock:float):
 func reduce(frame,count:int,record,field,clock=.0):
 	var before=frame.present
 	frame.present=count
-	if before<=count or not frame.active or frame.room or frame.passage: return
+	if before<=count or not frame.active or (frame.room and not frame.sample.get("dug_in",false)) or frame.passage: return
 	var group=frame.node
 	if not group.is_visible_in_tree(): return
 	var contact_at=record.get("foot_contact",Vector3.INF)
@@ -115,7 +115,8 @@ func reduce(frame,count:int,record,field,clock=.0):
 		actor.remove_meta(&"member")
 		serial+=1
 		salt+=actor.carriage*197
-		var injury=Fall.new().begin(actor,field,frame.sample.vel,direction,salt)
+		var passage=group.crossing if frame.sample.get("dug_in",false) else null
+		var injury=Fall.new().begin(actor,field,frame.sample.vel,direction,salt,-1,-1,passage)
 		injury.touch.connect(contact.emit)
 		injury.uniform=actor.body.mesh
 		if actor.rucksack: injury.pack=actor.rucksack.mesh

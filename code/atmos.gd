@@ -192,7 +192,7 @@ func _mount(id:int):
 # performance can still be turning, moving or screened by another actor.
 func _section(id:int):
 	var actor=sim.entities.get(id)
-	if not actor or actor.building or actor.kind>=2 or actor.room or not actor.visible: return null
+	if not actor or actor.building or actor.kind>=2 or (actor.room and not actor.get("dug_in",false)) or not actor.visible: return null
 	var group=entities_by_id.get(id)
 	if not group or not group.visible: return null
 	for member in group.members:

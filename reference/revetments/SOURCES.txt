@@ -1,0 +1,35 @@
+RAINSHADOW / Field trenches
+
+[FICTIONAL] This is original scenery. The artists used the following
+photographs from DVIDS for visual reference. The map scale, protection,
+animation, construction sequence and terrain profile are game choices.
+
+Trench Operations, images 16 and 20
+Uneven planking, upright timber, joints and the exposed ends above the bank.
+https://www.dvidshub.net/image/1434702/trench-operations
+https://www.dvidshub.net/image/1434708/trench-operations
+
+Trench Warfare, image 1
+The contrast between exposed soil, equipment and the unbroken field.
+https://www.dvidshub.net/image/8351017/trench-warfare
+
+Engineers dig troop trenches for defense at JRTC, image 6
+Fresh spoil, broken ground and irregular lips.
+https://www.dvidshub.net/image/4156163/engineers-dig-troop-trenches-defense-jrtc
+
+Dismounted squad moves through a trench during platoon live fire training
+Eye level and the changing silhouette as a group moves in single file.
+https://www.dvidshub.net/image/6844487/dismounted-squad-moves-through-trench-during-platoon-live-fire-training
+
+Summer Shield XIII soldiers clear trenches, break contact
+Footwork and the edge of the bank against lower clothing.
+https://www.dvidshub.net/image/2537720/summer-shield-xiii-soldiers-clear-trenches-break-contact
+
+Sandbag - Photogrammetry by Ziggy Van Onacker, CC BY 4.0
+https://sketchfab.com/ZiggyVanOnacker
+https://sketchfab.com/3d-models/sandbag-photogrammetry-9b7d708af7cc46fd854eae700780f7e9
+https://creativecommons.org/licenses/by/4.0/
+The previously credited, reduced Rainshadow mesh is reused here with
+new placement, colour, scale and shading. See people/SOURCES.txt for the
+full preparation record, hessian and moving reference. Original finish
+textures on the lining are credited in hamlet/SOURCES.txt.

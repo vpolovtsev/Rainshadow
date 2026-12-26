@@ -41,6 +41,18 @@ func at(p:Vector2):
 	return 0
 
 func _door(game,room,from:Vector2,prefer_front=true):
+	# [FICTIONAL] Open ends on the long axis of a field trench. Try
+	# the far ramp if the first end has no route, even after rotation.
+	if room.facility==5:
+		var axis=Vector2.RIGHT.rotated(-room.yaw)
+		var midpoint=room.box.get_center()
+		var end=1. if axis.dot(from-midpoint)>=.0 else -1.
+		if not prefer_front: end=-end
+		for signum in [end,-end]:
+			for j in 4:
+				var at=midpoint+axis*(signum*(5.679+.514*j))
+				if game.ground.open(at): return at
+		return Vector2.INF
 	if prefer_front:
 		for i in 10:
 			var landing=room.threshold+room.front*(4.2+float(i)*.63)
@@ -60,11 +72,11 @@ func _door(game,room,from:Vector2,prefer_front=true):
 
 func request(game,unit,id:int) -> String:
 	var room = rooms.get(id)
-	if not room or (room.team>=0 and room.team!=unit.team): return "Choose an intact friendly or vacant building"
+	if not room or (room.team>=0 and room.team!=unit.team): return "Choose a friendly trench or an available building"
 	if unit.building or unit.kind>=2: return "Select an infantry section"
 	if id<0 and not game.sandbox and not game.intel.observes(room.box.get_center(),unit.team): return "Survey the building first"
 	if id>0 and game.entities[id].progress<1.: return "Finish construction first"
-	if room.occupant or room.reserved: return "Building already assigned"
+	if room.occupant or room.reserved: return "Position already assigned"
 	var door = _door(game,room,unit.pos)
 	if not door.is_finite(): return "No open approach"
 	var route = game.ground.route(unit.pos,door)
@@ -94,6 +106,7 @@ func leave(game,unit,force=false) -> bool:
 	if not door.is_finite() and not force: return false
 	room.occupant = 0
 	unit.room = 0
+	unit.dug_in=false
 	unit.fortified = false
 	unit.cover = 1.
 	unit.pos = door if door.is_finite() else unit.door
@@ -108,7 +121,7 @@ func remove(game,id:int):
 	var unit = game.entities.get(room.occupant)
 	if unit:
 		leave(game,unit,true)
-		if unit.owner==0: game.events.append({type="quarters",notice="Building lost   /   Section evacuated"})
+		if unit.owner==0: game.events.append({type="quarters",notice="Trench lost   /   Section evacuated" if room.facility==5 else "Building lost   /   Section evacuated"})
 	var inbound = game.entities.get(room.reserved)
 	if inbound:
 		cancel(inbound)
@@ -117,7 +130,7 @@ func remove(game,id:int):
 	if projects.erase(id): version+=1
 
 func fortify(game,unit) -> String:
-	if not unit.room: return "Garrison a building first"
+	if not unit.room: return "Garrison a trench or building first"
 	var room = rooms[unit.room]
 	if room.working or room.progress>=1.: return "Fortification already ordered"
 	var player = game.players[unit.owner]
@@ -139,10 +152,16 @@ func advance(game,unit):
 			cancel(unit)
 			room.occupant = unit.id
 			unit.room = room.id
+			unit.dug_in=room.facility==5
+			if unit.dug_in: unit.yaw=room.yaw
 			unit.pos = room.box.get_center()
 			unit.vel = Vector2.ZERO
 			Motion.assign(unit,"stop",unit.pos,0,game.tick)
-			if unit.owner==0: game.events.append({type="quarters",notice="Garrison in place   /   Fortification available"})
+			if unit.owner==0:
+				var text="Garrison in place" if not unit.dug_in else "Section dug in"
+				if room.progress>=1.: text+="   /   Fortified"
+				elif not room.working: text+="   /   Fortify with U"
+				game.events.append({type="quarters",notice=text})
 		elif unit.order=="stop":
 			cancel(unit)
 	if not unit.room: return
@@ -154,4 +173,5 @@ func advance(game,unit):
 			room.working = false
 			if unit.owner==0: game.events.append({type="quarters",notice="Fortification complete"})
 	unit.fortified = room.progress>=1.
-	unit.cover = lerpf(Book.rules.occupied_multiplier,Book.rules.fortified_multiplier,room.progress)
+	var shelter=Book.BUILDINGS[5] if unit.dug_in else Book.rules
+	unit.cover=lerpf(shelter.occupied_multiplier,shelter.fortified_multiplier,room.progress)

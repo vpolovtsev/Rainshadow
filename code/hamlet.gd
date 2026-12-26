@@ -7,6 +7,7 @@ const Furniture=preload("res://code/hamlet/furniture.gd")
 const Masonry = preload("res://code/hamlet/masonry.gdshader")
 const Pieces = preload("res://code/hamlet/pieces.gd")
 const Border=preload("res://code/hamlet/border.gd")
+const Trench=preload("res://code/terrain/trench.gd")
 const Ground=preload("res://code/sim/ground.gd")
 signal structure_changed
 signal boundary_changed(previous:Mesh,node:MeshInstance3D)
@@ -25,6 +26,8 @@ class Facility extends MeshInstance3D:
 	var porch: Vector3
 	var worksite: Node3D
 	var preview=false
+	var cut_grade=.0
+	var cut_basis=Basis.IDENTITY
 
 var facades={}
 var site_piles={}
@@ -471,14 +474,9 @@ func spawn(e,preview=false) -> Node3D:
 			node.tree_exiting.connect(_fixtures.bind(node,e.id,e.pos,true))
 	if e.kind in [0,1]:
 		node.set_instance_shader_parameter("hinge", node.mesh.get_meta("hinge"))
-	if not preview and e.kind == 5 and not _excavated.has(e.id):
-		_excavated[e.id] = true
-		var axis = Vector2(cos(e.yaw),-sin(e.yaw))
-		for j in range(-4,5):
-			var point=e.pos+axis*(j*size.x*.106)
-			_terrain.stamp(point,1.37,.456)
-			kerb.impact(point,1.37,-1.)
-		aprons.impact(self,e.pos,1.46+.334*size.x)
+	if not preview and e.kind==5:
+		node.cut_grade=_bank(e.pos)
+		node.cut_basis=_bed(e.pos,e.yaw,node.scale)
 	winter.place(node,"station%d"%e.kind)
 	pose(node, e, 0.0)
 	return node
@@ -498,7 +496,35 @@ func _fixtures(node:Facility, id:int, p:Vector2, leaving:bool):
 		else: service.present.erase(p)
 		service.span.visible = service.present.size()==2
 
+# [FICTIONAL] Fit the timbers to the original grade. Rebuilding above a
+# crater or revisiting a trench should not sink it by a second depth.
+func _bank(p:Vector2) -> float:
+	return _terrain.height(p)-_terrain.cut_depth(p)
+
+
+func _bed(center:Vector2,yaw:float,ratio:Vector3):
+	var basis=Basis(Vector3.UP,yaw).scaled_local(ratio)
+	var right=Vector2.from_angle(-yaw)*3.24
+	var rear=Vector2(.0,1.59).rotated(-yaw)
+	basis.x.y=(_bank(center+right)-_bank(center-right))/6.48*ratio.x
+	basis.z.y=(_bank(center+rear)-_bank(center-rear))/3.18*ratio.z
+	return basis
+
+
+func _excavate(e):
+	var before:int=_excavated.get(e.id,0)
+	var stage=floori(clampf(e.progress*1.87+.074,.0,1.)*Trench.STAGES)
+	if stage<=before: return
+	if before==0:
+		var axis=Vector2.from_angle(-e.yaw)
+		for j in range(-4,5): kerb.impact(e.pos+axis*j,1.47,-1.)
+		aprons.impact(self,e.pos,4.78)
+	_terrain.dig(e.pos,e.yaw,float(stage-before)/Trench.STAGES)
+	_excavated[e.id]=stage
+
+
 func pose(node, e, _dt: float):
+	if e.kind==5 and not node.preview and e.progress!=node.stage: _excavate(e)
 	if e.progress != node.stage:
 		node.stage = e.progress
 		winter.stage(node,node.stage)
@@ -581,6 +607,9 @@ func _lost_site(e,original):
 	else:
 		shell.position=Vector3(e.pos.x,_terrain.height(e.pos),e.pos.y)
 		shell.rotation.y=e.yaw
+		if e.kind==5:
+			shell.basis=_bed(e.pos,e.yaw,shell.scale)
+			shell.position.y=_bank(e.pos)
 		# A previously seen loss can be hidden again before the last cut.
 		# Find the deposit left under it, without re-releasing old pieces.
 		var prior=site_piles.get(e.id)

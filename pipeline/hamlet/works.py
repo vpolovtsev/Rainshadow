@@ -219,18 +219,8 @@ def field(k,w,d):
                     b.box(1.617,1.958,-.672,.289,.429,.082,RUST,OIL)
                     b.box(1.617,1.976,-.721,.176,.094,.031,LIME,WHITE)
     elif k==5:
-        for i,s in enumerate((-1,1)):
-            with b.at(0,0,s*d*.327,i*pi,stage=i*.29):
-                bank(b,w,1.31,.67)
-                for j in range(5):
-                    b.box(0,-.287+j*.19,.537,w-.06,.177,.084,OAK)
-                for j in range(10):
-                    b.box(w*(j/10-.45),.154,.59,.106,1.26,.085,RUST)
-        for j in range(18):
-            with b.at(stage=.36+j*.033):
-                b.box(w*(j/18-.472),-.281,0,w/18-.04,.09,.96,OAK,dark(RAIL,b.r.uniform(.74,1.26)))
-                for z in (-.346,.346):
-                    b.rod((w*(j/18-.472),-.244,z),(w*(j/18-.472),-.226,z),.031,RUST,OIL,6)
+        import revetment
+        revetment.build(b)
     elif k==6:
         # Abstract ground-control tile and survey tabs, no device geometry.
         for i in range(4):

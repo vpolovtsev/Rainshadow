@@ -12,6 +12,7 @@ var clip:PackedVector4Array
 var lowering:PackedVector4Array
 var rising:PackedVector4Array
 var low=false
+var bank=false
 var alert=false
 var linger=.0
 var carry=false
@@ -53,6 +54,7 @@ func reset(actor):
 	jolt=.0
 	react_at=-100.
 	low=false
+	bank=false
 	alert=false
 	down=.0
 	action=.0
@@ -105,6 +107,8 @@ func update(actor,dt:float,first:bool):
 		action=move_toward(action,1. if alert else .0,dt*rate*(2.13 if alert else 1.42))
 		shoulder=move_toward(shoulder,1. if want and carry else .0,dt*rate*(1.49 if want else 1.31))
 	var pace=1.-.82*actor.gait_mix
+	# [FICTIONAL] Straighten the knees as the head comes up over the lip.
+	if bank: pace*=1.-.862*lift()
 	curves=_curve(rising,0).lerp(_curve(lowering,0),leaning)*pace
 	gaze=lerpf(_curve(rising,1).x,_curve(lowering,1).x,leaning)*pace
 	caution=smoothstep(.0,1.,shoulder)*(1.-.65*actor.gait_mix)
@@ -177,7 +181,9 @@ func hands(actor,base:Transform3D,lag:Vector3):
 	var motion=actor.gait
 	var u=caution
 	var seated=Vector3(.204-.052*ready,.183+.087*ready,-.14+.032*ready)+lag*Vector3(.21,.34,.18)
-	var tilt=lerpf(.108,-.492,ready)+.056*motion+lag.y*.36
+	# The upright bank pose cancels most of the low chest pitch. Match
+	# it at the shoulder before making a fine correction to the point.
+	var tilt=lerpf(.108,-.143 if bank else -.492,ready)+.056*motion+lag.y*.36
 	var along=-.745-.031*ready+.04*actor.sway
 	var pivot=Basis(Vector3.UP,along)*Basis(Vector3.BACK,tilt)
 	pivot*=Basis(Vector3.RIGHT,-.099+lag.x+.091*ready)

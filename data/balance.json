@@ -65,6 +65,8 @@
       "penetration": 8
     },
     "trench": {
+      "occupied_multiplier": 0.4,
+      "fortified_multiplier": 0.24,
       "hp": 85,
       "sight": 0,
       "cost": 32,

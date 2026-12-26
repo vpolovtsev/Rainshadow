@@ -120,7 +120,7 @@ func _complete(pos:Vector2):
 		_select(chart.visible_kind(e.design),add_selection)
 	else:
 		_select([id],add_selection)
-		if not e.building and e.kind < 2 and not e.room and id==app.ids[0]:
+		if not e.building and e.kind < 2 and (not e.room or e.dug_in) and id==app.ids[0]:
 			var closest = INF
 			for child in app.nodes[id].get_children():
 				if child is Node3D and child.has_meta("member") and child.visible:
@@ -140,12 +140,12 @@ func follow(zoom:bool):
 	var e = app.sim.entities[app.ids[0]]
 	# The diagonal bounds all headings; include the raised storeys as
 	# the lens can also turn overhead.
-	cam.follow_min = 2.+e.box.size.length()*.71 if e.building else (18. if e.room else 1.66)
+	cam.follow_min = 2.+e.box.size.length()*.71 if e.building else (18. if e.room and not e.dug_in else 1.66)
 	cam.range_m = maxf(cam.range_m,cam.follow_min)
 	if zoom:
 		cam.bearing = e.yaw+2.39
-		cam.range_m = 34. if e.building or e.room else [8.7,8.7,18.,20.,4.2,6.4,2.65,37.,36.,16.][e.kind]
-		cam.elevation = .128 if not e.building else .42
+		cam.range_m = 34. if e.building or (e.room and not e.dug_in) else [8.7,8.7,18.,20.,4.2,6.4,2.65,37.,36.,16.][e.kind]
+		cam.elevation = .297 if e.dug_in else (.128 if not e.building else .42)
 	cam.follows = true
 
 func _key(event:InputEventKey) -> bool:
@@ -192,7 +192,6 @@ func _key(event:InputEventKey) -> bool:
 					KEY_PERIOD,KEY_KP_PERIOD: app.action("lab_frame"); return true
 					KEY_J: app.action("lab_rate",app.speed-1); return true
 					KEY_L: app.action("lab_rate",app.speed+1); return true
-					KEY_U: app.action("fortify"); return true
 					KEY_V: app.action("lab_select"); return true
 					KEY_F: app.action("lab_fire"); return true
 					KEY_T,KEY_B,KEY_A: return true
@@ -202,6 +201,7 @@ func _key(event:InputEventKey) -> bool:
 				KEY_B: app.action("build",4)
 				KEY_R:
 					if app.tool in ["build","place"]: chart.preview_yaw = wrapf(chart.preview_yaw+PI*.5,-PI,PI)
+				KEY_U: app.action("fortify")
 				KEY_G: app.action("garrison",null)
 				KEY_A: app.action("order","advance")
 				KEY_F: app.action("order","ground")

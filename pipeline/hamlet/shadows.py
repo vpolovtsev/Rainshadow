@@ -79,6 +79,28 @@ def panels(path):
     return np.array(sorted(out, key=lambda item: -item[18]),dtype='<f4')
 
 
+def replace(path):
+    """Replace one shadow set, leaving all other authored pivots unchanged."""
+    source=OUT.read_bytes()
+    version,count=unpack('<II',source[:8])
+    assert version==1
+    pos=8
+    change=None
+    for _ in range(count):
+        size,=unpack('<I',source[pos:pos+4])
+        key=source[pos+4:pos+4+size].decode('ascii')
+        start=pos+4+size
+        n,=unpack('<I',source[start:start+4])
+        pos=start+4+n*80
+        if key==path.stem:
+            data=panels(path)
+            assert len(data)>5 and change is None
+            change=source[:start]+pack('<I',len(data))+data.tobytes()+source[pos:]
+    assert pos==len(source) and change
+    OUT.write_bytes(change)
+    print(path.stem,len(data),'moving shapes')
+
+
 def build():
     files=sorted(STAGE.glob('*.panel'))
     assert files

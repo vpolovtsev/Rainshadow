@@ -120,7 +120,7 @@ func create(player, kind: int, building: bool, p: Vector2, yaw: float) -> Dictio
 		count=1 if building else spec.count, dest=p, previous_center=p, order="stop", linked=true,
 		edge_turn=0.0,
 		radius=0.0 if building else spec.radius * 3.0,
-		kit=false, radio=false, room=0, entering=0, door=p, fortified=false, progress=1.0, queue=[], produced=0.0, elapsed=0,
+		kit=false, radio=false, room=0, dug_in=false, entering=0, door=p, fortified=false, progress=1.0, queue=[], produced=0.0, elapsed=0,
 		rally=(p + fwd * 26.0).clamp(-edge, edge), target=0, hold=false, delay=0, ready=0,
 		visible=player.team == 0, seen=1 << player.team, sight=sight, charge={}, incoming={},
 		view2=0.0, link2=208.0 * 208.0 if building else 150.0 * 150.0,
@@ -133,7 +133,7 @@ func create(player, kind: int, building: bool, p: Vector2, yaw: float) -> Dictio
 	entities[e.id] = e
 	if building:
 		_sites.append(e)
-		if kind<=4: quarters.register_room(e.box,yaw,e.id,e.team,spec.size,[6.3,3.5,5.1,5.8,2.2][kind],kind)
+		if kind<=5: quarters.register_room(e.box,yaw,e.id,e.team,spec.size,[6.3,3.5,5.1,5.8,2.2,1.74][kind],kind)
 	return e
 
 func visible_at(p: Vector2) -> bool:

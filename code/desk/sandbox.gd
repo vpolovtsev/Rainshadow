@@ -180,7 +180,7 @@ func refresh(state:Dictionary):
 			cue="RIGHT Move   SPACE Follow   F Fire"
 			if state.tool=="select" and not actor.building and actor.kind<2:
 				room=state.sim.quarters.rooms.get(actor.room)
-				cue="G Garrison   RIGHT Move   SPACE Follow"
+				cue="G Garrison   RIGHT Move   SPACE Follow" if not room else "G Leave   U Fortify   SPACE Follow"
 			var title=Book.BUILDINGS[actor.kind].name if actor.building else Book.title(actor.design,actor.faction)
 			line="%s   /   %d%%"%[title,ceili(actor.hp*100./actor.max_hp)]
 	if placing:
@@ -189,7 +189,7 @@ func refresh(state:Dictionary):
 	elif firing:
 		line="Fire   /   %s    ·    %d %s"%[Lab.IMPACTS[lab.impact],lab.shots,"shot" if lab.shots==1 else "shots"]
 		cue="SHIFT Freeze   CTRL Ground   RIGHT Cancel"
-	elif state.tool=="garrison": line="Choose a building"
+	elif state.tool=="garrison": line="Choose a building or trench"
 	if not state.message.is_empty(): line=state.message
 	panel.fit_line(summary,line)
 	guide.visible=not room

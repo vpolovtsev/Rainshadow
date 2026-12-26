@@ -158,6 +158,7 @@ func scatter(parent,source,cut,clock:float,footing,quiet:bool,progress=1.,openin
 	var solved=Time.get_ticks_usec()
 	var surface:ShaderMaterial=material.duplicate()
 	surface.set_shader_parameter(&"physical",true)
+	surface.set_shader_parameter(&"revetment",cut.key=="station5")
 	if not quiet: surface.set_shader_parameter(&"movement",ImageTexture.create_from_image(motion))
 	var film=MeshInstance3D.new()
 	film.mesh=prepared[cut.key]

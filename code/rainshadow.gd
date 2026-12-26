@@ -589,7 +589,7 @@ func action(key:String,value=null):
 			if not ids.is_empty():
 				var unit = sim.entities[ids[0]]
 				if not unit.building and unit.kind<2:
-					if unit.room: accept(sim.shelter(unit.id,"leave"),"Section leaving building")
+					if unit.room: accept(sim.shelter(unit.id,"leave"),"Section leaving cover")
 					else:
 						tool = "garrison"
 						orbit = false

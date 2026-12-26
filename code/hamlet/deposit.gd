@@ -20,6 +20,9 @@ var prior=PackedFloat32Array()
 var cover:ImageTexture
 
 func publish(pile,field,key:String,snow:bool):
+	# [FICTIONAL] The soil stays in the landscape. Keep the sampled
+	# foot contacts and loose timbers without adding broken masonry.
+	if key=="station5": return
 	var raw=prior.to_byte_array()
 	raw.append_array(grade.to_byte_array())
 	raw.append_array(arrival.to_byte_array())

@@ -6,6 +6,7 @@ const Ground = preload("res://code/sim/ground.gd")
 const Rain=preload("res://code/terrain/rain.gd")
 const Ruts=preload("res://code/terrain/ruts.gd")
 const Surface = preload("res://code/terrain/surface.gdshader")
+const Trench=preload("res://code/terrain/trench.gd")
 const Shingle = preload("res://code/terrain/shingle.gd")
 const DATA = "res://assets/terrain/"
 const EXTENT = 1024
@@ -396,6 +397,7 @@ func cut_depth(p:Vector2,cell:int=-1) -> float:
 func _depth_script(p:Vector2,cell:int=-1) -> float:
 	if cell<0: cell=_cell(p)
 	var excavation = 0.
+	var channel=.0
 	var rough = 0.
 	if _work.has(cell):
 		var changes:PackedVector4Array
@@ -405,11 +407,18 @@ func _depth_script(p:Vector2,cell:int=-1) -> float:
 		else:
 			changes=_work[cell]
 		for change: Vector4 in changes:
+			if change.z<.0:
+				var bank=Trench.profile(Trench.offset(change,p))
+				channel+=bank.x*change.w
+				rough=maxf(rough,bank.y*minf(1.,change.w*Trench.STAGES))
+				continue
 			var delta = (p - Vector2(change.x, change.y)) * change.z
 			if delta.length_squared() > 2.34: continue
 			var profile=_form(delta,_variant(change))
 			rough=maxf(rough,profile.b*smoothstep(0.,.32,change.w))
 			excavation+=profile.r*change.w
+	# Restoring a position over an earlier cut cannot deepen it forever.
+	excavation+=clampf(channel,-Trench.DEPTH,.337)
 	if rough > 0.: excavation += rough*.163*_clods(p)
 	# Repeated impacts break down the lip without digging an infinite shaft.
 	return clampf(excavation,-1.85,.58)
@@ -454,6 +463,20 @@ func stamp(p: Vector2, radius: float, depth: float) -> void:
 	var change = Vector4(p.x, p.y, 1.0 / radius, depth)
 	# The last nonzero texel ends before 1.53 radii, including its filter.
 	var reach = Vector2.ONE * radius * 1.53
+	_add_change(p,reach,change)
+
+
+# [FICTIONAL] Each construction advance adds a fraction of a continuous
+# channel. Keep earth after the defences collapse. There is no dependency
+# on the lifetime of the building node or on which camera created it.
+func dig(p:Vector2,yaw:float,share:float):
+	if share<=.0 or not p.is_finite() or not is_finite(yaw): return
+	earth_revision+=1
+	prepare_plot(p,Vector2(10.42,4.41),yaw)
+	_add_change(p,Vector2.ONE*Trench.REACH,Trench.record(p,yaw,minf(1.,share)))
+
+
+func _add_change(p:Vector2,reach:Vector2,change:Vector4):
 	if _quality>0 and _last.is_finite() and Vector2(_last.x,_last.z).distance_squared_to(p)<pow(reach.x+18.,2):
 		_last=Vector3.INF
 	var low = _cell(p - reach)
@@ -489,7 +512,7 @@ func _index_change(cell:int,change:Vector4) -> void:
 
 func _put_change(bins:Array[PackedVector4Array],origin:Vector2,change:Vector4) -> void:
 	var local=Vector2(change.x,change.y)-origin
-	var reach=1.53/change.z
+	var reach=Trench.REACH if change.z<.0 else 1.53/change.z
 	var low=Vector2i(((local-Vector2.ONE*reach)*.25).floor()).clampi(0,7)
 	var high=Vector2i(((local+Vector2.ONE*reach)*.25).floor()).clampi(0,7)
 	for z in range(low.y,high.y+1):
@@ -590,7 +613,9 @@ func _bank_tile(x:float,z:float,half_size:float) -> bool:
 	for stamp_data:Vector4 in run:
 		var dx=maxf(0.,absf(stamp_data.x-x)-half_size)
 		var dz=maxf(0.,absf(stamp_data.y-z)-half_size)
-		if (dx*dx+dz*dz)*stamp_data.z*stamp_data.z<=2.341: return true
+		if stamp_data.z<.0:
+			if dx*dx+dz*dz<=Trench.REACH*Trench.REACH: return true
+		elif (dx*dx+dz*dz)*stamp_data.z*stamp_data.z<=2.341: return true
 	return false
 
 func _tile(x: float, z: float, size: float) -> void:

@@ -16,10 +16,12 @@ func make():
 		for key in list:
 			if not key in keys: keys.append(key)
 	for i in 6: keys.append("station%d"%i)
+	var trench="trench" in filter_ids
+	if trench: keys=["station5"]
 	for key in keys:
 		var shell=load(DIRECTORY+key+".res")
 		if packing:
-			var result=_panel(key,shell)
+			var result=_panel(key,shell,"res://.work/revetments/" if trench else CACHE)
 			if result==OK and key not in ["station4","station5"]:
 				result=_opening(key,shell)
 			if result!=OK:
@@ -33,8 +35,8 @@ func make():
 	print("END ",keys.size()," shells")
 	quit()
 
-func _panel(key,source):
-	var stream=FileAccess.open(CACHE+key+".panel",FileAccess.READ)
+func _panel(key,source,folder=CACHE):
+	var stream=FileAccess.open(folder+key+".panel",FileAccess.READ)
 	if not stream: return ERR_FILE_CANT_OPEN
 	var n=stream.get_32()
 	var t=stream.get_32()
@@ -97,4 +99,3 @@ func _opening(key,source):
 	mesh.set_meta(&"edge_walls",walls)
 	mesh.set_meta(&"notice","[FICTIONAL] Open room and cut surfaces")
 	return ResourceSaver.save(mesh,OPEN+key+".res",ResourceSaver.FLAG_COMPRESS)
-

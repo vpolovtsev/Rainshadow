@@ -144,6 +144,20 @@ func _cover(dressing) -> void:
 		if crew and crew.is_visible_in_tree():
 			var team=crew.crew
 			_actor(team,{kind=0,count=team.members.size()})
+		if room.has("bank"):
+			# [FICTIONAL] Read the same work order and sloped seats as the
+			# two instanced draws. No GPU-to-CPU transform readback.
+			var rows=room.bank.rows
+			for k in rows.size():
+				var t=room.stage-float(k)/rows.size()
+				if t<=.0: break
+				var row=rows[k]
+				var sack=room.parts[k%2]
+				if not _near(sack): continue
+				var pose=row.pose
+				pose.origin+=pose.basis.y*((1.-smoothstep(.0,.034,t))*(.13+.0528*row.side))
+				instances.append({key=_surface(sack.multimesh.mesh),pose=pose,tint=CLOTH,category=HARD})
+			continue
 		for piece in room.parts:
 			if not _near(piece): continue
 			if room.stage>=.811:
@@ -902,7 +916,10 @@ func _edited(tile: Patch, stamps: PackedVector4Array) -> bool:
 		var s = stamps[i]
 		var p = Vector2(s.x,s.y) - tile.origin
 		var d = p.distance_squared_to(p.clampf(0.,TILE))
-		if d*s.z*s.z < 1.53*1.53: return true
+		if s.z<.0:
+			var reach=preload("res://code/terrain/trench.gd").REACH
+			if d<=reach*reach: return true
+		elif d*s.z*s.z < 1.53*1.53: return true
 	return false
 
 func _terrace(tile: Patch, terrain) -> void:

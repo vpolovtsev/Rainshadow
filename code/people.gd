@@ -24,6 +24,7 @@ class Section extends Node3D:
 	var alignment: float
 	var members: Array = []
 	var featured=-1
+	var crossing
 	var observation=preload("res://code/people/observation.gd").new()
 	func isolate(index:int):
 		featured=index
@@ -32,6 +33,7 @@ class Section extends Node3D:
 	func _notification(what: int):
 		if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
 			observation.clear()
+			crossing=null
 			# A hidden section may reappear in an entirely different street.
 			for actor in members:
 				actor.waiting = true
@@ -123,6 +125,11 @@ func pose(node: Node3D, e: Dictionary, terrain, dt: float, clock: float, distanc
 	if cue.remaining>.0: cue.update(dt)
 	var slew = dt*1.3*smoothstep(.26, 1.94, pace)
 	group.alignment += clampf(error, -slew, slew)
+	var dug=e.get("dug_in",false)
+	if dug and not group.crossing:
+		group.crossing=preload("res://code/people/trench_walk.gd").new()
+		group.crossing.start(group,e.pos,e.yaw,e.door,true,e.count)
+	if group.crossing and group.crossing.update(group): group.crossing=null
 	for i in group.members.size():
 		var actor = group.members[i]
 		if i >= e.count:
@@ -131,15 +138,25 @@ func pose(node: Node3D, e: Dictionary, terrain, dt: float, clock: float, distanc
 		actor.visible = group.featured<0 or group.featured==i
 		var goal = origin + actor.offset.rotated(-group.alignment)
 		var facing=yaw
+		var local_pace=pace
+		var filing=false
+		if group.crossing:
+			goal=group.crossing.aim(actor,goal)
+			filing=group.crossing.active(actor)
+			if filing: local_pace=1.573
+			elif dug: local_pace=.0
+			actor.short_walk=filing
+			if dt<=.0 and not actor.waiting: actor.anchor()
 		if actor.posture:
-			var watching=cue.pointing and actor.posture.carry
+			var watching=cue.pointing and actor.posture.carry and not filing
 			var raised=watching and cue.age>=actor.posture.delay and cue.clear_view(group,actor,goal)
 			actor.posture.focus=cue.point if raised else Vector3.INF
 			if watching:
 				var gap=Vector2(cue.point.x,cue.point.z)-goal
 				if gap.length_squared()>2.25: facing=atan2(-gap.x,-gap.y)-(actor.scan if pace<.05 else .0)
 			var reacting=actor.posture.signal_cover(clock)
+			actor.posture.bank=dug and not filing
 			actor.posture.low=watching or e.get("cover",1.)<.999 or reacting
 			actor.posture.alert=raised if watching else (e.get("hold",false) or (reacting and clock-actor.posture.react_at>1.15))
-		actor.advance(goal, facing, pace, terrain, dt, clock, distance)
+		actor.advance(goal, facing, local_pace, terrain, dt, clock, distance)
 	if cue.pending.is_valid(): cue.present(group,dt)

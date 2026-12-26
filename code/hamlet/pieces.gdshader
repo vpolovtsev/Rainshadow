@@ -13,6 +13,7 @@ uniform sampler2DArray dust_survey : source_color, filter_linear_mipmap_anisotro
 uniform sampler2DArray dust_relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool physical=false;
 uniform bool resting=false;
+uniform bool revetment=false;
 uniform sampler2D movement : filter_linear, repeat_disable;
 instance uniform float released=0.;
 instance uniform int part=0;
@@ -134,7 +135,10 @@ void fragment(){
 	float facing=(INV_VIEW_MATRIX*vec4(NORMAL,0.)).y;
 	float fall=clamp(facing*.81+.26,.0,1.);
 	float scuff=abrasion*(pane?.16:.74)*(.26+.74*fall)*smoothstep(.043,.67,surface.w+.14);
-	base=mix(base,grit.rgb*vec3(.644,.657,.673),scuff);
+	// [FICTIONAL] Earth stains the broken boards. Keep the sawn grain
+	// visible even when a plank lands face down in the dirt.
+	if(revetment) scuff*=.39;
+	base=mix(base,grit.rgb*(revetment?vec3(.348,.168,.074):vec3(.644,.657,.673)),scuff);
 	NORMAL=normalize(NORMAL+(x*(surface.r-.5)+y*(.5-surface.g))*scuff*2.);
 	AO=mix(1.,.49+.51*grit.a,scuff);
 	ALBEDO=base*(1.-.19*wetness);

@@ -251,7 +251,7 @@ func exercise():
 		var graph=Graph.fetch(key)
 		if not _art(key,graph): art.append(key)
 		if not _geometry(key,graph): steps.append(key)
-	expect(art.is_empty() and panels==11348 and blocks.shapes.size()==23,"Coverage of %d pieces, %d triangles, %d bonds, %d chipped edges %s"%[panels,triangles,contacts,joints,art])
+	expect(art.is_empty() and panels==11332 and blocks.shapes.size()==23,"Coverage of %d pieces, %d triangles, %d bonds, %d chipped edges %s"%[panels,triangles,contacts,joints,art])
 	expect(steps.is_empty() and masses==92 and scenes>=45,"All models keep rooted components, consistent loads and contact poses %s"%[steps])
 	expect(worst<.072,"Final displacement below threshold, max %.5f"%worst)
 	var left=_sample("Corner","lodge",Vector3(-4.,1.2,-4.4))

@@ -34,7 +34,7 @@ const PAGES = [
 	[
 		["Construction", "Choose a structure and move its footprint over open ground near your headquarters, a held sector or friendly ground formations."],
 		["R   /   Shift", "R rotates the footprint. Click to place it when valid; hold Shift for repeat placement. Escape cancels the blueprint."],
-		["T   /   B", "T selects a trench. B selects a sector bunker. Both provide shelter; a bunker also adds presence in a sector."],
+		["T   /   B", "T digs a trench. G assigns infantry, U fortifies the banks and G leaves by a ramp. B builds a bunker for extra sector presence."],
 		["Production", "Select a completed producer to spend credits on new formations. Up to five orders fit in the queue, including the one in progress."],
 		["Blocked exit", "A finished order waits if there is no room to leave. Move formations clear and set a rally point away from the exit."],
 		["New sites", "Engineers speed nearby builds. Medics restore surviving personnel. Recovery vehicles restore ground vehicles."],
@@ -70,7 +70,7 @@ const PAGES = [
 	[
 		["F8   /   Sandbox", "I sets up a drive test. K starts it. Y follows a delivery. Shift+Y goes straight to launch. F8 folds the tools. F3 hides the display."],
 		["Place models", "Pick a card, then click open ground. R turns it. Hold Shift to repeat. Use Watch build to see the crew."],
-		["Scenery", "Place a car, cover or house from any landscape. Select infantry, then G and click a house. U fortifies. G leaves."],
+		["Scenery", "Place a car, cover or house from any landscape. Select infantry, then G and click a house or trench. U fortifies. G leaves."],
 		["V   /   Select", "Click to select. Right-click to move. Space follows. Select a vehicle before firing to see a streak from that model."],
 		["F   /   Fire", "Choose Light, Heavy or Ruin. Ctrl-click reaches the ground. C frames the last hit, widens, then restores the view."],
 		["K   /   Period", "K freezes or plays. Period steps one frame. Shift-click in Fire freezes at impact. J and L change speed."],

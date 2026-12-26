@@ -49,6 +49,7 @@ class Surface {
         Record mark;
         int tile;
         double rough;
+        float c = 1, sn = 0;
     };
     struct Block {
         std::array<std::vector<Stamp>, 64> bins;
@@ -186,16 +187,41 @@ class Surface {
         };
         return {bilinear(0), bilinear(2)};
     }
+    // [FICTIONAL] Append-only excavation layers share the ordinary
+    // contact cache. Precompute angular terms once per cell, never
+    // once per foot or terrain ray.
+    static Point trench(Point d, const Stamp &s) {
+        double x = d.x * s.c - d.y * s.sn, y = d.x * s.sn + d.y * s.c;
+        double along = std::abs(x);
+        if (along >= 5.16 || std::abs(y) >= 2.38) return {0,0};
+        double z = y + .086 - .219*ramp(-2.91,-1.42,x) + .191*ramp(.948,2.71,x);
+        double ends = 1.-ramp(3.18,5.16,along);
+        double line = std::abs(z)-.117*(1.-ramp(.341,1.306,along));
+        double floor_cut = 1.-ramp(.509,1.161,line);
+        double lip = ramp(.78,1.25,line)*(1.-ramp(1.297,2.07,line));
+        double lift = .239 + .042*std::sin(x*4.77+y*1.23) + .034*std::sin(x*7.93-y*2.04);
+        if (z>0.) lift *= .761;
+        double deep = 1.163-.309*(1.-ramp(-.304,-.094,z));
+        return {float(ends*(lift*lip-deep*floor_cut)),float(ends*(.187*floor_cut+.94*lip))};
+    }
+
     double relief(Point p, int index) const {
         if (!cuts[index]) return 0.;
-        double depth = 0., rough = 0.;
+        double depth = 0., rough = 0., channel = 0.;
         for (const Stamp &s : cuts[index]->bins[bin(p)]) {
+            if (s.mark.z < 0) {
+                Point pair = trench(p - s.mark.xy(), s);
+                channel += double(pair.x) * s.mark.w;
+                rough = std::max(rough, pair.y * s.rough);
+                continue;
+            }
             Point d = (p - s.mark.xy()) * s.mark.z;
             if (d.length_squared() > 2.34) continue;
             Point pair = profile(d, s.tile);
             rough = std::max(rough, pair.y * s.rough);
             depth += double(pair.x) * s.mark.w;
         }
+        depth += std::clamp(channel, -1.163, .337);
         if (rough > 0.) depth += rough * .163 * clods(p);
         return std::clamp(depth, -1.85, .58);
     }
@@ -235,15 +261,22 @@ public:
 
     bool append(int64_t key, Record mark) {
         if (network.empty() || key < 0 || key >= 4096 || !mark.finite() || !valid(mark.xy()) ||
-            mark.z <= 0 || mark.w <= 0) return false;
+            (mark.z <= 0 && (mark.z > -1. || mark.z < -7.284 || mark.w > 1.)) ||
+            mark.w <= 0) return false;
         int x = floor_i(mark.x * 8.), y = floor_i(mark.y * 8.);
         int tag = ((x * 73) ^ (y * 137) ^ ((x + y * 13) >> 3) ^ (x >> 6)) & 127;
         Stamp s{mark, tag, ramp(0., .32, mark.w)};
+        if (mark.z < 0) {
+            float yaw = -mark.z-1.f;
+            s.c = std::cos(yaw);
+            s.sn = std::sin(yaw);
+            s.rough = std::min(1., 5. * mark.w);
+        }
         if (!cuts[key]) cuts[key] = std::make_unique<Block>();
         Point local = mark.xy() - Point{float((key % 64 - 32) * 32), float((key / 64 - 32) * 32)};
         // Broad-phase only. The original profile test is authoritative.
         // Boundary cells also cover coordinates outside the mapped world.
-        double radius = 1.53 / mark.z;
+        double radius = mark.z < 0 ? 6.08 : 1.53 / mark.z;
         for (int j = 0; j < 8; ++j) {
             if (key / 64 > 0 && key / 64 < 63 && std::abs(local.y - (4*j + 2)) > radius + 2.) continue;
             for (int i = 0; i < 8; ++i) {

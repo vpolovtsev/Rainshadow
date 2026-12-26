@@ -10,21 +10,22 @@ const PITCH=1.125
 static func sample(graph,cut,pose:Transform3D,footing,progress:float,when:float):
 	var p:Vector3=cut.hit
 	var d:Vector3=cut.direction
-	var data=PackedFloat32Array([graph.count,COLUMNS,GRID,PITCH,
+	var interval=.506 if cut.get("key","")=="station5" else PITCH
+	var data=PackedFloat32Array([graph.count,COLUMNS,GRID,interval,
 		p.x,p.y,p.z,cut.strength,d.x,d.y,d.z,float(cut.seed&0xffffff),float(cut.whole),progress,.0,.0])
 	data.append_array(cut.delay)
 	data.append_array(PackedFloat32Array(Array(cut.remaining)))
 	var start=data.size()
 	data.resize(start+GRID*GRID)
 	if footing:
-		var corner=pose*Vector3(-(GRID-1)*.5*PITCH,.0,-(GRID-1)*.5*PITCH)
+		var corner=pose*Vector3(-(GRID-1)*.5*interval,.0,-(GRID-1)*.5*interval)
 		for z in GRID:
-			var at=corner+pose.basis.z*(z*PITCH)
+			var at=corner+pose.basis.z*(z*interval)
 			for x in GRID:
 				# Include the existing pile below this batch, even after an
 				# immediate second hit. Never sample the new pile itself.
 				data[start+GRID*z+x]=footing.height_at(Vector2(at.x,at.z),when)-pose.origin.y
-				at+=pose.basis.x*PITCH
+				at+=pose.basis.x*interval
 	var resume:PackedFloat32Array=cut.get("resume",PackedFloat32Array())
 	if not resume.is_empty():
 		data[14]=resume.size()/12
@@ -91,7 +92,7 @@ static func _portable(graph,cut,data:PackedFloat32Array) -> Image:
 				pos+=v*dt
 				spin+=rate*dt
 				q=Quaternion(axis,spin)*rest
-				var grid=Vector2(pos.x,pos.z)/PITCH+Vector2.ONE*((GRID-1)*.5)
+				var grid=Vector2(pos.x,pos.z)/data[3]+Vector2.ONE*((GRID-1)*.5)
 				grid=grid.clampf(.0,GRID-1.001)
 				var id=base+int(grid.x)+int(grid.y)*GRID
 				var lo=lerpf(data[id],data[id+1],fmod(grid.x,1.))

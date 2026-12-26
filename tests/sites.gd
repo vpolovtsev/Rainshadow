@@ -14,6 +14,9 @@ func expect(ok,label):
 	if not ok: failures+=1
 	print("PASS " if ok else "FAIL ",label)
 func height(_p): return 0.
+var dug=.0
+func cut_depth(_p): return .0
+func dig(_p,_yaw,share): dug+=share
 func stamp(_p,_r,_d): pass
 func _initialize(): call_deferred("exercise")
 
@@ -122,6 +125,7 @@ func exercise():
 		company.animate(cam,.034,3.,0)
 		var node=company.roots[building.id]
 		var work = node.worksite
+		if k==5: expect(is_equal_approx(dug,.6),"Partial construction emits three fifths of the terrain cut")
 		expect(work.crew.members.size()==(2 if k<=4 else 1) and work.props.size()==([0,9,9,9,6,0,0,0,0][k]),"crews and temporary scenery at site "+str(k))
 		scene.instances=[]
 		scene._building(node)
@@ -163,6 +167,19 @@ func exercise():
 		company.place(1.)
 		company.animate(cam,.034,4.,0)
 		expect(not node.worksite and work.is_queued_for_deletion(),"completion releases site "+str(k))
+		if k==5:
+			expect(is_equal_approx(dug,1.),"Repeated drawing never deepens the completed channel")
+			var room=sim.quarters.rooms[building.id]
+			room.progress=.5
+			company.garrisons.show_work(room,self,0)
+			scene.instances=[]
+			scene._cover(company.garrisons)
+			expect(scene.instances.size()==15,"The sloped banks contribute only their placed sacks to rays")
+			room.progress=1.
+			company.garrisons.show_work(room,self,0)
+			scene.instances=[]
+			scene._cover(company.garrisons)
+			expect(scene.instances.size()==29,"The finished banks have individual shadow transforms")
 	var valid=true
 	var triangles=0
 	for upload in scene.additions:

@@ -150,7 +150,7 @@ def render(tag):
     aim(camera)
     basis=np.array(camera.rotation_euler.to_matrix())
     top=pts[:,2].max()
-    if site or not wing: pts=pts[pts[:,2]>-.09]
+    if (site or not wing) and tag!='site-5': pts=pts[pts[:,2]>-.09]
     frame=pts@basis
     low,high=frame.min(0),frame.max(0)
     if site or not wing and not infantry and k not in [13,14,15]:
@@ -207,7 +207,7 @@ def render(tag):
     if wing:
         floor.location.z=(pts[:,2].min()-center[2])*fit-1.04
     else:
-        floor.location.z=((pts[:,2].min() if infantry else 0.)-center[2])*fit-.003
+        floor.location.z=((pts[:,2].min() if infantry or tag=='site-5' else 0.)-center[2])*fit-.003
     scene.render.filepath=str((WORK if detail or job or reader else DEST)/(tag+'.png'))
     bpy.ops.render.render(write_still=True)
     for child in list(subject.children):

@@ -47,7 +47,7 @@ Use UTF-8, a decimal point, quoted keys and numeric values without quotes. Keys 
 
 ## [FICTIONAL] Unit fields
 
-Choose **NATO**, **China**, **Russia** or **Iran**, then an entry from the roster. Each unit has 13 values. The editor exposes 899 fields across 79 entries. Human players, all computer commanders, F4 studies, production and combat share one resolved roster.
+Choose **NATO**, **China**, **Russia** or **Iran**, then an entry from the roster. Each unit has 13 values. The editor exposes 901 fields across 79 entries. Human players, all computer commanders, F4 studies, production and combat share one resolved roster.
 
 | Key | Valid values | Meaning in the game |
 | --- | --- | --- |
@@ -88,7 +88,7 @@ After editing the rate and restarting, press **I** or click credits during a mat
 | `scout_bonus`, `fortification_bonus` | 0–60 each, whole | Additional area rating |
 | `fortification_price` | 0–10000, whole | One-time fee for a site |
 | `fortification_time` | 1–1800, whole | Occupied seconds to complete the job. Engineers progress twice as fast by default |
-| `occupied_multiplier`, `fortified_multiplier` | 0.01–1 each | Fraction of incoming game damage retained, blended by work progress |
+| `occupied_multiplier`, `fortified_multiplier` | 0.01–1 each | Fraction of incoming game damage retained by an indoor garrison, blended by work progress |
 | `support_gain` | 0–100 | Restoration per support update. Lost personnel stay lost |
 | `support_distance` | 0–80 | Reach of nearby medical, recovery and engineer assistance in board units. Zero disables proximity support |
 | `engineer_bonus`, `fortify_speed_bonus` | 0–200 each, whole | Percent speed added to construction near engineers and fortification by resident engineers, respectively |
@@ -101,6 +101,8 @@ After editing the rate and restarting, press **I** or click credits during a mat
 A bonus of 50 gives 150% of the original rate. The default engineer bonus finishes an assisted construction in about two thirds of the solo time. The separate fortification bonus is 100, so engineers complete an occupied site in half the ordinary time. Sending two teams does not double the construction boost.
 
 Under `sites`, choose `headquarters`, `barracks`, `motor_pool`, `flight_deck`, `bunker`, `trench`, `cluster`, `wire` or `trap`. They share the health and view bounds above. Buildable structures also accept cost and time. The sector bunker also has `damage`, `reach`, `cooldown` and `penetration` with the same limits as unit fields. Site sight uses the board scale directly. Unit sight is multiplied by five before weather and scenario effects.
+
+The **Field trench** entry has its own `sites.trench.occupied_multiplier` and `sites.trench.fortified_multiplier`. Both accept 0.01–1. The defaults of 0.40 and 0.24 mean a section takes 40% of incoming damage when it moves in and 24% when the work is complete. Partial work interpolates between those values. `rules.fortification_time`, `rules.fortification_price` and `rules.fortify_speed_bonus` also apply to trenches. These ratings affect ordinary combat. Sandbox impact presets remove fixed fractions of health for repeatable testing.
 
 ## Source ownership
 

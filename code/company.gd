@@ -43,6 +43,7 @@ func _spawn(e):
 	var grade = terrain.height(e.pos) if e.building else 0.
 	var source = hamlet if e.building else sources[e.kind]
 	var root = source.spawn(e)
+	if e.building and e.kind==5: grade=root.cut_grade
 	root.name = ("Site_" if e.building else "Group_") + str(e.id)
 	roots[e.id] = root
 	add_child(root)
@@ -62,7 +63,7 @@ func startle(at:Vector2,clock:float,scale:float):
 	var power=clampf(.61+scale*.11,.0,1.)
 	var gate=(reach+6.)*(reach+6.)
 	for frame in frames.values():
-		if not frame.active or frame.room or frame.passage: continue
+		if not frame.active or (frame.room and not frame.sample.get("dug_in",false)) or frame.passage: continue
 		if frame.sample.building or frame.sample.kind>=2: continue
 		if frame.pos.distance_squared_to(at)>gate: continue
 		for person in frame.node.members:
@@ -99,7 +100,7 @@ func refit_flights():
 func _casualties(frame,count:int,event,clock=.0):
 	# A paused spawn and impact can share a display tick. Place that
 	# initial section once before taking members out of the formation.
-	if frame.fresh and frame.active and not frame.room and not frame.passage:
+	if frame.fresh and frame.active and (not frame.room or frame.sample.get("dug_in",false)) and not frame.passage:
 		var point=frame.pos
 		frame.node.position=Vector3(point.x,footing.height(point),point.y)
 		frame.node.rotation.y=frame.yaw
@@ -191,6 +192,17 @@ func _cross(frame,e):
 		if person.posture: person.posture.reset(person)
 	var id:int=next if next else prev
 	var room=sim.quarters.rooms.get(id)
+	if e.get("dug_in",false) or frame.sample.get("dug_in",false) or (room and room.facility==5):
+		var entering=next!=0
+		var pos=e.pos if entering else frame.pos
+		var angle=e.yaw if entering else frame.yaw
+		frame.node.crossing=preload("res://code/people/trench_walk.gd").new()
+		frame.node.crossing.start(frame.node,pos,angle,e.door,entering,e.count)
+		frame.node.alignment=angle
+		frame.delta=.0
+		frame.fresh=true
+		return
+	frame.node.crossing=null
 	if not room or not Passage.aligned(room,e.door):
 		if not next:
 			for person in frame.node.members: person.waiting=true
@@ -272,7 +284,8 @@ func place(alpha:float):
 		e.vel = frame.prev_vel.lerp(frame.vel,alpha)
 		var height = frame.grade if e.building else (terrain.height(e.pos) if e.air else footing.height(e.pos))+ALTITUDE[e.kind]
 		root.position = Vector3(e.pos.x,height,e.pos.y)
-		root.rotation.y = e.yaw
+		if e.building and e.kind==5: root.basis=root.cut_basis
+		else: root.rotation.y = e.yaw
 
 # [FICTIONAL] One real member can be seen beyond the near window while
 # the rest of the section stays hidden. The two delivery roles are reserved
@@ -309,12 +322,12 @@ func _pose(frame, dt:float, clock:float, distance:float):
 		elif not e.room:
 			for person in frame.node.members: person.waiting=true
 		_release(frame)
-	if e.room:
+	if e.room and not e.dug_in:
 		_indoors(frame,e,frame.delta if dt>0. else 0.,clock,distance)
 		frame.fresh=false
 		frame.delta = 0.
 		return
-	if sim.sandbox and e.kind<2 and dt>.0:
+	if sim.sandbox and e.kind<2 and not e.room and dt>.0:
 		# The laboratory skips encounters. Read the same shelter into
 		# the presentation copy only, including cuts and missing bays.
 		var ground=sim.ground
@@ -384,7 +397,7 @@ func animate(camera,dt:float,clock:float,posed:int):
 func subject(id:int,member_index:int) -> Vector3:
 	var e = frames[id].sample
 	var root = roots[id]
-	if e.building or e.room: return root.position+Vector3.UP*1.95
+	if e.building or (e.room and not e.dug_in): return root.position+Vector3.UP*1.95
 	if e.air:
 		return root.get_child(0).global_position + (Vector3.UP*.48 if e.kind==8 else Vector3.ZERO)
 	if e.kind < 2 and member_index>=0:

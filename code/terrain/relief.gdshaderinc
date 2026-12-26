@@ -119,6 +119,30 @@ vec4 rs_form(vec2 center, vec2 delta) {
 	return textureLod(rs_forms,(tile+.5+delta*.3125)*.25,0.);
 }
 
+// [FICTIONAL] The trench centreline jogs between banks, with open
+// ramps at either end. terrain/trench.gd and grade/surface.hpp mirror
+// this profile for feet, projectiles, the camera and indirect shadows.
+vec4 rs_trench(vec2 p, vec4 mark) {
+	float yaw=-mark.z-1.;
+	vec2 a=vec2(cos(yaw),sin(yaw));
+	vec2 q=mat2(a,vec2(-a.y,a.x))*(p-mark.xy);
+	float along=abs(q.x);
+	float z=q.y+.086-.219*smoothstep(-2.91,-1.42,q.x)+.191*smoothstep(.948,2.71,q.x);
+	float len=abs(z);
+	float ends=1.-smoothstep(3.18,5.16,along);
+	if(ends<=.0 || len>=2.193) return vec4(.0);
+	float line=len-.117*(1.-smoothstep(.341,1.306,along));
+	float floor_cut=1.-smoothstep(.509,1.161,line);
+	float lip=smoothstep(.78,1.25,line)*(1.-smoothstep(1.297,2.07,line));
+	float lift=.239+.042*sin(q.x*4.77+q.y*1.23)+.034*sin(q.x*7.93-q.y*2.04);
+	if(z>.0) lift*=.761;
+	float deep=1.163-.309*(1.-smoothstep(-.304,-.094,z));
+	float wall=1.-smoothstep(1.576,2.07,line);
+	return ends*vec4((lift*lip-deep*floor_cut)*mark.w,wall*mark.w,
+					(.187*floor_cut+.94*lip)*min(1.,mark.w*5.),lip*mark.w);
+}
+
+
 vec3 rs_damage(vec2 p) {
 	ivec3 run = ivec3(texelFetch(rs_earthworks, rs_texel(rs_cell(p)), 0).xyz);
 	ivec2 bounds = run.xy;
@@ -128,8 +152,15 @@ vec3 rs_damage(vec2 p) {
 	}
 	vec3 outwork = vec3(0.);
 	float rough_spoil = 0.;
+	vec3 channel=vec3(0.);
 	for (int i = bounds.x; i < bounds.y; i++) {
 		vec4 stamp_data = texelFetch(rs_earthworks, rs_texel(i), 0);
+		if(stamp_data.z<.0){
+			vec4 work=rs_trench(p,stamp_data);
+			channel+=work.rga;
+			rough_spoil=max(rough_spoil,work.b);
+			continue;
+		}
 		vec2 delta = (p - stamp_data.xy) * stamp_data.z;
 		if (dot(delta,delta)>2.34) continue;
 		vec4 form = rs_form(stamp_data.xy, delta);
@@ -137,6 +168,8 @@ vec3 rs_damage(vec2 p) {
 		outwork.x += form.r * stamp_data.w;
 		outwork.yz = max(outwork.yz,form.ga);
 	}
+	outwork.x+=clamp(channel.x,-1.163,.337);
+	outwork.yz=max(outwork.yz,min(channel.yz,vec2(1.)));
 	if (rough_spoil>0.) outwork.x += rough_spoil*.163*(textureLod(rs_mounds,p*.125,0.).r-.5);
 	outwork.x = clamp(outwork.x,-1.85,.58);
 	return outwork;

@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Field trenches.** [Trench operations and excavation photographs](../reference/revetments/SOURCES.txt) informed the changing grade, mixed timber, profiles above the bank and spacing on the ramps. The two courses use Ziggy Van Onacker's [scanned hessian sandbag](https://sketchfab.com/3d-models/sandbag-photogrammetry-9b7d708af7cc46fd854eae700780f7e9). [Compare the in-game views](atlas/revetments.html).
+
 **[FICTIONAL] Orbital works.** [NASA photographs and material credits](../reference/spaceport/SOURCES.txt) inform the alternating white skin and dark collar, tapered lightning towers, transport cover, hinge movement, ground vapour and rising light. [Out of the bay](atlas/spaceport.html) follows the complete delivery and includes 28 stills from the Windows player. The setting and hardware are original designs.
 
 **[FICTIONAL] Light and smoke.** [Reference frames and observations](../reference/reports/SOURCES.txt) include daylight rifle footage, a roof gun at a dusty range, a tank firing over a road and night photography. In the [player study](atlas/reports.html), jump to the first release in each take, then step forward to see when the light leaves the smoke. Switch to Field view to compare the five sources on a village road. The streak, timing, intensity and dust are authored for this camera.

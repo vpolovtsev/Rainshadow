@@ -91,43 +91,21 @@ func _angle(tag:String,at:Vector2,h:float,d:float,angle:float,tilt:float):
 	if not tag.is_empty(): await rig.shot(tag)
 
 
-func _record(label:String,count:int,rate:int,turn=.0):
-	var folder=rig.base.path_join(label)
-	if not rig.logic_only: DirAccess.make_dir_recursive_absolute(folder)
-	var start=Engine.get_frames_drawn()
-	var t=sim.time
-	var ok=true
-	var eye=game.camera
-	var yaw=eye.bearing
-	game.action("lab_rate",rate)
-	for i in count:
-		eye.bearing=yaw+turn*float(i)/(count-1)
-		await rig.draw()
-		if not rig.logic_only:
-			var frame=rig.viewport.get_texture().get_image()
-			ok=ok and frame.save_jpg(folder.path_join("%04d.jpg"%i),.973)==OK
-	lab.hold(true)
-	var span=sim.time-t
-	rig.record("TAKE %s engine frames %d..%d / clock %.4f"%[label,start,Engine.get_frames_drawn(),span])
-	rig.check(ok and absf(span-count*lab.RATES[rate]/30.)<.034,"Unbroken take "+label)
-	await rig.draw(2)
-
-
 func _film(pad:Vector2):
 	await rig.key(KEY_F3)
 	await _time("fabricating",.382)
 	await rig.draw(6)
-	await _record("doors",102,4,-.236)
-	await _record("rollout",97,3,-.281)
+	await rig.take("doors",102,4,-.236)
+	await rig.take("rollout",97,3,-.281)
 	await _time("transit",.107)
 	await rig.draw(9)
-	await _record("road",128,3,-.83)
+	await rig.take("road",128,3,-.83)
 	await _time("transit",.81)
 	await rig.draw(11)
-	await _record("transfer",112,1,-.323)
+	await rig.take("transfer",112,1,-.323)
 	await _time("transit",.981,3)
 	await rig.draw(12)
-	await _record("lift",131,3)
+	await rig.take("lift",131,3)
 	# Clear the old deluge, watch ground steam obliquely. Use the same
 	# clock as the selectable sandbox rates, including the half-speed pass.
 	game.action("lab_rate",5)
@@ -136,14 +114,14 @@ func _film(pad:Vector2):
 	game.set_hour(18.27)
 	await rig.key(KEY_Y,false,true)
 	await _angle("",pad,7.28,53.12,-.497,.114)
-	await _record("dusk",96,1,.216)
+	await rig.take("dusk",96,1,.216)
 	game.action("lab_rate",5)
 	await rig.draw(143)
 	lab.hold(true)
 	game.set_hour(22.77)
 	await rig.key(KEY_Y,false,true)
 	await _angle("",pad,19.1,96.41,2.425,.166)
-	await _record("cloud",123,3,-.188)
+	await rig.take("cloud",123,3,-.188)
 
 
 func _field():

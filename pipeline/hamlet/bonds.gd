@@ -7,6 +7,9 @@ const CHANNELS=[Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_TEX_UV,Mesh.ARRAY
 	Mesh.ARRAY_CUSTOM0,Mesh.ARRAY_CUSTOM1,Mesh.ARRAY_COLOR,Mesh.ARRAY_INDEX]
 
 func _initialize():
+	if "trench" in OS.get_cmdline_user_args():
+		quit(0 if augment("station5") else 1)
+		return
 	var done=0
 	for file in DirAccess.get_files_at(Graph.PATH):
 		if not file.ends_with(".bin"): continue

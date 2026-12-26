@@ -31,15 +31,44 @@ static func _yard(game, p, kind: int, sites):
 		if clear and Production.build(game, p, kind, point, yaw).is_empty():
 			return
 
+# [FICTIONAL] Keep a single prepared position near the first held
+# objective. Reserve at most one section here and one at the barracks.
+static func _shelter(game,p,site,troops,reach:float):
+	if not site or site.progress<1.: return
+	var room=game.quarters.rooms.get(site.id)
+	if not room or room.reserved: return
+	if room.occupant:
+		var unit=game.entities.get(room.occupant)
+		if unit and unit.owner==p.id and p.credits>170. and not room.working and room.progress<1.:
+			game.quarters.fortify(game,unit)
+		return
+	var choices=[]
+	for unit in troops:
+		if unit.kind>1 or unit.room or unit.entering or unit.pos.distance_to(site.pos)>reach: continue
+		choices.append(unit)
+	choices.sort_custom(func(a,b): return a.pos.distance_squared_to(site.pos)<b.pos.distance_squared_to(site.pos))
+	for squad in choices:
+		if game.quarters.request(game,squad,site.id).is_empty(): return
+
+
+static func _defend(game,p,sites,troops):
+	if troops.size()>=6:
+		_shelter(game,p,sites.get(5),troops,89.)
+		if not sites.has(5) or troops.size()>=8: _shelter(game,p,sites.get(1),troops,52.)
+	if sites.has(5) or troops.size()<6 or game.tick<p.get("next_trench",0): return
+	var yard=game.sectors[p.id+1]
+	if not yard.active or yard.team!=p.team or p.credits<Book.BUILDINGS[5].cost+185.: return
+	var forward=-yard.pos.normalized()
+	var yaw=Motion.bearing(forward)
+	for offset in [Vector2(0,12),Vector2(11,7),Vector2(-11,7),Vector2(0,-9)]:
+		var at=yard.pos+forward*offset.y+forward.orthogonal()*offset.x
+		if Production.build(game,p,5,at,yaw).is_empty():
+			p.next_trench=game.tick+30*77
+			break
+
+
 static func _economy(game, p, sites, troops):
-	if troops.size()>=6 and sites.has(1):
-		for unit in troops:
-			if unit.kind>1: continue
-			if unit.room:
-				if p.credits>170.: game.quarters.fortify(game,unit)
-				break
-			if unit.entering: break
-			if unit.pos.distance_to(sites[1].pos)<52. and game.quarters.request(game,unit,sites[1].id).is_empty(): break
+	_defend(game,p,sites,troops)
 	var saving = false
 	for kind in [1, 2, 3]:
 		if not sites.has(kind) and (kind != 3 or game.time > 48.0 and troops.size() >= 4):

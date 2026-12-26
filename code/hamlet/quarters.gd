@@ -3,6 +3,7 @@ extends Node3D
 signal contact(point:Vector3,take:String,level:float)
 signal steps(group:Node3D,previous:Dictionary)
 const Delivery=preload("res://code/hamlet/delivery.gd")
+const Crest=preload("res://code/hamlet/crest.gd")
 const Props = preload("res://code/fieldwork.gd")
 var signs = {}
 var version = -1
@@ -11,6 +12,11 @@ var unseen = {}
 func _place(room,terrain):
 	var pieces = []
 	var base = room.box.get_center()
+	if room.facility==5:
+		var bank=Crest.new()
+		bank.place(self,room)
+		signs[room.id]={bank=bank,parts=bank.parts,stage=-1.,earth=-1,center=base,delivery=null,returning=null}
+		return
 	var span = room.span
 	for side in [-1.,1.]:
 		var length = minf(3.4,span.x*.38)
@@ -132,6 +138,7 @@ func sync(sim,terrain,people=null,dt=0.,clock=0.,eye=Vector3.ZERO,frames=null,do
 			if signs.has(key): _withdraw(signs[key])
 			continue
 		show_work(room,terrain,serial)
+		if room.facility==5: continue
 		# The same people should not be both crossing the steps and carrying supplies.
 		var frame=frames.get(room.occupant) if frames!=null else null
 		var arriving=occupant and frame and frame.passage and frame.passage.passed<mini(2,occupant.count)
@@ -146,8 +153,10 @@ func show_work(room,terrain,serial):
 	if not signs.has(room.id): _place(room,terrain)
 	var decor = signs[room.id]
 	if decor.earth!=serial:
-		for piece in decor.parts: _grade(piece,terrain)
+		if room.facility==5: decor.bank.grade(terrain)
+		else:
+			for piece in decor.parts: _grade(piece,terrain)
 		decor.earth=serial
 	if decor.stage==room.progress: return
-	for piece in decor.parts: piece.set_instance_shader_parameter("work",room.progress)
+	for piece in decor.parts: piece.set_instance_shader_parameter(&"work",room.progress)
 	decor.stage=room.progress

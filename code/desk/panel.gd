@@ -386,12 +386,13 @@ func _formation(x:float, bottom:float, e) -> void:
 	var grouped = _s.ids.size() > 1
 	var activity = "HOLDING" if e.order == "stop" else e.order.to_upper()
 	if e.entering: activity = "ENTERING"
-	if e.room: activity = "FORTIFIED" if e.fortified else "GARRISON"
+	if e.room: activity = "FORTIFIED" if e.fortified else ("DUG IN" if e.dug_in else "GARRISON")
+	if e.dug_in and not grouped: detail="TRENCH   /   %d%% DAMAGE REDUCTION"%roundi(100.*(1.-e.cover))
 	_identity(x,y,e,"group" if grouped else ROLES[e.kind],title,detail,linked,activity,MINT if all_linked else AMBER)
 	if refits:
 		_refit(x+12,y+81,"kit",e.kit,Book.rules.kit_price,"Kit","+%d%% vitality and +%d%% strength"%[Book.rules.kit_health_bonus,Book.rules.kit_strength_bonus])
 		_refit(x+190,y+81,"radio",e.radio,Book.rules.radio_price,"Radio","+%d%% sight and continuous link"%Book.rules.radio_view_bonus)
-		_button(x+12,y+120,172,33,"garrison",null,"Leave" if e.room else "Garrison","home","G","Choose a vacant building for the lead section" if not e.room else "Bring the section back outside",_s.tool=="garrison")
+		_button(x+12,y+120,172,33,"garrison",null,"Leave" if e.room else "Garrison","home","G","Send the lead section to a vacant building or trench" if not e.room else "Bring the section back outside",_s.tool=="garrison")
 		if e.room:
 			var room = _s.sim.quarters.rooms[e.room]
 			var action_label = "Fortified" if room.progress>=1. else ("Working  %d%%"%floori(room.progress*100) if room.working else "Fortify   %d Cr"%Book.rules.fortification_price)

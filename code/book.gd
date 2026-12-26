@@ -110,6 +110,7 @@ static func schema() -> Dictionary:
 	var shape = {credits_per_hectare=true,rules=_fields(RULE_KEYS),sites={}}
 	for key in SITE_KEYS:
 		shape.sites[key] = _fields(["hp","sight"] if key=="headquarters" else ["hp","sight","cost","time"])
+	shape.sites.trench.merge(_fields(["occupied_multiplier","fortified_multiplier"]))
 	shape.sites.bunker.merge(_fields(["damage","reach","cooldown","penetration"]))
 	var unit_fields = _fields(UNIT_KEYS)
 	for faction in FACTIONS:

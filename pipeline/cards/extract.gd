@@ -152,6 +152,34 @@ func _geometry(model,e):
 				var t=Transform3D(Basis(Vector3.RIGHT,angle).scaled_local(Vector3(scale.x,1.,scale.y)),Vector3(offset,v.g,v.r))
 				_bind(mm.mesh,null,0,model.belts.global_transform*t,"tyre")
 
+# [FICTIONAL] A section through the live bank profile for the build
+# palette. In play this soil belongs to the landscape, never the mesh.
+func _sample_bank():
+	var cut=preload("res://code/terrain/trench.gd")
+	var tray=SurfaceTool.new()
+	tray.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in 57:
+		for i in 129:
+			var edge=i==0 or i==128 or j==0 or j==56
+			var p=Vector2(i-64,j-28)*.0812
+			var outer=smoothstep(1.49,2.15,absf(p.y))
+			p.y+=outer*(.053*sin(p.x*4.7)+.086*cos(p.x*1.2)+.027*sin(p.x*29.))
+			var stratum=cut.profile(p)
+			var y=stratum.x+stratum.y*(.065*sin(p.x*77.)+.037*cos(p.y*49.))
+			var tone=Color(.42,.416,.417) if edge else Color(.763,.74,.71)
+			if not edge and absf(p.y)>1.55: tone=Color(.601,.721,.548)
+			tray.set_color(tone)
+			tray.set_uv(p*.636+Vector2(.0,.422 if edge else .0))
+			tray.set_uv2(Vector2(7.,.0))
+			tray.add_vertex(Vector3(p.x,-1.211 if edge else y,p.y))
+			if i>0 and j>0:
+				var k=i+j*129
+				for n in [k-130,k-129,k,k-130,k,k-1]: tray.add_index(n)
+	tray.generate_normals()
+	_bind(tray.commit(),null,0,Transform3D.IDENTITY,"masonry")
+	parts[-1].soil=true
+
+
 func make():
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	Book.configure()
@@ -169,6 +197,7 @@ func make():
 		_start()
 		var mesh=load("res://assets/structures/station%d.res"%i)
 		_bind(mesh,null,0,Transform3D.IDENTITY,"masonry")
+		if i==5: _sample_bank()
 		_save(tag)
 	for f in 4:
 		player.faction=f
