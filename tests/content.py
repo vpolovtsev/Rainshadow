@@ -348,7 +348,13 @@ def main():
     angles += ['70-menu']
     assert len(angles)==113
     stereo_reel('jets','pass',1456,angles)
-    for review in ('fleet','guns','loss','links','posture','carriers','porters','patrols','rotors','arrivals','jets'):
+    angles=[f'fall{i}-{view}' for i in range(8) for view in 'walk break drop catch rest above load pack'.split()]
+    angles += [f'brace{i}-{view}' for i in range(3) for view in ('09','18','31','57')]
+    angles += ['field-'+view for view in 'outfit field9 field12 field15 field75 uncut moving regraded together resting line'.split()]
+    angles += ['fall0-panel','brace0-panel']
+    assert len(angles)==89
+    stereo_reel('falls','ground',816,angles)
+    for review in ('falls','fleet','guns','loss','links','posture','carriers','porters','patrols','rotors','arrivals','jets'):
         study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
         for part in ('vehicle.css','vehicle.js'):
             assert part in study and (atlas_dir/part).is_file(),(review,part)
@@ -493,7 +499,14 @@ def main():
     # [FICTIONAL] Road bodies, separate hydraulic pivots, hit surfaces
     # and the two edited clips must travel together in a clean checkout.
     road=(ROOT/'reference/carriers/SOURCES.txt').read_text(encoding='utf8')
-    assert ' carriers patrol rotary airloss jets)' in (ROOT/'Build.cmd').read_text(encoding='utf8')
+    credits=re.search(r'(?im)^for %%D in \(([^)]+)\) do', (ROOT/'Build.cmd').read_text(encoding='utf8'))
+    assert credits and {'carriers','patrol','rotary','airloss','jets','groundfall'} <= set(credits[1].split())
+    for group in credits[1].split():
+        assert (ROOT/'reference'/group/'SOURCES.txt').is_file(), group
+    sources=(ROOT/'reference/groundfall/SOURCES.txt').read_text(encoding='utf8')
+    assert all(item in sources for item in ('Push-Recovery','Bristol','mocap.cs.cmu.edu','Creative Commons Zero'))
+    for faction in range(4):
+        assert (ROOT/'assets/units/people'/f'repose{faction}.res').stat().st_size>100000
     assert all(name in road for name in ('DeadLink','lm9241221','Attribution 4.0',
         'Poly Haven','698988','671005','PHL-03','Fajr-5','Johannes Maximilian'))
     sources=re.findall(r'^(\S+)\s+SHA-256 ([0-9a-f]{64})$',road,re.M)
