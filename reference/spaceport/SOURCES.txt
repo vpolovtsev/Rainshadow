@@ -1,0 +1,40 @@
+RAINSHADOW / Orbital works
+
+[FICTIONAL] Reference for colour, shape, surface finish, scale cues and the
+motion of illuminated vapour. The vehicle, service frames, pad and hangar
+are original scenery. The two endpoints, sequence of events, camera
+timing and compressed dimensions are game choices.
+
+NASA / SpaceX
+
+A white fairing against a black sky. Side illumination breaks across
+the diagonal members of the frame.
+https://science.nasa.gov/blogs/sentinel-6/2020/11/21/spacex-falcon-9-rocket-with-sentinel-6-michael-freilich-lifted-vertical-at-pad/
+
+Contrast between the black collar, long white airframe and the dark
+service equipment behind it.
+https://www.nasa.gov/image-article/spacex-falcon-9-rocket-vertical-position-launch-pad/
+https://www.nasa.gov/image-article/falcon-9-standing-pad/
+
+The low integration building, apron and open road to the pad.
+https://www.nasa.gov/image-article/launch-complex-modifications/
+
+Spindly lightning masts, early exhaust on the ground, then a bright
+vertical core emerging between their silhouettes.
+https://www.nasa.gov/image-article/ready-launch-3/
+https://www.nasa.gov/image-article/falcon-9-static-firing/
+https://www.nasa.gov/image-article/liftoff-of-falcon-9/
+https://www.nasa.gov/image-article/spacex-demo-1-preflight-3/
+
+The arc of the protective shipping cover, small marker lights around
+the tractor and removable sled with multiple tie-downs.
+https://svs.gsfc.nasa.gov/15071/
+https://www.nasa.gov/image-article/sts-130-payload-ready/
+https://www.nasa.gov/image-article/artemis-i-core-stage-transported-new-home/
+
+The game does not bundle these images. Materials reuse the existing
+Poly Haven scans housed in pipeline/survey. The same CC0 sources supply
+solid foundations, corrugation and rolling wear on the transporter.
+https://polyhaven.com/a/concrete_wall_009
+https://polyhaven.com/a/worn_corrugated_iron
+https://polyhaven.com/a/metal_plate_02

@@ -62,12 +62,12 @@ func setup(config: Dictionary, free_play:bool=false):
 	players.clear()
 	entities.clear()
 	events.clear()
-	orbit = Port.initial()
 	clarity = [1.0, 1.0, 0.90, 0.84][Book.weather(cfg)]
 	var rng = RandomNumberGenerator.new()
 	rng.seed = cfg.seed
 	Territory.layout(self, rng)
 	ground.setup(half,starts,int(cfg.region),int(cfg.seed))
+	orbit=Port.initial(self)
 	for i in cfg.players:
 		var team = i if cfg.ffa else i % 2
 		var player = {id=i, team=team, faction=(cfg.faction + i) % 4, credits=float(Book.rules.opening_credits),
@@ -422,7 +422,7 @@ func step(dt: float):
 		if tick % 6 == 0:
 			intel.refresh(self)
 			Territory.update(self)
-		Port.step(self)
+	Port.step(self)
 	for id in entities:
 		var e = entities[id]
 		if e.hp <= 0.0 or not players[e.owner].alive:

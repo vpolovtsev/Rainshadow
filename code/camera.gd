@@ -18,6 +18,8 @@ var range_m = 76.0
 var optical_axis = Vector3.ZERO
 var span = 0.0
 var follows = false
+# Keep the Sandbox follow dolly on the subject between frame changes.
+var dolly=false
 var follow_min = 1.66
 var _actual_range = 0.0
 var _actual_pitch = 0.0
@@ -345,7 +347,8 @@ func view(dt:float, brief:bool, motion:bool, enable_keys:bool, quality:int,hold_
 	_actual_bearing = lerp_angle(_actual_bearing,yaw,b)
 	# Damp lens changes, never integrate lag behind a moving subject. At
 	# 4x a compact aircraft can outpace its whole portrait in one frame.
-	_aim = here if follows or _anchor_active else _aim.lerp(here,b)
+	_aim = here if follows or _anchor_active or dolly else _aim.lerp(here,b)
+	dolly=false
 	if _boot: _cut_frame=Engine.get_process_frames()
 	if _mounted: _focus_lens.exposure_multiplier=1.
 	_mounted=false

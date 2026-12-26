@@ -7,10 +7,11 @@ const PERIOD = 134.0
 var _rock: ShaderMaterial
 
 
-func setup(terrain, photos: Texture2DArray, rng: RandomNumberGenerator) -> void:
+func setup(terrain, photos: Texture2DArray, rng: RandomNumberGenerator,yard:Vector2) -> void:
 	_rock = ShaderMaterial.new()
 	_rock.shader = Rock
 	_rock.set_shader_parameter("photos", photos)
+	_rock.set_shader_parameter("freight_yard",yard)
 	terrain.bind_relief(_rock)
 	terrain.ruts.attach(_rock)
 	var bank = MultiMesh.new()

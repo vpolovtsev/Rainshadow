@@ -264,7 +264,7 @@ func liftoff(at:Vector3,bearing:Vector3,tail:Vector3,end:Vector3):
 			_puff(SMOKE,tail-bearing,-bearing*2.6+Vector3.UP*2.,9.84,3.18,.91)
 			for i in 5: _puff(SMOKE,at+bearing*i*1.68,bearing*(2.+i)+Vector3.UP*.98,5.,2.91,.63)
 	if close: ejecta.backwash(terrain,tail,bearing,climate,now)
-	if quality: billows.liftoff(at,bearing,tail,now,sim.cfg.region,close)
+	if quality: billows.liftoff(at,bearing,tail,now,sim.cfg.region,close,end)
 
 func _wash(origin,state,craft):
 	if state.next>now and not press.active: return

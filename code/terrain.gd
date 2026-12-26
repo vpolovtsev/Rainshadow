@@ -107,7 +107,7 @@ func setup(sim) -> void:
 	_patch.material = _surface
 	_stones = Shingle.new()
 	add_child(_stones)
-	_stones.setup(self, _surface.get_shader_parameter("photos"), rng)
+	_stones.setup(self, _surface.get_shader_parameter("photos"), rng,sim.orbit.works)
 	quality(_quality)
 	_place_patches(Vector3(0, 350, 0))
 
@@ -181,6 +181,10 @@ func _scans() -> void:
 
 func _layout(sim) -> void:
 	_yards.append(Vector4(0, 0, _base(Vector2.ZERO), 30.0))
+	# Flatten the remote loading bay with the same CPU, native and
+	# shader bench data used under the platform.
+	var works=sim.orbit.works
+	_yards.append(Vector4(works.x,works.y,_base(works),14.9))
 	for yard: Vector4 in sim.ground.yards:
 		yard.z = _base(Vector2(yard.x,yard.y))
 		_yards.append(yard)

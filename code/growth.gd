@@ -33,10 +33,12 @@ func setup(match_state, terrain, obstacles):
 		_disk(start,45.,CUT)
 	for sector in sim.sectors:
 		_disk(sector.pos,sector.radius+2.,CUT)
-	_disk(sim.orbit.pos,25.,CUT)
-	_disk(sim.orbit.works,14.,CUT)
-	for i in 41:
-		_disk(sim.orbit.pos.lerp(sim.orbit.works,i/40.),4.4,Color.BLACK)
+	var pad=sim.sectors[0].pos
+	_disk(pad,25.,CUT)
+	_disk(sim.orbit.works,16.7,CUT)
+	var sections=ceili(pad.distance_to(sim.orbit.works)*.63)
+	for i in sections+1:
+		_disk(pad.lerp(sim.orbit.works,float(i)/sections),5.2,Color.BLACK)
 	# The permanent service court occupies only the right-hand lobe of
 	# the starting plot. Keep both walks clear even after demolition.
 	for start in sim.starts:

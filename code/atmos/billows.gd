@@ -1,6 +1,7 @@
 extends RefCounted
 # [FICTIONAL] Dust and smoke on the presentation clock. The shapes, timing,
 # drift and color are authored game effects. No state feeds back into play.
+const Styles=preload("res://code/atmos/signatures.gd")
 const Burn=preload("res://code/atmos/fire.gd")
 const Film=preload("res://code/atmos/billows.gdshader")
 const Proxies=preload("res://code/rays/falling.gd")
@@ -150,7 +151,7 @@ func tracks(at:Vector3,roll:Vector3,start:float,lift:float):
 
 # [FICTIONAL] Leave a few wind-blown curls after the near volumes have
 # dispersed. They also carry the complete shape for distant formations.
-func liftoff(at:Vector3,bearing:Vector3,tail:Vector3,start:float,region:int,close:bool):
+func liftoff(at:Vector3,bearing:Vector3,tail:Vector3,start:float,region:int,close:bool,end:Vector3):
 	if not quality: return
 	var side=bearing.cross(Vector3.UP).normalized()
 	var flat=side.cross(Vector3.UP)
@@ -164,13 +165,21 @@ func liftoff(at:Vector3,bearing:Vector3,tail:Vector3,start:float,region:int,clos
 		out.y=rng.randf_range(1.21,3.913)
 		_cloud(i%2,puff,start+k*.127+(.713 if close else .0),6.24,10.81,.228 if close else .91,out)
 		plumes.back().color=rng.randf_range(4.05,4.92)*(-1. if i%2 else 1.)
-	var count=5 if close else 12
+	# [FICTIONAL] Schedule these at the passing head, never beyond a
+	# close mark. Only the wind separates the wisps from the trail.
+	var chord=Styles.course(at,bearing,end)
+	var length=chord.length()
+	var bend=Styles.arc(bearing,chord)
+	var reach=minf(30. if close else 43.,length)
+	var count=mini(5 if close else 12,ceili(reach/3.5))
 	for i in count:
 		var fraction=float(i)/count
-		var along=1.05+(29. if close else 42.)*fraction
+		var along=lerpf(minf(1.05,.26*length),reach,fraction)
+		var f=along/length
+		var position=at+chord*f+bend*f*(1.-f)
 		var v=bearing*(.43+fraction*.73)+side*rng.randf_range(-.76,.76)+Vector3.UP*1.27
-		var delay=.156+(.83 if close else .624)*sqrt(fraction)
-		_cloud(i%2,at+bearing*along,start+delay,5.74,6.751-fraction*2.55,
+		var delay=Styles.release(along)+(.263 if close else .0)
+		_cloud(i%2,position,start+delay,5.74,6.751-fraction*2.55,
 			(.146 if close else .84)*(1.-fraction*.51),v)
 		plumes.back().color=rng.randf_range(4.06,4.95)
 	if close: return

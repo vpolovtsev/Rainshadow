@@ -9,7 +9,7 @@ const Sampling=preload("res://code/sampling.gd")
 const DEFAULTS = {quality=1,sampling=Sampling.DEFAULT,bounce=1,sun_rays=true,reflections=1,mist=true,
 	night_vision=true,vsync=false,fullscreen=false,fps=false,limit=120,volume=.72,bank=0,motion=true,optics=Optics.FIELD}
 const MODULES = ["terrain","hamlet","growth","people","column","flight","drones","atmos","port","daylight","survey","menu","desk","reticle","company","match","controls","camera"]
-var cfg = {faction=0,region=0,weather=1,light=1,day_minutes=SkyClock.DEFAULT,seed=17091,players=2,ffa=false}
+var cfg = {faction=0,region=0,weather=1,light=1,day_minutes=SkyClock.DEFAULT,seed=17091,start_seed=0,players=2,ffa=false}
 var gfx = DEFAULTS.duplicate()
 var mode = "brief"
 var ids = []
@@ -54,6 +54,21 @@ var _preferences:String
 var _state = {}
 var _scripted = false
 var _closing = false
+var _deployments=RandomNumberGenerator.new()
+
+
+func _new_starts():
+	var next=_deployments.randi_range(10000,99999)
+	if next==cfg.start_seed: next=10000 if next==99999 else next+1
+	cfg.start_seed=next
+
+
+func _next_match():
+	# Preserve the two numbers across a restart or a Sandbox reset.
+	# Returning from a completed or abandoned match is a new draw.
+	if cfg.start_seed: _new_starts()
+	_load_field(true)
+
 
 func _startup_frame():
 	if DisplayServer.get_name()=="headless":
@@ -91,6 +106,10 @@ func _ready():
 		return
 	_preferences = OS.get_executable_path().get_base_dir().path_join("display.cfg")
 	_scripted = "--inspect-field" in OS.get_cmdline_user_args()
+	if not _scripted: _new_starts()
+	elif "--deployments" in OS.get_cmdline_user_args():
+		_deployments.seed=9516
+		_new_starts()
 	var saved = ConfigFile.new()
 	if not _scripted and saved.load(_preferences)==OK:
 		for k in gfx: gfx[k] = saved.get_value("display",k,gfx[k])
@@ -308,6 +327,7 @@ func _load_field(brief:bool, sandbox:bool=false):
 	atmos = _attach("atmos",world)
 	atmos.entities_by_id = nodes
 	atmos.setup(sim,terrain)
+	port.exhaust.air=atmos.effects
 	company.wreck_ready.connect(atmos.watch_debris)
 	company.flight_lost.connect(atmos.watch_air)
 	company.fallen.contact.connect(atmos.landing)
@@ -404,6 +424,10 @@ func _sandbox_tool(key:String,value):
 	controls.release()
 	message=""
 	match key:
+		"lab_port":
+			reset_tool()
+			port.rehearse(camera,value)
+			_message("Launch   /   Pan to release   ·   K to play or hold" if value else "Freight   /   Y to follow   ·   Shift Y to launch",4.)
 		"lab_lane":
 			var error=preload("res://code/sim/drive_lane.gd").new().prepare(self)
 			if accept(error,"Drive test   /   K to roll   ·   Period to step"):
@@ -489,10 +513,14 @@ func action(key:String,value=null):
 	refresh_due = 0.
 	if key not in ["center","gfx","cfg","order","train","upgrade","orbital"]: cue("ui")
 	match key:
-		"lab_lane","lab_tab","lab_force","lab_region","lab_place","lab_select","lab_step","lab_fire","lab_impact","lab_fold","lab_hour","lab_hold","lab_freeze","lab_frame","lab_rate","lab_lens":
+		"lab_port","lab_lane","lab_tab","lab_force","lab_region","lab_place","lab_select","lab_step","lab_fire","lab_impact","lab_fold","lab_hour","lab_hold","lab_freeze","lab_frame","lab_rate","lab_lens":
 			_sandbox_tool(key,value)
 		"daybar": daybar.toggle()
 		"quit": shutdown()
+		"roll_starts":
+			if mode!="brief": return
+			_new_starts()
+			_next_preview=.43
 		"cfg":
 			cfg.merge(value,true)
 			if value.size()==1 and value.has("day_minutes") and sim:
@@ -508,12 +536,14 @@ func action(key:String,value=null):
 			# A regenerated deployment plate must release navigation keys now.
 			_update_ui()
 		"deploy":
+			if mode=="end" and cfg.start_seed: _new_starts()
 			if _brief and cfg==sim.cfg:
 				_next_preview = -1.
 				_enter(false)
 			else: _load_field(false)
 		"sandbox": _load_field(false,true)
-		"brief","leave_sandbox": _load_field(true)
+		"brief": _next_match()
+		"leave_sandbox": _load_field(true)
 		"pause":
 			mode = "pause"
 			controls.release()
@@ -537,7 +567,7 @@ func action(key:String,value=null):
 				_obstacles()
 			elif mode in ["manual","options"]: mode = _return_mode
 			elif mode=="pause": mode = "play"
-			elif mode=="end": _load_field(true)
+			elif mode=="end": _next_match()
 		"resume": mode = "play"
 		"cycle_optics":
 			if gfx.quality>0: _settings({optics=(gfx.optics+1)%Optics.NAMES.size()})
@@ -735,6 +765,7 @@ func _process(raw_delta:float):
 		if camera.follows and playing:
 			if not ids.is_empty(): posed = company.pose_subject(ids[0],delta,_elapsed,camera.next_range(dt,gfx.motion))
 			controls.follow(false)
+		if lab: port.track(camera)
 		camera.view(dt if moving else 0.,_brief,gfx.motion,playing,gfx.quality,held)
 	# The inspection lens adds shutter blur independently of any motion
 	# vectors used for the temporal resolve. Hold it off for static shots.

@@ -57,10 +57,11 @@ func shot(label:String):
 	var code = image.save_png(path)
 	check(code==OK and Vector2i(size)==image.get_size(),"frame %s %s"%[label,image.get_size()])
 
-func key(k,ctrl=false):
+func key(k,ctrl=false,shift=false):
 	for down in [true,false]:
 		var event = InputEventKey.new()
 		event.keycode = k
+		event.shift_pressed = shift
 		event.ctrl_pressed = ctrl
 		event.pressed = down
 		viewport.push_input(event,true)
@@ -1736,6 +1737,9 @@ func _earth_study(s):
 # [FICTIONAL] Exercise the actual pace and orbit controls. These images show
 # the same formation that the player can inspect from deployment.
 func _stride():
+	if "--deployments" in args or "--spaceport" in args:
+		await preload("res://code/inspection/spaceport.gd").new().run(self)
+		return
 	if "--firing-line" in args:
 		await preload("res://code/inspection/firing_line.gd").new().run(self)
 		return

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Out of the bay</title>
+<!-- [FICTIONAL] Out of the bay. -->
+<link href="vehicle.css" rel="stylesheet">
+<style>
+.guns .stills{grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr))}
+#models{flex:1 1 60%;justify-content:flex-end}
+#models button{font-size:14px;padding:7px 10px}
+.guns{--green:#9ddcde;--mute:#bdc9c5;--edge:#40514c;background:#111816}
+.guns button,.guns select{background:#1b2622}
+.guns button[aria-pressed=true],.guns #steps [aria-pressed=true]{background:#234346}
+.guns #steps button{padding-block:6px}
+.viewbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0}
+.viewbar a,.jump{font-size:14px}
+.viewbar .row{gap:5px}
+#note{min-height:5.3em}
+#title{color:#ecfcfa}
+#compare-note{font-size:14px;max-width:55ch}
+#details{padding-top:16px;border-top:1px solid var(--edge)}
+#details button{padding:8px 10px}
+.guns .stills img{border:1px solid var(--edge)}
+.guns .stills a:hover img{border-color:var(--green)}
+#frame-links{gap:13px}
+#caption{max-width:65ch}
+@media(max-width:550px){.viewbar .row:not(#frame-links),#models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.viewbar .row button{font-size:13px}}
+</style>
+</head>
+<body class="guns">
+<main>
+<header>
+ <div><small>Rainshadow &nbsp; / &nbsp; Spaceport &nbsp; · &nbsp; 96</small>
+ <h1>Out of the bay</h1></div>
+ <nav class="row" aria-label="Review"><a href="#comparison">Compare frames ↓</a> &nbsp; <a href="../../reference/spaceport/SOURCES.txt">Source record ↗</a></nav>
+</header>
+<div class="layout">
+<section class="panel" aria-label="Motion player">
+ <video id="film" controls playsinline preload="metadata" poster="spaceport/pad-ascent.webp" src="spaceport/delivery.mp4" aria-label="Seven views along a survey flight from the orbital works to the launch pad"></video>
+ <input type="range" min="0" max="788" value="0" id="seek" aria-label="Frame number">
+ <div class="bar">
+ <button id="play">Play</button>
+ <button id="prev" title="Previous frame" aria-label="Previous frame">−1</button>
+ <button id="next" title="Next frame" aria-label="Next frame">+1</button>
+ <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+ <button id="loop" aria-pressed="false" title="Repeat this camera angle">Loop shot</button>
+ <output id="read" for="seek">0001 / 789</output>
+ </div>
+ <div class="event-jump">
+ <button id="event" title="Pause on this event">First gap</button>
+ <output id="delta" for="seek"></output>
+ </div>
+ <div id="status" role="status"></div>
+</section>
+<aside>
+ <div class="meta" id="number">01 &nbsp; / &nbsp; 07</div>
+ <h2 id="name">Assembly</h2>
+ <p id="note"></p>
+ <div id="steps" aria-label="Camera angles"></div>
+ <button id="subject" class="jump">View the stills ↓</button>
+ <p style="margin-top:12px">Space plays or pauses. Use the arrow keys to step and 1–7 for the listed shots. Each shot has a marked frame. Use Loop shot to repeat the current view.</p>
+ <a href="spaceport/delivery.mp4">Open the stereo film ↗</a>
+</aside>
+</div>
+<section class="details" id="comparison">
+ <div class="model">
+ <div><small>Along the lane &nbsp; / &nbsp; 3840 × 2160</small>
+ <h2 id="title">Assembly</h2></div>
+ <nav class="row" id="models" aria-label="Action"></nav>
+ </div>
+ <div class="viewbar">
+  <div class="row"><span>Drag the divider to compare</span></div>
+  <nav class="row" id="frame-links" aria-label="Open full frames"><a id="first-link">First view ↗</a><a id="second-link">Second view ↗</a></nav>
+ </div>
+ <p hidden id="compare-note" aria-live="polite"></p>
+ <div class="split" id="split" style="--edgeX:43%">
+  <img id="latest" alt="Second view">
+  <img id="old" alt="First view">
+  <div id="divider"></div>
+  <div class="stamp" id="early">BEFORE</div>
+  <div class="stamp" id="late">AFTER</div>
+  <input type="range" min="0" max="100" value="43" step=".1" id="slide" aria-label="Share of the first view visible on the left">
+ </div>
+ <div class="remark">
+ <div class="row"><button id="left">First view</button><button id="middle">Split</button><button id="right">Second view</button></div>
+ <p id="caption"></p>
+ </div>
+ <div class="viewbar" id="details">
+  <h3>Full frames &nbsp; / &nbsp; 3840 × 2160</h3>
+  <a href="#film">Back to the footage ↑</a>
+ </div>
+ <div class="stills" id="stills"></div>
+</section>
+<div class="foot">Windows player · 1080p at 30 fps · Stereo · 28 stills at native 4K<br>
+F8 opens Sandbox. Press Y for a delivery or Shift + Y for a launch. Pan to leave the tracking camera. K holds the action.</div>
+</main>
+<script>
+// [FICTIONAL] Spaceport. The timeline uses the captured display clock.
+const $=id=>document.getElementById(id)
+const folder='spaceport',total=789
+const shots=[[0,0,"Doors","Twice game speed. Watch the sliding doors pass behind the front wall.",11,"First gap"],
+ [102,0,"Roll out","Back to regular speed. The container is already on the bed when the cab reaches daylight.",143,"At the door"],
+ [199,1,"Freight","Watch the front and rear wheels while the camera travels down the lane.",286,"Side view"],
+ [327,2,"Offload","Half game speed. The moving capsule passes from one set of rollers to the next.",405,"Halfway"],
+ [439,4,"Launch","The tracking view widens as the rocket gains height. The exhaust leaves a slowly dispersing column behind.",468,"Lift-off"],
+ [570,5,"Dusk","Half game speed. A lower angle keeps the engine light and rolling vapour in view.",603,"Arm clear"],
+ [666,6,"Night","Night vision. The camera stays at one height to watch the tower and the illuminated cloud.",678,"Ignition"]]
+const models=[["Assembly","The roof dome and windows catch the morning light. Look through the bay for the carrier and the overhead crane.","yard"],
+ ["Freight","A protected capsule sits on a roller bed. The axle pairs follow the slope of the lane.","way"],
+ ["Transfer","The carrier stops alongside the receiving table and the capsule slides across the rollers. The empty truck backs home.","dock"],
+ ["Meridian","A jointed service tower sits beside the two-tone survey vehicle. Compare the recessed fins with the shape of the nose.","rocket"],
+ ["Release","The support arm swings out of the way before ignition. Steam pours across the apron as the rocket climbs.","pad"],
+ ["Drift","At the end of the pass, the vapour left over the pad keeps moving with the wind.","trail"],
+ ["After dark","Compare the same moment through two lenses. F7 toggles night vision without moving the camera.","night"]]
+const details={"yard":{"works":"Doors closed","opening":"Bay open","dispatch":"First movement","bay-display":"Y in Sandbox"},"way":{"apron":"Leaving the yard","convoy":"Lane","route":"Full route","return":"Empty bed"},"dock":{"dock":"At the rollers","slide":"Transfer"},"rocket":{"mark":"Spine","crown":"Fairing","legs":"Lower stage","below":"Full stack"},"pad":{"pad":"Connected","release":"Arm clear","ignition":"Engines lit","steam":"Water vapour","rise":"Above the deck","ascent":"Climbing","flight":"In flight"},"trail":{"tower":"Second launch","blast":"Exhaust","residual":"Drift"},"night":{"night":"Night vision","clear":"Clear lens","lights":"Service lights","midnight":"Climb"}}
+function comparisonViews(key,name){
+ const pair=Object.entries(details[key])
+ for(const [i,[image,label,link]] of [['old','early','first-link'],['latest','late','second-link']].entries()){
+   const [suffix,caption]=pair[i]
+   $(label).textContent=caption.toUpperCase()
+   $(image).dataset.label=caption
+   $(image).alt=name+' · '+caption
+   $(link).href=$(image).src=folder+'/'+key+'-'+suffix+'.webp'
+   $(link).textContent=caption+' ↗'
+ }
+ divide(50)
+}
+$('subject').onclick=()=>{
+ v.pause()
+ select(shots[part][1])
+ $('comparison').scrollIntoView()
+}
+</script>
+<script src="vehicle.js"></script>
+</body>
+</html>

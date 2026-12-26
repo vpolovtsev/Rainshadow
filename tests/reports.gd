@@ -14,6 +14,28 @@ func expect(ok,label):
 	print("PASS " if ok else "FAIL ",label)
 
 
+class Floor:
+	func height(_v:Vector2): return .0
+	func road(_v:Vector2): return .0
+
+
+func _trail(tip,mark,axis,track,ray):
+	var clouds=preload("res://code/atmos/billows.gd").new()
+	clouds.ground=Floor.new()
+	var valid=true
+	for near in [true,false]:
+		clouds.plumes.clear()
+		clouds.liftoff(tip,axis,tip-axis*5.,.0,2,near,mark)
+		var count=0
+		for c in clouds.plumes:
+			if c.color<4. or c.width>7.: continue
+			var arrival=Styles.advance(c.start-(.263 if near else .0))
+			var k=arrival/ray.distance
+			valid=valid and k>=.0 and k<1. and track._place(ray,k).distance_to(c.origin)<.002
+			count+=1
+		expect(valid and count>1,"Billows share the curved release and stop short of the mark, near %s"%near)
+
+
 func _test():
 	var field=Node3D.new()
 	root.add_child(field)
@@ -31,6 +53,7 @@ func _test():
 		tracks.launch(field,tip,axis,mark,i)
 		var tr=tracks.active[0]
 		if i==Styles.EXHAUST:
+			_trail(tip,mark,axis,tracks,tr)
 			expect(not tr.node.visible and tr.head==tip,"Backwash precedes the jet")
 			for j in 18: tracks.draw(1./120.)
 		var first=tr.node.global_transform

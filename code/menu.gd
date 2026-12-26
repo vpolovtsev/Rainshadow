@@ -16,7 +16,7 @@ const FREE = ["2", "4", "6", "8", "10"]
 const PLAYERS = [2, 4, 6, 8, 10]
 const QUESTIONS = {
 	"quit": ["Quit to desktop?", "Close Rainshadow.", "Quit game"],
-	"deploy": ["Restart match?", "Start over with the same setup and map seed.", "Restart"],
+	"deploy": ["Restart match?", "Start over with the same map and bases.", "Restart"],
 	"sandbox": ["Reset sandbox?", "Restore this map and clear your test changes.", "Reset"],
 	"leave_sandbox": ["Leave sandbox?", "Discard these tests and return to deployment.", "Leave"],
 	"brief": ["Leave this match?", "Return to deployment and discard this match.", "Leave"],
@@ -33,6 +33,7 @@ var prior = {}
 var prior_ray_capable = false
 var labels = {}
 var seed_box: LineEdit
+var start_box: LineEdit
 var volume: HSlider
 var adjusting = false
 var rng = RandomNumberGenerator.new()
@@ -72,6 +73,7 @@ func _rebuild():
 	labels.clear()
 	prior.clear()
 	seed_box = null
+	start_box = null
 	volume = null
 	adjusting = false
 	visible = screen not in ["play","study"]
@@ -148,36 +150,52 @@ func _deployment():
 	_choice("light", 411, Book.TIMES)
 	labels.cycle = plate.heading(453, "Day length")
 	_choice("day_minutes", 475, ["24 min", "48 min", "96 min", "Fixed"], SkyClock.LENGTHS)
-	plate.label(Rect2(LEFT, 521, 94, 36), "MAP SEED", 13, Plate.SECONDARY, true)
-	seed_box = plate.number(Rect2(120, 521, 124, 36))
-	seed_box.text_changed.connect(_digits)
-	seed_box.focus_entered.connect(seed_box.select_all, CONNECT_DEFERRED)
-	seed_box.text_submitted.connect(func(_text): seed_box.release_focus())
-	seed_box.focus_exited.connect(_commit_seed)
-	plate.key(Rect2(251, 521, 99, 36), "Shuffle", _shuffle)
-	plate.rules.append(568)
+	plate.label(Rect2(LEFT,513,158,22),"MAP SEED",13,Plate.SECONDARY,true)
+	plate.label(Rect2(190,513,160,22),"START SEED",13,Plate.SECONDARY,true)
+	seed_box=_number(LEFT,"seed","Map seed","Same map seed and region keep the main roads and ground.")
+	start_box=_number(190,"start_seed","Start seed","Roll a new layout for the bases. Use 0 for the original formation.")
+	plate.key(Rect2(112,535,69,32),"Shuffle",_shuffle).tooltip_text="Change the map. Keep your starting positions."
+	plate.key(Rect2(282,535,68,32),"Roll",_reroll).tooltip_text="Move every base. Restart keeps both seeds."
+	plate.rules.append(573)
 	plate.key(Rect2(LEFT, 580, 110, 46), "Deploy", _send.bind("deploy"), Plate.PRIMARY)
 	plate.key(Rect2(133, 580, 103, 46), "Sandbox", _send.bind("sandbox"), Plate.BUTTON, "F8")
 	plate.key(Rect2(241, 580, 109, 46), "Unit viewer", _send.bind("studies"), Plate.BUTTON, "F4")
 	_footer(635)
 
-func _digits(text: String):
-	var filtered = ""
-	for c in text:
-		if c >= "0" and c <= "9":
-			filtered += c
-	if filtered != text:
-		var caret = seed_box.caret_column
-		seed_box.text = filtered
-		seed_box.caret_column = caret - (text.length() - filtered.length())
+func _number(x:int,field:String,caption:String,hint:String):
+	var edit=plate.number(Rect2(x,535,88,32))
+	edit.accessibility_name=caption
+	edit.tooltip_text=hint
+	edit.text_changed.connect(_digits.bind(edit))
+	edit.focus_entered.connect(edit.select_all,CONNECT_DEFERRED)
+	edit.text_submitted.connect(func(_text): edit.release_focus())
+	edit.focus_exited.connect(_commit_seed.bind(edit,field))
+	return edit
 
-func _commit_seed():
-	if screen != "brief":
-		return
-	var next = int(seed_box.text) if seed_box.text else int(model.cfg.seed)
-	seed_box.text = str(next)
-	if next != model.cfg.seed:
-		_send("cfg", {seed = next})
+
+func _digits(text:String,edit:LineEdit):
+	var filtered=""
+	for c in text:
+		if c>="0" and c<="9": filtered+=c
+	if filtered!=text:
+		var caret=edit.caret_column
+		edit.text=filtered
+		edit.caret_column=caret-(text.length()-filtered.length())
+
+
+func _commit_seed(edit:LineEdit,field:String):
+	if screen!="brief": return
+	var next=int(edit.text) if edit.text else int(model.cfg.get(field,0))
+	edit.text=str(next)
+	if next!=model.cfg.get(field,0):
+		var patch={}
+		patch[field]=next
+		_send("cfg",patch)
+
+
+func _reroll():
+	_send("roll_starts")
+
 
 func _shuffle():
 	var next = rng.randi_range(10000, 99999)
@@ -323,6 +341,7 @@ func _sync():
 		labels.cycle.text = "LOCKED TO START" if settings.day_minutes==0 else "AT NORMAL SPEED"
 		if not seed_box.has_focus():
 			seed_box.text = str(settings.seed)
+		if not start_box.has_focus(): start_box.text=str(settings.get("start_seed",0))
 
 func _report():
 	var paused = screen == "pause"
@@ -350,7 +369,8 @@ func _report():
 	plate.heading(212, "Elapsed", "%02d:%02d" % [elapsed / 60, elapsed % 60])
 	if lab: plate.heading(239, "Placed  /  Test shots", "%d  /  %d" % [lab.placed, lab.shots])
 	else: plate.heading(239, "Sectors held", "%d / %d" % [held, sim.sectors.size()])
-	plate.rules.append(277)
+	plate.heading(259,"Map   /   Starts","%d  /  %d"%[setup.seed,setup.get("start_seed",0)])
+	plate.rules.append(281)
 	if paused:
 		plate.heading(291, "Playback speed" if lab else "Match speed")
 		_choice("speed",315,lab.RATE_NAMES if lab else ["0.5×","0.8×","1×","2×","4×"])

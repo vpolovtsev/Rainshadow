@@ -172,11 +172,12 @@ func refresh(state:Dictionary):
 	select.set_choice(state.tool=="select")
 	fire.set_choice(firing)
 	var line = "Pick a card or select a formation"
-	var cue = "RIGHT Move   SPACE Follow   F Fire"
+	var cue = "I Drive   Y Freight   SHIFT Y Launch"
 	var room
 	if not state.ids.is_empty():
 		var actor=state.sim.entities.get(state.ids[0])
 		if actor:
+			cue="RIGHT Move   SPACE Follow   F Fire"
 			if state.tool=="select" and not actor.building and actor.kind<2:
 				room=state.sim.quarters.rooms.get(actor.room)
 				cue="G Garrison   RIGHT Move   SPACE Follow"

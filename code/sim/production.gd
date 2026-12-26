@@ -21,7 +21,7 @@ static func validate(game, player, kind: int, pos: Vector2, yaw: float) -> Strin
 	if kind <= 3 and not game.ground.open(_gate(box.grow(-1.0), pos, yaw)):
 		return "Rotate for a clear exit"
 	var freight = Geometry2D.get_closest_point_to_segment(pos, game.orbit.works, Vector2.ZERO)
-	if box.grow(7.0).has_point(freight):
+	if box.grow(7.0).has_point(freight) or box.grow(13.0).has_point(game.orbit.works):
 		return "Keep the freight lane clear"
 	var supplied = game.front.controls(pos,player.team)
 	for s in game.sectors:

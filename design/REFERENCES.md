@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Orbital works.** [NASA photographs and material credits](../reference/spaceport/SOURCES.txt) inform the alternating white skin and dark collar, tapered lightning towers, transport cover, hinge movement, ground vapour and rising light. [Out of the bay](atlas/spaceport.html) follows the complete delivery and includes 28 stills from the Windows player. The setting and hardware are original designs.
+
 **[FICTIONAL] Light and smoke.** [Reference frames and observations](../reference/reports/SOURCES.txt) include daylight rifle footage, a roof gun at a dusty range, a tank firing over a road and night photography. In the [player study](atlas/reports.html), jump to the first release in each take, then step forward to see when the light leaves the smoke. Switch to Field view to compare the five sources on a village road. The streak, timing, intensity and dust are authored for this camera.
 
 **[FICTIONAL] Footing and balance.** [Performance sources and adaptations](../reference/groundfall/SOURCES.txt) cover the CMU studio takes, Bristol assisted falls, DeCIMo recovery steps, four DVIDS demonstrations and eight CC0 sound recordings. [On the ground](atlas/falls.html) shows eight landings, three recoveries and a Sandbox ground edit. The two distance meshes come from the same four personnel models, including the original material masks. Run `pipeline/groundfall/repose.gd` with Godot after import to rebuild them.

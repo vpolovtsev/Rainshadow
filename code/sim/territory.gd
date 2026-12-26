@@ -2,6 +2,7 @@ extends RefCounted
 
 # [FICTIONAL] Game rules and numeric assumptions. Unit ratings and economy are in data/balance.json.
 
+const Staging=preload("res://code/sim/staging.gd")
 const NAMES = ["Orchard", "Ridge", "Orchard Road", "Gully", "Crossing", "Hollow", "Cut", "Terrace", "Turn", "Meadow"]
 
 static func _sector(p: Vector2, radius: float, label: String) -> Dictionary:
@@ -11,13 +12,7 @@ static func _sector(p: Vector2, radius: float, label: String) -> Dictionary:
 static func layout(game, rng):
 	var n = game.cfg.players
 	game.half = 340.0 + 30.0 * n
-	for i in n:
-		if game.cfg.ffa:
-			game.starts.append(Vector2.LEFT.rotated(TAU * i / n) * game.half * 0.68)
-		else:
-			var x = -0.67 if i % 2 == 0 else 0.67
-			var z = 0.0 if n == 2 else lerpf(-0.66, 0.66, float(i >> 1) / ((n >> 1) - 1))
-			game.starts.append(Vector2(x, z) * game.half)
+	game.starts.assign(Staging.draw(game.cfg,game.half))
 	game.sectors.append(_sector(Vector2.ZERO, 34.0, "Spaceport"))
 	for i in n:
 		var yard = game.starts[i]
@@ -33,7 +28,13 @@ static func layout(game, rng):
 	if n == 2:
 		for sign_z in [-1, 1]:
 			var p = Vector2(rng.randf_range(-72.0, 72.0), sign_z * rng.randf_range(145.0, 206.0))
-			game.sectors.append(_sector(p, 23.0, "North pass" if sign_z < 0 else "South pass"))
+			var label="North pass" if sign_z<0 else "South pass"
+			if game.cfg.get("start_seed",0)!=0:
+				var line=game.starts[1]-game.starts[0]
+				p=p.rotated(line.angle())
+				if absf(p.x)>absf(p.y): label="West pass" if p.x<0 else "East pass"
+				else: label="North pass" if p.y<0 else "South pass"
+			game.sectors.append(_sector(p,23.,label))
 
 static func _presence(game, s):
 	var team = -1

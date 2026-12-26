@@ -56,8 +56,7 @@ func emit(at:Vector3,bearing:Vector3,tail:Vector3,field,region:int,climate:int,d
 	var item=jobs[active]
 	active+=1
 	serial+=1
-	var chord=end-at
-	if not chord.is_finite() or chord.length()<1.5 or chord.dot(bearing)<.0: chord=bearing*54.
+	var chord=Styles.course(at,bearing,end)
 	var aim=Styles.frame(chord.normalized())
 	var bend=aim.transposed()*Styles.arc(bearing,chord)
 	item.span=chord.length()

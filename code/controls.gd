@@ -185,6 +185,7 @@ func _key(event:InputEventKey) -> bool:
 				return true
 			if app.sim.sandbox:
 				match code:
+					KEY_Y: app.action("lab_port",event.shift_pressed); return true
 					KEY_I: app.action("lab_lane"); return true
 					KEY_C: app.action("lab_lens"); return true
 					KEY_K: app.action("lab_freeze"); return true

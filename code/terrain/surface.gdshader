@@ -20,7 +20,7 @@ uniform sampler2D clearings : repeat_disable, filter_linear;
 uniform float field_span;
 uniform sampler2D mosaic : filter_linear_mipmap, repeat_enable;
 uniform float forest_edge;
-uniform vec2 freight_yard;
+#include "res://code/terrain/freight.gdshaderinc"
 uniform vec3 observer;
 uniform float density;
 uniform int quality;
@@ -507,14 +507,19 @@ void fragment() {
 	// wall. Keep the wheel paths only where a vehicle can actually pass.
 	float forecourt = 1.-smoothstep(-37.,-34.,yard.z+.83*bank);
 	float apron = forecourt;
+	vec3 service_lane=vec3(0.);
 	float gravel = line(abs(route.y-.95+grit*.14+.27*(mid.a-.5)),.245,.205+aa);
 	gravel *= smoothstep(.12,.63,mid.g+.21*grit)*smoothstep(3.35,5.63,route.x);
-	if (dot(p,p)<60.*60.) {
-		vec2 forward = -normalize(freight_yard);
-		vec2 local = vec2(dot(p-freight_yard,forward),dot(p-freight_yard,vec2(-forward.y,forward.x)));
-		float depot = max(abs(local.x)-8.55,abs(local.y)-6.54);
-		float freight = max(abs(local.y)-3.1,max(-local.x,local.x-length(freight_yard)));
-		float paving = min(depot,min(freight,length(p)-11.25));
+	if (dot(p,p)<174.*174.) {
+		vec4 track=rs_service(p);
+		vec2 local=track.xy;
+		float freight=track.z;
+		float paving=track.w;
+		float band=1.-smoothstep(-.46,.33,freight+grit*.27);
+		float stripe=line(abs(abs(local.y)-2.62),.074,.025+aa);
+		float tyre=line(abs(abs(local.y)-1.151+.041*grit),.273,.096+aa);
+		float cut=line(abs(fract((local.x+.0019*local.y)*.282)-.5)*3.546,.016,.009+aa);
+		service_lane=vec3(band,stripe,tyre*.347+cut*.361);
 		apron = max(apron,1.-smoothstep(-.44,1.39,paving+bank*.74));
 		float tire = line(abs(abs(local.y)-1.15+.28*grit),.25,.22+aa);
 		gravel = max(gravel,tire*(1.-smoothstep(-.11,1.2,freight)));
@@ -610,6 +615,16 @@ void fragment() {
 		Layer top = macadam(domain,route,close,breakup,aa,crust,twin,wear);
 		if (pavement == 1.) mat = top;
 		else mat = blend(mat,top,pavement);
+	}
+	// Broken yellow elastic paint on the shoulders of the reinforced
+	// transfer lane, with joints and paired dark wheel tracks.
+	if (service_lane.x>0. && pavement<1.) {
+		float mask=service_lane.x*(1.-pavement);
+		vec3 colour=mix(mat.color*.43,vec3(.081,.075,.067),.42+.11*mid.g);
+		colour*=1.-service_lane.z;
+		float paint=service_lane.y*smoothstep(.19,.78,mid.g+grit*.31+.13);
+		colour=mix(colour,vec3(.468,.302,.059),paint);
+		mat.color=mix(mat.color,colour,mask);
 	}
 	if(rs_region==2 && edge<2.42 && forecourt<1.) {
 		mat=paving_detail(mat,p,route,edge,grit,aa,crust,wear,close,terrain_dx,terrain_dz);

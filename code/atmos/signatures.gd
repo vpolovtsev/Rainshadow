@@ -44,5 +44,15 @@ static func advance(time:float):
 	return 21.*s+65.*s*s
 
 
+static func release(distance:float):
+	return TAKEOFF+(sqrt(441.+260.*distance)-21.)/130.
+
+
+static func course(at:Vector3,bearing:Vector3,end:Vector3):
+	var chord=end-at
+	if not chord.is_finite() or chord.length()<1.5 or chord.dot(bearing)<.0: return bearing*54.
+	return chord
+
+
 static func frame(heading:Vector3) -> Basis:
 	return Basis.looking_at(heading,Vector3.FORWARD if absf(heading.y)>.995 else Vector3.UP)

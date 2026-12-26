@@ -93,7 +93,7 @@ func launch(parent:Node,start:Vector3,axis:Vector3,end:Vector3,style:int,ticket=
 		head=start,tail=start,fresh=true,retired=false,distance=distance}
 	if style==Styles.EXHAUST:
 		tr.bend=Styles.arc(axis,chord)
-		tr.span=Styles.TAKEOFF+(sqrt(441.+260.*distance)-21.)/130.+values[2]
+		tr.span=Styles.release(distance)+values[2]
 	if ticket: ticket.ray=tr
 	node.set_instance_shader_parameter(&"pigment",Vector4(color.x,color.y,color.z,values[4]*(.826+.28*flicker)))
 	active.append(tr)

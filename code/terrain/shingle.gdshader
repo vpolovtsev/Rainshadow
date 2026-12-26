@@ -4,6 +4,7 @@ render_mode world_vertex_coords, cull_back, diffuse_burley;
 #include "res://code/terrain/relief.gdshaderinc"
 #include "res://code/terrain/pressure.gdshaderinc"
 
+#include "res://code/terrain/freight.gdshaderinc"
 global uniform float wetness;
 uniform sampler2DArray photos : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 observer;
@@ -20,6 +21,7 @@ void vertex() {
 	vec2 p = observer.xz+delta;
 	float cutoff = min(.48*span,14.+radius*293.);
 	float fade = 1.-smoothstep(cutoff*.74,cutoff,length(delta));
+	if (fade>0. && dot(p,p)<174.*174.) fade*=smoothstep(.03,.69,rs_service(p).w-radius);
 	if (fade == 0.) {
 		VERTEX = vec3(0.);
 	} else {

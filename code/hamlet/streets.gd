@@ -201,6 +201,7 @@ func _free(rect: Rect2) -> bool:
 		if sector.pos.distance_to(sector.pos.clamp(rect.position,rect.end)) < sector.radius+1.0:
 			return false
 	var works = _game.orbit.works
+	if rect.grow(15.).has_point(works): return false
 	var lane = Geometry2D.get_closest_point_to_segment(center,works,Vector2.ZERO)
 	if center.distance_to(lane) < 8.0 + .5*rect.size.length():
 		return false
