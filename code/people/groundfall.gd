@@ -11,6 +11,10 @@ const GROUPS=[[0,1,2,5,6,9,13,16],[7,8,14,15],[10,17],[11,12,18,19]]
 const CUES=["weight","sleeve","knees","heel"]
 signal touch(at:Vector3,cue:String,rate:float)
 var actor
+var detail=0
+var range_sq=.0
+var uniform:Mesh
+var pack:Mesh
 var support=Support.new()
 var gear
 var start:Array[Transform3D]=[]

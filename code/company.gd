@@ -96,12 +96,24 @@ func refit_flights():
 		if "descent" in node and node.descent: node.descent.settle(footing)
 
 
+func _casualties(frame,count:int,event,clock=.0):
+	# A paused spawn and impact can share a display tick. Place that
+	# initial section once before taking members out of the formation.
+	if frame.fresh and frame.active and not frame.room and not frame.passage:
+		var point=frame.pos
+		frame.node.position=Vector3(point.x,footing.height(point),point.y)
+		frame.node.rotation.y=frame.yaw
+		sources[frame.sample.kind].pose(frame.node,frame.sample,footing,.0,clock,1.)
+		frame.fresh=false
+	fallen.reduce(frame,count,event,footing,clock)
+
+
 func lost(event,quiet=false,refit_next=false):
 	if event.building:
 		hamlet.ruin(event,null if quiet else roots.get(event.id))
 		return
 	if event.kind<2:
-		if not quiet and frames.has(event.id): fallen.reduce(frames[event.id],0,event,footing)
+		if not quiet and frames.has(event.id): _casualties(frames[event.id],0,event)
 		return
 	var root = roots.get(event.id)
 	var new_root=not root
@@ -225,7 +237,7 @@ func snapshot(advance_endpoints=true,clock=.0):
 			frame.active=false
 		if not e.building and e.kind<2:
 			if frame.present!=e.count:
-				fallen.reduce(frame,e.count,e,footing,clock)
+				_casualties(frame,e.count,e,clock)
 				frame.wear_health=e.hp
 			elif e.hp!=frame.wear_health: fallen.struck(frame,e,clock)
 		if not e.building and e.kind>=2: refresh_damage(frame,e)

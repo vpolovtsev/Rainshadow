@@ -962,13 +962,13 @@ func _brace():
 	if not brace_key.visible or fall_study: return
 	if not did_pose: update_view(.0)
 	var person=model.members[maxi(0,member_index)]
-	if person.startle and game._elapsed<=person.startle.start: person.clear_startle()
+	if person.startle: person.clear_startle()
 	var take=posmod(12+brace_index*7,30)
 	var react=preload("res://code/people/recover.gd").react(person,game._elapsed,Vector3.ZERO,
 		[.43,.724,1.][take%15/5],actor.id*187+take*41,take)
 	if not react: return
-	brace_index=posmod(brace_index+1,30)
-	panel.fit_line(pace_line,"BRACE   %02d / 30   B  NEXT   SPACE  HOLD"%(take+1))
+	brace_index=brace_index%30+1
+	panel.fit_line(pace_line,"BRACE   %02d / 30   B  NEXT   SPACE  HOLD"%brace_index)
 	_reframe=true
 
 

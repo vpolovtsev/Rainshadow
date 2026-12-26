@@ -2,6 +2,8 @@
 
 Rainshadow is an offline Windows RTS built with Godot 4.8 and Vulkan. Choose a force, a landscape and a starting light at deployment. The match simulates connected territory, construction, garrisons and damage to the field. F1 opens the controls and F4 opens the interactive model and terrain studies.
 
+For infantry, open **F4**. **B** shows a balance recovery and **D** cycles eight falls. Use **R** to replay, **C** for the face, **G** for the pack, **H** for the equipment and **M** to return. In **F8**, try two Light hits on one member of a rifle section. After the landing, Ctrl-click the ground under them with Heavy. [Watch the motion and inspect the field](design/atlas/falls.html).
+
 To fly a low pass, open **F4**, press **Right** seven times from the rifle section, choose **1–4** and press **V**. **C** follows the jet from the ground. **L** takes you inside the cockpit. Press **R** for the other seat, hands or display, and **Y** for the exhaust and tail. [Compare the four jets in 4K](design/atlas/jets.html) · [Watch the stereo film](design/atlas/jets/pass.mp4) · [Controls and build notes](design/JETS.md)
 
 To try an aircraft loss, open **F4**, then press **Right** seven times for jets or eight for helicopters. Use **1–4** to choose the aircraft. Press **D** four times. **R** repeats the same impact, **V** changes it and **Y** follows a loose piece. In Sandbox, hold with **K**, shoot the aircraft with **F** and advance one tick with **Period**. [Inspect all eight in 4K](design/atlas/arrivals.html) · [Watch the film](design/atlas/arrivals/breakup.mp4) · [Controls and rebuild](design/AIR_LOSS.md)

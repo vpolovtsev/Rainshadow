@@ -200,7 +200,10 @@ func scenario():
 		game.flush_sandbox()
 		game.events.clear()
 		company.snapshot(false)
-		if not i: expect(field.entries.is_empty() and e.count==before.size(),"surviving hit preserves strength")
+		if not i:
+			expect(field.entries.is_empty() and e.count==before.size(),"surviving hit preserves strength")
+			expect(first.startle and first.startle.get_script()==preload("res://code/people/recover.gd") and
+					not follow.startle,"surviving contact reaches only the picked member")
 	company.snapshot(false)
 	company.place(1.)
 	company.pose_subject(e.id,.0,.0,2.)
@@ -210,6 +213,7 @@ func scenario():
 		company.free()
 		return
 	var entry=field.entries[0]
+	expect(follow.startle and follow.startle.start>.0,"survivors react to the nearby loss")
 	expect(entry.actor==first and first.global_transform.is_equal_approx(world) and
 			first.rig.get_bone_global_pose(first.bones[0]).is_equal_approx(pose) and
 			not first.has_meta("member") and first.get_parent()==field,"same actor and displayed pose leave the selection")
@@ -241,7 +245,7 @@ func scenario():
 			field.entries.size()==before.size() and player.credits==team and styles.size()>1,
 			"whole outdoor loss stays visual, no extra map entity or cash")
 	map=0
-	field.advance(.0,Vector3(300.,1.,.0))
+	field.advance(.0,Vector3(500.,1.,.0))
 	expect(not first.visible,"distant presentation culling")
 	field.advance(.0,Vector3.ZERO)
 	expect(first.visible,"return to same resting performer")
@@ -263,20 +267,51 @@ func scenario():
 	expect(field.entries.size()==before.size(),"hidden and indoor changes never transfer an outdoor performer")
 	hidden.room=0
 	company.frames[hidden.id].room=0
-	# Cross the cap in live outdoor transfers. Retire the oldest distant
-	# settled actors before removing a still moving one right by the eye.
-	for i in 6:
-		var next=game.create(player,0,false,Vector2(float(i)*4.,9.),.0)
+	# Move past the old destructive cap, then force distance and skinning
+	# budget transitions both ways while preserving the pose and its kit.
+	var full=first.body.mesh
+	var pack=first.rucksack.mesh
+	for i in 8:
+		var next=game.create(player,0,false,Vector2(float(i)*4.,15.),.0)
 		company.snapshot(false)
 		company.place(1.)
 		company.pose_subject(next.id,.033,.0,4.)
 		company.lost({building=false,kind=0,id=next.id})
 		game.entities.erase(next.id)
 		company.snapshot(false)
-	var all_alive=field.entries.size()==field.CAP
+	field.advance(7.,Vector3.ZERO)
+	field.advance(.0,Vector3.ZERO)
+	var active=0
+	var all_alive=field.entries.size()==45 and field.moving.is_empty()
 	for item in field.entries:
 		all_alive=all_alive and is_instance_valid(item.actor) and not item.actor.is_queued_for_deletion()
-	expect(all_alive and first.is_queued_for_deletion(),"bounded presentation pool preserves live actors")
+		if not item.detail: active+=1
+	expect(all_alive and active==field.NEAR_LIMIT,"nearly fifty remain after the near skin budget fills")
+	var final=entry.center()
+	var kit=entry.gear.piece.global_transform
+	field.advance(.0,Vector3(91.,.0,.0))
+	var middle=first.body.mesh.surface_get_array_len(0)
+	expect(entry.detail==1 and middle<9000 and first.visible,"lighter skinned uniform at distance")
+	field.advance(.0,Vector3(252.,.0,.0))
+	expect(entry.detail==2 and first.visible and first.body.mesh.surface_get_array_len(0)<middle and
+			first.rucksack.mesh!=pack,"formation-scale poses and packs stay in view")
+	field.advance(.0,Vector3(512.,.0,.0))
+	expect(not first.visible and entry.center()==final and entry.gear.piece.global_transform==kit,
+			"culling preserves settled pose and gear exactly")
+	map=0
+	company.settle(center,2.)
+	company.settle(center,2.)
+	expect(field.moving.size()==before.size(),"only the edited patch wakes and wakes once")
+	field.advance(6.,Vector3(512.,.0,.0))
+	field.advance(.0,Vector3.ZERO)
+	expect(first.visible and first.body.mesh==full and first.rucksack.mesh==pack and
+			field.entries.size()==45 and entry.center().y>final.y+.45 and entry.finished,
+			"restoring soil off camera keeps the original member, pack and full-detail mesh")
+	var quick=game.create(player,0,false,Vector2(-40.,-12.),.12)
+	company.snapshot(false)
+	company.lost({building=false,kind=0,id=quick.id})
+	expect(field.entries.size()==50 and field.entries.back().center().x< -37.,
+			"loss on the first displayed tick stays at its spawn")
 	company.free()
 
 

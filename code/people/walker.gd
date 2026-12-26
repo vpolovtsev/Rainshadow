@@ -413,6 +413,7 @@ func _inertia(root:Vector3,load_pose:Quaternion,first:bool,dt:float):
 
 func clear_startle():
 	if not startle: return
+	if startle.recovery_boot and not startle.recovery_boot.bearing: startle.recovery_boot.gather()
 	startle.shoulders(self,true)
 	startle=null
 	body.set_instance_shader_parameter(&"startle_time",Vector3(-100.,.0,.0))

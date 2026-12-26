@@ -71,6 +71,7 @@ REPLAYS = {
     'porters-film': ('--stride --porters --motion', '1920x1080', 30),
     'jets-pairs': ('--stride --jets --pairs', '1280x720', 30),
     'jets-seats': ('--stride --jets --seats --bank', '1280x720', 30),
+    'falls-film': ('--stride --groundfall --motion', '1920x1080', 30),
     'falls': ('--stride --groundfall --all', '1280x720', 30),
     'falls-field': ('--stride --groundfall --sandbox-floor', '1280x720', 30),
     'jets-pass': ('--stride --jets --pass', '1280x720', 30),

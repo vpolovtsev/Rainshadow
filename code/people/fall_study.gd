@@ -69,12 +69,57 @@ func replay(view):
 	_start(view,state.take)
 
 
+func _focus():
+	var rig=state.support
+	if lens==1: return state.actor.eye_line()
+	if lens==2:
+		var bounds=AABB(rig.probes[5][0],Vector3.ZERO)
+		for p in rig.probes[5]: bounds=bounds.expand(p)
+		return rig.frame[5]*bounds.get_center()
+	var kit=state.gear
+	return kit.body.point if kit.free else rig.frame[2]*kit.mount*kit.body.centre
+
+
+# A fallen pack can be on either side of a roll. Look for an unobstructed
+# initial angle on the selected prop, then leave the orbit to the player.
+func _find_view(view):
+	var rig=state.support
+	var aim=_focus()
+	var away=(aim-state.center()).normalized()
+	if lens==1: away=-rig.frame[4].basis.z.normalized()
+	var spans=[]
+	for j in rig.WIDTH:
+		if lens==2 and j==5 or lens==1 and j==4: continue
+		var points=rig.probes[j]
+		var box=AABB(points[0],Vector3.ZERO)
+		for p in points: box=box.expand(p)
+		var size=box.size*rig.frame[j].basis.get_scale()
+		spans.append([rig.frame[j]*box.get_center()-aim,size.length()*.342])
+	var best=-INF
+	for angle in [.461,.732,1.013]:
+		for i in 18:
+			var theta=i*TAU/18.
+			var outward=Vector3(sin(theta)*cos(angle),sin(angle),cos(theta)*cos(angle))
+			var score=outward.dot(away)*.857-absf(angle-.631)*.34
+			if lens==3: score-=absf(outward.dot(state.gear.body.basis.x))*.587
+			for lobe in spans:
+				var travel=lobe[0].dot(outward)
+				if travel<=.0: continue
+				var gap=(lobe[0]-travel*outward).length()/maxf(.02,lobe[1])
+				score-=1.71*(1.-smoothstep(.0,1.81,gap))*smoothstep(.0,.12,travel)
+			if score>best:
+				best=score
+				view.theta=theta-state.actor.heading-1.917
+				view.game.camera.elevation=angle
+
+
 func angle(view,choice:int):
 	lens=0 if choice==lens else choice
 	view.gear_mode=lens==3
 	view.pack_mode=lens==2
 	view.theta=[.0,.416,PI,.23][lens]
 	view.game.camera.elevation=[.171,.22,.24,.29][lens]
+	if lens and state.time>.46: _find_view(view)
 	view.zoom=1.
 	view.crop=Vector2.ZERO
 	view._reframe=true
@@ -91,13 +136,8 @@ func frame(view,dt:float,wall:float):
 	var person=state.actor
 	var rig=state.support
 	var aim=state.center()
-	if lens==1:
-		aim=person.eye_line()
-	elif lens==2:
-		aim=person.pack_focus()
-	elif lens==3:
-		var kit=state.gear
-		aim=kit.body.point if kit.free else rig.frame[2]*kit.mount*kit.body.centre
+	if lens:
+		aim=_focus()
 	else:
 		var core=aim.lerp(rig.frame[4].origin,.206)
 		var feet=rig.frame[11].origin.lerp(rig.frame[18].origin,.5)

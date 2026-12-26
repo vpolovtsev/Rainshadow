@@ -97,6 +97,8 @@ SCENES = {
     'arrivals': (1920, 1080, 30, '--stride --arrivals'),
     'arrivals-all': (1920, 1080, 30, '--stride --arrivals --all'),
     'arrivals-2160': (3840, 2160, 30, '--stride --arrivals --all'),
+    'falls-plan': (1600, 900, 30, '--stride --groundfall --motion --montage'),
+    'falls-film': (1920, 1080, 30, '--stride --groundfall --motion --record-mix'),
     'falls': (1600, 900, 30, '--stride --groundfall'),
     'falls-field': (1920, 1080, 30, '--stride --groundfall --sandbox-floor'),
     'falls-field-2160': (3840, 2160, 30, '--stride --groundfall --sandbox-floor'),

@@ -7,9 +7,11 @@ This is the design target, not a list of tests passed. The acceptance condition 
 
 [**F5 reflection comparison**](atlas/lighting.html) · [Engine decision and native runs](ENGINE.md). Hybrid is opt-in on High and Cinematic. It augments screen reflections with hardware rays for nearby surfaces the screen cannot resolve. Press F7 for the night vision setting. Grain is confined to active night vision.
 
-### Footing and balance · source checkpoint
+### On the ground
 
-**[FICTIONAL]** A visible outdoor section keeps the same performer through the last step, loss of balance and landing. Equipment carries its motion into the fall. A later change in soil height can disturb the pose. The nearest surviving person can take a compensating step. In the infantry viewer, B previews a recovery, D cycles falls, R replays and M returns. [Handoff and validation status](HANDOFF.md) · [Motion, sound and reference credits](../reference/groundfall/SOURCES.txt). The installed release 93 predates this work.
+**[FICTIONAL]** A visible outdoor loss keeps the actual member, stride, kit and sleeve mesh. The shoulders, pack and boots settle against the ground, and a fresh crater wakes only nearby poses. The section loses its normal share of strength. The fallen person stays in the field until the match closes, without contributing to targeting, garrisons or territory. A surviving hit can prompt a step or an upper-body recovery during a run. Open [the study](atlas/falls.html) or see [performance credits](../reference/groundfall/SOURCES.txt).
+
+Close views use the original uniform. Two smaller skinned meshes retain the material masks and pack as the camera pulls back. At most 36 resting or falling figures use the full skin at once. The rest retain their world locations even past the draw distance. Hidden losses never reveal an enemy through the fog. The landing uses retargeted clips and contact constraints. Characters can overlap on a crowded patch.
 
 ### Low pass
 

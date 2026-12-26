@@ -74,11 +74,11 @@ func _sequence():
 		await rig.shot(tag+"above")
 		if all:
 			await rig.key(KEY_H)
-			await _angle(-.191,2.34,.741)
+			await rig.draw(12)
 			await rig.shot(tag+"load")
 			await rig.key(KEY_H)
 			await rig.key(KEY_G)
-			await _angle(2.846,2.57,.346)
+			await rig.draw(12)
 			await rig.shot(tag+"pack")
 			await rig.key(KEY_G)
 		var pinned=view.state.support.frame[0]
@@ -88,6 +88,104 @@ func _sequence():
 		rig.check(view.state.support.frame[0].is_equal_approx(pinned),"Replay one displayed stride %d"%key)
 		await rig.key(KEY_M)
 		rig.check(v.fall_study==null and v.member_index==-1,"Back to full section %d"%key)
+		if v.low_walk: await rig.key(KEY_U)
+
+
+func _trigger(key:int):
+	v._rate(0)
+	v._role(0)
+	await rig.key(KEY_1+key)
+	for i in 4:
+		if v.stride_mode==[3,1,2][key]: break
+		await rig.key(KEY_M)
+	rig.game.set_hour([16.14,9.68,12.27][key])
+	await rig.key(KEY_H)
+	v._rate(2)
+	await rig.draw(48)
+	v._rate(0)
+	await _angle([.27,-.55,1.19][key],5.12,.152)
+	var person=v.model.members[maxi(0,v.member_index)]
+	var pose=person.rig.get_bone_global_pose(person.bones[0])
+	for i in key+1: await rig.key(KEY_B)
+	var reaction=person.startle
+	rig.check(reaction and v.pace_line.text.contains("%02d / 30"%(key+1)) and
+		pose==person.rig.get_bone_global_pose(person.bones[0]),"Held recovery %d, sequence counter"%key)
+	if not reaction: return null
+	rig.check((reaction.recovery_boot!=null)==(key==0),"Reserve a step only at rest %d"%key)
+	return [person,reaction]
+
+
+func _brace_review():
+	for key in 3:
+		var pair=await _trigger(key)
+		if not pair: return
+		var person=pair[0]
+		var reaction=pair[1]
+		var t=v.stream
+		for frame in [9,18,31,57]:
+			v._rate(2)
+			for i in 65:
+				if v.stream-t+.0001>=frame/30.: break
+				await rig.draw()
+			v._rate(0)
+			await rig.draw(3)
+			if "--all" in rig.args or frame==18: await rig.shot("brace%d-%02d"%[key,frame])
+		rig.check(not person.startle and absf(v.stream-t-1.9)<.035,"Finish the recovery %d"%key)
+		await rig.key(KEY_B)
+		rig.check(person.startle and reaction!=person.startle,"Next recovery after rest %d"%key)
+		if key==0 and "--all" in rig.args:
+			await rig.key(KEY_F3)
+			await rig.shot("brace-panel")
+			await rig.key(KEY_F3)
+
+
+# [FICTIONAL] Continuous camera passes over the same control actions as
+# the stills. The movie recorder captures the engine's stereo sound.
+func _record(label:String,count:int,a:Vector3,b:Vector3):
+	var montage="--montage" in rig.args
+	var folder=rig.base.path_join(label)
+	if not (rig.logic_only or montage): DirAccess.make_dir_recursive_absolute(folder)
+	await _angle(a.x,a.y,a.z)
+	var start=Engine.get_frames_drawn()
+	var t=v.stream
+	var ok=true
+	v._rate(2)
+	for i in count:
+		var u=float(i)/(count-1)
+		var p=a.lerp(b,lerpf(u,smoothstep(.0,1.,u),.66))
+		v.theta=p.x
+		v.zoom=p.y/v._framing_range()
+		rig.game.camera.elevation=p.z
+		await rig.draw()
+		if montage:
+			if i in [0,17,33,count-1]: await rig.shot("%s-%d"%[label,i])
+		elif not rig.logic_only:
+			var frame=rig.viewport.get_texture().get_image()
+			ok=ok and frame.save_jpg(folder.path_join("%04d.jpg"%i),.973)==OK
+	v._rate(0)
+	var span=v.stream-t
+	rig.record("TAKE %s engine frames %d..%d / clock %.4f"%[label,start,Engine.get_frames_drawn(),span])
+	rig.check(ok and (montage or absf(span-count/30.)<.001),"Unbroken take "+label)
+	await rig.draw(3)
+
+
+func _motion():
+	var from=[.026,-.123,.211,-.17,.367,-.19,2.84,-.39]
+	var to=[-.352,.247,-.433,.161,.115,-.548,3.413,-.22]
+	var count=[79,73,69,70,82,87,76,96]
+	for i in 8:
+		if i in [0,2,5]:
+			var key=[0,2,5].find(i)
+			if not await _trigger(key): return
+			await _record("brace%d"%key,[64,58,62][key],
+				[Vector3(.371,4.16,.134),Vector3(-.76,4.36,.168),Vector3(1.29,4.28,.183)][key],
+				[Vector3(.08,3.82,.187),Vector3(-.43,3.84,.087),Vector3(.818,4.12,.219)][key])
+			await rig.key(KEY_H)
+		var study=await _start(i)
+		if not study: return
+		await _record("fall%d"%i,count[i],Vector3(from[i],5.22,.157),
+				Vector3(to[i],[3.88,4.27,4.59,5.17,4.65,4.26,4.49,3.89][i],.684 if i in [1,3,5] else .409))
+		await rig.key(KEY_M)
 		if v.low_walk: await rig.key(KEY_U)
 
 
@@ -201,6 +299,9 @@ func run(test):
 		return
 	if not v.clean: await rig.key(KEY_F3)
 	if rig.game.gfx.night_vision: await rig.key(KEY_F7)
-	await _sequence()
+	if "--motion" in rig.args: await _motion()
+	else:
+		await _sequence()
+		await _brace_review()
 	await rig.key(KEY_ESCAPE)
 	await rig.draw(5)

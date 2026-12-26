@@ -113,6 +113,80 @@ func _one(people,f:int,design:int,speed:float,slot:int,rate:int):
 	reacted.free()
 	control.free()
 
+# [FICTIONAL] A recovery has one optional stepping foot. It must defer
+# to the ordinary stride if the player gives a move during that step.
+const Recover=preload("res://code/people/recover.gd")
+var signals=true
+var tracking=true
+var growing=true
+var interrupted=0
+var planted=0
+var rise_toe=.0
+var grip=.0
+var leg_drift=.0
+var footprint_peak=.0
+var taken={}
+
+
+func _catch(people,j:int,speed:float,move:bool):
+	var f=j%4
+	var e={id=511+j*7,kind=0,design=0,spec=Book.unit(0,f),count=5,yaw=.0,faction=f}
+	var section=people.spawn(e)
+	root.add_child(section)
+	var actor=section.members[j%5]
+	var rate=60 if j%3==0 else 30
+	var dt=1./float(rate)
+	var clock=13.72
+	for k in range(-rate,1): _walk(actor,k*dt,clock,speed,dt)
+	var cue=Recover.react(actor,clock,Vector3.FORWARD,.82,j+147,j)
+	if not cue:
+		expect(false,"trigger recovery")
+		section.free()
+		return
+	var boot=cue.recovery_boot
+	var finger=actor.body.get_instance_shader_parameter(&"startle_time")
+	signals=signals and finger.is_equal_approx(Vector3(cue.start,cue.rate,cue.strength))
+	signals=signals and not Recover.react(actor,clock+.15,Vector3.RIGHT,.95,1)
+	taken[cue.take+int(cue.reflected)*15]=true
+	var stable=actor.right if boot==actor.left else actor.left
+	var stand=stable.foot
+	var when=-1.
+	var lifted=false
+	var landed=false
+	var path=Vector2(-1.4,3.2)
+	var pace=speed
+	for i in range(1,rate*3+1):
+		var t=i*dt
+		if move and boot and when<.0 and not boot.bearing:
+			pace=2.52
+			when=t
+		path.y-=pace*dt
+		actor.advance(path,.0,pace,self,dt,clock+t,1.)
+		tracking=tracking and _head(actor).is_finite() and actor.location.distance_to(path)<.48
+		if boot and cue.recovery_boot and actor.startle:
+			leg_drift=maxf(leg_drift,stable.foot.distance_to(stand))
+			rise_toe=maxf(rise_toe,boot.clearance)
+			footprint_peak=maxf(footprint_peak,boot.foot.distance_to(cue.footprint))
+			if not boot.bearing: lifted=true
+			if lifted and boot.bearing: landed=true
+			growing=growing and stable.bearing
+		if not boot: tracking=tracking and speed>.0 and not cue.recovery_boot
+		if i==roundi(.267*rate):
+			var pose=_head(actor)
+			var foot=actor.left.foot
+			actor.advance(path,.0,pace,self,.0,clock+t,1.)
+			signals=signals and pose==_head(actor) and foot==actor.left.foot
+		var item=actor.rig.get_bone_global_pose(actor.bones[2])*actor.gear.model.transform
+		for side in 2:
+			var wrist=actor.rig.get_bone_global_pose(actor.bones[8+3*side]).origin
+			grip=maxf(grip,wrist.distance_to(item*actor.gear.cuffs[side]))
+	if boot and not move and landed and actor.left.bearing and actor.right.bearing: planted+=1
+	if when>=.0 and not cue.recovery_boot and actor.stepping: interrupted+=1
+	signals=signals and not actor.startle and actor.body.get_instance_shader_parameter(&"startle_time").z==.0
+	signals=signals and Recover.react(actor,clock+3.07,Vector3(1.,.0,.25),.91,3)!=null
+	section.free()
+
+
 func exercise():
 	var people=People.new()
 	for f in 4:
@@ -121,6 +195,17 @@ func exercise():
 		_one(people,f,1,2.87,1,30)
 		_one(people,f,10,.0,0,30)
 		_one(people,f,12,.0,1,30)
+	for j in 30:
+		_catch(people,j,.0,false)
+		_catch(people,j,1.34 if j%2 else 2.83,false)
+		if j<15: _catch(people,j,.0,true)
+	print("Steps ",planted," interrupted ",interrupted," drift ",leg_drift," lift ",rise_toe,
+			" shift ",footprint_peak," grip ",grip)
+	expect(taken.size()==30 and signals,"measure all thirty mirrored reactions, held clock and blink reset")
+	expect(growing and leg_drift<.0001 and rise_toe>.01 and footprint_peak>.06 and planted>20,
+			"recovery keeps one foot down and regathers the lifted boot")
+	expect(tracking and interrupted>=10,"an order can interrupt a step and a runner keeps the stride")
+	expect(grip<.009,"both wrists stay at the grips")
 	expect(distance and identical,"Gate distant and repeated cues and share one blink timestamp")
 	expect(response and high<.059 and low<.45,"Early shoulder lift %.4f followed by a head drop of up to %.4f"%[high,low])
 	expect(max_slide<.0001 and steps,"Original contacts and travel through a held pose, walk and faster gait %.6f"%max_slide)

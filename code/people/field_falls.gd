@@ -2,7 +2,12 @@ extends Node3D
 # [FICTIONAL] Only the presentation owns the fallen performers. They
 # consume no orders, occupancy slots, sight, income or collision checks.
 const Fall=preload("res://code/people/groundfall.gd")
-const CAP=28
+# Keep the closest uniforms in full detail. The budget limits skinning,
+# never how long the cast remains on the map.
+const NEAR_LIMIT=36
+var moving=[]
+var refresh=true
+var levels={}
 const Recovery=preload("res://code/people/recover.gd")
 const Startle=preload("res://code/people/startle.gd")
 signal contact(at:Vector3,cue:String,rate:float)
@@ -11,19 +16,43 @@ var lens=Vector3.INF
 var serial=0
 
 
-func _retire():
-	var oldest=0
-	var score=-INF
-	for i in entries.size():
-		var node=entries[i]
-		var far=node.center().distance_squared_to(lens) if lens.is_finite() else .0
-		var cost=minf(far,64000.)+(.0 if node.finished else -66000.)-float(i)*13.
-		if cost>score:
-			score=cost
-			oldest=i
-	var drop=entries.pop_at(oldest)
-	drop.actor.hide()
-	drop.actor.queue_free()
+func _detail(entry,level:int):
+	if entry.detail==level: return
+	var person=entry.actor
+	if level>=1:
+		var faction=person.gear.costume
+		if not levels.has(faction):
+			levels[faction]=load("res://assets/units/people/repose%d.res"%faction)
+		var crowd=levels[faction]
+		person.body.mesh=crowd.get_meta(&"Walker")[level-1]
+		if person.rucksack: person.rucksack.mesh=crowd.get_meta(person.rucksack.name)[level-1]
+	else:
+		person.body.mesh=entry.uniform
+		if person.rucksack: person.rucksack.mesh=entry.pack
+	entry.detail=level
+
+
+func _by_distance(a,b):
+	return a.range_sq<b.range_sq
+
+
+func _ranges(eye:Vector3):
+	lens=eye
+	refresh=false
+	var nearest=[]
+	for entry in entries:
+		var d=entry.center().distance_squared_to(eye)
+		entry.range_sq=d
+		var actor=entry.actor
+		var shown=d<(408.*408. if actor.visible else 376.*376.)
+		if actor.visible!=shown: actor.visible=shown
+		entry.quiet=d>82.*82.
+		if d<(56.*56. if entry.detail==0 else 48.*48.):
+			nearest.append(entry)
+		elif d<(132.*132. if entry.detail<=1 else 116.*116.): _detail(entry,1)
+		else: _detail(entry,2)
+	if nearest.size()>NEAR_LIMIT: nearest.sort_custom(_by_distance)
+	for i in nearest.size(): _detail(nearest[i],0 if i<NEAR_LIMIT else 1)
 
 
 func _nearest(group,live:int,at:Vector3,salt:int):
@@ -84,12 +113,15 @@ func reduce(frame,count:int,record,field,clock=.0):
 		if not retreat.is_finite(): retreat=actor.location
 		actor.reparent(self,true)
 		actor.remove_meta(&"member")
-		if entries.size()>=CAP: _retire()
 		serial+=1
 		salt+=actor.carriage*197
 		var injury=Fall.new().begin(actor,field,frame.sample.vel,direction,salt)
 		injury.touch.connect(contact.emit)
+		injury.uniform=actor.body.mesh
+		if actor.rucksack: injury.pack=actor.rucksack.mesh
 		entries.append(injury)
+		moving.append(injury)
+		refresh=true
 	if retreat.is_finite() and count>0:
 		for other in group.members:
 			if Startle.cue(other,retreat,clock,4.7,.723) and other.posture:
@@ -103,15 +135,18 @@ func settle(point:Vector2,radius:float):
 	for entry in entries:
 		var p=entry.center()
 		if point.distance_squared_to(Vector2(p.x,p.z))<extent:
+			if entry.finished: moving.append(entry)
 			entry.settle()
 
 
 func advance(dt:float,eye:Vector3):
-	lens=eye
-	for entry in entries:
-		var d=entry.center().distance_squared_to(eye)
-		var visible_near=d<(184.*184. if entry.actor.visible else 163.*163.)
-		if entry.actor.visible!=visible_near: entry.actor.visible=visible_near
-		entry.quiet=d>82.*82.
-		if dt>.0 and not entry.finished:
-			entry.advance(dt)
+	if refresh or eye.distance_squared_to(lens)>1.44: _ranges(eye)
+	if dt<=.0: return
+	# Sleep costs no pose steps. Only a nearby soil edit can wake a
+	# resting performer, including when the camera is across the map.
+	for i in range(moving.size()-1,-1,-1):
+		var entry=moving[i]
+		entry.advance(dt)
+		if entry.finished:
+			moving.remove_at(i)
+			refresh=true
