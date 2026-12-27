@@ -51,6 +51,7 @@ var _capacity = 0
 var _instances:Array[RDAccelerationStructureInstance] = []
 var _data = PackedByteArray()
 var _colors = PackedColorArray()
+var _bindings = PackedInt64Array()
 
 func _reserve(rd:RenderingDevice, count:int):
 	if count<=_capacity: return
@@ -61,6 +62,7 @@ func _reserve(rd:RenderingDevice, count:int):
 	materials = rd.storage_buffer_create(_capacity*STRIDE)
 	_data.resize(_capacity*STRIDE)
 	_colors.resize(_capacity)
+	_bindings.resize(_capacity)
 
 func update(rd:RenderingDevice, additions:Array, retired:Array, views:Array) -> bool:
 	for key in retired:
@@ -76,38 +78,46 @@ func update(rd:RenderingDevice, additions:Array, retired:Array, views:Array) -> 
 	if not tlas.is_valid() or not materials.is_valid(): return false
 	var moved = _instances.size()!=count
 	var changed = false
-	if count<_instances.size(): _instances.resize(count)
+	# [FICTIONAL] One key identifies one immutable geometry within this
+	# field. Cache the paired geometry and mask on the rendering thread,
+	# separately from position and tint, which can change every frame.
+	var previous=_instances.size()
+	if count<previous: _instances.resize(count)
+	for i in range(previous,count):
+		var fresh=RDAccelerationStructureInstance.new()
+		fresh.id=i
+		fresh.hit_sbt_range=INLINE_RANGE
+		_instances.append(fresh)
+		_bindings[i]=0
 	for i in count:
-		var item = views[i]
-		var shape:Shape = shapes[item.key]
-		if i==_instances.size():
-			var fresh = RDAccelerationStructureInstance.new()
-			fresh.id = i
-			fresh.hit_sbt_range = INLINE_RANGE
-			_instances.append(fresh)
-		var ref = _instances[i]
-		if ref.blas!=shape.blas or ref.mask!=item.category:
-			ref.blas = shape.blas
-			ref.mask = item.category
+		var item:Dictionary=views[i]
+		var key:int=item.key
+		var category:int=item.category
+		var binding=(key<<8)|category
+		var ref=_instances[i]
+		if _bindings[i]!=binding:
+			var shape:Shape=shapes[key]
+			_bindings[i]=binding
+			ref.blas=shape.blas
+			ref.mask=category
 			_data.encode_u64(i*STRIDE,shape.positions)
 			_data.encode_u64(i*STRIDE+8,shape.triangles)
-			changed = true
-			moved = true
-		if ref.transform!=item.pose:
-			ref.transform = item.pose
-			moved = true
-		var color:Color = item.tint
-		# A negative material tag identifies a painted solid and gives the
-		# vertex count for addressing its trailing attributes. Soft slots
-		# and ground retain their mask. No per-instance texture copies.
-		color.a = -shape.painted_count if shape.painted_count and item.category==1 else item.category
+			# Negative tags address the painted attributes after positions.
+			var tag=-shape.painted_count if shape.painted_count and category==1 else category
+			_data.encode_float(i*STRIDE+28,tag)
+			changed=true
+			moved=true
+		var pose:Transform3D=item.pose
+		if ref.transform!=pose:
+			ref.transform=pose
+			moved=true
+		var color:Color=item.tint
 		if _colors[i]!=color:
-			_colors[i] = color
+			_colors[i]=color
 			_data.encode_float(i*STRIDE+16,color.r)
 			_data.encode_float(i*STRIDE+20,color.g)
 			_data.encode_float(i*STRIDE+24,color.b)
-			_data.encode_float(i*STRIDE+28,color.a)
-			changed = true
+			changed=true
 	if changed and rd.buffer_update(materials,0,count*STRIDE,_data)!=OK: return false
 	return not moved or rd.tlas_build(tlas,_instances)==OK
 

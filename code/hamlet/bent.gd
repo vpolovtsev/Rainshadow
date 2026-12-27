@@ -1,6 +1,6 @@
 extends RefCounted
-# [FICTIONAL] Form a bend in a roadside fitting. A brief blend mesh
-# takes the strain. After the fall the ordinary baked mesh is also the
+# [FICTIONAL] Curve the base of a post or the two arms of a rail in
+# wall.gdshaderinc during a hit. The permanent mesh is also the
 # contact surface for the camera, further hits and ray queries.
 const V=Mesh.ARRAY_VERTEX
 const N=Mesh.ARRAY_NORMAL
@@ -79,25 +79,32 @@ static func _bend(a:Array,axis:Vector3,rail:bool,line:float,radians:float):
 	arrays[N]=normals
 	return arrays
 
-static func _mesh(a:Array,curve:Array,animate:bool)->ArrayMesh:
+static func _mesh(a:Array)->ArrayMesh:
 	var mesh=ArrayMesh.new()
-	if animate:
-		mesh.add_blend_shape("Bend")
-		mesh.blend_shape_mode=Mesh.BLEND_SHAPE_MODE_NORMALIZED
-		var shapes:Array[Array]=[curve]
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,shapes)
-	else:
-		a[V]=curve[V]
-		a[N]=curve[N]
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 	mesh.set_meta(&"street_surface",[a[V],a[I]])
 	return mesh
 
+# [FICTIONAL] Keep one CPU copy per shared source. Pulling vertices
+# from a new GPU surface in the middle of a collision stalls the frame.
+# Cutting a rail appends vertices, so detach its channels explicitly.
+static func source(mesh:Mesh) -> Array:
+	if mesh.has_meta(&"bend_source"): return mesh.get_meta(&"bend_source")
+	var arrays=mesh.surface_get_arrays(0)
+	mesh.set_meta(&"bend_source",arrays)
+	return arrays
+
+
+static func support(mesh:Mesh) -> PackedVector3Array:
+	if mesh.has_meta(&"street_surface"): return mesh.get_meta(&"street_surface")[0]
+	return source(mesh)[V]
+
+
 static func _geometry(mesh:Mesh,line:float,rail:bool):
-	var data=mesh.surface_get_arrays(0)
+	var data=source(mesh)
 	var a=[]
 	a.resize(Mesh.ARRAY_MAX)
-	for c in CHANNELS: a[c]=data[c]
+	for c in CHANNELS: a[c]=data[c].duplicate() if rail else data[c]
 	a[I]=data[I]
 	if rail: _cut(a,line)
 	return a
@@ -110,12 +117,15 @@ static func fit(entry,contact):
 	var radians=clampf(.153+.073*contact.speed,.218,.739)
 	if rail: radians*=1.16
 	var a=_geometry(entry.node.mesh,line,rail)
-	var curve=_bend(a,entry.axis,rail,line,radians)
-	entry.node.mesh=_mesh(a,curve,true)
+	# Avoid creating a skinned pipeline and switching the node's mesh
+	# at the instant a lamp is struck. Only a cut rail needs new topology.
+	if rail: entry.node.mesh=_mesh(a)
+	entry.flex=Vector4(entry.axis.x,entry.axis.z,line,-radians if rail else radians)
 	var broken=entry.damage
-	if broken:
-		a=_geometry(broken,line,rail)
-		curve=_bend(a,entry.axis,rail,line,radians)
-	entry.bent=_mesh(a,curve,false)
+	if broken: a=_geometry(broken,line,rail)
+	var curve=_bend(a,entry.axis,rail,line,radians)
+	a[V]=curve[V]
+	a[N]=curve[N]
+	entry.bent=_mesh(a)
 	if broken: entry.damage=entry.bent
 	entry.node.extra_cull_margin=1.23

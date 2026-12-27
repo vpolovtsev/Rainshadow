@@ -206,12 +206,26 @@ func update(now:float):
 	if changed: poses.update(pixels)
 
 
+# [FICTIONAL] The coarse list includes the full orbit margin.
+# It holds the entries themselves so a new break, excavation, a moving
+# shard or a hidden model still affects the very next ray pass.
+var _query_eye=Vector2.INF
+var _query_size=-1
+var _query_items=[]
+
+
 func gather(scene,eye:Vector3):
 	# [FICTIONAL] Ray visibility follows the observed break, not the
 	# hidden simulation. Use reduced opaque silhouettes, soft crowns
 	# and the current transforms of the nearest downed rails.
 	var center=Vector2(eye.x,eye.z)
-	for entry in entries:
+	if _query_size!=entries.size() or _query_eye.distance_squared_to(center)>29.*29.:
+		_query_size=entries.size()
+		_query_eye=center
+		_query_items.clear()
+		for entry in entries:
+			if entry.item.spot.distance_squared_to(center)<193.*193.: _query_items.append(entry)
+	for entry in _query_items:
 		if entry.cleared: continue
 		var item=entry.item
 		var d2=item.spot.distance_squared_to(center)

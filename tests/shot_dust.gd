@@ -130,7 +130,7 @@ func _ports(stage,camera):
 			if vents.is_empty(): continue
 			var paint=Color(Column.COATS[90+side if role==15 else k][0])
 			var metal=Vents.new().form(k,paint)
-			var bare=vents.front()[3] in ["stack","grille"]
+			var bare=k in [30,143]
 			expect((bare and not metal) or (metal and metal.get_surface_count()==1), "Body fittings %d"%k)
 			var e={design=role,id=k,faction=side,vel=Vector2.ZERO}
 			gas.begin()
@@ -157,14 +157,17 @@ func _ports(stage,camera):
 	gas.begin()
 	gas.draw(stage,nodes,camera)
 	var old=gas.released.back().origin
+	var pulses=gas.serial
+	expect(pulses>1 and pulses<=5 and gas.released.front().start<gas.released.back().start,
+		"A long frame covers the visible interval with distinct births")
 	model.body.position+=Vector3.BACK*2.
 	gas.begin()
 	gas.draw(stage,nodes,camera)
-	expect(gas.serial==1 and gas.released.back().origin==old,"Detached plume stays in the field")
+	expect(gas.serial==pulses and gas.released.back().origin==old,"Detached plume stays in the field")
 	e.visible=false
 	gas.begin()
 	gas.draw(stage,nodes,camera)
-	expect(not gas.count and gas.state.is_empty() and gas.released.size()==1,"Hidden motor stops adding exhaust")
+	expect(not gas.count and gas.state.is_empty() and gas.released.size()==pulses,"Hidden motor stops adding exhaust")
 	stage.now=5.
 	gas.begin()
 	gas.draw(stage,nodes,camera)

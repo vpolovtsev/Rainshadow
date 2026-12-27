@@ -195,8 +195,7 @@ func scatter(hamlet,item,mesh:Mesh,index:int,p:Vector2,r:float,quiet:bool,contac
 	# rest on its edge even when the centre of the roll is above the bowl.
 	for j in range(0,points.size(),maxi(1,points.size()/104)):
 		support.append(points[j])
-	var bundle=hamlet.street_mesh(mesh,true)
-	bundle.material_override=hamlet.yards.skin
+	var bundle=hamlet.street_mesh(mesh,true,hamlet.yards.skin)
 	bundle.visibility_range_end=148.
 	bundle.visibility_range_end_margin=8.
 	bundle.set_instance_shader_parameter(&"patina",item.tint)

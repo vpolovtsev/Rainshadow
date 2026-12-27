@@ -392,7 +392,7 @@ func _doorway(id:int):
 	if id>0: return roots.get(id)
 	return hamlet.entrances.get(id) if hamlet else null
 
-func animate(camera,dt:float,clock:float,posed:int):
+func animate(camera,dt:float,clock:float,posed:int,trace=null):
 	fallen.advance(dt,camera.global_position)
 	for root in remains:
 		if dt>0. and root.has_method("fall"): root.fall(dt)
@@ -410,7 +410,9 @@ func animate(camera,dt:float,clock:float,posed:int):
 		var e = frame.sample
 		if e.id == posed: continue
 		if e.building:
+			if trace: trace.section()
 			pose_site(root,e,dt,clock,lens)
+			if trace: trace.split(2)
 			continue
 		var ray = root.position - lens
 		var distance = ray.length()
@@ -418,7 +420,9 @@ func animate(camera,dt:float,clock:float,posed:int):
 		if not frame.fresh and dt > 0.:
 			if ray.dot(axis)+18. < distance*cosine and frame.delta<.24: continue
 			if distance>275. and frame.delta<.048: continue
+		if trace: trace.section()
 		_pose(frame,dt,clock,distance)
+		if trace: trace.split(0 if e.kind<2 else (3 if e.air else 1))
 		rigged += 1
 
 func subject(id:int,member_index:int) -> Vector3:

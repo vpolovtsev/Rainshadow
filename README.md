@@ -8,6 +8,8 @@ Use **Tab** to expand the tactical map. **V** toggles clickable unit labels. Cli
 
 Select a tank or foot section and press **Z** to lay smoke. **Shift + Z** also sends the unit back. A move away under fire can trigger a ready charge. [See the commands and six settings](design/SMOKE.md) or [watch the withdrawal](design/atlas/screens.html) with the ground blast, engine exhaust and cold-weather trails.
 
+[Watch the exhaust move](design/atlas/exhaust.html) behind a tank, through a turn and over snow. Try two **Heavy** hits on a tank in **F8** Sandbox, then drive away. [Under the grille](design/EXHAUST.md) explains how to inspect the hardware and [compare the 4K views](design/atlas/exhaust.html#comparison).
+
 [Watch a shell light up a smoke screen](design/atlas/whiteout.html) in daylight and after dark. [Compare the native 4K frames](design/atlas/whiteout.html#comparison) from one infantry throw up to fourteen tanks, or read [how the smoke works](design/WHITEOUT.md).
 
 Watch the [tracks, tires, boots and rotor wash](design/atlas/wakes.html) or [compare two 4K views](design/atlas/wakes.html#comparison) from the player. Try **F8** on dry ground, in snow and on pavement. See [Ground disturbance](design/WAKES.md) for the settings.

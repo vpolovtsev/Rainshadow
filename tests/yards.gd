@@ -199,6 +199,12 @@ func _test_items():
 		var id=item.id
 		valid=valid and _mesh(item) and (id<0)==(key in Yards.SOLID)
 		valid=valid and (id==0 or not sim.ground.open(p))
+		if id:
+			var parts=yard._parts.get(item.mesh,{})
+			valid=valid and parts.size()==item.slices.size()
+			for j in item.slices.size():
+				var cut=parts.get(1<<j)
+				valid=valid and cut and cut==yard._mesh(item,1<<j)
 		var parent=item.node.transform
 		var first=item.slices[0].bounds
 		var corner=parent*first.get_center()

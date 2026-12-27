@@ -167,6 +167,45 @@ func _shades():
 	print("Released ",total," fragments across three housings")
 	return ok and village.glazing.active.is_empty()
 
+# [FICTIONAL] Several independent contacts share one authored source,
+# never a cut, direction, topology or newly bent support surface.
+func _bend_sources():
+	var ok=true
+	var n=0
+	for item in manager.items.values():
+		var original=item.node.mesh
+		var data=original.surface_get_arrays(0)
+		var verts=data[Mesh.ARRAY_VERTEX]
+		var triangles=data[Mesh.ARRAY_INDEX]
+		ok=ok and original.has_meta(&"bend_source") and Fixtures.Bent.support(original)==verts
+		if item.damage: ok=ok and item.damage.has_meta(&"bend_source")
+		var first=PackedVector3Array()
+		for k in [-1.,1.]:
+			var node=MeshInstance3D.new()
+			node.mesh=original
+			var state={node=node,key=item.key,spot=item.spot,height=item.height,damage=item.damage,
+				axis=Vector3(1.,.0,.317*k).normalized()}
+			Fixtures.Bent.fit(state,{pos=item.spot+Vector2.RIGHT*.521*k,speed=3.7+1.96*k})
+			if state.has("bent"):
+				n+=1
+				ok=ok and node.mesh.get_blend_shape_count()==0
+				ok=ok and (node.mesh==original)==(item.key!="rail")
+				ok=ok and (state.flex.w<.0)==(item.key=="rail")
+				ok=ok and Vector2(state.flex.x,state.flex.y).is_normalized()
+				var support=Fixtures.Bent.support(state.bent)
+				ok=ok and support==state.bent.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+				ok=ok and support!=first and not state.bent.has_meta(&"bend_source")
+				first=support
+			node.free()
+		ok=ok and Fixtures.Bent.source(original)[Mesh.ARRAY_INDEX]==triangles
+		ok=ok and Fixtures.Bent.support(original)==verts
+		if not ok:
+			print("Broken ",item.key," n ",n," first ",first.size()," source ",verts.size()," orig ",Fixtures.Bent.support(original).size())
+			break
+	print("Bent contacts ",n)
+	expect(ok and n>=16,"Independent cuts keep exact CPU support and intact source vertices")
+
+
 func exercise():
 	var sim=Match.new()
 	sim.setup({faction=0,region=1,seed=17091,players=2,ffa=false,light=3,weather=1},true)
@@ -207,6 +246,7 @@ func exercise():
 		village.free()
 		quit(1)
 		return
+	_bend_sources()
 	var anchors=true
 	for link in manager.spans: anchors=anchors and _mounted(link)
 	expect(anchors,"Three runs, three ceramic offsets and local sag")

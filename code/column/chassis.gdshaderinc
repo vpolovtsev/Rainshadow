@@ -564,26 +564,23 @@ void fragment() {
             ROUGHNESS = clamp(.49-.19*film+.24*(detail.b-.48),.19,.62);
         }
     }
-    // [FICTIONAL] The leading wheel leaves a fan across the lower door.
-    // A belt carries a lower, continuous line between the two ends.
+    if (livery==20 && rest_point.z>3.873) {
+        // [FICTIONAL] Soot in the hot center, oxide on the slats.
+        // Leave the two oil cooler screens in the parent color.
+        vec2 d = abs(rest_point.xy-vec2(-.01,1.186));
+        float lip = max(d.x/.397,d.y/.324);
+        float inside = 1.-smoothstep(.96,1.072,lip);
+        float worn = clamp(detail.r*.372+.631*detail.a+axis.y*.209,.0,1.);
+        float heat = smoothstep(.21,.916,worn)*(.594+.463*lip);
+        vec3 oxide = mix(vec3(.023,.016,.014),vec3(.136,.062,.038),heat);
+        ALBEDO = mix(ALBEDO,oxide*(.689+.571*detail.g),inside*.962);
+        METALLIC = mix(METALLIC,.219+.236*heat,inside);
+        ROUGHNESS = mix(ROUGHNESS,.746-.171*heat,inside);
+        CLEARCOAT *= 1.-.897*inside;
+    }
     if (pickup.x+pickup.y>.002) {
-        float side = smoothstep(-.34,.34,steel.x);
-        float film = mix(pickup.x,pickup.y,side);
-        float edge = smoothstep(.15,.92,abs(steel.x)/max(.25,arches.z));
-        float y = max(0.,steel.y);
-        vec2 offset = steel.z-arches.xy-vec2(.61,.43)*y;
-        float arch = 1.-smoothstep(.33,1.22+.36*y,min(abs(offset.x),abs(offset.y)));
-        float band = smoothstep(arches.x-.7,arches.x+.08,steel.z)*(1.-smoothstep(arches.y,arches.y+.74,steel.z));
-        float spray = mix(arch,max(.65*arch,.54*band),arches.w);
-        vec2 q = vec2(steel.z+.46*steel.x-.1*y,steel.y+.38*steel.x);
-        vec4 chips = texture(sediment,q/.97+patina);
-        float edge_height = .29+.47*film+(.43+.39*film)*spray*edge;
-        float top = edge_height-y+.6*(chips.b-.5)+.7*(detail.a-.5);
-        float bank = smoothstep(-.11,.19,top);
-        float spots = smoothstep(.65,.85,chips.b+.22*(detail.b-.5))*smoothstep(-.59,.12,top);
-        float coverage = film*clamp(bank*.91+spots,0.,1.);
-        if (glass) coverage *= .24*spots;
-        if (textile) coverage *= .65;
+        vec4 chips;
+        float coverage = hull_soil(steel,arches,detail,patina,glass,textile,chips);
         clinging(chips,coverage,ALBEDO,ROUGHNESS,METALLIC,CLEARCOAT);
         NORMAL=normalize(NORMAL+local_view*vec3(chips.g-.5,chips.r-.5,chips.g-.5)*(.69*coverage));
     }

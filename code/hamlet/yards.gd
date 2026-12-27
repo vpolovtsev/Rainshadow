@@ -79,6 +79,11 @@ func install(parent,key:String,p:Vector2,yaw:float,inside:Rect2=Rect2()):
 	var slices=mesh.get_meta("slices")
 	var item={key=key,alternate=alternate,node=node,spot=p,yaw=yaw,box=area,mesh=mesh,tint=tint,id=id,
 		slices=slices,standing=(1<<slices.size())-1,mark=null}
+	# [FICTIONAL] Resident stacks share their loose cuts. A hit can
+	# throw every bale in a single draw. Prepare them when installing the
+	# first stack of each shape, before any can obstruct the road.
+	if id and not _parts.has(mesh):
+		for j in slices.size(): _mesh(item,1<<j)
 	_seat(item,parent._terrain)
 	parent.add_child(node)
 	if key!="canopy":

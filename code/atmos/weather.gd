@@ -16,6 +16,7 @@ const FLASH = 5
 var wake=preload("res://code/atmos/ground_wake.gd").new()
 var soil=preload("res://code/atmos/soil.gd").new()
 const Styles=preload("res://code/atmos/signatures.gd")
+var trace
 var motors=preload("res://code/atmos/motors.gd").new()
 var screens=preload("res://code/atmos/screen.gd").new()
 var glows = []
@@ -415,7 +416,7 @@ func _observe(roots, audio):
 			state = {next=0.0}
 			previous[id] = state
 		state.seen = sweep
-		if e.kind>=2 and e.hp>0. and e.hp<e.max_hp*.5 and now>=state.get("smoulder",0.):
+		if e.kind>=2 and e.hp>0. and e.hp<e.max_hp*.5 and not motors.owns_damage(id) and now>=state.get("smoulder",0.):
 			state.smoulder = now+rng.randf_range(.16,.34)
 			var origin = preload("res://code/aftermath.gd").contact(node)
 			var amount = 1.-e.hp/e.max_hp*2.
@@ -589,11 +590,16 @@ func covers_surfaces() -> bool:
 func update(camera, dt, roots, audio):
 	eye = camera.global_position
 	if dt>.0: now+=dt
+	if trace: trace.section()
 	motors.begin()
 	screens.draw(self,roots,audio,eye,camera)
+	if trace: trace.split(4)
 	motors.draw(self,roots,camera)
+	if trace: trace.split(5)
 	soil.draw(now,camera)
+	if trace: trace.split(6)
 	wake.draw(now,camera)
+	if trace: trace.split(7)
 	if drops: drops.global_position = eye
 	if dt <= 0.:
 		billows.draw(now,camera)

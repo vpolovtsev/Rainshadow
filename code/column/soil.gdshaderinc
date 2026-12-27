@@ -21,3 +21,26 @@ void clinging(vec4 fleck,float coverage,inout vec3 color,inout float roughness,i
     metal *= 1.-cover;
     coat_weight = mix(coat_weight,moisture*.29,cover);
 }
+
+// [FICTIONAL] The leading wheel leaves a fan across the lower door.
+// A belt carries a lower, continuous line between the two ends.
+float hull_soil(vec3 point,vec4 axles,vec4 detail,float phase,bool glass,bool cloth,out vec4 chips) {
+    float side = smoothstep(-.34,.34,point.x);
+    float film = mix(pickup.x,pickup.y,side);
+    float edge = smoothstep(.15,.92,abs(point.x)/max(.25,axles.z));
+    float y = max(0.,point.y);
+    vec2 offset = point.z-axles.xy-vec2(.61,.43)*y;
+    float arch = 1.-smoothstep(.33,1.22+.36*y,min(abs(offset.x),abs(offset.y)));
+    float band = smoothstep(axles.x-.7,axles.x+.08,point.z)*(1.-smoothstep(axles.y,axles.y+.74,point.z));
+    float spray = mix(arch,max(.65*arch,.54*band),axles.w);
+    vec2 q = vec2(point.z+.46*point.x-.1*y,point.y+.38*point.x);
+    chips = texture(sediment,q/.97+phase);
+    float edge_height = .29+.47*film+(.43+.39*film)*spray*edge;
+    float top = edge_height-y+.6*(chips.b-.5)+.7*(detail.a-.5);
+    float bank = smoothstep(-.11,.19,top);
+    float spots = smoothstep(.65,.85,chips.b+.22*(detail.b-.5))*smoothstep(-.59,.12,top);
+    float coverage = film*clamp(bank*.91+spots,0.,1.);
+    if (glass) coverage *= .24*spots;
+    if (cloth) coverage *= .65;
+    return coverage;
+}

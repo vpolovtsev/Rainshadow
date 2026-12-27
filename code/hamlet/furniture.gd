@@ -37,6 +37,8 @@ func install(parent,key:String,node:MeshInstance3D) -> int:
 	if lamps.size():
 		parent._last_eye=Vector3.INF
 		damage=parent._model("roadside/"+key+"_broken")
+	Bent.source(node.mesh)
+	if damage: Bent.source(damage)
 	var spot=Vector2(node.position.x,node.position.z)
 	items[_id]={home=node.transform,node=node,key=key,spot=spot,lamps=lamps,down=false,damage=damage,landed=false,
 		height=node.mesh.get_aabb().end.y,links=[]}
@@ -76,7 +78,7 @@ func _outline(entry,flat:Basis) -> PackedVector3Array:
 		key=str(mesh.get_instance_id())
 	if _support.has(key): return _support[key]
 	var grid={}
-	for v in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+	for v in Bent.support(mesh):
 		var p=flat*v
 		var bin=Vector2i(floori(p.x*6.),floori(p.z*6.))
 		if not grid.has(bin) or grid[bin].y>p.y: grid[bin]=p
@@ -125,7 +127,9 @@ func _pose(entry,clock:float) -> bool:
 	pose.origin.y=lerpf(entry.home.origin.y,entry.lift,smoothstep(.0,.94,t))
 	entry.node.transform=pose
 	if entry.has("bent") and not entry.landed:
-		entry.node.set_blend_shape_value(0,smoothstep(.0,.76,phase))
+		var flex:Vector4=entry.flex
+		flex.w*=smoothstep(.0,.76,phase) if phase<1. else .0
+		entry.node.set_instance_shader_parameter(&"post_flex",flex)
 	if phase>=1. and not entry.landed:
 		entry.landed=true
 		entry.node.set_instance_shader_parameter(&"powder",.171)

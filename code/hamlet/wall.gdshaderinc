@@ -36,6 +36,37 @@ instance uniform float patina = 1.0;
 instance uniform float powder = 0.;
 instance uniform vec4 joint = vec4(0.);
 
+#ifndef CUT_WALL
+// [FICTIONAL] Match Bent._bend at the end of the swing. Change angle
+// through the arc so a thick post keeps its section as the base folds.
+// Negative angles describe a rail split at the actual crossing point.
+instance uniform vec4 post_flex=vec4(.0);
+
+void deflect(inout vec3 p,inout vec3 n){
+	float line=post_flex.z;
+	float angle=post_flex.w;
+	if(angle<.0){
+		float dx=p.x-line;
+		vec2 pivot=vec2(line,.657);
+		float a=dx<.0 ? -angle : angle;
+		float c=cos(a),s=sin(a);
+		mat2 side=mat2(vec2(c,s),vec2(-s,c));
+		p.xy=side*(p.xy-pivot)+pivot;
+		p.y-=.319*sin(angle);
+		p.z-=cos(clamp(dx*3.93,-PI,PI))*.054*angle;
+		n.xy=side*n.xy;
+	}else if(p.y<line){
+		vec3 axis=vec3(post_flex.x,.0,post_flex.y);
+		float a=-angle*clamp((line-p.y)/.44,.0,1.);
+		float c=cos(a),s=sin(a);
+		p.y-=line;
+		p=p*c+cross(axis,p)*s+axis*dot(axis,p)*(1.-c);
+		p.y+=line;
+		n=n*c+cross(axis,n)*s+axis*dot(axis,n)*(1.-c);
+	}
+}
+#endif
+
 varying vec3 local;
 varying vec3 paint;
 varying float upward;
@@ -47,6 +78,9 @@ varying vec2 receiver;
 void vertex() {
 	#ifdef CUT_WALL
 	cut_eye=MAIN_CAM_INV_VIEW_MATRIX[3].xyz-MODEL_MATRIX[3].xyz;
+	#endif
+	#ifndef CUT_WALL
+	if(post_flex.w!=.0) deflect(VERTEX,NORMAL);
 	#endif
 	sash=floor(CUSTOM1*255.+.5);
 	address=glass_address(MODEL_MATRIX[3].xz);

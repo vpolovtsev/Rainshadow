@@ -270,6 +270,10 @@ func fit(profile, id: int):
 			else preload("res://code/column/launcher.gd").new())
 		mount.bind(profile.mount,body)
 		if profile.get("cups"): cups=Vents.attach(mount.upper,profile.cups,"Smoke launchers")
+	for fixture in [outlet,cups]:
+		if not fixture: continue
+		fixture.set_instance_shader_parameter(&"patina",fposmod(id*.61803399,1.))
+		fixture.set_instance_shader_parameter(&"arches",Vector4(front_station,back_station,half_width,1. if profile.tracked else 0.))
 	if profile.get("lights"):
 		lamps=preload("res://code/column/lamps.gd").new()
 		lamps.fit(profile.lights,id)
@@ -342,6 +346,13 @@ func fit(profile, id: int):
 		belts.set_meta(&"track_contour",true)
 		belts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+# [FICTIONAL] Read the marks after the hull/upper split. A turret
+# strike must not stamp a stationary fitting as the gun turns away.
+func wear_fittings():
+	if outlet: Vents.coat(outlet,mount.parts[0] if mount else body)
+	if cups: Vents.coat(cups,mount.upper)
+
+
 # [FICTIONAL] A separate film on each side of the running gear. Distance,
 # not frame count, controls how fast the tread loads and sheds its coating.
 # Pauses, visibility changes and long jumps leave the last condition alone.
@@ -362,6 +373,8 @@ func gather(strokes:Array,climate:int,region:int):
 	_published=pickup
 	body.set_instance_shader_parameter(&"pickup",pickup)
 	if mount: mount.pickup(pickup)
+	for fixture in [outlet,cups]:
+		if fixture: fixture.set_instance_shader_parameter(&"pickup",pickup)
 	wheels.set_instance_shader_parameter(&"pickup",pickup)
 	for end in terminals: end.set_instance_shader_parameter(&"pickup",pickup)
 	if belts: belts.set_instance_shader_parameter(&"pickup",pickup)

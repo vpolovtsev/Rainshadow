@@ -11,6 +11,7 @@ const DEFAULTS = {quality=1,sampling=Sampling.DEFAULT,bounce=1,sun_rays=true,ref
 const MODULES = ["terrain","hamlet","growth","people","column","flight","drones","atmos","port","daylight","survey","menu","desk","reticle","company","match","controls","camera"]
 var cfg = {faction=0,region=0,weather=1,light=1,day_minutes=SkyClock.DEFAULT,seed=17091,start_seed=0,players=2,ffa=false}
 var gfx = DEFAULTS.duplicate()
+var frame_trace # Enabled only in an explicit timing inspection.
 var mode = "brief"
 var ids = []
 var nodes = {}
@@ -636,6 +637,7 @@ func _events():
 	hamlet.clock = _elapsed
 	var following=0
 	for event in sim.events:
+		if frame_trace: frame_trace.event(sim.tick,event)
 		following+=1
 		match event.type:
 			"discharge":
@@ -723,8 +725,11 @@ func _events():
 	sim.events.clear()
 
 func _publish_actions(advance_pose=true):
+	if frame_trace: frame_trace.section()
 	_events()
+	if frame_trace: frame_trace.split(12)
 	company.snapshot(advance_pose,_elapsed)
+	if frame_trace: frame_trace.split(13)
 	for i in range(ids.size()-1,-1,-1):
 		if not sim.entities.has(ids[i]): ids.remove_at(i)
 	if ids.is_empty() and tool in ["advance","ground","garrison"]: reset_tool()
@@ -745,7 +750,9 @@ func _advance(delta:float):
 	_accum += delta
 	while _accum>=STEP:
 		_accum -= STEP
+		if frame_trace: frame_trace.section()
 		sim.step(STEP)
+		if frame_trace: frame_trace.split(11)
 		_publish_actions()
 		if sim.winner>=0 or sim.defeated:
 			mode = "end"
@@ -757,6 +764,7 @@ func _advance(delta:float):
 
 func _process(raw_delta:float):
 	if busy: return
+	if frame_trace: frame_trace.mark(0)
 	var dt = minf(raw_delta,.12)
 	if mode=="brief" and _next_preview >= 0.:
 		_next_preview -= dt
@@ -782,6 +790,7 @@ func _process(raw_delta:float):
 		var before = studies.stream
 		studies.update_view(dt)
 		delta = studies.stream - before
+	if frame_trace: frame_trace.mark(1)
 	_elapsed += delta
 	var posed = 0
 	if not studies:
@@ -793,6 +802,7 @@ func _process(raw_delta:float):
 			controls.follow(false)
 		if lab: port.track(camera)
 		camera.view(dt if moving else 0.,_brief,gfx.motion,playing,gfx.quality,held)
+	if frame_trace: frame_trace.mark(2)
 	# The inspection lens adds shutter blur independently of any motion
 	# vectors used for the temporal resolve. Hold it off for static shots.
 	var tracing = studies.playback > 0 if studies else playing and camera.follows and not held
@@ -803,15 +813,22 @@ func _process(raw_delta:float):
 	lighting.expose(sim.cfg,0. if _brief else sim.time,camera)
 	lighting.shade.illuminate(lighting.cloud_light,_elapsed,camera,gfx.quality)
 	RenderingServer.global_shader_parameter_set("field_time",_elapsed)
+	if frame_trace: frame_trace.mark(3)
 	terrain.update_view(camera,delta)
-	if not studies: company.animate(camera,delta,_elapsed,posed)
+	if frame_trace: frame_trace.mark(4)
+	if not studies: company.animate(camera,delta,_elapsed,posed,frame_trace)
+	if frame_trace: frame_trace.mark(5)
 	hamlet.clock = _elapsed
 	hamlet.update_view(camera,delta,nodes)
 	hamlet.outdoors.update(_elapsed)
+	if frame_trace: frame_trace.mark(6)
 	growth.update_view(camera,delta,_elapsed)
 	port.update_view(delta)
+	if frame_trace: frame_trace.mark(7)
 	atmos.update_view(camera,delta,held)
+	if frame_trace: frame_trace.mark(8)
 	lighting.present(self)
+	if frame_trace: frame_trace.mark(9)
 	survey.lens.set_shader_parameter(&"restore_detail",get_viewport().use_taa)
 	survey.expose(sim,camera,dt,_brief or hidden or sim.sandbox!=null,lighting,gfx.night_vision)
 	reticle.tick(dt)
@@ -820,3 +837,4 @@ func _process(raw_delta:float):
 		if _message_time <= 0.: message = ""
 	refresh_due -= dt
 	if refresh_due <= 0.: _update_ui()
+	if frame_trace: frame_trace.mark(10)

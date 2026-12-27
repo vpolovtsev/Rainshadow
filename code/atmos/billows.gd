@@ -502,6 +502,25 @@ static func _place(c:Cloud,t:float):
 		gain/=growth*growth
 	c.packet=Color(phase,gain*c.alpha,degree,c.color)
 
+# [FICTIONAL] Clouds are gathered from newest to oldest. For a large
+# draw, sort packed keys on the native path instead of crossing the
+# script boundary for each comparison. Preserve the older puff first
+# when projections coincide. Fractions are much finer than a pixel.
+static func depth_sort(items:Array):
+	var n=items.size()
+	if n<24 or n>=65536:
+		if n>1: items.sort_custom(_order)
+		return
+	var indices=PackedInt64Array()
+	indices.resize(n)
+	for i in n:
+		var c:Cloud=items[i]
+		indices[i]=(roundi(-c.distance*1000000000.)<<16)|(65535-i)
+	indices.sort()
+	var source=items.duplicate()
+	for i in n: items[i]=source[65535-(indices[i]&65535)]
+
+
 static func _order(a:Cloud,b:Cloud):
 	return a.distance>b.distance if a.distance!=b.distance else a.key<b.key
 
@@ -534,7 +553,7 @@ func draw(now:float,camera):
 			_place(c,t)
 			c.distance=axis.dot(c.position-eye)
 			if c.distance>.12 and c.packet.g>.003: visible.append(c)
-	visible.sort_custom(_order)
+	depth_sort(visible)
 	# Keep a single back-to-front transparent draw. Paused orbits can sort
 	# without advancing time, scheduling new sources or aging the clouds.
 	# [FICTIONAL] Only the fire and soot from the same wreck trade

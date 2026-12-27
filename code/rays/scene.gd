@@ -38,6 +38,8 @@ var _fronts = []
 var _old_edges=[]
 var _study_edges={}
 var _ranged = []
+var _local_props=[]
+var _prop_eye=Vector3.INF
 var _street_eye = Vector3.INF
 var _bound = false
 var _eye: Vector3
@@ -54,7 +56,7 @@ var _view = Vector2.INF
 var _flat = 0
 var _soil: Color
 
-func gather(game, include_ground:bool) -> void:
+func gather(game, include_ground:bool,trace=null) -> void:
 	additions = []
 	instances = []
 	retired = _old_edges
@@ -78,12 +80,19 @@ func gather(game, include_ground:bool) -> void:
 	_falling.settled(self,_landed)
 	for heap in _ruins:
 		if is_instance_valid(heap) and _near(heap): _deposit(heap)
-	for prop in _ranged:
-		if _eye.distance_squared_to(prop.center) <= prop.range2: instances.append(prop.draw)
+	# Reuse immutable street records only with identical camera position.
+	# Geometry changes invalidate the list even during a held frame.
+	if _prop_eye!=_eye:
+		_local_props.clear()
+		_prop_eye=_eye
+		for prop in _ranged:
+			if _eye.distance_squared_to(prop.center)<=prop.range2: _local_props.append(prop.draw)
+	instances.append_array(_local_props)
 	for child in game.port.get_children():
 		if child is Node3D and not child is Light3D and _near(child):
 			_rigid(child)
 	if game.studies: _study(game.studies)
+	if trace: trace.split(8)
 	var company = game.company
 	if not company.is_visible_in_tree(): return
 	_cover(company.garrisons)
@@ -299,6 +308,7 @@ func _paint(mat: Material) -> Color:
 				return Color(.066,.067,.057)
 			"res://code/column/scrap.gdshader": return Color(.052,.039,.031)
 			"res://code/column/inside.gdshader": return Color(.026,.023,.021)
+			"res://code/column/fittings.gdshader": return Color(.072,.061,.054)
 			"res://code/column/rolling.gdshader": return Color(.054,.047,.037)
 			"res://art/enamel.gdshader":
 				var pigment: Color = mat.get_shader_parameter(&"pigment")
@@ -333,7 +343,8 @@ func _parts(root: Node3D) -> Array:
 			if mat is BaseMaterial3D and mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED: continue
 			if mat is ShaderMaterial and mat.shader.resource_path not in ["res://code/column/finish.gdshader",
 					"res://code/column/scrap.gdshader", "res://code/column/inside.gdshader",
-					"res://code/column/rolling.gdshader", "res://code/drones/shell.gdshader",
+					"res://code/column/rolling.gdshader", "res://code/column/fittings.gdshader",
+					"res://code/drones/shell.gdshader",
 					"res://code/flight/enamel.gdshader", "res://art/enamel.gdshader"]: continue
 			var part = Part.new()
 			part.node = node
@@ -555,6 +566,7 @@ func _streets(hamlet):
 	if _street_eye.distance_squared_to(_eye)>16.*16.:
 		_neighborhood(hamlet)
 	elif not _edits.is_empty():
+		_prop_eye=Vector3.INF
 		_street=_street.filter(func(record): return not _edits.has(record.get("owner_id",0)))
 		_ranged=_ranged.filter(func(record): return not _edits.has(record.draw.owner_id))
 		for node in _edits.values():
@@ -593,6 +605,7 @@ func _bind(hamlet) -> void:
 func _neighborhood(hamlet) -> void:
 	_edits.clear()
 	_street_eye = _eye
+	_prop_eye=Vector3.INF
 	_street = []
 	_fronts = []
 	_ranged = []

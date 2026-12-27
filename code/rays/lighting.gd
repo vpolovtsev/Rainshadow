@@ -144,6 +144,9 @@ func _release_field():
 		_tree.release(_rd)
 		_tree = null
 
+var trace
+
+
 func present(game, sun:DirectionalLight3D, ambient:Color):
 	if not capable or (_samples==0 and not _shadows and not _hybrid): return
 	var cam:Camera3D = game.camera
@@ -153,13 +156,16 @@ func present(game, sun:DirectionalLight3D, ambient:Color):
 		enabled = false
 		return
 	if not _field: _field = Field.new()
-	_field.gather(game,_samples>0 or _hybrid)
+	if trace: trace.section()
+	_field.gather(game,_samples>0 or _hybrid,trace)
+	if trace: trace.split(9)
 	var energy = sun.light_color.srgb_to_linear()*(sun.light_energy/PI)
 	var radius = deg_to_rad(sun.light_angular_distance*.5) if _shadows else -1.
 	RenderingServer.call_on_render_thread(_prepare.bind(_field.additions,_field.retired,_field.instances,
 		cam.near,cam.near/cam.far,sun.global_basis.z,radius,energy,coverage,ambient,_samples,_hybrid,
 		Vector3(game.sim.cfg.region,game.lighting.water,float(game.lighting.is_dark))))
 	enabled = not _field.instances.is_empty()
+	if trace: trace.split(10)
 
 func _put(offset:int, v:Vector3, w:float):
 	_params.encode_float(offset,v.x)

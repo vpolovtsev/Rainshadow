@@ -244,6 +244,7 @@ func apply(root,e,dead=false,study_mark=Vector4.ZERO):
 			state.requested=true
 			root.panels.request(root)
 		if root.mount: root.mount.sync_paint(groups)
+		root.wear_fittings()
 		if root.lamps: root.lamps.wear(shell)
 		if root.wipers:
 			for key in [&"loss",&"strike0",&"strike1",&"strike2",&"strike3",&"fire_seed",&"cab_axis"]:

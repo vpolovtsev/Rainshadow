@@ -66,7 +66,7 @@ def main():
     assert config['_notice'].startswith(TAG)
     print('PASS default balance metadata and unique fields')
     links=0
-    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','POSTURE','FLEET','ARTILLERY','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS','REVETMENTS','FIELD','DISCOVERY','SMOKE','COMMAND','WAKES','WHITEOUT'):
+    for name in ('Rainshadow','HANDOFF','BALANCE','REFERENCES','REGIONS','ENGINE','PARKED','EARTH','SANDBOX','SCATTER','INTERIORS','COLLAPSE','FRACTURE','MOVEMENT','POSTURE','FLEET','ARTILLERY','ROLLOVER','VERGES','JOINERY','SKY','YARDS','TYRES','PLUMES','CINDERS','REVETMENTS','FIELD','DISCOVERY','SMOKE','COMMAND','WAKES','WHITEOUT','EXHAUST'):
         path=ROOT/'design'/(name+'.md')
         text=path.read_text(encoding='utf-8-sig')
         assert TAG in text, path
@@ -365,7 +365,8 @@ def main():
     for key,clip,count,total in [('spaceport','delivery',789,28),('revetments','bank',824,31),
                                  ('boundaries','through',982,67),('screens','withdraw',1353,105),
                                  ('wakes','ground',1357,79),
-                                 ('whiteout','light',1333,68)]:
+                                 ('whiteout','light',1333,68),
+                                 ('exhaust','heat',1116,98)]:
         # The import list, offline review buttons, film and exports must agree.
         proof=(pipeline/'atmos'/(key+'_proofs.py')).read_text(encoding='utf8')
         page=(atlas_dir/(key+'.html')).read_text(encoding='utf8')
@@ -383,13 +384,15 @@ def main():
         stereo_reel(key,clip,count,[frame for source,frame in pairs])
     from whiteout_pixels import inspect_banks
     inspect_banks(atlas_dir/'whiteout')
-    for review in ('whiteout','wakes','screens','boundaries','spaceport','revetments','reports','falls','fleet','guns','loss','links','posture','carriers','porters','patrols','rotors','arrivals','jets'):
+    from exhaust_pixels import inspect_engines
+    inspect_engines(atlas_dir/'exhaust')
+    for review in ('exhaust','whiteout','wakes','screens','boundaries','spaceport','revetments','reports','falls','fleet','guns','loss','links','posture','carriers','porters','patrols','rotors','arrivals','jets'):
         study=(atlas_dir/(review+'.html')).read_text(encoding='utf8')
         for part in ('vehicle.css','vehicle.js'):
             assert part in study and (atlas_dir/part).is_file(),(review,part)
     screening=(atlas_dir/'fieldwork.html').read_text(encoding='utf8')
     playlist=re.findall(r"^ \['(\w+)','(\w+)','(\w+)','([\w-]+)',(\d+),",screening,re.M)
-    assert [pair[0] for pair in playlist]==['whiteout','wakes','screens','boundaries','revetments','falls','reports','spaceport']
+    assert [pair[0] for pair in playlist]==['exhaust','whiteout','wakes','screens','boundaries','revetments','falls','reports','spaceport']
     for key,clip,credit,poster,duration in playlist:
         assert (ROOT/'reference'/credit/'SOURCES.txt').is_file()
         assert (atlas_dir/key/(poster+'.webp')).is_file()
@@ -544,7 +547,7 @@ def main():
     # and the two edited clips must travel together in a clean checkout.
     road=(ROOT/'reference/carriers/SOURCES.txt').read_text(encoding='utf8')
     credits=re.search(r'(?im)^for %%D in \(([^)]+)\) do', (ROOT/'Build.cmd').read_text(encoding='utf8'))
-    assert credits and {'carriers','patrol','rotary','airloss','jets','groundfall','reports','spaceport','revetments','field','screens','command','wakes','whiteout'} <= set(credits[1].split())
+    assert credits and {'carriers','patrol','rotary','airloss','jets','groundfall','reports','spaceport','revetments','field','screens','command','wakes','whiteout','exhaust'} <= set(credits[1].split())
     for group in credits[1].split():
         assert (ROOT/'reference'/group/'SOURCES.txt').is_file(), group
     record=(ROOT/'reference/field/SOURCES.txt').read_text(encoding='utf8')

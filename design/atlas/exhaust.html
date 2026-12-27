@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rainshadow · Heat haze</title>
+<!-- [FICTIONAL] Heat haze. -->
+<link href="vehicle.css" rel="stylesheet">
+<style>
+.guns .stills{grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr))}
+#models{flex:1 1 60%;justify-content:flex-end}
+#models button{font-size:14px;padding:7px 10px}
+.guns{--green:#f0c598;--mute:#bdc9c5;--edge:#40514c;background:#14191b}
+.guns button,.guns select{background:#1b2622}
+.guns button[aria-pressed=true],.guns #steps [aria-pressed=true]{background:#213d40}
+.guns #steps button{padding-block:6px}
+.viewbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0}
+.viewbar a,.jump{font-size:14px}
+.viewbar .row{gap:5px}
+#note{min-height:5.3em}
+#title{color:#ecfcfa}
+#compare-note{font-size:14px;max-width:55ch}
+#details{padding-top:16px;border-top:1px solid var(--edge)}
+#details button{padding:8px 10px}
+.guns .stills img{border:1px solid var(--edge)}
+.guns .stills a:hover img{border-color:var(--green)}
+#frame-links{gap:13px}
+#caption{max-width:65ch}
+@media(max-width:550px){.viewbar .row:not(#frame-links),#models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.viewbar .row button{font-size:13px}}
+.guns #steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.guns #steps button{font-size:13px;align-items:center;overflow-wrap:anywhere}
+.guns #steps button span{font-size:11px;margin-right:6px}
+.guns .layout{grid-template-columns:minmax(0,2.76fr) minmax(358px,1fr)}
+@media(max-width:1000px){.guns .layout{grid-template-columns:minmax(0,1fr)}.guns #steps{grid-template-columns:repeat(auto-fit,minmax(166px,1fr))}}
+@media(max-width:550px){.guns #models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.guns #steps{grid-template-columns:repeat(2,minmax(0,1fr))}.guns #steps button span{display:none}.guns #steps button{justify-content:center}}
+.selectors{display:grid;grid-template-columns:1fr auto 1fr;gap:13px;margin:12px 0 8px}
+.selectors label{display:flex;gap:10px;align-items:center;color:var(--green)}
+.selectors label,.selectors select{min-width:0}
+.selectors select{width:100%;font:inherit;color:#f7f4ef}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0 20px}
+.quick button{padding:6px 9px;font-size:14px}
+.split .stamp{font-size:clamp(9px,.95vw,14px);padding:6px 9px;max-width:44%;overflow-wrap:anywhere}
+@media(max-width:640px){.selectors{grid-template-columns:minmax(0,1fr) auto}.selectors #swap{grid-row:1 / 3;grid-column:2}.quick button{font-size:12px}.selectors select{font-size:14px}}
+</style>
+</head>
+<body class="guns">
+<main>
+<header>
+ <div><small>Rainshadow &nbsp; / &nbsp; Engine exhaust &nbsp; · &nbsp; 105</small>
+ <h1>Heat haze</h1></div>
+ <nav class="row" aria-label="Review"><a href="#comparison">Compare frames ↓</a> &nbsp; <a href="../../reference/exhaust/SOURCES.txt">Source record ↗</a></nav>
+</header>
+<div class="layout">
+<section class="panel" aria-label="Motion player">
+ <video id="film" controls playsinline preload="metadata" poster="exhaust/carry-carry-on.webp" src="exhaust/heat.mp4" aria-label="Watch exhaust drift behind a damaged tank as it pulls away"></video>
+ <input type="range" min="0" max="1115" value="0" id="seek" aria-label="Frame number">
+ <div class="bar">
+ <button id="play">Play</button>
+ <button id="prev" title="Previous frame" aria-label="Previous frame">−1</button>
+ <button id="next" title="Next frame" aria-label="Next frame">+1</button>
+ <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+ <button id="loop" aria-pressed="false" title="Repeat this camera angle">Loop shot</button>
+ <output id="read" for="seek">0001 / 1116</output>
+ </div>
+ <div class="event-jump">
+ <button id="event" title="Pause on this event">Look through</button>
+ <output id="delta" for="seek"></output>
+ </div>
+ <div id="status" role="status"></div>
+</section>
+<aside>
+ <div class="meta" id="number">01 &nbsp; / &nbsp; 11</div>
+ <h2 id="name">Heat</h2>
+ <p id="note"></p>
+ <div id="steps" aria-label="Camera angles"></div>
+ <button id="subject" class="jump">View the stills ↓</button>
+ <p style="margin-top:12px">Space plays or pauses. Use the arrow keys to step and 1–9 to jump to the first nine shots. Each shot has a marked frame. Use Loop shot to repeat the current view.</p>
+ <a href="exhaust/heat.mp4">Open the stereo film ↗</a>
+</aside>
+</div>
+<section class="details" id="comparison">
+ <div class="model">
+ <div><small>Engine exhaust &nbsp; / &nbsp; 3840 × 2160</small>
+ <h2 id="title">Heat</h2></div>
+ <nav class="row" id="models" aria-label="Action"></nav>
+ </div>
+ <div class="viewbar">
+  <div class="row"><span>Drag the divider to compare</span></div>
+  <nav class="row" id="frame-links" aria-label="Open full frames"><a id="first-link">First view ↗</a><a id="second-link">Second view ↗</a></nav>
+ </div>
+ <div class="selectors">
+  <label>A <select id="picker-a" aria-label="Left capture"></select></label>
+  <button id="swap" aria-label="Swap the two views">⇄</button>
+  <label>B <select id="picker-b" aria-label="Right capture"></select></label>
+ </div>
+ <div class="quick" aria-label="Compare the same view">
+  <button data-pair="hot-air hot-heat">Heat</button>
+  <button data-pair="sun-20-load ice-20-load">Condensation</button>
+  <button data-pair="strike-before strike-first-on">One hit</button>
+  <button data-pair="carry-carry-off carry-carry-on">In motion</button>
+  <button data-pair="winter-carry-off winter-carry-on">In snow</button>
+  <button data-pair="winter-unlit winter-late">Firelight</button>
+  <button data-pair="ranks-convoy-off ranks-convoy-on">Six engines</button>
+  <button data-pair="outfit-metal rim-metal">Rear plate</button>
+ </div>
+ <div class="split" id="split" style="--edgeX:43%">
+  <img id="latest" alt="Second view">
+  <img id="old" alt="First view">
+  <div id="divider"></div>
+  <div class="stamp" id="early">BEFORE</div>
+  <div class="stamp" id="late">AFTER</div>
+  <input type="range" min="0" max="100" value="43" step=".1" id="slide" aria-label="Share of the first view visible on the left">
+ </div>
+ <div class="remark">
+ <div class="row"><button id="left">First view</button><button id="middle">Split</button><button id="right">Second view</button></div>
+ <p id="caption"></p>
+ </div>
+ <div class="viewbar" id="details">
+  <h3>Full frames &nbsp; / &nbsp; 3840 × 2160</h3>
+  <a href="#film">Back to the footage ↑</a>
+ </div>
+ <div class="stills" id="stills"></div>
+</section>
+<div class="foot">Windows player · 1080p at 30 fps · Stereo · 98 stills at native 4K<br>
+Choose a desert or snowy region, press F8 and place a tank. Use V to select and right-click to move. Try two Heavy hits near one outlet. Press K to inspect the smoke, then use Ruin.<br>
+<a href="fieldwork.html">All field recordings ↗</a></div>
+</main>
+<script>
+// [FICTIONAL] Heat haze. The timeline uses the captured display clock.
+const $=id=>document.getElementById(id)
+const folder='exhaust',total=1116
+const shots=[[0,0,"Heat haze","Follow the edges of the vehicle behind the exhaust. The near edge of the grille stays still.",46,"Look through"],[85,1,"Under load","The camera follows the tank. A clear wake bends the background while the tracks throw dust.",139,"Pull away"],[187,2,"Side hit","Look for the change in the small side opening as the dust settles.",236,"Near plate"],[254,3,"The same panel","The second impact leaves a much darker source at the mark.",297,"After impact"],[342,3,"Pulling away","Follow the fire at the mark. The older smoke continues to drift after the vehicle moves.",421,"Loose curl"],[469,4,"Six engines","Compare the height of the six wakes behind the column.",528,"Road level"],[582,5,"Cover","The camera follows the tank as it pulls back from its screen.",598,"Release"],[698,6,"Frost","The same quiet exhaust turns pale in the cold.",746,"White stream"],[783,8,"Moving fire","Track the rising roll in the cold air as the hull leaves the scene.",867,"Under way"],[910,8,"After dark","A last hit at night briefly lights the terrain and the remains.",934,"Wreck"],[1003,9,"Winter column","Follow the cold engines from above the rear rank.",1082,"White trails"]]
+const models=[["Heat","Look through the stream at the vehicle beyond it. The grille in front of the hot air should stay sharp.","hot"],["Rear plate","Compare the weathered flange and the lower hinges. Both lights have a ribbed red lens, but only the right has the extra guard.","outfit"],["One hit","The near side takes a hit. Compare its outlet with the other side of the same vehicle.","strike"],["Two hits","After a second hit the visible mark carries a separate plume. Turn around the tank and follow that patch as it pulls away. At dusk, toggle the local firelight on the hull.","carry"],["The column","Read the path of the vehicles through the loose wake. Look for the higher outlet on the rocket carrier.","ranks"],["Withdrawal","A fresh tank fires a screen and starts to back away. The short arcs leave the small launchers above the moving hull.","cast"],["Cold start","Vapor develops just beyond the opening. Look through the first part of the stream at the mounting hardware.","rim"],["Cold outlets","Follow the change from pale engine vapor to a darker roll close to the struck panel. Look across the same deck at the far side.","twin"],["Winter fire","The vehicle leaves the old plume in the air as it moves away. Compare the surviving hull with the wreck after sunset. In the dark, toggle the local firelight on the hull.","winter"],["Cold column","The smaller white puffs come from the engines. The larger bank develops as the tank withdraws.","march"],["Tanks","The first tank has a broad rear grille. Compare the next three from the sides.","sun"],["Guns","The exhaust on the Paladin is near the front. Watch the slats and the darker recess on the other three gun carriers.","guns"],["Signals","Compare low tailpipes and the raised elbow behind the cab.","field"],["Patrol","Look beneath the rear bumper. Each pipe moves with its own suspension.","cars"],["Rockets","Compare the vertical stack, the high side box and the smaller elbow.","rockets"],["Recovery","The four teams share the exhaust layout of their parent vehicles.","lift"],["Tanks in snow","The first tank has a broad rear grille. Compare the next three from the sides.","ice"],["Guns in snow","The exhaust on the Paladin is near the front. Watch the slats and the darker recess on the other three gun carriers.","coldguns"],["Signals in snow","Compare low tailpipes and the raised elbow behind the cab.","coldfield"],["Patrol in snow","Look beneath the rear bumper. Each pipe moves with its own suspension.","coldcars"],["Rockets in snow","Compare the vertical stack, the high side box and the smaller elbow.","coldrockets"],["Recovery in snow","The four teams share the exhaust layout of their parent vehicles.","coldlift"]]
+const details={"hot":{"air":"Refraction off","heat":"Refraction on"},"outfit":{"metal":"Flange","reflector":"Left lens","guard":"Right guard","idle-off":"Idle off","idle-on":"Idle","wash-off":"Load off","wash-on":"Moving"},"strike":{"before":"Clean","first-off":"Fittings","first-on":"After impact","opposite":"Other side"},"carry":{"second-off":"Mark","second-on":"At the mark","surviving":"Standing","carry-off":"Motion off","carry-on":"Motion on","unlit":"Light off","late":"Light on","ruin":"Wreck"},"ranks":{"convoy-off":"Air off","convoy-on":"Air on","tower":"Raised outlet"},"cast":{"cups":"Release","retreat":"Cover"},"rim":{"metal":"Rear plate","air":"Refraction off","heat":"Refraction on","idle-off":"Idle off","idle-on":"Idle on","wash-off":"Load off","wash-on":"Moving"},"twin":{"before":"Clean","first-off":"Mark","first-on":"Hit","opposite":"Other side","second-off":"Second mark","second-on":"Second hit"},"winter":{"surviving":"Standing","carry-off":"Motion off","carry-on":"Motion on","unlit":"Light off","late":"Light on","ruin":"Ruin"},"march":{"convoy-off":"Air off","convoy-on":"Air on","tower":"Rocket carrier","cups":"Casting","retreat":"Retreat"},"sun":{"20-load":"Desert · M1A2 SEP","21-load":"Desert · Type 99A","22-load":"Desert · T-90A","23-load":"Desert · Karrar"},"guns":{"30-load":"Desert · M109A7 Paladin","31-load":"Desert · PLZ-05","32-load":"Desert · 2S19 Msta","33-load":"Desert · Raad-2"},"field":{"90-load":"Desert · NATO signals","91-load":"Desert · Chinese signals","92-load":"Desert · R-330Zh Zhitel","93-load":"Desert · Iranian signals"},"cars":{"130-load":"Desert · M-ATV","131-load":"Desert · CSK-181 Mengshi","132-load":"Desert · GAZ Tigr","133-load":"Desert · Toofan"},"rockets":{"140-load":"Desert · M142 HIMARS","141-load":"Desert · PHL-03","142-load":"Desert · BM-21 Grad","143-load":"Desert · Fajr-5"},"lift":{"150-load":"Desert · Recovery team","151-load":"Desert · Field workshop","152-load":"Desert · Recovery truck","153-load":"Desert · Supply convoy"},"ice":{"20-load":"Snow · M1A2 SEP","21-load":"Snow · Type 99A","22-load":"Snow · T-90A","23-load":"Snow · Karrar"},"coldguns":{"30-load":"Snow · M109A7 Paladin","31-load":"Snow · PLZ-05","32-load":"Snow · 2S19 Msta","33-load":"Snow · Raad-2"},"coldfield":{"90-load":"Snow · NATO signals","91-load":"Snow · Chinese signals","92-load":"Snow · R-330Zh Zhitel","93-load":"Snow · Iranian signals"},"coldcars":{"130-load":"Snow · M-ATV","131-load":"Snow · CSK-181 Mengshi","132-load":"Snow · GAZ Tigr","133-load":"Snow · Toofan"},"coldrockets":{"140-load":"Snow · M142 HIMARS","141-load":"Snow · PHL-03","142-load":"Snow · BM-21 Grad","143-load":"Snow · Fajr-5"},"coldlift":{"150-load":"Snow · Recovery team","151-load":"Snow · Field workshop","152-load":"Snow · Recovery truck","153-load":"Snow · Supply convoy"}}
+const catalogue=new Map()
+for(const [title,,key] of models){
+ const group=document.createElement('optgroup')
+ group.label=title
+ for(const [frame,label] of Object.entries(details[key])){
+  let id=key+'-'+frame
+  catalogue.set(id,[title,label])
+  group.append(new Option(title+' · '+label,id))
+ }
+ $('picker-a').append(group)
+ $('picker-b').append(group.cloneNode(true))
+}
+const pairs={"hot":["hot-air","hot-heat"],"outfit":["outfit-wash-off","outfit-wash-on"],"strike":["strike-before","strike-first-on"],"carry":["carry-carry-off","carry-carry-on"],"ranks":["ranks-convoy-off","ranks-convoy-on"],"cast":["cast-cups","cast-retreat"],"rim":["rim-idle-off","rim-idle-on"],"twin":["twin-first-on","twin-opposite"],"winter":["winter-carry-off","winter-carry-on"],"march":["march-convoy-off","march-convoy-on"],"sun":["sun-20-load","ice-20-load"],"guns":["guns-30-load","coldguns-30-load"],"field":["field-90-load","coldfield-90-load"],"cars":["cars-130-load","coldcars-130-load"],"rockets":["rockets-140-load","coldrockets-140-load"],"lift":["lift-150-load","coldlift-150-load"],"ice":["sun-20-load","ice-20-load"],"coldguns":["guns-30-load","coldguns-30-load"],"coldfield":["field-90-load","coldfield-90-load"],"coldcars":["cars-130-load","coldcars-130-load"],"coldrockets":["rockets-140-load","coldrockets-140-load"],"coldlift":["lift-150-load","coldlift-150-load"]}
+const rows=[['picker-a','old','early','first-link'],['picker-b','latest','late','second-link']]
+function pair(left,right,custom=true){
+ let captions=[]
+ for(const [i,[picker,image,label,link]] of rows.entries()){
+  const key=i?right:left
+  const [group,view]=catalogue.get(key)
+  const name=group+' · '+view
+  captions.push(name)
+  $(picker).value=key
+  $(image).dataset.label=name
+  $(image).alt=name
+  $(link).href=$(image).src=folder+'/'+key+'.webp'
+  $(link).textContent=(i?'B':'A')+' · 4K ↗'
+  $(label).textContent=((i?'B':'A')+'  /  '+view).toUpperCase()
+ }
+ if(custom){
+  $('caption').textContent=captions.join('   /   ')
+ }
+ divide(50)
+}
+function comparisonViews(key){
+ pair(...pairs[key],false)
+}
+for(let id of ['picker-a','picker-b'])$(id).onchange=()=>pair($('picker-a').value,$('picker-b').value)
+$('swap').onclick=()=>pair($('picker-b').value,$('picker-a').value)
+for(let button of document.querySelectorAll('[data-pair]'))button.onclick=()=>pair(...button.dataset.pair.split(' '))
+$('subject').onclick=()=>{
+ v.pause()
+ select(shots[part][1])
+ $('comparison').scrollIntoView()
+}
+</script>
+<script src="vehicle.js"></script>
+</body>
+</html>

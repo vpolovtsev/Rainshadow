@@ -411,7 +411,7 @@ func draw(now:float,camera):
 		shadows.set_instance_custom_data(count,Color(c.data.r,c.data.g,c.data.b*c.foot,c.data.a))
 		count+=1
 	shadows.visible_instance_count=count
-	visible.sort_custom(Film._order)
+	Film.depth_sort(visible)
 	# Both lists integrate the same world-space field. Split optical
 	# depth, keeping the total extinction stable over a change of view.
 	n=0

@@ -5,7 +5,7 @@ const Flow=preload("res://code/atmos/plume.gd")
 const Cloud=preload("res://code/atmos/screen_bank.gdshader")
 const Shade=preload("res://code/atmos/screen_shadow.gdshader")
 # Art-space sockets on the four posed upper meshes.
-const SOCKETS=preload("res://code/column/vents.gd").CUPS
+const Fittings=preload("res://code/column/vents.gd")
 var proxy=BoxMesh.new()
 var tin:Mesh
 var emitter:Node3D
@@ -132,8 +132,11 @@ func _socket(item,roots,terrain):
 	var actor=roots.get(item.who)
 	if is_instance_valid(actor) and actor.is_visible_in_tree():
 		if item.armor and actor.mount:
-			var socket=SOCKETS[actor.mount.design.subject%10]
-			socket.x*=item.side if item.side else (1. if item.seed%2==0 else -1.)
+			var side=item.side if item.side else (1. if item.seed%2==0 else -1.)
+			# [FICTIONAL] Sample the actual ring at the end of a cup.
+			# The central charge always uses a lane the outer pair skipped.
+			var lane=2+int(item.seed%2) if not item.side else (0 if item.side<0. else 5)
+			var socket=Fittings.release(actor.mount.design.subject,side,lane)
 			return actor.mount.upper.to_global(socket)
 		elif not item.armor and actor.tosser and is_instance_valid(actor.tosser):
 			var person=actor.tosser

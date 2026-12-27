@@ -133,10 +133,10 @@ func _model(key: String) -> ArrayMesh:
 func plot(key: String) -> Vector2:
 	return _model(key).get_meta("plot")
 
-func street_mesh(mesh: Mesh,loose=false) -> MeshInstance3D:
+func street_mesh(mesh: Mesh,loose=false,finish:Material=null) -> MeshInstance3D:
 	var obj = MeshInstance3D.new()
 	if loose: obj.set_meta(&"downed_edge",true)
-	obj.material_override = _material
+	obj.material_override = finish if finish else _material
 	obj.mesh = mesh
 	add_child(obj)
 	return obj

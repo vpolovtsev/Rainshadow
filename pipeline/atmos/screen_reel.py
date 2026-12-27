@@ -28,7 +28,8 @@ CUT = [
 ]
 
 
-def assemble(tag, output, preview=False, *, sessions=TAKES, cut=CUT, group='screens', limits=None):
+def assemble(tag, output, preview=False, *, sessions=TAKES, cut=CUT, group='screens', limits=None,
+             bitrate=14600):
     ff=[get_ffmpeg_exe(), '-v', 'error', '-nostdin', '-threads', '2']
     raw={}
     for scene, shots in sessions.items():
@@ -59,7 +60,7 @@ def assemble(tag, output, preview=False, *, sessions=TAKES, cut=CUT, group='scre
     work=ROOT/'captures'/f'{tag}-{group}'
     work.mkdir(exist_ok=True)
     pcm=save_mix(work, parts)
-    render(ff, files, pcm, output, takes, 16.5, 14600)
+    render(ff, files, pcm, output, takes, 16.5, bitrate)
 
 
 if __name__=='__main__':

@@ -11,6 +11,7 @@ var yaw:float
 var yards=[]
 var index=0
 var forward:Vector2
+var catalogue=false
 
 
 func _clear_lens(p:Vector2):
@@ -24,6 +25,16 @@ func _clear_lens(p:Vector2):
 				for pose in batch.poses:
 					var point=Vector2(pose.origin.x,pose.origin.z)
 					if point.distance_squared_to(p)<89.: return false
+	return true
+
+
+# Keep the orbit behind a small vehicle clear of roofs, parked cars,
+# previous moving subjects and terrain cover. Use the live districts.
+func _clear_apron(p:Vector2):
+	for wall in sim.ground.houses:
+		if wall.grow(10.36).has_point(p): return false
+	for e in sim.entities.values():
+		if not e.air and e.pos.distance_squared_to(p)<121.: return false
 	return true
 
 
@@ -43,7 +54,7 @@ func _lane(role:int,side:int):
 			if not open: continue
 			for old in yards:
 				if old.distance_squared_to(p)<16.*16.: open=false
-			if open and _clear_lens(p):
+			if open and _clear_lens(p) and (not catalogue or _clear_apron(p)):
 				yards.append(p)
 				return p
 	return Vector2.INF
@@ -98,15 +109,15 @@ func _frame(k:int):
 	var axis=port[1].normalized()
 	var side=signf(port[0].x)
 	var angle=side*.641
-	if port[3]=="elbow" or port[3]=="hood" or k==30: angle=side*1.117
 	if k==20: angle=.386
 	if port[3] in ["riser","stack"]: angle=side*1.047
-	if k==21: angle=1.418
-	if k in [92,151,152]: angle=1.466
-	if port[3]=="tail": angle=side*.952
 	var lens=6.42 if k<40 or k in [140,141,143] else 4.67
 	var tilt=.138 if k<40 else .079
 	if port[3] in ["riser","stack"]: tilt=.281
+	# Sight across each stream and leave the fitting visible in winter.
+	if port[3]=="hood" or k==30: angle=side*2.149
+	if port[3]=="elbow": angle=side*2.122
+	if port[3]=="tail": angle=side*1.176
 	var target=node.body.to_global(port[0]+axis*.184)
 	if k in [20,22,30,143]:
 		_aim(target,lens,angle,tilt)
@@ -129,6 +140,7 @@ func _frame(k:int):
 		await rig.draw(7)
 		rig.check(gas.serial==mark and gas.count==held and age==gas.released.back().start,
 			"Holding a moving column never issues extra puffs")
+	if catalogue: sim.order([e.id],"stop",e.pos)
 	index+=1
 
 
@@ -170,6 +182,7 @@ func run(owner):
 		await _take(20,"turbine",.656,15.86,96)
 		await _take(140,"riser",1.419,16.35,87)
 	else:
+		catalogue=true
 		for role in [2,3,9,13,14,15]:
 			for side in 4: await _frame(role*10+side)
 		rig.check(index==24 and gas.released.size()<=gas.CAP,"Every ground vehicle tested within the rolling budget")

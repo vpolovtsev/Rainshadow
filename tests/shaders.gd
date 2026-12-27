@@ -13,7 +13,9 @@ const NEEDED={
 	"code/atmos/wake.gdshader":["pigment","samples","turbulence"],
 	"code/atmos/wake_shadow.gdshader":["turbulence"],
 	"code/atmos/soil.gdshader":["ochre","samples","turbulence"],
-	"code/atmos/fumes.gdshader":["turbulence","quality"],
+	"code/atmos/fumes.gdshader":["turbulence","quality","heat_gain"],
+	"code/atmos/exhaust_rolls.gdshader":["turbulence","samples"],
+	"code/atmos/exhaust_cast.gdshader":["turbulence"],
 	"code/atmos/streamer.gdshader":["turbulence","fine"],
 	"code/atmos/screen_volume.gdshader":["region","lattice","field_light","detail","turbulence"],
 	"code/atmos/screen_depth.gdshader":["region","lattice","field_light"],
@@ -59,6 +61,7 @@ const NEEDED={
 	"code/flight/enamel.gdshader":["wear_fields","film","relief","pinched","hot_spot"],
 	"code/flight/torn.gdshader":["wear_fields","exposed","joint_mask","pinched"],
 	"code/column/footprint.gdshader":["primary_z","middle_z","stance","tracked"],
+	"code/column/fittings.gdshader":["patina","pickup","loss","strike2","fire_seed","grain","wear_fields","creases","sediment","arches","cab_axis"],
 	"code/column/lamps.gdshader":["patina","signals","intact","cab_axis","creases","wear_fields","tree_line","cracks","strike1","grain"],
 	"code/column/tread.gdshader":["movement","grain","sediment","pickup","mould","release_weight"],
 	"code/column/rolling.gdshader":["primary_z","middle_z","contour","burnout","pickup","sediment","chip0","chip5","stripped"],
@@ -125,6 +128,12 @@ func _initialize():
 	if not "scene_depth : hint_depth_texture" in screen:
 		print("FAIL smoke depth input")
 		failures+=1
+	for file in ["exhaust_flow.gdshaderinc","fumes.gdshader"]:
+		var air=FileAccess.get_file_as_string("res://code/atmos/"+file)
+		if not "scene_depth : hint_depth_texture" in air or (file=="fumes.gdshader" and
+			not "opaque : hint_screen_texture" in air):
+			print("FAIL exhaust depth or screen input ",file)
+			failures+=1
 	var water=FileAccess.get_file_as_string("res://code/terrain/shallow.gdshaderinc")
 	for tag in ["water_depth : hint_depth_texture","water_scene : hint_screen_texture","RADIANCE=local_light"]:
 		if not tag in water:

@@ -46,7 +46,7 @@ func _wait_for_panels(ride,wheeled:bool):
 
 # [FICTIONAL] Record an uninterrupted take on the Sandbox clock. A
 # slow renderer can take longer than real time without dropping frames.
-func take(label:String,count:int,rate:int,turn=.0,pan=Vector2.ZERO):
+func take(label:String,count:int,rate:int,turn=.0,pan=Vector2.ZERO,track=null):
 	var folder=base.path_join(label)
 	if not logic_only: DirAccess.make_dir_recursive_absolute(folder)
 	var start=Engine.get_frames_drawn()
@@ -57,10 +57,13 @@ func take(label:String,count:int,rate:int,turn=.0,pan=Vector2.ZERO):
 	var eye=game.camera
 	var yaw=eye.bearing
 	var start_focus=eye.focus
+	var offset=start_focus-track.pos if track else Vector2.ZERO
 	game.action("lab_rate",rate)
 	for i in count:
 		eye.bearing=yaw+turn*float(i)/(count-1)
-		if not pan.is_zero_approx(): eye.focus=start_focus+pan*smoothstep(.0,1.,float(i)/(count-1))
+		if track or not pan.is_zero_approx():
+			var origin=track.pos+offset if track else start_focus
+			eye.focus=origin+pan*smoothstep(.0,1.,float(i)/(count-1))
 		await draw()
 		if not logic_only:
 			var frame=viewport.get_texture().get_image()
@@ -1843,6 +1846,9 @@ func _stride():
 	if "--shot-dust" in args:
 		await preload("res://code/inspection/soil.gd").new().run(self)
 		return
+	if "--exhaust" in args:
+		await preload("res://code/inspection/exhaust.gd").new().run(self)
+		return
 	if "--motors" in args:
 		await preload("res://code/inspection/motors.gd").new().run(self)
 		return
@@ -2425,6 +2431,13 @@ func _time_view(label:String, intervals=96):
 		return
 	var samples = PackedFloat64Array()
 	samples.resize(intervals)
+	var trace
+	if "--trace-live" in args:
+		trace=preload("res://code/inspection/frame_trace.gd").new()
+		trace.open(viewport,intervals)
+		game.frame_trace=trace
+		game.atmos.effects.trace=trace
+		game.lighting.rays.trace=trace
 	var start = game.lighting.rays.dispatched
 	var begin = Time.get_ticks_usec()
 	var t = begin
@@ -2432,7 +2445,13 @@ func _time_view(label:String, intervals=96):
 		await draw()
 		var now = Time.get_ticks_usec()
 		samples[i] = (now-t)*.001
+		if trace: trace.capture(i,samples[i],game)
 		t = now
+	if trace:
+		game.frame_trace=null
+		game.atmos.effects.trace=null
+		game.lighting.rays.trace=null
+		trace.save(self,label)
 	samples.sort()
 	var traced = game.lighting.rays.dispatched-start
 	var fps = samples.size()*1e6/(t-begin)

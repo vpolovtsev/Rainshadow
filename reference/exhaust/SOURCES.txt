@@ -1,0 +1,64 @@
+RAINSHADOW / Engine air, condensation and damaged vehicles
+
+[FICTIONAL] Reference for game art only. The ranges, port assignments,
+timing, damage effects and cavity shapes in the game are illustrative.
+The external photographs and video stay on the sites below.
+
+Staff Sgt. Ariel J. Solomon, US Army National Guard, African Lion 23,
+Tan-Tan, Morocco. DVIDS video 887429, June 2023. Inspect the two close
+angles around 01:06 and 01:15. The vehicle and horizon beyond the rear
+of the tank shimmer through a clear stream of air. The near side plates
+and small hardware in front of the air stay sharply outlined. Compare
+the still, wide view at the start with the two much closer lenses.
+https://www.dvidshub.net/video/887429/3-116-tankers-stage-m1a2-abrams-tanks-tan-tan-morocco-during-african-lion-23
+
+Vitaly V. Kuzmin, BMP-2 on churned earth. A cool blue shoulder of smoke
+lifts in front of the dark trees. Mud is thrown much closer to the ground.
+Also see the two training-course photographs for the brighter cloud behind
+the hull, dirty lower armor, right-hand silhouette and dark turret cups.
+These are visual comparisons across related forms, not model IDs.
+https://commons.wikimedia.org/wiki/File:4th_Guards_Kantemirovskaya_Tank_Division_(395-40).jpg
+https://commons.wikimedia.org/wiki/File:T-72B_-_TankBiathlon14part1-01.jpg
+https://commons.wikimedia.org/wiki/File:T-72B_-_TankBiathlon14part1-06.jpg
+
+Exhaust.jpg, Wikimedia Commons, and Ruben de Rijcke, Automobile exhaust
+gas. The narrow, faint stream below the lip blooms away from the single
+pipe. A tire is visible through the pale cloud behind the paired outlets.
+Look at the transition from the dark bore to the narrow metal highlight.
+https://commons.wikimedia.org/wiki/File:Exhaust.jpg
+https://commons.wikimedia.org/wiki/File:Automobile_exhaust_gas.jpg
+
+F. Lamiot, truck. Use the dark mass rising above the cab and splitting
+into softer brown fingers against the gray sky as the upper end of the
+palette for a badly damaged vehicle in the game.
+https://commons.wikimedia.org/wiki/File:Air-PollutionEchappementTruck.JPG
+
+TSGT John L. Houghton Jr., Baghdad, 13 November 2003, reproduced at
+AFV Database. The dark grille is set within a separate brown surround.
+Compare the second, museum example for the edge of the cooler door,
+the fine slots through the uneven reddish center and the lower lugs.
+The sculpture adds an open flange to the existing Calvin Parsons model,
+credited in ../fleet/SOURCES.txt. These shots cover different variants.
+https://www.afvdatabase.com/usa/pics/m1abrams/m1abrams.html
+https://www.afvdatabase.com/usa/pics/m1abrams/m1a1abrams.JPEG
+https://www.afvdatabase.com/usa/pics/m1abrams/sepv3lr.jpg
+
+TomO and HeavyArty, rear fitting detail photographs, 30 April 2024.
+Compare the open left surround in AFV Database with the right-hand
+guard. The right has a second concentric band, open upper lattice,
+circular cap with an off-centre fastener and a lip below the assembly.
+https://forums.kitmaker.net/t/m1a2-tail-light-question/40028
+https://forums.kitmaker.net/uploads/default/original/3X/5/e/5e730478ae49146b2bd05d02f630d603128aeddb.jpeg
+https://forums.kitmaker.net/uploads/default/original/3X/1/8/1828ad2e4b4a16c38522e7c7a8dba6f51b198d82.jpeg
+
+Surplus assembly, part 12346184, item 354972090383. Inspect the curved
+grooves in the red lens, short reflector and six perimeter fasteners.
+https://www.ebay.ca/itm/354972090383
+https://i.ebayimg.com/images/g/uAoAAOSwDatk1S3C/s-l1600.png
+
+The local fleet images 20 through 33 and carrier photographs 140 through
+143 cover the existing silhouettes. See ../fleet/SOURCES.txt and
+../carriers/SOURCES.txt. The outlet and launcher sources are recorded in
+../screens/SOURCES.txt. The smoke color and warm lighting studies in
+../plumes/SOURCES.txt informed the response to a hit. See ../column and
+../patrol for vehicle mesh, coating and cabin credits.

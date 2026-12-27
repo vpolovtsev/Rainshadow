@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Exhaust and rear fittings.** [The source list](../reference/exhaust/SOURCES.txt) identifies the Moroccan footage, plume colors, port rims, louvres, lamp guards and lens detail. [Compare the game vehicles](atlas/exhaust.html#comparison) from behind at idle, under power and with a damaged panel. [Under the grille](EXHAUST.md) describes how these observations informed the models and effects.
+
 **[FICTIONAL] Smoke screens.** [The light study](../reference/whiteout/SOURCES.txt) records the infantry plumes, high rolls over armor, separate trails and ground-level haze used for visual direction. [The 4K pairs](atlas/whiteout.html#comparison) show the game response to daylight, street lighting and a shell. [Technical notes](WHITEOUT.md) cover the limits of that response.
 
 **[FICTIONAL] Ground disturbance.** [Vehicle, snow, rotor wash and sunset studies](../reference/wakes/SOURCES.txt) informed the lower rim against the track, the two wider streams behind it and the gap below the rotor. [Compare the held frames](atlas/wakes.html#comparison) or [read about the lighting](WAKES.md). The photographs remain with their original hosts.

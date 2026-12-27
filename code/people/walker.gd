@@ -55,6 +55,8 @@ var offset_time: float
 var idle_rate: float
 var lead_hand: bool
 var elapsed = 0.0
+var pose_slot = 0.0
+var pose_period = 0.0
 var waiting = true
 var cycle = 0.0
 var pivot = 0.0
@@ -222,6 +224,27 @@ func approach(goal: Vector2, yaw: float, pace: float, dt: float):
 		cycle = fposmod(cycle + step/period, 1.)
 	transfer.update(self, previous, was_moving, dt)
 
+# [FICTIONAL] A whole platoon should not hit the same pose deadline.
+# Stagger the distant joint solves, keep any leftover time and pass the
+# full elapsed time to the gait. Moving roots still update on each draw.
+func pose_due(distance:float, dt:float, first:bool) -> bool:
+	if first: elapsed=0.
+	elapsed+=dt
+	if distance<46.:
+		pose_period=.0
+		return true
+	var step=1./30. if distance<95. else (1./15. if distance<183. else .12)
+	if first or pose_period!=step:
+		pose_period=step
+		pose_slot=fposmod(offset_time*.9847,1.)*step
+		if first: return true
+	pose_slot+=dt
+	if pose_slot+.0000001<step:
+		return elapsed>=step*1.64
+	pose_slot=fposmod(pose_slot+.0000001,step)
+	return true
+
+
 func advance(goal: Vector2, yaw: float, pace: float, terrain, dt: float, clock: float, distance: float):
 	var first = waiting
 	if first:
@@ -250,10 +273,7 @@ func advance(goal: Vector2, yaw: float, pace: float, terrain, dt: float, clock: 
 		grade = lerpf(grade,(floor_y-ground)/(speed*dt),1.-exp(-dt*8.))
 	ground = floor_y
 	anchor()
-	elapsed += dt
-	var interval = 0.0 if distance < 46 else (0.028 if distance < 95 else (0.064 if distance < 183 else 0.12))
-	if not first and elapsed < interval:
-		return
+	if not pose_due(distance,dt,first): return
 	inverse_basis = global_basis.inverse()
 	act(terrain, clock + offset_time, distance < 93.0, elapsed, first)
 	elapsed = 0.0
