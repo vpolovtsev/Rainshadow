@@ -256,6 +256,8 @@ func _wake(e, origin, state, pose):
 func _push(at:Vector3,radius:float,strength:float,axis=Vector3.ZERO):
 	if not quality: return
 	var Pulse=preload("res://code/atmos/pulse.gd")
+	if screens.playing:
+		screens.pack.disturb(screens.playing,at,radius,strength,axis,now)
 	Pulse.push(wake.active,now,at,radius,strength,axis)
 	Pulse.push(motors.released,now,at,radius,strength*1.31,axis)
 	Pulse.push(soil.active,now,at,radius,strength*.783,axis)
@@ -588,7 +590,7 @@ func update(camera, dt, roots, audio):
 	eye = camera.global_position
 	if dt>.0: now+=dt
 	motors.begin()
-	screens.draw(self,roots,audio,eye)
+	screens.draw(self,roots,audio,eye,camera)
 	motors.draw(self,roots,camera)
 	soil.draw(now,camera)
 	wake.draw(now,camera)

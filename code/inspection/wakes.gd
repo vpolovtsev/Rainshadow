@@ -310,38 +310,7 @@ func _pad():
 # [FICTIONAL] Check also the severe case. Keep all underlying ray work,
 # lights, footprints, silt, exhaust, cockpit glass and the simulation fixed.
 func _measure(tag:String):
-	if rig.logic_only: return
-	var frame=rig._frame_clock()
-	var layers=[dust.veil,dust.columns,dust.shadows]
-	var keep={}
-	var split={}
-	for node in game.atmos.effects.get_children():
-		if node is MultiMeshInstance3D and node.multimesh in layers:
-			keep[node]=node.layers
-			split[node]=1<<layers.find(node.multimesh)
-	rig.check(keep.size()==3,"Independent dust draw lists")
-	var view=rig.viewport.get_viewport_rid()
-	RenderingServer.viewport_set_measure_render_time(view,true)
-	var mask=[0,1,3,7]
-	var samples=[[],[],[],[]]
-	for tour in 4:
-		for slot in 4:
-			var ix=posmod((slot if tour%2==0 else 3-slot)+int(tour/2),4)
-			for m in keep:
-				m.layers=keep[m] if (split[m]&mask[ix]) else 0
-			await rig.draw(10)
-			if tour==0 and ix in [0,3]: await rig.shot(tag+("-off" if not ix else "-full"))
-			for i in 21:
-				await rig.draw()
-				samples[ix].append(RenderingServer.viewport_get_measured_render_time_gpu(view))
-	RenderingServer.viewport_set_measure_render_time(view,false)
-	for m in keep: m.layers=keep[m]
-	await rig.draw(11)
-	for i in 4:
-		samples[i].sort()
-		rig.record("COST %s mask %d / GPU median %.3f ms p95 %.3f ms over %d frames"%[
-			tag,mask[i],samples[i][42],samples[i][79],samples[i].size()])
-	rig.check(frame==rig._frame_clock() and Engine.max_fps==0,"Natural frame rate and the same held tick across all layer masks")
+	await rig.measure_layers(tag,[dust.veil,dust.columns,dust.shadows],[0,1,3,7])
 
 
 func _cost():

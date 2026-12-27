@@ -2,6 +2,8 @@
 
 **[FICTIONAL]** All timings, extents, sight tests, attachment points, sounds and rendering models are game values. [Play the 45-second recording and compare the native stills](atlas/screens.html) or [open the film](atlas/screens/withdraw.mp4). Camera, movement, events and sound are from the Windows player. [Photographs and exterior studies](../reference/screens/SOURCES.txt) informed the artwork.
 
+For the current smoke renderer, launch trails and night shots see [Through the smoke](WHITEOUT.md). [Compare the lighting](atlas/whiteout.html#comparison) or [play the film](atlas/whiteout/light.mp4).
+
 For the movement pass after this recording see [Ground disturbance](WAKES.md). [Compare the dust layers](atlas/wakes.html#comparison) under the same tank at the same instant.
 
 ## Try it
@@ -43,7 +45,7 @@ Only the active footprint affects sight. A thin curl above the ground can stay v
 - [Soil](../code/atmos/soil.gd) samples each patch under the barrel and at the hit. The low blast spreads sideways. A distinct rising core at contact sheds particles from [spray](../code/atmos/spray.gd). The strength depends on muzzle height, surface, rain depth and weapon appearance. [Streaks](../code/atmos/streaks.gd) hand off one arrival to the impact presentation. Damage and terrain edits stay on the authoritative match tick.
 - [Foley](../pipeline/atmos/smoke_foley.py) synthesizes the short launch, ground rattle and sustained hiss. The Sandbox uses the same sound cues. The film uses the captured mix.
 
-Large overlapping banks are blended per volume. Inside an overlap, lighting can change with camera angle. Fast uses a shorter integral without the extra ground shadow. Only ten nearby banks receive the full shading budget at once. The pool limits for motor jets, released wisps and soil rolls are 64, 224 and 196. Far effects have less detail. Effects never determine contact rules.
+In the first recording, all banks used independent lighting with ten close slots. High and Cinematic now share light within a volley. Different volleys can still overlap and change blending order with the camera. Fast uses a shorter integral without the extra ground shadow. The pool limits for motor jets, released wisps and soil rolls are 64, 224 and 196. Far effects have less detail. Effects never determine contact rules.
 
 ## Repeat the study
 

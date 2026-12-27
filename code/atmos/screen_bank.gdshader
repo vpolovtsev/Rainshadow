@@ -3,6 +3,9 @@ shader_type spatial;
 // integral. Terminate at real terrain, people, buildings and vehicles.
 render_mode unshaded, cull_front, depth_draw_never, depth_test_disabled, fog_disabled, shadows_disabled;
 #include "res://code/atmos/screen_bank.gdshaderinc"
+// With no light grid the exposed upper rolls used to bleach out.
+// Retain the previous response for the comparison rig only.
+uniform bool previous_response=false;
 varying vec3 rear;
 varying flat vec3 eye;
 
@@ -68,6 +71,14 @@ void fragment(){
         vec3 albedo=mix(vec3(.526,.516,.482),tint,clamp(.394+top+.267*haze,.0,1.));
         vec3 ambient=sky*(.317+.495*top+.328*haze+.174*gradient);
         vec3 lit=key*(.108+.101*top+.947*shade*(.447+.678*gradient));
+        if(!previous_response){
+            // Approximate a narrower sun lobe and darker hollow using
+            // samples that the independent fallback already fetched.
+            ambient*=.927+.153*(1.-top);
+            lit*=.666+.134*gradient+.065*f.w;
+            lit+=key*(.16*f.w+.23*w.w)*(.23+.77*shade);
+            lit=max(vec3(.0),lit);
+        }
         float cut=1.-exp(-2.18*strength*depth*(step_size*bank.z));
         light+=pass*albedo*(ambient+lit)*cut;
         pass*=1.-cut;

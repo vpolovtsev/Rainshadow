@@ -31,6 +31,7 @@ var controls
 var hamlet
 var growth
 var lighting
+var smoke_light=preload("res://code/atmos/screen_volume.gd").new()
 var survey
 var port
 var atmos
@@ -181,6 +182,7 @@ func shutdown(code:int=0):
 	# referenced when the driver stops. Drain on the real mix clock, not
 	# simulation time (the match can be paused or running accelerated).
 	preload("res://code/flight/hangar.gd").close()
+	smoke_light.shutdown()
 	lighting.rays.shutdown()
 	atmos.remove_child(atmos.mix)
 	atmos.mix.queue_free()
@@ -330,6 +332,8 @@ func _load_field(brief:bool, sandbox:bool=false):
 	atmos = _attach("atmos",world)
 	atmos.entities_by_id = nodes
 	atmos.setup(sim,terrain)
+	atmos.effects.screens.pack.device=smoke_light
+	atmos.effects.screens.pack.sun=lighting.sun
 	port.exhaust.air=atmos.effects
 	company.wreck_ready.connect(atmos.watch_debris)
 	company.flight_lost.connect(atmos.watch_air)

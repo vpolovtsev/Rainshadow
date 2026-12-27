@@ -333,6 +333,59 @@ func _field_ready(screen:String):
 		await draw()
 	await draw(7)
 
+# [FICTIONAL] Cross the four configurations in different orders on a
+# frozen world. Reuse the existing draw lists and leave game effects on.
+func measure_layers(tag:String,layers:Array,mask:Array):
+	if logic_only: return
+	var keep={}
+	var split={}
+	for node in game.atmos.effects.get_children():
+		if node is MultiMeshInstance3D and node.multimesh in layers:
+			keep[node]=node.layers
+			split[node]=1<<layers.find(node.multimesh)
+	check(keep.size()==layers.size(),"Independent draw lists for "+tag)
+	var change=func(bits):
+		for m in keep:
+			m.layers=keep[m] if (split[m]&bits) else 0
+	await measure_modes(tag,mask,change)
+	for m in keep: m.layers=keep[m]
+
+
+func measure_modes(tag:String,mask:Array,apply:Callable):
+	if logic_only: return
+	var frame=_frame_clock()
+	var view=viewport.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view,true)
+	var samples=[[],[],[],[]]
+	var wall=[[],[],[],[]]
+	var frames=Engine.get_frames_drawn()
+	for tour in 4:
+		for slot in 4:
+			var ix=posmod((slot if tour%2==0 else 3-slot)+int(tour/2),4)
+			apply.call(mask[ix])
+			await draw(10)
+			if tour==0 and ix in [0,3]: await shot(tag+("-off" if not ix else "-full"))
+			var last=Time.get_ticks_usec()
+			for i in 21:
+				await draw()
+				var now=Time.get_ticks_usec()
+				wall[ix].append(float(now-last)*.001)
+				last=now
+				samples[ix].append(RenderingServer.viewport_get_measured_render_time_gpu(view))
+	RenderingServer.viewport_set_measure_render_time(view,false)
+	apply.call(mask[3])
+	await draw(11)
+	for i in 4:
+		samples[i].sort()
+		wall[i].sort()
+		record("FRAME %s mask %d / draw median %.3f ms p95 %.3f ms over %d frames"%[
+			tag,mask[i],wall[i][42],wall[i][79],wall[i].size()])
+		record("COST %s mask %d / GPU median %.3f ms p95 %.3f ms over %d frames"%[
+			tag,mask[i],samples[i][42],samples[i][79],samples[i].size()])
+	check(Engine.get_frames_drawn()-frames>=16*31,"Full draws between each timing sample")
+	check(frame==_frame_clock() and Engine.max_fps==0,"Natural frame rate and the same held tick across all layer masks")
+
+
 # [FICTIONAL] Exercise the same frozen clicks, speed choices and frame
 # nudges as a player. The render loop continues at the inspection cadence.
 func _frame_clock():
@@ -1781,6 +1834,9 @@ func _earth_study(s):
 # [FICTIONAL] Exercise the actual pace and orbit controls. These images show
 # the same formation that the player can inspect from deployment.
 func _stride():
+	if "--whiteout" in args:
+		await preload("res://code/inspection/whiteout.gd").new().run(self)
+		return
 	if "--wakes" in args:
 		await preload("res://code/inspection/wakes.gd").new().run(self)
 		return

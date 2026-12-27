@@ -13,6 +13,9 @@ var clouds:ShaderMaterial
 var shadow:ShaderMaterial
 var playing={}
 var pool=[]
+const Trails=preload("res://code/atmos/streamers.gd")
+var streamers=Trails.new()
+var pack=preload("res://code/atmos/screen_pack.gd").new()
 var details=0
 var draw_stamp=0
 
@@ -60,6 +63,7 @@ func bind(parent):
 	emitter=parent
 	if not Flow.open(): return
 	tin=_body()
+	streamers.bind(parent)
 	clouds=ShaderMaterial.new()
 	shadow=ShaderMaterial.new()
 	clouds.shader=Cloud
@@ -99,6 +103,7 @@ func _obtain(item):
 	var prop=pool.pop_back() if not pool.is_empty() else _create()
 	prop.from=Vector3.INF
 	prop.released=false
+	prop.stream=[]
 	prop.contact=false
 	prop.next=.0
 	prop.item=item
@@ -117,6 +122,8 @@ func _retire(key):
 
 
 func clear():
+	pack.clear()
+	streamers.clear()
 	for key in playing.keys(): _retire(key)
 	details=0
 
@@ -151,6 +158,8 @@ func _ballistic(prop,roots,weather,audio,terrain,eye:Vector3):
 		if t<.0 or not prop.from.is_finite(): prop.from=_socket(item,roots,terrain)
 		if t>=.0:
 			prop.released=true
+			if item.armor and t<item.travel and near and weather.quality:
+				prop.stream=Trails.sample(prop,end,terrain)
 			if item.armor and t<.24:
 				audio._impact("projector",39,"smoke_cast",prop.from,23.,-7.72)
 				if near and weather.quality:
@@ -164,11 +173,12 @@ func _ballistic(prop,roots,weather,audio,terrain,eye:Vector3):
 			node.rotation=Vector3(.133,.0,t*2.1)
 		return
 	if not item.launch and age<.0: return
+	if near and weather.quality and prop.stream and t<item.travel+1.62:
+		streamers.advance(prop,t)
 	node.visible=near
 	if age<.0:
 		var u=clampf(t/item.travel,.0,1.)
-		var crest=2.14 if item.armor else 1.24
-		var now=prop.from.lerp(end,u)+Vector3.UP*(4.*u*(1.-u)*crest)
+		var now=Trails.point(prop.from,end,u,item.armor)
 		now.y=maxf(now.y,terrain.height(Vector2(now.x,now.z))+.073)
 		node.global_position=now
 		node.rotation=Vector3(t*16.3,item.seed%133+t*5.37,t*3.72)
@@ -176,6 +186,7 @@ func _ballistic(prop,roots,weather,audio,terrain,eye:Vector3):
 	if not prop.contact:
 		prop.contact=true
 		if age<.21 and item.launch:
+			if near and weather.quality: weather.soil.touch(pos,item.face,weather.now,item.armor)
 			audio._impact("canister",72,"smoke_tumble",end,14.,-6.54)
 			if item.slot==0: audio._impact("vent",211,"smoke_fizz",end,18.,-16.9)
 	if not near: return
@@ -187,6 +198,7 @@ func _ballistic(prop,roots,weather,audio,terrain,eye:Vector3):
 
 
 func _draw_bank(prop,terrain,eye:Vector3,quality:int):
+	prop.coalesced=false
 	var item=prop.item
 	var age=item.age
 	var alpha=item.opacity
@@ -207,7 +219,9 @@ func _draw_bank(prop,terrain,eye:Vector3,quality:int):
 	if detailed: details+=1
 	var samples=9. if not detailed else (49. if quality>1 and raw<54. else 25.)
 	var slope=Vector2.ZERO
-	if not far:
+	# Keep one launch together across the close / distant transition.
+	# Test the whole envelope once in screen_pack, not individual jets.
+	if not far or (quality>0 and pack.enabled and pack.device and pack.device.ready):
 		var x=Vector2(width*.71,.0)
 		var y=Vector2(.0,width*.71)
 		slope=Vector2(terrain.height(p+x)-terrain.height(p-x),terrain.height(p+y)-terrain.height(p-y))/(width*1.42)
@@ -216,6 +230,8 @@ func _draw_bank(prop,terrain,eye:Vector3,quality:int):
 	var bank=Vector4(age,seed,width,alpha)
 	var diff=item.pos-p
 	var feed=Vector4(diff.x,diff.y,1.-smoothstep(.54,.83,age/item.life),samples)
+	var grade=Vector3(slope.x,slope.y,smoothstep(.533,.999,age/item.life))
+	if quality>0: pack.collect(prop,center,bank,feed,grade)
 	cloud.show()
 	shadow_node.visible=detailed
 	for node in [cloud,shadow_node]:
@@ -223,16 +239,18 @@ func _draw_bank(prop,terrain,eye:Vector3,quality:int):
 		node.global_position=center
 		node.set_instance_shader_parameter(&"bank",bank)
 		node.set_instance_shader_parameter(&"feed",feed)
-		node.set_instance_shader_parameter(&"grade",Vector3(slope.x,slope.y,smoothstep(.533,.999,age/item.life)))
+		node.set_instance_shader_parameter(&"grade",grade)
 
 
-func draw(weather,roots,audio,eye:Vector3):
+func draw(weather,roots,audio,eye:Vector3,camera=null):
 	var sim=weather.sim
 	if not clouds or not sim or not sim.get("smoke"):
 		if not playing.is_empty(): clear()
 		return
 	if sim.smoke.charges.is_empty() and playing.is_empty(): return
 	details=0
+	pack.begin(weather.quality,Flow.breeze)
+	streamers.begin(camera,weather.quality)
 	draw_stamp+=1
 	for item in sim.smoke.charges:
 		if not item.seen: continue
@@ -246,3 +264,5 @@ func draw(weather,roots,audio,eye:Vector3):
 		_draw_bank(prop,weather.terrain,eye,weather.quality)
 	for key in playing.keys():
 		if playing[key].stamp!=draw_stamp: _retire(key)
+	streamers.finish()
+	pack.present(self,weather,camera)

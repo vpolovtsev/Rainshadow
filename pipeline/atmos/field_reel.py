@@ -145,10 +145,39 @@ def match_audio(pcm, sound, takes):
     print(f'Lowest channel correlation after AAC across all takes {worst:.5f}')
 
 
+def match_video(ff, files, out, takes):
+    """Check actual encoded levels and the first, middle and last frame of each cut."""
+    w, h = 160, 90
+    raw = call(ff, '-i', str(out), '-an', '-vf', f'scale={w}:{h}:flags=area+accurate_rnd',
+               '-fps_mode', 'passthrough', '-pix_fmt', 'yuv420p', '-f', 'rawvideo', '-')
+    video = np.frombuffer(raw, 'u1').reshape(-1, w*h*3//2)
+    if len(video) != len(files) or sum(count for _, count in takes) != len(files):
+        raise ValueError(f'Edited length {len(files)} vs decoded {len(video)}')
+    bias, error = [], []
+    start = 0
+    for name, count in takes:
+        for ix in [start, start+count//2, start+count-1]:
+            with Image.open(files[ix]) as image:
+                rgb = np.asarray(image.convert('RGB'), np.float32)
+            # Full-range Rec. 709 luma from the original RGB capture.
+            y = rgb[:, :, 0]*.2126 + rgb[:, :, 1]*.7152 + rgb[:, :, 2]*.0722
+            src = Image.fromarray(y).resize((w, h), Image.Resampling.BOX)
+            decoded = video[ix, :w*h].reshape(h, w).astype(np.float32)
+            diff = (decoded-16.)*(255./219.) - np.asarray(src)
+            bias.append(float(diff.mean()))
+            error.append(float(np.abs(diff).mean()))
+            if abs(bias[-1]) > 1.3 or error[-1] > 4.:
+                raise ValueError(f'Check picture at {name} frame {ix}, offsets {bias[-1]}, {error[-1]}')
+        start += count
+    print(f'{len(bias)} picture checks / luma shift {np.mean(bias):+.3f} / largest mean error {max(error):.3f}')
+    return len(video)
+
+
 def render(ff, files, pcm, out, takes, quality, bitrate=None):
     cmd = [*ff, '-y', '-f', 'mjpeg', '-framerate', str(FPS), '-i', '-',
            '-i', str(pcm), '-map', '0:v:0', '-map', '1:a:0',
-           '-vf', 'scale=in_range=full:out_range=limited:out_color_matrix=bt709,format=yuv420p',
+           '-vf', 'scale=flags=accurate_rnd+full_chroma_int+bicubic:in_range=full:out_range=limited:'
+                  'out_color_matrix=bt709,format=yuv420p',
            '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
            '-c:v', 'libx264', '-preset', 'slow', '-crf', str(quality), '-threads', '6',
            '-c:a', 'aac', '-b:a', '224k', '-movflags', '+faststart', str(out)]
@@ -167,8 +196,7 @@ def render(ff, files, pcm, out, takes, quality, bitrate=None):
         proc.stdin.close()
         if proc.wait():
             raise RuntimeError('Encoding failed')
-    n = len(call(ff, '-i', str(out), '-vf', 'scale=1:1', '-an', '-pix_fmt', 'gray',
-                 '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'))
+    n = match_video(ff, files, out, takes)
     sound = call(ff, '-i', str(out), '-vn', '-ar', str(RATE), '-ac', '2', '-f', 'f32le', '-')
     duration = len(sound)//8
     if n!=len(files) or abs(len(files)*CHUNK-duration)>1024 or out.stat().st_size>=95_000_000:

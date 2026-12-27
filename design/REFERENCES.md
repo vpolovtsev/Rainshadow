@@ -1,5 +1,7 @@
 # Rainshadow visual reference book
 
+**[FICTIONAL] Smoke screens.** [The light study](../reference/whiteout/SOURCES.txt) records the infantry plumes, high rolls over armor, separate trails and ground-level haze used for visual direction. [The 4K pairs](atlas/whiteout.html#comparison) show the game response to daylight, street lighting and a shell. [Technical notes](WHITEOUT.md) cover the limits of that response.
+
 **[FICTIONAL] Ground disturbance.** [Vehicle, snow, rotor wash and sunset studies](../reference/wakes/SOURCES.txt) informed the lower rim against the track, the two wider streams behind it and the gap below the rotor. [Compare the held frames](atlas/wakes.html#comparison) or [read about the lighting](WAKES.md). The photographs remain with their original hosts.
 
 **[FICTIONAL] Deployment.** The [setup and comparison screens](atlas/command.html#01-deployment) reuse the game’s own force badges and [model portraits](COMMAND.md). The map strip uses five existing overhead views from this project. `pipeline/cards/campaign.py` lists the sources and encodes each miniature. The [field report](atlas/command.html#report) plots real deposits from the captured match under the game rules.

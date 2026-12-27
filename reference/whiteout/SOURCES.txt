@@ -1,0 +1,39 @@
+RAINSHADOW / Light through a smoke screen
+
+[FICTIONAL] Art study for the game. The screen size, light transport,
+age, launch arcs and response to a blast use invented values. No picture
+from these pages appears in a mesh, shader, film or texture.
+
+Max Elliott, US Army via DVIDS, validation exercise in Lithuania.
+A concentrated white source at foot level. Sharp, tightly folded rims
+close to the source. The wisps higher up reveal foliage through them.
+Paving stones show through the thin layer under the dense roll.
+https://www.dvidshub.net/image/9752550/lithuanian-riflemens-union-perform-validation-exercise-after-nine-weeks-training-with-us-forces
+
+Jarred Woods, US Army via DVIDS, Network Integration Evaluation 16.2.
+The material low over the grass is thin. The young roll next to it
+retains its darker, more opaque base. Study the density difference
+rather than matching the green color of the training plume.
+https://www.dvidshub.net/image/2585552/network-integration-evaluation-162
+
+Bill Boecker, US Army via DVIDS, joint exercise in Jordan.
+A continuous yet patchy cloud behind a foreground figure in sharp focus.
+The edges are relatively bright. The figure retains local contrast.
+https://www.dvidshub.net/image/5156584/jordan-armed-forces-and-us-army-partner-squad-level-live-fire
+
+National Archives, Blue Forces M-1, summer 1990.
+Bright high lobes above a lower, warmer veil. Keep hard detail on the
+vehicle side that is nearest to the viewer. See also ../screens/SOURCES.txt.
+https://nara.getarchive.net/media/a-blue-forces-m-1-abrams-main-battle-tank-lays-down-a-smoke-screen-during-an-db720b
+
+TurDef, Free Fire 21 exercise, 2021.
+Separate raised streamers and a loose curtain at ground level. A few
+short points of light are visible through the base of the curtain.
+The game uses three independent charges on a tank and one for infantry.
+https://www.turdef.com/article/turkish-systems-are-used-in-the-free-fire-21-exercise
+
+Engineering
+Godot 4, 3D textures and work on the render thread.
+https://docs.godotengine.org/en/stable/classes/class_texture3drd.html
+https://docs.godotengine.org/en/stable/classes/class_renderingserver.html#class-renderingserver-method-call-on-render-thread
+https://docs.godotengine.org/en/stable/classes/class_renderingdevice.html

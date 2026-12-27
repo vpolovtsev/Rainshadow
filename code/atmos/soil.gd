@@ -141,6 +141,23 @@ func _add(start:float,p:Vector2,v:Vector2,width:float,rise:float,up:float,life:f
 	return c
 
 
+# [FICTIONAL] A light scuff where the canister skips. Wet ground
+# receives a ring instead. No ground strike, damage or crater.
+func touch(pos:Vector2,face:Vector2,now:float,armor:bool):
+	if not quality or not ground: return
+	var kind=finish(ground,pos,climate,region)
+	if kind==2:
+		ground.rain.touch(pos,.611)
+		return
+	var dirt=yield_at(ground,pos,kind,region)
+	var power=(.412 if armor else .273)*dirt
+	for i in 3:
+		var t=pos.x*.917+pos.y*.434
+		var v=face.rotated(2.39*(i-1)+.257*sin(t+float(i)))
+		var drift=v*(.251+.077*cos(t))+.217*face
+		_add(now,pos,drift,.269+.082*i,.146,.191,.681+.144*i,power,6.741,kind)
+
+
 # The broad low lobe starts underneath the barrel. Sample each sector
 # independently so one side can throw grit and the other wet spray.
 func report(at:Vector3,axis:Vector3,style:int,now:float,eye:Vector3,grains):

@@ -6,7 +6,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 from imageio_ffmpeg import get_ffmpeg_exe
-from field_reel import ROOT, collect, render, save_mix
+from field_reel import ROOT, collect, excerpt, render, save_mix
 
 
 TAKES = {
@@ -28,7 +28,7 @@ CUT = [
 ]
 
 
-def assemble(tag, output, preview=False, *, sessions=TAKES, cut=CUT, group='screens'):
+def assemble(tag, output, preview=False, *, sessions=TAKES, cut=CUT, group='screens', limits=None):
     ff=[get_ffmpeg_exe(), '-v', 'error', '-nostdin', '-threads', '2']
     raw={}
     for scene, shots in sessions.items():
@@ -45,6 +45,13 @@ def assemble(tag, output, preview=False, *, sessions=TAKES, cut=CUT, group='scre
     files, parts, takes=[], [], []
     for source in cut:
         sequence, part=raw[source]
+        # [FICTIONAL] Validate each original take against the full recording,
+        # then allow a shorter cut at the end of an uninterrupted exposure.
+        if limits and source in limits:
+            stop=limits[source]
+            if not 0<stop<len(sequence): raise ValueError((source,stop))
+            sequence=sequence[:stop]
+            part=excerpt(part,0,stop)
         takes.append(('/'.join(source), len(sequence)))
         print(f'{len(files):04d}  {takes[-1]}')
         files.extend(sequence)

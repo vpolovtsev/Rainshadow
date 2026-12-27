@@ -79,7 +79,7 @@ func _section():
 	await _step(35)
 	await _view(a.lerp(item.pos,.497),2.18,24.83,.51,.195,"bank")
 	await _view(a.lerp(item.pos,.497),2.18,24.83,2.72,.195,"across")
-	rig.check(item.opacity>.96 and item.range2>18. and team.pos==team_point and prop and prop.cloud.visible and prop.contact,"Stay in place with a live bank on the ground")
+	rig.check(item.opacity>.96 and item.range2>18. and team.pos==team_point and prop and (prop.cloud.visible or prop.coalesced) and prop.contact,"Stay in place with a live bank on the ground")
 	var stamp=item.center
 	await rig.key(KEY_Z)
 	rig.check(sim.smoke.charges.size()==1 and item.center==stamp,"A second request during the reload cannot repeat or age the cloud")
@@ -120,7 +120,7 @@ func _armor():
 	await _view(at,1.86,34.52,-.44,.157,"leaving")
 	for i in 3:
 		var charge=sim.smoke.charges[i]
-		rig.check(charge.age==ages[i] and art.playing[charge.key].cloud.visible,"Rotate without replaying bank %d"%i)
+		rig.check(charge.age==ages[i] and (art.playing[charge.key].cloud.visible or art.playing[charge.key].coalesced),"Rotate without replaying bank %d"%i)
 	await _step(50)
 	await _view(b,1.14,64.32,.764,.879,"overview")
 	var moved=tank.pos.distance_to(b)
